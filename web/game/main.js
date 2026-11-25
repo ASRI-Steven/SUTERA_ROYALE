@@ -77,7 +77,7 @@ async function boot() {
   const env = await envP;
   const furnA = await furnP;
   // model tiap senjata di tangan karakter (orang ketiga & bot); model senjata menghadap −Z, rig menghadap +Z
-  addGearParts(Object.keys(WEAPONS).map((k) => ({ gear: 'gun_' + k, bone: 'gun', geo: gunGeometry(k).rotateY(Math.PI) })));
+  addGearParts(Object.keys(WEAPONS).map((k) => ({ gear: 'gun_' + k, bone: 'gun', geo: gunGeometry(k, 1).rotateY(Math.PI), crowdGeo: gunGeometry(k, 2).rotateY(Math.PI) }))); // M4: geo = LOD1 (dekat), crowdGeo = LOD2 (kerumunan jauh)
   setGripPoints(worldGrips()); // tangan orang ketiga mengikuti titik pegangan model senjata (pelindung tangan, magasin)
   loadStep(25, 'Menyusun kota…');
   await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));

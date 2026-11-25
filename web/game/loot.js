@@ -84,11 +84,11 @@ function colored(list) {
     return x;
   }));
 }
-export function itemGeometry(type) { return itemGeo(type); } // geometri baru tiap panggilan (ikon panel loot)
-function itemGeo(type) {
+export function itemGeometry(type) { return itemGeo(type, 1); } // geometri baru tiap panggilan (ikon panel loot: senjata LOD1)
+function itemGeo(type, lod = 2) { // lod: model senjata (2 = tergeletak di tanah, game/weapons.js gunGeometry)
   const it = ITEMS[type];
   if (PROP_OF[type]) { const g = propGeometry(PROP_OF[type]); if (g) return g; } // model Blender (instans diperbesar 1,5× supaya mudah terlihat, sama seperti model lama)
-  if (it.kind === 'weapon') return gunGeometry(it.w).scale(1.25, 1.25, 1.25).rotateZ(Math.PI / 2).translate(0, 0.045, 0);
+  if (it.kind === 'weapon') return gunGeometry(it.w, lod).scale(1.25, 1.25, 1.25).rotateZ(Math.PI / 2).translate(0, 0.045, 0);
   const box = (w, h, d, y = h / 2, x = 0, z = 0) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
   if (it.kind === 'ammo') { const c = { light: '#c9a227', rifle: '#5f8f3a', shell: '#b0342b', sniper: '#3a3f2c', magnum: '#8a5a2a' }[it.ammo]; return colored([[box(0.24, 0.13, 0.16), c], [box(0.245, 0.03, 0.165, 0.1), it.ammo === 'sniper' ? '#D29F52' : '#2a2a2a']]); }
   if (it.kind === 'nade') return gunGeometry(it.nade).scale(1.6, 1.6, 1.6).rotateX(Math.PI / 2).translate(0, 0.055, 0); // granat Blender, rebah

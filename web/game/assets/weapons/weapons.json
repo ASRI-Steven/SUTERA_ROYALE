@@ -467,7 +467,9 @@
    },
    "handL": "fp_hand_l_lmg",
    "lod1": "lmg_lod1",
-   "lod1Tris": 152,
+   "lod1Tris": 2564,
+   "lod2": "lmg_lod2",
+   "lod2Tris": 418,
    "muzzle": [
     0,
     0.094,
@@ -594,7 +596,9 @@
    },
    "handL": "fp_hand_l_burst",
    "lod1": "burst_lod1",
-   "lod1Tris": 152,
+   "lod1Tris": 2564,
+   "lod2": "burst_lod2",
+   "lod2Tris": 418,
    "muzzle": [
     0,
     0.088,
@@ -672,7 +676,9 @@
    },
    "handL": "fp_hand_l_pdw",
    "lod1": "pdw_lod1",
-   "lod1Tris": 112,
+   "lod1Tris": 2564,
+   "lod2": "pdw_lod2",
+   "lod2Tris": 418,
    "muzzle": [
     0,
     0.09,
@@ -990,6 +996,6 @@
    "lod1Tris": 144
   }
  },
- "version": 7,
+ "version": 8,
  "axes": "glTF: +Y atas, laras \u2212Z, kanan +X; origin senjata = titik genggam gagang pistol (condong 18\u00b0)"
 }
