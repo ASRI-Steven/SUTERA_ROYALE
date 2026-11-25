@@ -689,7 +689,7 @@ export function setCharacterParts(x) {
 const EXTRA = [];
 export function addGearParts(list) {
   for (const p of list) {
-    EXTRA.push({ bones: [p.bone], geo: p.geo, gear: p.gear, vc: true, fixed: true, mat: new THREE.MeshLambertMaterial({ vertexColors: true }) });
+    EXTRA.push({ bones: [p.bone], geo: p.geo, crowdGeo: p.crowdGeo || null, gear: p.gear, vc: true, fixed: true, mat: new THREE.MeshLambertMaterial({ vertexColors: true }) }); // crowdGeo: model jauh kerumunan (senjata M4 LOD2)
     if (p.bone === 'gun' && /^gun_/.test(p.gear || '')) buttOf(p.gear.slice(4), p.geo);
   }
 }
@@ -749,7 +749,7 @@ export function createCrowd(scene, n) {
   BUILT = true;
   defs();
   const meshes = DEFS.map((d) => {
-    const im = new THREE.InstancedMesh(d.geo, d.mat, n * d.bones.length);
+    const im = new THREE.InstancedMesh(d.crowdGeo || d.geo, d.mat, n * d.bones.length); // senjata: model jauh (crowdGeo) bila ada
     im.frustumCulled = false;
     im.receiveShadow = true;
     im.layers.enable(3); // bayangan dinamis (map/realism.js DYN_LAYER)
@@ -800,7 +800,7 @@ export function createCrowd(scene, n) {
 const NB3 = 17, PAL0 = NB3 * 4, TW3 = PAL0 + 8;
 // jarak efektif (m, sudah dikali zoom): LOD0 = K0 terdekat < r0, LOD1 = K1 berikutnya < r1, LOD2 < r2, sisanya LOD3 (kalau ada);
 // bagian kaku punya batas sendiri
-const LOD3 = { r0: 11, k0: 6, r1: 42, k1: 22, r2: 150, hair0: 25, hair1: 75, helmet: 110, vest: 90, pack: 75, gun: 130, shadow: 36 };
+const LOD3 = { r0: 11, k0: 6, r1: 42, k1: 22, r2: 150, hair0: 25, hair1: 75, helmet: 110, vest: 90, pack: 75, gun: 130, gun1: 22, gunH: 3, shadow: 36 }; // gun1/gunH: senjata LOD2 di atas 22 m (kembali di bawah 19 m)
 const BODY_ATTR = ['position', 'normal', 'uv', 'skinIndex', 'skinWeight', 'aSlot'], SHADOW_ATTR = ['position', 'skinIndex', 'skinWeight'];
 let V3 = null, BUILT = false;
 const _c3 = new THREE.Color(), _m3 = new THREE.Matrix4(), _sph3 = new THREE.Sphere(), _fr3 = new THREE.Frustum(), _one3 = new THREE.Vector3(1, 1, 1);
@@ -1054,7 +1054,11 @@ function defs3() {
     const L = [];
     V3.variants.forEach((v, vi) => v.hair.forEach((h, si) => h.lods.forEach((g, li) => L.push({ name: 'hair', bone: h.bone, geo: g, mat: h.mat, tint: 'hair', variant: vi, style: si, lod: li }))));
     V3.variants.forEach((v, vi) => v.gear.forEach((g) => L.push({ name: g.name, bone: g.bone, geo: g.geo, mat: GEAR_MAT3, tint: g.tint, variant: vi, style: 0, lod: 0 })));
-    for (const e of EXTRA) L.push({ name: e.gear, bone: e.bones[0], geo: e.geo, mat: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.48, metalness: 0.55, envMapIntensity: 0.6 }), tint: null, variant: -1, style: 0, lod: 0 });
+    for (const e of EXTRA) {
+      const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.48, metalness: 0.55, envMapIntensity: 0.6 });
+      L.push({ name: e.gear, bone: e.bones[0], geo: e.geo, mat, tint: null, variant: -1, style: 0, lod: 0 });
+      if (/^gun_/.test(e.gear)) L.push({ name: e.gear, bone: e.bones[0], geo: e.crowdGeo || e.geo, mat, tint: null, variant: -1, style: 0, lod: 1 }); // senjata jauh (kerumunan), bahan sama
+    }
     V3.defs = L;
   }
   return V3.defs;
@@ -1247,6 +1251,7 @@ function buildCharacter3(outfit, gear, look) {
   for (const d of defs3()) {
     if (d.variant >= 0 && d.variant !== vi) continue;
     if (d.name === 'hair' && (d.style !== hairStyle || d.lod !== 0)) continue;
+    if (d.lod > 0 && d.name.startsWith('gun_')) continue; // pemain orang ketiga & lobi: senjata LOD1 (geo)
     const mat = d.mat.clone();
     if (mat.isMeshStandardMaterial) { SOLO_MATS3.push(mat); if (ENV3) mat.envMap = ENV3; }
     if (d.tint) mat.color.set(outfit[d.tint] || '#ffffff').multiplyScalar(d.tint === 'hair' ? 1 / V3.neutral : 1);
@@ -1338,14 +1343,14 @@ function createCrowd3(scene, n) {
     const o = { gun: {}, helmet: [-1, -1, -1, -1], vest: [-1, -1, -1, -1], pack: -1 };
     D.forEach((d, i) => {
       if (d.variant >= 0 && d.variant !== vi) return;
-      if (d.name.startsWith('gun_')) o.gun[d.name.slice(4)] = i;
+      if (d.name.startsWith('gun_')) (o.gun[d.name.slice(4)] ||= [-1, -1])[d.lod ? 1 : 0] = i;
       else if (/^helmet[1-3]$/.test(d.name)) o.helmet[+d.name[6]] = i;
       else if (/^vest[1-3]$/.test(d.name)) o.vest[+d.name[4]] = i;
       else if (d.name === 'pack') o.pack = i;
     });
     return o;
   });
-  const variant = new Uint8Array(n), hairSt = new Uint8Array(n), vis = new Uint8Array(n), dist = new Float32Array(n), near = new Uint8Array(n), moved = new Uint8Array(n);
+  const variant = new Uint8Array(n), hairSt = new Uint8Array(n), vis = new Uint8Array(n), dist = new Float32Array(n), near = new Uint8Array(n), moved = new Uint8Array(n), gunFar = new Uint8Array(n);
   const PKV = new Array(V3.variants.length * 4).fill(null);
   const cx = new Float32Array(n), cy = new Float32Array(n), cz = new Float32Array(n), px = new Float32Array(n), py = new Float32Array(n), pz = new Float32Array(n);
   const tint = new Float32Array(n * 9), c0 = new Int16Array(n), c1 = new Int16Array(n);
@@ -1422,7 +1427,7 @@ function createCrowd3(scene, n) {
       vis[i] = inF ? 1 : 2; dist[i] = de; near[i] = d < LOD3.shadow ? 1 : 0;
       if (!inF || de > LOD3.gun) return;
       const G = gix[variant[i]];
-      if (gun) { const gi = G.gun[gun]; if (gi !== undefined) addGear(gi, rig, i, 0); }
+      if (gun) { const gl = G.gun[gun]; if (gl) { const far = gunFar[i] = de > (gunFar[i] ? LOD3.gun1 - LOD3.gunH : LOD3.gun1) ? 1 : 0, gi = gl[far] >= 0 ? gl[far] : gl[0]; if (gi >= 0) addGear(gi, rig, i, 0); } } // LOD2 senjata di atas 22 m (histeresis 3 m)
       if (helmet > 0) { if (de < LOD3.helmet) { const gi = G.helmet[helmet > 3 ? 3 : helmet]; if (gi >= 0) addGear(gi, rig, i, 1); } }
       else if (de < LOD3.hair1) { const h = hairIx[variant[i]][hairSt[i]]; if (h) { const gi = h[de < LOD3.hair0 ? 0 : 1]; if (gi >= 0) addGear(gi, rig, i, 0); } }
       if (vest > 0 && de < LOD3.vest) { const gi = G.vest[vest > 3 ? 3 : vest]; if (gi >= 0) addGear(gi, rig, i, 1); }
