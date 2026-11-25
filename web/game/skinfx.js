@@ -562,9 +562,9 @@ void sfGun(int cls, vec3 p, vec3 n, float vdn, inout vec3 col, inout float metal
     float aur = pow(0.5 + 0.5 * sin(p.z * 11.0 + T * 3.2 + inner * 3.0 + p.y * 9.0), 4.0);             // tirai aurora berjalan ke moncong
     float creep = ck * pow(0.5 + 0.5 * sin(p.z * 19.0 + T * 5.5 + v.y * 2.0), 8.0);                     // embun beku merayap menyusuri retakan
     float sh = sfH3(floor(p * 900.0)), sp = step(0.984, sh) * pow(0.5 + 0.5 * sin(T * 7.0 + sh * 40.0), 4.0);
-    emis = (${L('#3fb8ff')} * (0.08 + 1.5 * aur) * (1.0 - ck) * (1.0 - inner * 0.4) + ${L('#e8fbff')} * (ck * 0.25 + creep * 2.6) + vec3(2.2) * sp) * gb + ${L('#bff0ff')} * sw * 2.5;
+    emis = (${L('#3fb8ff')} * (0.08 + 1.5 * aur) * (1.0 - ck) * (1.0 - inner * 0.4) + ${L('#e8fbff')} * (ck * 0.25 + creep * 2.6) + vec3(2.2) * sp) * gb + ${L('#3fb8ff')} * sw;
     metal = 0.12; rough = mix(0.06, 0.3, ck); coat = 1.0; hgt = 1.0 - ck; }
-  else if (cls == 1) { float fr2 = pow(0.5 + 0.5 * sin(p.z * 14.0 + T * 4.0), 6.0); col = ${L('#c8dcea')}; metal = 1.0; rough = 0.34; emis = ${L('#9fe3ff')} * (fr2 * 0.6 + sw * 2.0); }
+  else if (cls == 1) { float fr2 = pow(0.5 + 0.5 * sin(p.z * 14.0 + T * 4.0), 6.0); col = ${L('#c8dcea')}; metal = 1.0; rough = 0.34; emis = ${L('#9fe3ff')} * fr2 * 0.6 + ${L('#3fb8ff')} * sw; }
   else if (cls == 9) { col = ${L('#bff2ff')}; metal = 0.2; rough = 0.1; emis = ${L('#5fd8ff')} * (1.0 + 1.6 * pow(0.5 + 0.5 * sin(T * 3.0), 3.0)) * gb; }
 #elif SF_GUN == 12 // neon ungu: badan hitam mengilap, kisi segi enam; dua rangkaian gelombang energi melesat ke moncong, sel berkedip data
   if (body) { vec3 h = sfHex(uv * 42.0);
@@ -573,9 +573,9 @@ void sfGun(int cls, vec3 p, vec3 n, float vdn, inout vec3 col, inout float metal
     float blink = step(0.84, sfH2(h.xy + floor(T * 3.0))) * smoothstep(0.06, 0.3, h.z);
     col = mix(${L('#07060c')}, ${L('#1a1030')}, smoothstep(0.0, 0.5, h.z));
     col = mix(col, ${L('#b24dff')} * 0.6, edge * 0.8);
-    emis = (${L('#b24dff')} * edge * (0.25 + 6.5 * wave) + mix(${L('#b24dff')}, ${L('#22e6ff')}, 0.5) * blink * (0.7 + 1.8 * wave) + ${L('#22e6ff')} * wave * smoothstep(0.1, 0.4, h.z) * 0.35) * gb + ${L('#e2b0ff')} * sw * 3.0;
+    emis = (${L('#b24dff')} * edge * (0.25 + 6.5 * wave) + mix(${L('#b24dff')}, ${L('#22e6ff')}, 0.5) * blink * (0.7 + 1.8 * wave) + ${L('#22e6ff')} * wave * smoothstep(0.1, 0.4, h.z) * 0.35) * gb + ${L('#b24dff')} * sw;
     metal = 0.5; rough = 0.18; coat = 1.0; hgt = 1.0 - edge; }
-  else if (cls == 1) { float wv = pow(0.5 + 0.5 * sin(p.z * 9.0 + T * 7.0), 12.0); col = ${L('#0d0c12')}; metal = 1.0; rough = 0.12; emis = ${L('#b24dff')} * (wv * 1.4 + sw * 2.0); }
+  else if (cls == 1) { float wv = pow(0.5 + 0.5 * sin(p.z * 9.0 + T * 7.0), 12.0); col = ${L('#0d0c12')}; metal = 1.0; rough = 0.12; emis = ${L('#b24dff')} * (wv * 1.4 + sw); }
   else if (cls == 3) { float s = sfAA(abs(fract(p.y * 30.0) - 0.5), 0.04), wv = pow(0.5 + 0.5 * sin(p.y * 14.0 - T * 6.0), 8.0); col = mix(${L('#09080d')}, ${L('#b24dff')}, s * 0.5); emis = ${L('#b24dff')} * s * (0.3 + 3.0 * wv) * gb; rough = 0.7; }
   else if (cls == 9) { col = ${L('#22e6ff')}; emis = ${L('#22e6ff')} * (1.2 + 2.0 * pow(0.5 + 0.5 * sin(T * 5.0), 4.0)) * gb; rough = 0.4; }
 #elif SF_GUN == 13 // songket emas: sutra marun bertenun benang emas — kisi ketupat & bintang delapan; kilau menyapu benang, bintang berkelip bergiliran
@@ -589,15 +589,15 @@ void sfGun(int cls, vec3 p, vec3 n, float vdn, inout vec3 col, inout float metal
     float glint = exp(-pow((p.z + p.y * 0.6 + 0.95 - fract(T * 0.45) * 2.5) * 7.0, 2.0));
     float tw = gS * pow(0.5 + 0.5 * sin(T * 4.0 + sfH2(floor(q)) * 6.28), 10.0);
     col = mix(silk, ${L('#e7b84d')} * (0.85 + 0.15 * sin(p.y * 2400.0)), g); metal = g; rough = mix(0.5, 0.26, g); coat = 0.0; hgt = g;
-    emis = ${L('#ffd27a')} * g * (glint * 2.6 + tw * 2.2 + 0.05) * gb + ${L('#ffe2a0')} * g * sw * 2.5; }
-  else if (cls == 1) { col = ${L('#e2ad45')}; metal = 1.0; rough = 0.2; emis = ${L('#ffe2a0')} * (exp(-pow((p.z + 0.95 - fract(T * 0.45) * 2.5) * 7.0, 2.0)) * 1.2 + sw * 1.5); }
+    emis = ${L('#ffd27a')} * g * (glint * 2.6 + tw * 2.2 + 0.05) * gb + ${L('#f2a83a')} * g * sw; }
+  else if (cls == 1) { col = ${L('#e2ad45')}; metal = 1.0; rough = 0.2; emis = ${L('#ffe2a0')} * exp(-pow((p.z + 0.95 - fract(T * 0.45) * 2.5) * 7.0, 2.0)) * 1.2 + ${L('#f2a83a')} * sw; }
   else if (cls == 3) { col = ${L('#3c0710')}; rough = 0.95; }
   else if (cls == 9) { col = ${L('#f2c25a')}; metal = 1.0; rough = 0.16; emis = ${L('#ffcf6a')} * (0.5 + 1.2 * pow(0.5 + 0.5 * sin(T * 2.5), 4.0)) * gb; }
 #elif SF_GUN == 14 // pamor keris: baja hitam bergaris pamor nikel; cahaya tuah merambat menyusuri garis pamor; warangka timoho; mendak emas
   if (cls == 4 || cls == 1) { float pm = sfPamor(p);
     col = mix(${L('#16181b')}, ${L('#b9c0c6')}, pm);
     float rip = pow(0.5 + 0.5 * sin(p.z * 12.0 - T * 4.2 + p.y * 30.0), 8.0) + 0.6 * pow(0.5 + 0.5 * sin(p.z * 4.0 - T * 1.7), 10.0);
-    emis = mix(${L('#2fd3b0')}, ${L('#ffcf6a')}, 0.3) * pm * (0.06 + 2.6 * rip) * gb + ${L('#9ff5e0')} * pm * sw * 3.0;
+    emis = mix(${L('#2fd3b0')}, ${L('#ffcf6a')}, 0.3) * pm * (0.06 + 2.6 * rip) * gb + ${L('#2fd3b0')} * pm * sw;
     metal = 1.0; rough = mix(0.42, 0.18, pm); hgt = pm; }
   else if (cls == 2 || cls == 5) { float gr = sfN3(p * vec3(90.0, 90.0, 9.0)), lines = 0.5 + 0.5 * sin(p.y * 320.0 + gr * 9.0 + p.x * 120.0);
     float spot = smoothstep(0.62, 0.7, sfN3(p * 70.0 + 3.0));
@@ -615,9 +615,9 @@ void sfGun(int cls, vec3 p, vec3 n, float vdn, inout vec3 col, inout float metal
     vec2 v = sfVor(uv * 34.0 + vec2(tt * 1.7, 0.0)); float br = sfAA(v.x, 0.025) * step(0.82, fract(v.y * 13.0 + tt * 0.37));
     float fl = 0.7 + 0.3 * sin(T * 47.0);
     col = mix(base, ${L('#c9c2ff')}, max(core, br * 0.8));
-    emis = (${L('#efeaff')} * (core + br * 0.8) * 4.5 + ${L('#6f5cff')} * halo * 1.4 + ${L('#4a3cff')} * pow(cloud, 3.0) * 0.25) * fl * gb + ${L('#b8b0ff')} * sw * 2.5;
+    emis = (${L('#efeaff')} * (core + br * 0.8) * 4.5 + ${L('#6f5cff')} * halo * 1.4 + ${L('#4a3cff')} * pow(cloud, 3.0) * 0.25) * fl * gb + ${L('#6f5cff')} * sw;
     metal = 0.55; rough = 0.3; coat = 0.6; }
-  else if (cls == 1) { col = ${L('#1a1f2e')}; metal = 1.0; rough = 0.26; emis = ${L('#8f80ff')} * (step(0.75, sfH2(vec2(floor(T * 9.0), 3.0))) * 0.8 + sw * 2.0); }
+  else if (cls == 1) { col = ${L('#1a1f2e')}; metal = 1.0; rough = 0.26; emis = ${L('#8f80ff')} * (step(0.75, sfH2(vec2(floor(T * 9.0), 3.0))) * 0.8 + sw); }
   else if (cls == 9) { col = ${L('#8f80ff')}; emis = ${L('#8f80ff')} * (1.2 + 2.0 * step(0.6, sfH2(vec2(floor(T * 9.0), 1.0)))) * gb; rough = 0.3; }
 #elif SF_GUN == 16 // holografik: foil pelangi yang bergeser menurut sudut & waktu, garis difraksi, pita pindaian holo menyapu
   if (body) { float h = fract(vdn * 1.6 + p.z * 2.5 + p.y * 3.0 + T * 0.22);
@@ -625,7 +625,7 @@ void sfGun(int cls, vec3 p, vec3 n, float vdn, inout vec3 col, inout float metal
     float scan = sfAA(abs(fract(p.y * 5.0 - T * 0.9) - 0.5), 0.025) + exp(-pow((p.z - (0.5 - fract(T / 1.8) * 1.6)) * 14.0, 2.0));
     vec3 hx = sfHex(uv * 60.0); float seal = sfAA(hx.z, 0.02) * (0.3 + 0.7 * pow(0.5 + 0.5 * sin(p.z * 8.0 + T * 5.0), 6.0));
     col = mix(vec3(0.72), rb, 0.7) * (0.75 + 0.25 * gr); metal = 1.0; rough = 0.12; coat = 0.6;
-    emis = (rb * (0.08 + seal * 1.2) + vec3(0.9, 0.95, 1.0) * scan * 1.6) * gb + rb * sw * 2.5; }
+    emis = (rb * (0.08 + seal * 1.2) + vec3(0.9, 0.95, 1.0) * scan * 1.6) * gb + rb * sw; }
   else if (cls == 1) { col = ${L('#c9ccd2')}; metal = 1.0; rough = 0.08; }
   else if (cls == 3) { float e = sfAA(abs(fract(p.z * 20.0) - 0.5), 0.03); vec3 rb = sfHue(fract(p.z * 3.0 + T * 0.3)); col = mix(${L('#0b0b0e')}, rb, e * 0.6); emis = rb * e * 0.9 * gb; rough = 0.75; }
   else if (cls == 9) { col = vec3(0.9); emis = sfHue(fract(T * 0.3)) * 1.8 * gb; rough = 0.2; }
@@ -635,7 +635,7 @@ void sfGun(int cls, vec3 p, vec3 n, float vdn, inout vec3 col, inout float metal
     pastel = mix(pastel, ${L('#f2e3b8')}, 0.5 + 0.5 * sin(l * 1.7 - vdn * 3.0));
     col = mix(${L('#f1ece6')}, pastel, 0.62 + 0.3 * fr) * (0.88 + 0.12 * sfAA(e, 0.12));
     metal = 0.25; rough = 0.16; coat = 1.0; hgt = 0.5 + 0.5 * sin(l * 6.2832);
-    emis = pastel * (0.05 + 1.1 * pow(0.5 + 0.5 * sin(l * 2.0 - T * 2.6), 10.0)) * gb + ${L('#fff6f0')} * sw * 2.0; }
+    emis = pastel * (0.05 + 1.1 * pow(0.5 + 0.5 * sin(l * 2.0 - T * 2.6), 10.0)) * gb + ${L('#c890a8')} * sw * 0.4; } // sapuan mawar tua & lemah: nacre sudah nyaris putih, sedikit cahaya pun menjenuhkannya
   else if (cls == 1) { col = ${L('#e6a58a')}; metal = 1.0; rough = 0.2; }
   else if (cls == 3) { col = ${L('#0e2a3a')}; rough = 0.6; }
   else if (cls == 9) { col = ${L('#f9f1ea')}; metal = 0.3; rough = 0.1; emis = ${L('#fff1e8')} * (0.4 + 1.0 * pow(0.5 + 0.5 * sin(T * 2.0), 4.0)) * gb; }
@@ -649,13 +649,13 @@ void sfGun(int cls, vec3 p, vec3 n, float vdn, inout vec3 col, inout float metal
     metal = 1.0; rough = mix(0.12, 0.38, groove); hgt = 1.0 - groove;
     float sweep = exp(-pow((p.z + 0.95 - fract(T / 2.2) * 2.6) * 6.0, 2.0));
     float ripple = pow(0.5 + 0.5 * sin(sc.w * 6.2832 + T * 3.2 - p.z * 9.0), 10.0);
-    emis = ${L('#ffcf5a')} * ((sweep * 2.6 + ripple * 0.9 + 0.05) * (1.0 - groove) + rim * (0.3 + 1.2 * ripple + sweep)) * gb + ${L('#fff0b0')} * sw * 3.0 * (1.0 - groove); }
+    emis = ${L('#ffcf5a')} * ((sweep * 2.6 + ripple * 0.9 + 0.05) * (1.0 - groove) + rim * (0.3 + 1.2 * ripple + sweep)) * gb + ${L('#ffcf5a')} * sw * (1.0 - groove); }
   else if (cls == 2 || cls == 5) { vec4 sc = sfScale4(uv * vec2(14.0, -14.0));
     float ol = min(sfAA(abs(sc.z - 0.86), 0.04) + sfAA(abs(sc.x), 0.04) * step(sc.z, 0.8), 1.0);
     vec3 lac = mix(${L('#3a0606')}, ${L('#6d1010')}, 0.5 + 0.5 * sfN3(p * 30.0));
     float run = pow(0.5 + 0.5 * sin(p.z * 10.0 + T * 4.0 - sc.w * 3.0), 8.0), sweep = exp(-pow((p.z + 0.95 - fract(T / 2.2) * 2.6) * 6.0, 2.0));
     col = mix(lac, ${L('#e9b440')}, ol); metal = ol; rough = mix(0.25, 0.22, ol); coat = 1.0 - ol * 0.6;
-    emis = ${L('#ffcf5a')} * ol * (0.08 + 2.0 * run + 2.2 * sweep + sw * 2.0); hgt = ol; }
+    emis = ${L('#ffcf5a')} * ol * (0.08 + 2.0 * run + 2.2 * sweep + sw); hgt = ol; }
   else if (cls == 3) { float st = sfAA(abs(fract(p.z * 60.0) - 0.5), 0.12) * sfAA(abs(fract(p.y * 18.0) - 0.5), 0.06); col = mix(${L('#3a0b08')}, ${L('#d9a43a')}, st); metal = st; rough = 0.6; }
   else if (cls == 9) { col = ${L('#ffd15a')}; metal = 1.0; rough = 0.14; emis = ${L('#ffc64a')} * (0.6 + 1.6 * pow(0.5 + 0.5 * sin(T * 2.6), 4.0)) * gb; }
 #elif SF_GUN == 19 // dadak merak: mata bulu merak berpelangi — inti mata berdenyut bergiliran, kilau kipas beriak menyapu bulu; loreng macan di gagang
@@ -665,11 +665,11 @@ void sfGun(int cls, vec3 p, vec3 n, float vdn, inout vec3 col, inout float metal
     float core = pow(0.5 + 0.5 * sin(T * 3.2 + sc.w * 6.2832), 3.0);
     vec3 iri = sfHue(fract(0.42 + 0.14 * sin(T * 1.1 + sc.w * 6.2832) + vdn * 0.25));
     col = pk.rgb * (0.8 + 0.5 * fan); metal = 0.35; rough = 0.3; coat = 0.8; hgt = 1.0 - sc.z * 0.5;
-    emis = (${L('#2a6bff')} * pk.a * (0.25 + 2.2 * core) + iri * fan * (1.0 - pk.a) * 0.7 + ${L('#38e0b0')} * fr * 0.25) * gb + ${L('#7ff0d0')} * sw * 2.5; }
+    emis = (${L('#2a6bff')} * pk.a * (0.25 + 2.2 * core) + iri * fan * (1.0 - pk.a) * 0.7 + ${L('#38e0b0')} * fr * 0.25) * gb + ${L('#19c9a8')} * sw; }
   else if (cls == 3 || cls == 5) { float s = sin(p.y * 90.0 + sfFbm(p * 30.0) * 6.0 + p.z * 20.0), str = smoothstep(0.55, 0.7, s);
     col = mix(${L('#d8761c')}, ${L('#0d0805')}, str); col = mix(col, ${L('#f2e2c0')}, smoothstep(0.75, 0.95, sfN3(p * 25.0)) * (1.0 - str) * 0.5); rough = 0.6;
     emis = ${L('#ff8a2a')} * (1.0 - str) * pow(0.5 + 0.5 * sin(p.y * 12.0 - T * 3.0), 8.0) * 0.5; }
-  else if (cls == 1) { col = ${L('#1a0d0b')}; metal = 1.0; rough = 0.25; emis = ${L('#c41a1a')} * sw * 1.5; }
+  else if (cls == 1) { col = ${L('#1a0d0b')}; metal = 1.0; rough = 0.25; emis = ${L('#c41a1a')} * sw; }
   else if (cls == 9) { col = ${L('#c41a1a')}; metal = 0.6; rough = 0.2; emis = ${L('#ff3a2a')} * (0.5 + 1.6 * pow(0.5 + 0.5 * sin(T * 2.4), 4.0)) * gb; }
 #elif SF_GUN == 20 // inti magma: obsidian retak; lava MENGALIR di retakan (gelombang terang melaju ke moncong), bara di bawah kulit batu bernapas,
                    // jilatan api naik dari retakan; menembak = makin panas: retakan melebar, cahaya memutih, laras membara
@@ -685,12 +685,12 @@ void sfGun(int cls, vec3 p, vec3 n, float vdn, inout vec3 col, inout float metal
     float tongue = smoothstep(0.6, 0.92, sfN2(vec2(uv.x * 34.0, uv.y * 20.0 - T * 4.6)) * (0.35 + near));
     col = mix(mix(${L('#040303')}, ${L('#120a0c')}, fl * 0.7), ${L('#2a0802')}, near * 0.85);
     vec3 hot = mix(${L('#ff2800')}, ${L('#fff0b0')}, clamp(lava * 0.75 + run2 * 0.3 + heat * 0.35, 0.0, 1.0));
-    emis = (hot * lava * (2.8 + heat * 3.5) + ${L('#ff3a00')} * (near - ck) * (0.12 + 0.9 * breath) * (1.0 + heat * 1.6) + ${L('#ff7a10')} * tongue * (0.5 + 1.2 * run)) * gb + ${L('#ffb040')} * sw * 2.5 * near;
+    emis = (hot * lava * (2.8 + heat * 3.5) + ${L('#ff3a00')} * (near - ck) * (0.12 + 0.9 * breath) * (1.0 + heat * 1.6) + ${L('#ff7a10')} * tongue * (0.5 + 1.2 * run)) * gb + ${L('#ff7a10')} * sw * near;
     metal = 0.25 * (1.0 - near); rough = mix(0.1, 0.65, ck); coat = 0.8 * (1.0 - near); hgt = 1.0 - ck; }
   else if (cls == 1) { float tip = smoothstep(-0.2, -0.75, p.z), hot = clamp(tip * (0.3 + heat * 1.1) + heat * 0.3, 0.0, 1.6);
     float rip = 0.55 + 0.45 * sin(p.z * 60.0 + T * 9.0);                             // riak panas melaju ke moncong
     col = mix(${L('#151210')}, ${L('#3a1205')}, clamp(hot, 0.0, 1.0)); metal = 1.0; rough = 0.35;
-    emis = mix(${L('#ff2a00')}, ${L('#ffd27a')}, clamp(hot - 0.5, 0.0, 1.0)) * hot * (1.6 + 2.4 * rip) + ${L('#ffb040')} * sw * 1.5; }
+    emis = mix(${L('#ff2a00')}, ${L('#ffd27a')}, clamp(hot - 0.5, 0.0, 1.0)) * hot * (1.6 + 2.4 * rip) + ${L('#ff7a10')} * sw; }
   else if (cls == 9) { col = ${L('#ffb24a')}; metal = 1.0; rough = 0.25; emis = ${L('#ff7a1a')} * (1.0 + 1.8 * pow(0.5 + 0.5 * sin(T * 3.0), 3.0) + heat * 2.0) * gb; }
 #elif SF_GUN == 21 // reaktor plasma: keramik putih bersambungan panel; arus plasma MELESAT di kanal ke moncong, pita pindaian holo menyapu badan,
                    // panah berdenyut; menembak = arus & inti makin terang
@@ -705,7 +705,7 @@ void sfGun(int cls, vec3 p, vec3 n, float vdn, inout vec3 col, inout float metal
     float chev = sfAA(abs(fract((abs(uv.y - 0.01) * 2.0 + p.z) * 18.0 - T * 4.0) - 0.5), 0.08) * step(fz, 0.35) * (white ? 0.0 : 1.0);
     col = mix(c, ${L('#0a0c10')}, seam * 0.85); col = mix(col, ${L('#9ff2ff')}, ch * 0.7);
     metal = white ? 0.05 : 0.5; rough = white ? 0.22 : 0.35; coat = white ? 1.0 : 0.3; hgt = 1.0 - seam;
-    emis = (${L('#2fd8ff')} * (ch * (0.4 + 6.0 * (s1 + 0.8 * s2)) * (1.0 + heat) + chev * 2.4 + seam * scan * 3.5) + ${L('#bff6ff')} * scan * (white ? 0.5 : 0.25)) * gb + ${L('#bff6ff')} * sw * 3.0; }
+    emis = (${L('#2fd8ff')} * (ch * (0.4 + 6.0 * (s1 + 0.8 * s2)) * (1.0 + heat) + chev * 2.4 + seam * scan * 3.5) + ${L('#bff6ff')} * scan * (white ? 0.5 : 0.25)) * gb + ${L('#2fd8ff')} * sw; }
   else if (cls == 1) { float e = sfAA(abs(fract(p.z * 30.0) - 0.5), 0.05), s = pow(fract(p.z * 5.0 + T * 3.5), 10.0); col = ${L('#1a1d22')}; metal = 1.0; rough = 0.25; emis = ${L('#2fd8ff')} * e * (0.3 + 3.0 * s + heat * 1.5) * gb; }
   else if (cls == 3) { col = ${L('#15171c')}; rough = 0.7; }
   else if (cls == 9) { col = ${L('#bff6ff')}; emis = ${L('#2fd8ff')} * (1.0 + 2.6 * pow(0.5 + 0.5 * sin(T * 6.2832 * 1.1), 6.0) + heat * 1.8) * gb; rough = 0.2; }

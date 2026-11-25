@@ -15,7 +15,7 @@ const CELLS = {
   benang: [64, 256], pamor: [64, 256], retak: [256, 256], segi6: [256, 256], embun: [256, 256], kisi: [256, 256], bingkai: [256, 256], cincin2: [256, 256],
   tetes: [128, 128], asap: [128, 128], serpih: [128, 128], chevron: [128, 128], pelat: [128, 128], salju: [128, 128], glif: [128, 128], bintang8: [128, 128],
   ketupat: [128, 128], kelopak: [128, 128], mendak: [128, 128], segitiga: [128, 128], prisma: [128, 128], kerang: [128, 128], gelembung: [128, 128], butir: [128, 128],
-  awan: [256, 128], ombak: [256, 128],
+  awan: [256, 256], ombak: [256, 128], // awan: gumpal kumulus persegi (M2s; dulu 256×128 berdasar lebar → gugus pipih)
 };
 // palet: [ramp albedo, ramp emisi] (hex, merata 0..1)
 const PALETTES = {
@@ -38,6 +38,14 @@ const PALETTES = {
   spektrum: [['#ff5a7a', '#ffb040', '#f8f060', '#50e890', '#40c8ff', '#8a70ff', '#ff6ad2'], ['#ff4a6a', '#ffa030', '#f0e850', '#40e080', '#30b8ff', '#7a60ff', '#ff5ac8']],
   mutiara: [['#ffffff', '#fde8f0', '#f7c6d8', '#bff0ec', '#d9b0e8', '#e8a890'], ['#fff8fc', '#f8d0e0', '#c890a8', '#70b0a8', '#806090', '#604030']],
   laut: [['#ffffff', '#d8fbf6', '#7fe0d8', '#2aa8c0', '#106a98', '#0a3a66'], ['#f0fffc', '#8ff0e6', '#2fc0c8', '#0a6a90', '#04304a', '#02182a']], // ombak Mutiara Laut: buih → toska → biru laut
+  // M2s: dampak bertema 7 skin langka (warna skinnya: game/skins.js th.color/color2)
+  senja: [['#fff4d8', '#ffc070', '#ff8c1a', '#c04a8a', '#7b3fe0'], ['#fff0c0', '#ffb050', '#ff7a20', '#b03a90', '#5a2ac0']],
+  naga: [['#ffe8b0', '#f0b84a', '#e0322a', '#8a1410', '#3a0808'], ['#ffe0a0', '#f0a030', '#e02a1a', '#6a0c08', '#200404']],
+  mendung: [['#ffffff', '#d6ebff', '#8ab8f0', '#4f86e0', '#1d3f8a'], ['#f0f8ff', '#b8d8ff', '#6a9ef0', '#3a6ad0', '#142e70']],
+  kawung: [['#fbf0d0', '#ead7a8', '#d39a4a', '#8a5a2a', '#3a2412'], ['#fff0c8', '#f0c878', '#d0903a', '#6a4018', '#201008']],
+  wayang: [['#fff0b8', '#d9a640', '#a3261b', '#1f8a7a', '#2a1a10'], ['#ffe8a0', '#e0a030', '#b02a1a', '#20a090', '#100804']],
+  ondel: [['#fff6d0', '#f2c230', '#e8323a', '#9a1418', '#3a0a0c'], ['#fff0b0', '#f2b020', '#e82a30', '#7a1014', '#200406']],
+  marmer: [['#ffffff', '#f4f1ec', '#e9b44a', '#b07a20', '#7d7a76'], ['#fff8e8', '#fff0d0', '#f0b840', '#a06a18', '#303030']],
 };
 
 // ---------- jarak Euclid kuadrat (Felzenszwalb & Huttenlocher), per baris lalu per kolom ----------
@@ -425,15 +433,16 @@ const DRAW = {
     poly(K.s, [[X(0.52), Y(0)], [X(0.86), Y(0)], [X(0.56), Y(0.3)], [X(0.8), Y(0.3)], [X(0.42), Y(0.62)], [X(0.62), Y(0.62)], [X(0.3), Y(1)], [X(0.36), Y(0.7)], [X(0.16), Y(0.7)], [X(0.44), Y(0.4)], [X(0.2), Y(0.4)]]); K.s.fill();
     K.b.strokeStyle = gray(0.0); K.b.lineWidth = 6; K.b.lineJoin = 'round'; K.b.beginPath(); K.b.moveTo(X(0.68), Y(0)); K.b.lineTo(X(0.42), Y(0.35)); K.b.lineTo(X(0.6), Y(0.35)); K.b.lineTo(X(0.3), Y(0.66)); K.b.lineTo(X(0.48), Y(0.66)); K.b.lineTo(X(0.3), Y(1)); K.b.stroke();
   },
-  // awan badai: gumpalan berdasar rata, bawah gelap
+  // awan badai: satu gumpal kumulus (kubah bertumpuk berdasar rata, bawah gelap, dasar berpendar); sel persegi. Gugus awan
+  // = 3–5 gumpal bertumpuk (game/fxlib.js CLOUD)
   awan(K, w, h) {
     SEED = 71;
-    const m = SPREAD + 2, base = h - m - 8;
-    vgrad(K.b, w, h, [[0, 0.74], [1, 1]]); vgrad(K.a, w, h, [[0, 0], [0.7, 0], [1, 0.35]]);
+    const m = SPREAD + 2, S = w - 2 * m, X = (u) => m + u * S, Y = (v) => m + v * S;
+    vgrad(K.b, w, h, [[0, 0.62], [0.5, 0.8], [1, 1]]); vgrad(K.a, w, h, [[0, 0], [0.68, 0], [1, 0.4]]);
     K.s.fillStyle = '#fff';
-    for (const [x, r] of [[0.16, 0.2], [0.32, 0.3], [0.5, 0.36], [0.68, 0.3], [0.85, 0.2]]) { K.s.beginPath(); K.s.arc(m + x * (w - 2 * m), base - r * (h - 2 * m) * 0.95, r * (h - 2 * m) * 0.98, 0, Math.PI * 2); K.s.fill(); }
-    K.s.fillRect(m + 14, base - 24, w - 2 * m - 28, 24);
-    for (let i = 0; i < 22; i++) { K.g.fillStyle = gray(0.6 + 0.35 * rnd()); K.g.beginPath(); K.g.arc(m + rnd() * (w - 2 * m), m + rnd() * (h - 2 * m), 8 + 10 * rnd(), 0, Math.PI * 2); K.g.fill(); }
+    for (const [x, y, r] of [[0.2, 0.78, 0.17], [0.4, 0.72, 0.22], [0.62, 0.72, 0.21], [0.82, 0.79, 0.15], [0.33, 0.52, 0.19], [0.58, 0.45, 0.24], [0.45, 0.28, 0.18], [0.73, 0.56, 0.15]]) { K.s.beginPath(); K.s.arc(X(x), Y(y), r * S, 0, Math.PI * 2); K.s.fill(); }
+    K.s.fillRect(X(0.12), Y(0.8), S * 0.76, S * 0.16);
+    for (let i = 0; i < 30; i++) { K.g.fillStyle = gray(0.6 + 0.35 * rnd()); K.g.beginPath(); K.g.arc(X(0.1 + 0.8 * rnd()), Y(0.15 + 0.75 * rnd()), 8 + 12 * rnd(), 0, Math.PI * 2); K.g.fill(); }
   },
   // segitiga foil: bingkai segitiga + segitiga kecil di dalam (ramp pelangi menyilang)
   segitiga(K, w, h) {

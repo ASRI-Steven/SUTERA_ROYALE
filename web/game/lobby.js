@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { buildCharacter, characterVariants } from '../map/rig.js';
 import { profile, saveProfile, owns, buy, equip, setName, ensureSquad, setMate, partySlots, setParty } from './profile.js';
-import { RARITY, CHAR_SKINS, GUN_SKINS, COLLECTIONS, skinById, charOutfit, applyGunSkin, skinThumb, skinFeatures, collectionOf, previewWeapon, previewCharacter, setCharAura, equipCostume, gunTheme, compileSkinAsync, applyGunSkinAsync, warmSkinCache, warmState } from './skins.js';
+import { RARITY, CHAR_SKINS, GUN_SKINS, COLLECTIONS, skinById, charOutfit, applyGunSkin, skinThumb, skinFeatures, collectionOf, previewWeapon, previewCharacter, setCharAura, equipCostume, gunTheme, compileSkinAsync, applyGunSkinAsync, warmSkinCache, warmState, bundles, bundleById, bundlePrice } from './skins.js';
 import { questState, applyMatch, claimQuest, claimAll, rerollDaily, fmtLeft, fmtProgress } from './quests.js';
 import { matchHooks } from './hooks.js';
 import { tickSkins } from './skinfx.js';
@@ -329,7 +329,7 @@ export function createLobby(o) {
   ensureSquad();
   saveProfile();
   const stage = createStage(o);
-  let diff = o.diff, panel = '', shopTab = 'char', selSkin = '', lastSummary = null, lastDeltas = [], shownCoins = profile.coins, coinAnim = 0, lookI = -1;
+  let diff = o.diff, panel = '', shopTab = 'char', selSkin = '', selSet = '', lastSummary = null, lastDeltas = [], shownCoins = profile.coins, coinAnim = 0, lookI = -1;
   let sens = 1;
   try { const v = parseFloat(localStorage.getItem('royale.sens')); if (v) sens = clamp(v, 0.3, 2.5); } catch (e) { /* abaikan */ }
   o.onSens(sens);
@@ -387,7 +387,7 @@ export function createLobby(o) {
       </div></div>`;
   }
   function thumb(s) { return `<div class="lb-thumb r-${s.rarity}" data-thumb="${s.id}" style="--rc:${rar(s).color}"><span class="lb-ph">${ic(s.id.startsWith('gun_') ? 'gun' : 'koleksi')}</span></div>`; }
-  const FEAT_IC = { anim: 'anim', sound: 'sound', kill: 'spark', tracer: 'tracer', muzzle: 'burst', glow: 'aura', aura: 'aura', model: 'user', spring: 'anim' };
+  const FEAT_IC = { anim: 'anim', sound: 'sound', kill: 'spark', tracer: 'tracer', muzzle: 'burst', glow: 'aura', aura: 'aura', model: 'user', spring: 'anim', set: 'crown' };
   function fillThumbs(root) {
     for (const el of root.querySelectorAll('[data-thumb]')) {
       const id = el.dataset.thumb;
@@ -431,6 +431,27 @@ export function createLobby(o) {
     }).join('');
   }
 
+  // ---------- bundel (tab ketiga toko): set skin senjata + karakter; harga = jumlah barang yang belum dimiliki ----------
+  const setRar = (b) => { const a = skinById(b.gun), c = skinById(b.char); return rar(a).rank >= rar(c).rank ? a : c; };
+  const setOn = (b) => profile.equipped.weapon === b.gun && profile.equipped.character === b.char;
+  function setCard(b) {
+    const price = bundlePrice(b), top = setRar(b), r = rar(top);
+    const state = setOn(b) ? `<span class="lb-tag ok">${ic('check')}Dipakai</span>` : !price ? '<span class="lb-tag">Dimiliki</span>' : `<span class="lb-price${profile.coins < price ? ' no' : ''}">${coin}<b>${fmt(price)}</b></span>`;
+    return `<button type="button" class="lb-card r-${top.rarity}${selSet === b.id ? ' sel' : ''}${price ? ' locked' : ''}" data-set="${b.id}" style="--rc:${r.color}" aria-pressed="${selSet === b.id}">
+      <span class="lb-bd-th">${thumb(skinById(b.gun))}${thumb(skinById(b.char))}</span><span class="lb-rar">Bundel</span><b>${esc(b.name)}</b>${state}</button>`;
+  }
+  function setDetail(id) {
+    const b = bundleById(id);
+    if (!b) return '';
+    const gs = skinById(b.gun), cs = skinById(b.char), price = bundlePrice(b), lack = price - profile.coins, top = setRar(b), r = rar(top);
+    const row = (s, slot) => `<div class="lb-bd-i" style="--rc:${rar(s).color}">${thumb(s)}<div><span class="lb-rar">${esc(rar(s).label)} · ${slot === 'weapon' ? 'Senjata' : 'Karakter'}</span><b>${esc(s.name)}</b></div>${profile.equipped[slot] === s.id ? `<span class="lb-tag ok">${ic('check')}Dipakai</span>` : owns(s.id) ? '<span class="lb-tag">Dimiliki</span>' : `<span class="lb-price">${coin}<b>${fmt(s.price)}</b></span>`}</div>`;
+    const act = setOn(b) ? `<span class="lb-tag ok big">${ic('check')}Sedang dipakai</span>` : !price ? `<button type="button" class="lb-btn gold" data-equipset="${b.id}">Pakai keduanya</button>`
+      : lack > 0 ? `<button type="button" class="lb-btn" disabled>${ic('lock')}Kurang ${fmt(lack)} koin</button>` : `<button type="button" class="lb-btn gold" data-buyset="${b.id}">${coin}Beli bundel · ${fmt(price)}</button>`;
+    return `<div class="lb-detail r-${top.rarity}" style="--rc:${r.color}"><div class="lb-detail-m"><span class="lb-rar">Bundel · ${esc(collectionOf(gs).name)}</span><h3>${esc(b.name)}</h3>
+      <p>Skin senjata dan skin karakter yang serasi. Harga bundel = jumlah harga barang yang belum kamu miliki. Pakai keduanya: finisher kill naik satu tingkat.</p>
+      <div class="lb-bd-l">${row(gs, 'weapon')}${row(cs, 'character')}</div></div><div class="lb-detail-a">${act}</div></div>`;
+  }
+
   // ---------- panel ----------
   const P = {
     misi() {
@@ -444,9 +465,17 @@ export function createLobby(o) {
         <p class="lb-foot">Kemajuan misi dihitung di akhir tiap pertandingan. Untuk saat ini Koin Sutera hanya didapat dari misi.</p>`;
     },
     toko() {
+      const sets = bundles();
+      if (shopTab === 'set' && !sets.length) shopTab = 'char';
+      const tabs = `<div class="lb-tabs" role="tablist"><button type="button" role="tab" data-tab="char" aria-selected="${shopTab === 'char'}">${ic('koleksi', 'lb-i-s')}Karakter · ${CHAR_SKINS.length}</button><button type="button" role="tab" data-tab="gun" aria-selected="${shopTab === 'gun'}">${ic('gun', 'lb-i-s')}Senjata · ${GUN_SKINS.length}</button>${sets.length ? `<button type="button" role="tab" data-tab="set" aria-selected="${shopTab === 'set'}">${ic('crown', 'lb-i-s')}Bundel · ${sets.length}</button>` : ''}</div>`;
+      if (shopTab === 'set') {
+        if (!sets.some((b) => b.id === selSet)) selSet = (sets.find((b) => bundlePrice(b) > 0) || sets[0]).id;
+        return `${tabs}<p class="lb-foot">Satu skin senjata + satu skin karakter yang serasi. Barang yang sudah kamu miliki tidak dibayar lagi.</p>
+          <div class="lb-grid">${sets.map(setCard).join('')}</div>${setDetail(selSet)}`;
+      }
       const list = shopTab === 'gun' ? GUN_SKINS : CHAR_SKINS;
       if (!list.some((s) => s.id === selSkin)) selSkin = (list.find((s) => !owns(s.id) && s.rarity === 'legendaris') || list.find((s) => !owns(s.id)) || list[0]).id;
-      return `<div class="lb-tabs" role="tablist"><button type="button" role="tab" data-tab="char" aria-selected="${shopTab === 'char'}">${ic('koleksi', 'lb-i-s')}Karakter · ${CHAR_SKINS.length}</button><button type="button" role="tab" data-tab="gun" aria-selected="${shopTab === 'gun'}">${ic('gun', 'lb-i-s')}Senjata · ${GUN_SKINS.length}</button></div>
+      return `${tabs}
         <p class="lb-foot">${shopTab === 'gun' ? 'Skin senjata berlaku untuk semua senjatamu. Epik & legendaris: animasi, suara tembakan sendiri, pelacak berwarna, dan efek kill.' : 'Skin karakter dipakai di lobi, pertandingan, dan lengan orang pertama. Epik & legendaris: pola beranimasi; legendaris dengan aura.'}</p>
         ${byCollection(list, 'shop')}
         ${skinDetail(selSkin)}`;
@@ -595,6 +624,11 @@ export function createLobby(o) {
   let killT = 0;
   function preview() {
     if (panel !== 'toko' && panel !== 'koleksi') return;
+    if (panel === 'toko' && shopTab === 'set') { // bundel: anggota 0 memakai skin karakter set, regu memegang senjata ber-skin set
+      const b = bundleById(selSet);
+      if (b) { clearTimeout(killT); stage.gunHide(); stage.preview(b.char); stage.gunPreview(b.gun); stage.aim('member', 0); }
+      return;
+    }
     const s = skinById(selSkin);
     if (!s) return;
     clearTimeout(killT);
@@ -623,6 +657,13 @@ export function createLobby(o) {
     modal(`<h3>Beli skin ini?</h3><div class="lb-dlg-s" style="--rc:${rar(s).color}">${thumb(s)}<div><span class="lb-rar">${esc(rar(s).label)}</span><b>${esc(s.name)}</b><p>${coin}<b>${fmt(s.price)}</b> · sisa ${fmt(profile.coins - s.price)} koin</p></div></div>
       <div class="lb-dlg-a"><button type="button" class="lb-btn ghost" data-act="cancel">Batal</button><button type="button" class="lb-btn gold" data-act="dobuy" data-id="${id}" autofocus>Beli</button></div>`, (d) => fillThumbs(d));
   }
+  function confirmBuySet(id) {
+    const b = bundleById(id), price = b ? bundlePrice(b) : 0;
+    if (!b || !price) return;
+    const items = [b.gun, b.char].filter((x) => !owns(x)).map(skinById);
+    modal(`<h3>Beli bundel ini?</h3><div class="lb-dlg-s" style="--rc:${rar(setRar(b)).color}"><span class="lb-bd-th">${items.map(thumb).join('')}</span><div><span class="lb-rar">Bundel · ${items.length} barang</span><b>${esc(b.name)}</b><p>${coin}<b>${fmt(price)}</b> · sisa ${fmt(profile.coins - price)} koin</p></div></div>
+      <div class="lb-dlg-a"><button type="button" class="lb-btn ghost" data-act="cancel">Batal</button><button type="button" class="lb-btn gold" data-act="dobuyset" data-id="${b.id}" autofocus>Beli</button></div>`, (d) => fillThumbs(d));
+  }
   function renameDlg() {
     modal(`<h3>Nama pemain</h3><input type="text" maxlength="14" value="${esc(profile.name)}" data-newname aria-label="Nama pemain" spellcheck="false" autocomplete="off" autofocus>
       <div class="lb-dlg-a"><button type="button" class="lb-btn ghost" data-act="cancel">Batal</button><button type="button" class="lb-btn gold" data-act="dorename">Simpan</button></div>`, (d) => d.querySelector('input').select());
@@ -645,6 +686,17 @@ export function createLobby(o) {
     if (d.go !== undefined) { go(d.go === panel && d.go !== '' && t.closest('.lb-nav') ? '' : d.go); return; }
     if (d.tab) { shopTab = d.tab; selSkin = ''; drawPanel(); preview(); return; }
     if (d.skin) { selSkin = d.skin; killN = 0; drawPanel(); preview(); return; }
+    if (d.set) { selSet = d.set; drawPanel(); preview(); return; }
+    if (d.buyset) { confirmBuySet(d.buyset); return; }
+    if (d.equipset) { // pakai skin senjata & karakter set sekaligus
+      const b = bundleById(d.equipset);
+      if (b && equip('weapon', b.gun) && equip('character', b.char)) {
+        toast(`${ic('check')}<b>${esc(b.name)}</b> dipakai`);
+        stage.build(0); stage.gunPreview(b.gun); stage.preview(b.char);
+        const gs = skinById(b.gun); if (gs.th && gs.th.voice) { audio.unlockAudio(); audio.skinCue('equip', gs.th.voice); }
+      }
+      refresh(); return;
+    }
     if (d.kind) { showKind = d.kind; for (const b of $$('[data-kind]')) b.setAttribute('aria-pressed', String(b.dataset.kind === showKind)); preview(); return; }
     if (d.hear) { const s = skinById(d.hear); audio.previewShot(showKind, s && s.th ? s.th.voice || null : null); return; }
     if (d.fxdemo) { // Skin v2: peragaan efek berbentuk; Kill & Finisher: hitungan beruntun naik tiap klik (1 → 5)
@@ -691,6 +743,13 @@ export function createLobby(o) {
       case 'doreroll': if (modalClose) modalClose(); if (rerollDaily()) toast(`${ic('refresh')}Misi harian diganti`); refresh(); break;
       case 'rename': renameDlg(); break;
       case 'dorename': { const v = elModal.querySelector('[data-newname]').value; if (setName(v)) { if (modalClose) modalClose(); refresh(); } break; }
+      case 'dobuyset': { // koin dicek ≥ jumlah dulu, lalu satu buy() per barang yang belum dimiliki
+        const b = bundleById(d.id), price = b ? bundlePrice(b) : 0;
+        if (modalClose) modalClose();
+        if (b && price && profile.coins >= price) { for (const x of [b.gun, b.char]) if (!owns(x)) buy(x, skinById(x).price); toast(`${ic('check')}<b>${esc(b.name)}</b> jadi milikmu`, 'gold'); selSet = b.id; }
+        else toast('Koin belum cukup', 'warn');
+        refresh(); break;
+      }
       case 'dobuy': { const s = skinById(d.id); if (modalClose) modalClose(); if (s && buy(s.id, s.price)) { toast(`${ic('check')}<b>${esc(s.name)}</b> jadi milikmu`, 'gold'); selSkin = s.id; } else toast('Koin belum cukup', 'warn'); refresh(); break; }
       case 'reset': modal(`<h3>Atur ulang profil?</h3><p>Koin, skin yang dibeli, misi, dan nama regu dihapus dari peramban ini. Tidak bisa dibatalkan.</p><div class="lb-dlg-a"><button type="button" class="lb-btn ghost" data-act="cancel" autofocus>Batal</button><button type="button" class="lb-btn danger" data-act="doreset">Hapus</button></div>`); break;
       case 'doreset': try { localStorage.removeItem('royale.profile.v1'); } catch (er) { /* abaikan */ } location.reload(); break;
