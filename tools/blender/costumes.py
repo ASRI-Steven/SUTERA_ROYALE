@@ -544,6 +544,8 @@ def compose(var, res=RES):
     slotmap = -np.ones((res, res), dtype=np.int16); skinm = np.zeros((res, res), dtype=np.float32); scalp = np.zeros((res, res), dtype=np.float32)
     ys, xs = np.nonzero(cov)
     side = var['atlas_side']
+    seam_on = bool(COSTUMES.get(var['cid'], {}).get('seams'))
+    Pmap = np.zeros((res, res, 3), dtype=np.float32) if seam_on else None
     for pi, p in enumerate(parts):
         if 'auv' not in p:
             continue
@@ -594,12 +596,16 @@ def compose(var, res=RES):
         name, kw = p['mat']
         o = TX.MATS[name](ctx, **kw)
         alb[y, x] = o['alb']; rough[y, x] = np.clip(o['rough'], 0.04, 1); metal[y, x] = np.clip(o['metal'], 0, 1); ao[y, x] = aot
+        if seam_on:
+            Pmap[y, x] = Pt
         if 'h' in o and o['h'] is not None:
             hgt[y, x] = o['h']
         if 'nor' in o:
             nor[y, x] = o['nor']
         # meter per texel pulau ini (skala seragam per pulau = sisi atlas / res / prioritas)
         mpt[y, x] = side / res / np.array([island_prio(p, np.unique(p['tris'][p['tri_isl'] == ii][:, :, 0])) for ii in np.unique(p['tri_isl'])])[np.searchsorted(np.unique(p['tri_isl']), p['tri_isl'][t])]
+    if seam_on:
+        apply_seams(parts, pid, alb, rough, hgt, Pmap)
     # relief → normal tangen (x = u, y = v pada larik; gaya OpenGL), ditambahkan ke normal sumber
     dx = np.zeros_like(hgt); dy = np.zeros_like(hgt)
     okx = (pid[:, 2:] == pid[:, :-2]) & (pid[:, 1:-1] >= 0); oky = (pid[2:, :] == pid[:-2, :]) & (pid[1:-1, :] >= 0)
@@ -610,6 +616,46 @@ def compose(var, res=RES):
     nor = n * 0.5 + 0.5
     var['maps'] = dict(alb=alb, nor=nor, ao=ao, rough=rough, metal=metal, slot=slotmap, cov=cov, skin=skinm, scalp=scalp, tid=tid, bar=bar, pid=pid)
     return var['maps']
+
+
+SEAM_MATS_WEAR = ('leather', 'steel', 'gold')
+
+
+def apply_seams(parts, pid, alb, rough, hgt, Pmap):
+    """Mutu (rancangan §1.2): garis jahit di tepi pulau UV & aus tepi — hanya kostum ber-COSTUMES.seams (ondel, kabut).
+    Jarak texel ke tepi pulau lewat erosi 4-arah (≤ 5 langkah ≈ 9 mm pada 1,7–1,9 mm/texel). Kain (lapisan mhclo 'cloth'/'shoe' dan
+    bagian buatan ber-seams): alur 2–3 texel dari tepi + jahitan putus-putus 5,5 mm (benang lebih terang, timbul), tepi 0–1 texel
+    sedikit gelap (lipatan). Logam/kulit: tepi 0–1 texel lebih terang & kasar (aus)."""
+    for pi, p in enumerate(parts):
+        mat = p.get('mat') if isinstance(p.get('mat'), tuple) else None
+        name = mat[0] if mat else ''
+        want = bool(p.get('seams')) if p.get('bl') else (p['kind'] in ('cloth', 'shoe') and name not in ('rubber',))
+        wear = name in SEAM_MATS_WEAR
+        if not (want or wear):
+            continue
+        m = pid == pi
+        if not m.any():
+            continue
+        d = np.full(m.shape, 99, dtype=np.int16); cur = m.copy()
+        for k in range(5):
+            er = cur.copy(); er[1:, :] &= cur[:-1, :]; er[:-1, :] &= cur[1:, :]; er[:, 1:] &= cur[:, :-1]; er[:, :-1] &= cur[:, 1:]
+            d[cur & ~er] = k; cur = er
+            if not cur.any():
+                break
+        if want:
+            yy, xx = np.nonzero((d == 2) | (d == 3))
+            hgt[yy, xx] -= 0.00012
+            P = Pmap[yy, xx]
+            dash = np.sin((P[:, 0] + P[:, 1] + P[:, 2]) * (2 * math.pi / 0.0055)) > 0.15
+            dy, dx = yy[dash], xx[dash]
+            alb[dy, dx] = np.clip(alb[dy, dx] * 1.55 + 0.02, 0, 1)
+            hgt[dy, dx] += 0.00026
+            ey, ex = np.nonzero(d <= 1)
+            alb[ey, ex] *= 0.86
+        if wear:
+            ey, ex = np.nonzero(d <= 1)
+            alb[ey, ex] = np.clip(alb[ey, ex] * 1.18, 0, 1); rough[ey, ex] = np.clip(rough[ey, ex] + 0.08, 0.04, 1)
+        log(f"   jahit/aus {p['name']}: {'jahit ' if want else ''}{'aus ' if wear else ''}{int(m.sum())} texel")
 
 
 PY = shutil.which('python3')

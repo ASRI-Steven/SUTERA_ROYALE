@@ -22,8 +22,9 @@ def sstep(a, b, x):
 
 
 class Mesh:
-    def __init__(self, name, mat, wspec, tris=None, prio=1.0, tris1=None):
+    def __init__(self, name, mat, wspec, tris=None, prio=1.0, tris1=None, seams=False):
         self.name, self.mat, self.wspec, self.tris, self.prio, self.tris1 = name, mat, wspec, tris, prio, tris1  # tris1: jatah LOD1 (bawaan tris × LOD1)
+        self.seams = seams  # garis jahit di tepi pulau UV (compose, hanya kostum ber-COSTUMES.seams)
         self.P, self.UV, self.Q, self.T, self.G, self.n, self.ng = [], [], [], [], [], 0, 0
 
     def _add(self, P, UV, T, Q=None):
@@ -128,7 +129,7 @@ class Mesh:
         N = acc[inv]; N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-12)
         faces = [np.stack([t, t], axis=1) for t in T]
         return dict(name=self.name, kind='cloth', bl=True, rest=P, pos=P.copy(), faces=faces, uv=UV, q=Q, nrm=N, wspec=self.wspec, mat=self.mat,
-                    budget=self.tris or len(T), budget1=self.tris1, prio=self.prio)
+                    budget=self.tris or len(T), budget1=self.tris1, prio=self.prio, seams=self.seams)
 
 
 # ---------- konteks ukuran tubuh ----------
