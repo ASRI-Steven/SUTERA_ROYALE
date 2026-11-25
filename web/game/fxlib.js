@@ -34,7 +34,7 @@ function make({ scene, camera }) {
   let V = null, vm = null, theme = null, level = 2, shots = 0, impacts = 0, casN = 0, LQ = 1, pendEquip = 0;
   try { const s = localStorage.getItem('royale.skinfx'), i = SKINFX_LEVELS.indexOf(s); if (i >= 0) level = i; } catch (e) { /* abaikan */ }
   const cell = {}; for (const n of atlas.names) cell[n] = atlas.cell(n);
-  const pal = {}; for (const n of ['merak', 'emas', 'garuda', 'magma', 'abu', 'plasma', 'es', 'neon', 'songket', 'keris', 'petir', 'holoC', 'holoM', 'holoY', 'spektrum', 'mutiara', 'laut', 'senja', 'naga', 'mendung', 'kawung', 'wayang', 'ondel', 'marmer']) pal[n] = atlas.palRow(n);
+  const pal = {}; for (const n of ['merak', 'emas', 'garuda', 'magma', 'abu', 'plasma', 'es', 'neon', 'songket', 'keris', 'petir', 'holoC', 'holoM', 'holoY', 'spektrum', 'mutiara', 'laut', 'senja', 'naga', 'mendung', 'kawung', 'wayang', 'ondel', 'marmer', 'kayon']) pal[n] = atlas.palRow(n);
   const HOLO = [pal.holoC, pal.holoM, pal.holoY];
   // jangkar senjata: A = orang pertama (diisi vm.anchors tiap frame), S = etalase lobi. a = "atas", b = "samping" di ruang
   // senjata, dipilih supaya bidang (a, b) menghadap kamera: A → sumbu layar (kipas selalu condong ke kanan-luar layar,
@@ -646,6 +646,66 @@ function make({ scene, camera }) {
       beam(v2.set(F.cx, p.y, F.cz), 2.0, 4.5, 0.1, pal.mutiara, 1.6, 0.9, 0.7);
       if (F.lod < 2) { burst(p, 0.6, cell.gelembung, 12 + 4 * tier, 0.2, 0.36, 0.3, 1.4, 1, 2.6, pal.mutiara, P.rise, 1.1, 1.6, -999, 1, 0.5, 0.03); burst(p, 1.0, cell.butir, 8, 0.1, 0.15, 1, 2.5, 2, 4, pal.mutiara, P.drop, 0.8, 1.6, -999, 1, 1.0, 0.01); }
       if (tier >= 2) helix(p, 0.3, cell.gelembung, 10, 1.6, 1.6, 3, 0.3, pal.mutiara, P.orbit, 1.4, 1.6, 1, 0, 0.2, 0.03);
+    },
+  };
+
+  // ===== Kayon Blencong (legendaris, M3a): daun kerawang (tatah), percik ambar, siluet gunungan abstrak (tanpa gapura, hewan,
+  // atau wajah; §4.5). Pahlawan = preset `hero` (tumbuh dari pangkal, ayun kiri-kanan dua kali, diam, larut dari pucuk) =====
+  THEMES.kayon = {
+    name: 'Kayon Blencong', finisher: 'Tancep Kayon', brass: '#d6a446',
+    cells: ['tatah', 'gunungan', 'garis', 'kilau4', 'cincin', 'butir'], cas: [cell.tatah, pal.kayon, 0.05, P.dropVm, 3, 0.5], kn: [cell.tatah, cell.tatah, pal.kayon, 1.6, P.drift, 0.5],
+    fire(L, R, n) {
+      const ads = R.ads > 0.5;
+      pop(L, R.muzzle, cell.kilau4, (ads ? 0.05 : 0.1) * (R.show ? 1.5 : 1), pal.kayon, 2.6, 0.12, P.pop, 0, ZERO, 1, L.rand() * TAU); // pijar blencong
+      if (ads ? L.rand() > 0.35 : R.auto && (n & 1)) return;
+      spray(L, R, R.muzzle, cell.garis, 2, R.show ? 0.18 : 0.14, 2.2, 3.2, pal.kayon, P.streak, 0.26, 2.4, 0.22, 0.6); // percik ambar
+      if (!R.auto || (n & 3) === 0) spray(L, R, R.muzzle, cell.tatah, 1, R.show ? 0.12 : 0.09, 1.4, 2.2, pal.kayon, P.flip, 0.55, 1.3, 0.5, 0.4); // satu daun tatah terlempar
+    },
+    fireWorld(p, d, n, k, floorY, sp) {
+      wShed(p, d, 1, cell.tatah, 0.18, 0.24, pal.kayon, P.drift, 1.3, k, floorY, sp, 1.4);
+      if (W.rand() < 0.5) W.emit(p.x, p.y, p.z, d.x * 10 * sp, d.y * 10 * sp + 0.5, d.z * 10 * sp, 0, 1, 0, 0, 0.4 * k, 0.16, P.streak, 0, pal.kayon, 2.4, 0, 0, cell.garis, 0.35);
+    },
+    impact(p, d, full) { hit(p, d, cell.tatah, 0.3, pal.kayon, 2.0, 0.42, P.bloom, 0, 0.5); if (full) ricochet(p, d, cell.garis, 3, 0.12, 0.18, pal.kayon, P.streak, 0.3, 2.2, 0.2); },
+    cue(L, R, ev, k) { // ketukan kayu (bunyi) + kipas lima daun tatah
+      if (ev === 'out') gunShed(L, R.mag, cell.tatah, cnt(L, 2 * k), 0.06, 0, -0.22, 0, 0.15, dropP(L), 0.6, 1.3, 0, pal.kayon, 0.5);
+      else if (ev === 'in') { gunFan(L, R, R.mag, cell.tatah, 5, 0.07, -55, -165, 0.32, P.fanFast, 0, 1.4, 0, -1, pal.kayon); pop(L, R.mag, cell.kilau4, 0.05, pal.kayon, 2.4, 0.3, P.glint, 0.08); }
+      else if (ev === 'bolt') { pop(L, R.port, cell.tatah, 0.07, pal.kayon, 2.0, 0.35, P.spinPop); spray(L, R, R.port, cell.garis, 2, 0.08, 1.2, 1.8, pal.kayon, P.streak, 0.25, 2.2, 0.22, 0.1, 0, 0.03); }
+    },
+    equip(L, R) { gunFan(L, R, R.top, cell.tatah, qn(5, 3), 0.1, R.f0, R.f1, 0.42, P.fanFast, 0, 1.4, 0, 1, pal.kayon); pop(L, R.top, cell.kilau4, 0.07, pal.kayon, 2.4, 0.4, P.glint, 0.1); },
+    inspect(L, R) { // bayang daun kerawang berombak sepanjang laras + pijar blencong di atas receiver
+      gunRun(L, R, cell.tatah, qn(5, 3), 0.1, pal.kayon, P.wave, 0.7, 0.13, 1.3, 0.5, 0, 0.1, 0);
+      VZ.copy(R.top).addScaledVector(R.a, 0.04); pop(L, VZ, cell.kilau4, 0.06, pal.kayon, 2.6, 1.6, P.glint, 0.3);
+    },
+    // kill di senjata: bayang daun kerawang berkibar di atas receiver; beruntun ≥ 5: gunungan kecil tegak di atasnya
+    killGun(L, R, tier, head) {
+      if (R.ads > 0.5) { spray(L, R, R.muzzle, cell.tatah, 2, 0.06, 1.2, 1.8, pal.kayon, P.flip, 0.45, 1.3); return; }
+      const N = qn([5, 7, 9][tier] + (head && tier < 2 ? 2 : 0), 4), len = R.show ? [0.11, 0.12, 0.13][tier] : [0.085, 0.095, 0.105][tier];
+      const p = v3.copy(R.top).addScaledVector(R.b, R.show ? 0 : 0.025);
+      gunFan(L, R, p, cell.tatah, N, len, R.f0, R.f1, 0.95, P.fan, 0.3, 1.4, 0.05, 1, pal.kayon);
+      if (tier >= 1) gunFan(L, R, p, cell.tatah, qn(4, 2), len * 0.62, R.f0 + 10, R.f1 - 12, 0.95, P.fan, 0, 1.5, 0.12, 1, pal.kayon);
+      if (tier >= 2) L.emit(p.x, p.y, p.z, R.b.x, R.b.y, R.b.z, R.a.x, R.a.y, R.a.z, 0, R.show ? 0.2 : 0.15, 0.5, P.hero, L.rand(), pal.kayon, 1.5, 1, 0, cell.gunungan, 1.5, 0.15);
+      pop(L, p, cell.kilau4, 0.05 + 0.012 * tier, pal.kayon, 2.6, 0.5, P.glint, 0.05);
+      spray(L, R, p, cell.garis, qn(4, 2), 0.08, 1.0, 1.8, pal.kayon, P.streak, 0.3, 2.4, 0.22, 0.2, 0.1, 0.03);
+    },
+    // "Tancep Kayon": gunungan 2,8 m tumbuh di belakang korban, berkibar kiri-kanan dua kali, ditancapkan (dentum kayu ±1,3 dtk),
+    // larut dari pucuk jadi 12 daun tatah; pendar ambar blencong = dua cakram aditif di belakangnya (tampak di tepi & menembus
+    // lubang tatahan). Beruntun ≥ 3: dua kayon pengapit 2 m.
+    finisher(p, F, tier) {
+      const kayon = (ox, back, size, dl, leaves) => {
+        const x = F.cx + F.sx * ox + F.bx * back, z = F.cz + F.sz * ox + F.bz * back;
+        // cahaya blencong di belakang: cakram ambar besar redup + cakram kecil terang di tengah badan (kelir yang disinari lampu)
+        W.emit(x + F.bx * 0.35, p.y + size * 0.55, z + F.bz * 0.35, F.sx, 0, F.sz, 0, 1, 0, 0, size * 1.2, 1, P.glow, 0, pal.kayon, 0.9, 0, 0.6, cell.butir, 2.3 - dl, dl + 0.1);
+        W.emit(x + F.bx * 0.3, p.y + size * 0.6, z + F.bz * 0.3, F.sx, 0, F.sz, 0, 1, 0, 0, size * 0.62, 1, P.glow, 0, pal.kayon, 1.5, 0, 0.6, cell.butir, 2.2 - dl, dl + 0.15);
+        W.emit(x, p.y, z, F.sx, 0, F.sz, 0, 1, 0, 0, size, 0.5, P.hero, W.rand(), pal.kayon, 1.5, 0, 0, cell.gunungan, 2.4 - dl, dl);
+        if (F.lod < 2) for (let i = 0, n = qn(leaves, 3); i < n; i++) {
+          const u = n > 1 ? i / (n - 1) : 0.5, y = p.y + size * (0.42 + 0.52 * u), s = rr(W, -1, 1);
+          W.emit(x + F.sx * s * size * 0.16, y, z + F.sz * s * size * 0.16, F.sx * s * 0.8 - F.bx * 0.3, rr(W, 0.1, 0.6), F.sz * s * 0.8 - F.bz * 0.3, rr(W, -0.5, 0.5), 1, rr(W, -0.5, 0.5), 0, rr(W, 0.24, 0.34) * size / 2.8, 0.5, P.drift, W.rand(), pal.kayon, 1.4, 0, p.y, cell.tatah, rr(W, 1.1, 1.5), dl + 1.78 + 0.46 * (0.7 - 0.52 * u)); // lepas saat garis larut (dari pucuk) melewati tingginya
+        }
+      };
+      kayon(0, 0, 2.8, 0.02, 12);
+      if (tier >= 1) { kayon(-1.3, 0.3, 2.0, 0.16, 4); kayon(1.3, 0.3, 2.0, 0.2, 4); }
+      stamp(v2.set(F.cx, p.y, F.cz), 0.05, cell.cincin, 2.2 + 0.5 * tier, pal.kayon, 1.6, 0.7, P.ring, 0.15, 1.3); // ditancapkan
+      if (F.lod < 2) for (let i = 0; i < qn(4 + 2 * tier, 2); i++) { const a = rr(W, -1.2, 1.2); W.emit(F.cx, p.y + 0.08, F.cz, F.sx * Math.sin(a) * 2.5, Math.cos(a) * 2.2 + 0.6, F.sz * Math.sin(a) * 2.5, 0, 1, 0, 0, 0.36, 0.16, P.streak, 0, pal.kayon, 2.4, 0, 0, cell.garis, 0.4, 1.3 + i * 0.02); }
     },
   };
 

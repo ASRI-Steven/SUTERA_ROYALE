@@ -16,6 +16,8 @@ const CELLS = {
   tetes: [128, 128], asap: [128, 128], serpih: [128, 128], chevron: [128, 128], pelat: [128, 128], salju: [128, 128], glif: [128, 128], bintang8: [128, 128],
   ketupat: [128, 128], kelopak: [128, 128], mendak: [128, 128], segitiga: [128, 128], prisma: [128, 128], kerang: [128, 128], gelembung: [128, 128], butir: [128, 128],
   awan: [256, 256], ombak: [256, 128], // awan: gumpal kumulus persegi (M2s; dulu 256×128 berdasar lebar → gugus pipih)
+  // M3a: Kayon (daun kerawang, gunungan = siluet pahlawan)
+  tatah: [128, 256], gunungan: [256, 512],
 };
 // palet: [ramp albedo, ramp emisi] (hex, merata 0..1)
 const PALETTES = {
@@ -46,6 +48,8 @@ const PALETTES = {
   wayang: [['#fff0b8', '#d9a640', '#a3261b', '#1f8a7a', '#2a1a10'], ['#ffe8a0', '#e0a030', '#b02a1a', '#20a090', '#100804']],
   ondel: [['#fff6d0', '#f2c230', '#e8323a', '#9a1418', '#3a0a0c'], ['#fff0b0', '#f2b020', '#e82a30', '#7a1014', '#200406']],
   marmer: [['#ffffff', '#f4f1ec', '#e9b44a', '#b07a20', '#7d7a76'], ['#fff8e8', '#fff0d0', '#f0b840', '#a06a18', '#303030']],
+  // M3a. kayon: emas sungging → ambar → kulit hitam; emisi = cahaya blencong ambar
+  kayon: [['#fff0c0', '#e0a83a', '#b8741e', '#3a2414', '#0d0a08'], ['#fff2c8', '#ffc45a', '#ff9a2a', '#7a3a0a', '#1a0a02']],
 };
 
 // ---------- jarak Euclid kuadrat (Felzenszwalb & Huttenlocher), per baris lalu per kolom ----------
@@ -526,6 +530,69 @@ const DRAW = {
   },
 };
 
+
+// ---------- M3a: Kayon ----------
+// daun kerawang (Kayon): daun runcing bertangkai, tepi & urat emas, berlubang tatahan (tetes miring ke urat + titik di urat);
+// emisi = cahaya blencong ambar dari balik lubang. Tanpa wajah/hewan.
+DRAW.tatah = function (K, w, h) {
+  const cx = w / 2, m = SPREAD + 3, top = m, bot = h - m - 16, H = bot - top, hw = w / 2 - m - 2;
+  const leaf = (ctx) => { ctx.beginPath(); ctx.moveTo(cx, top);
+    ctx.bezierCurveTo(cx + hw * 0.55, top + H * 0.18, cx + hw * 1.08, top + H * 0.52, cx + hw * 0.62, top + H * 0.86);
+    ctx.quadraticCurveTo(cx + hw * 0.3, bot, cx, bot); ctx.quadraticCurveTo(cx - hw * 0.3, bot, cx - hw * 0.62, top + H * 0.86);
+    ctx.bezierCurveTo(cx - hw * 1.08, top + H * 0.52, cx - hw * 0.55, top + H * 0.18, cx, top); ctx.closePath(); };
+  K.s.fillStyle = '#fff'; leaf(K.s); K.s.fill(); K.s.fillRect(cx - 3, bot - 4, 6, h - m - bot + 2); // tangkai
+  fillAll(K.b, 0.86, w, h);
+  K.b.strokeStyle = gray(0.12); K.b.lineJoin = 'round'; K.b.lineWidth = 9; leaf(K.b); K.b.stroke();
+  K.b.lineWidth = 4; K.b.beginPath(); K.b.moveTo(cx, h - m); K.b.lineTo(cx, top + H * 0.12); K.b.stroke();
+  K.b.lineWidth = 2.5; for (const v of [0.3, 0.48, 0.66]) for (const sg of [-1, 1]) { K.b.beginPath(); K.b.moveTo(cx, top + H * (v + 0.08)); K.b.quadraticCurveTo(cx + sg * hw * 0.35, top + H * v, cx + sg * hw * 0.62, top + H * (v - 0.07)); K.b.stroke(); }
+  const holes = [];
+  for (const [v, sg] of [[0.24, 1], [0.32, -1], [0.42, 1], [0.5, -1], [0.6, 1], [0.68, -1], [0.78, 1]]) holes.push([cx + sg * hw * (0.4 - 0.12 * Math.abs(v - 0.5)), top + H * v, 6, sg]);
+  cut(K.s, () => { for (const [x, y, r, sg] of holes) { K.s.beginPath(); K.s.ellipse(x, y, r * 0.72, r * 1.3, -sg * 0.55, 0, Math.PI * 2); K.s.fill(); }
+    for (const v of [0.38, 0.56, 0.74]) { K.s.beginPath(); K.s.arc(cx, top + H * v, 3, 0, Math.PI * 2); K.s.fill(); } }, 1);
+  for (const [x, y, r] of holes) { const g = K.a.createRadialGradient(x, y, 0, x, y, r * 2.8); g.addColorStop(0, gray(1)); g.addColorStop(1, gray(0)); K.a.fillStyle = g; K.a.fillRect(x - r * 3, y - r * 3, r * 6, r * 6); }
+  K.a.strokeStyle = gray(0.3); K.a.lineWidth = 6; leaf(K.a); K.a.stroke();
+};
+// gunungan abstrak (Kayon, siluet pahlawan): daun kerawang raksasa meruncing, pohon hayat = batang + sulur melingkar berdaun,
+// lubang tatahan berderet di tepi dalam & di sela sulur, alas penancap dua undak. TANPA gapura, hewan, atau wajah (§4.5).
+DRAW.gunungan = function (K, w, h) {
+  SEED = 91;
+  const cx = w / 2, m = SPREAD + 3, top = m + 2, baseY = h - m - 44, H = baseY - top, W = w / 2 - m - 4;
+  const hwOf = (v) => (v < 0.62 ? W * Math.pow(Math.sin(Math.PI / 2 * v / 0.62), 1.25) : W * (1 - 0.32 * Math.pow((v - 0.62) / 0.38, 2)));
+  const outline = (ctx, inset = 0) => { ctx.beginPath(); const N = 72; for (let i = 0; i <= N; i++) { const v = i / N; ctx.lineTo(cx + Math.max(0, hwOf(v) - inset), top + v * H); } for (let i = N; i >= 0; i--) { const v = i / N; ctx.lineTo(cx - Math.max(0, hwOf(v) - inset), top + v * H); } ctx.closePath(); };
+  K.s.fillStyle = '#fff'; outline(K.s); K.s.fill();
+  K.s.fillRect(cx - W * 0.6, baseY - 4, W * 1.2, 20); K.s.fillRect(cx - W * 0.38, baseY + 14, W * 0.76, h - m - baseY - 14);
+  // ramp: kulit hitam, tepi emas ganda, alas perunggu
+  fillAll(K.b, 0.88, w, h);
+  K.b.strokeStyle = gray(0.12); K.b.lineJoin = 'round'; K.b.lineWidth = 11; outline(K.b); K.b.stroke();
+  K.b.strokeStyle = gray(0.2); K.b.lineWidth = 3; outline(K.b, 17); K.b.stroke();
+  K.b.fillStyle = gray(0.3); K.b.fillRect(cx - W * 0.6, baseY - 4, W * 1.2, 20); K.b.fillRect(cx - W * 0.38, baseY + 14, W * 0.76, h - m - baseY - 14);
+  // pohon hayat: batang + 5 tingkat sulur kiri-kanan berujung pilin, berdaun kecil
+  const gold = (lw, v = 0.14) => { K.b.strokeStyle = gray(v); K.b.lineWidth = lw; K.b.lineCap = 'round'; K.a.strokeStyle = gray(0.28); K.a.lineWidth = lw + 2; K.a.lineCap = 'round'; };
+  gold(9); for (const ctx of [K.b, K.a]) { ctx.beginPath(); ctx.moveTo(cx, baseY); ctx.bezierCurveTo(cx - 6, top + H * 0.7, cx + 6, top + H * 0.45, cx, top + H * 0.2); ctx.stroke(); }
+  const tips = [];
+  // pucuk batang: satu kuncup daun runcing (bukan sepasang pilin: dua lingkar berdampingan di puncak terbaca seperti mata)
+  for (const [ctx, v] of [[K.b, 0.14], [K.a, 0.5]]) { ctx.fillStyle = gray(v); ctx.beginPath(); ctx.moveTo(cx, top + H * 0.09); ctx.quadraticCurveTo(cx + 13, top + H * 0.17, cx, top + H * 0.23); ctx.quadraticCurveTo(cx - 13, top + H * 0.17, cx, top + H * 0.09); ctx.fill(); }
+  for (const [v, reach, lift] of [[0.8, 0.78, 0.1], [0.66, 0.8, 0.1], [0.52, 0.74, 0.09], [0.38, 0.6, 0.08]]) for (const sg of [-1, 1]) {
+    const y0 = top + H * v, hw = hwOf(v - lift) * reach, x1 = cx + sg * hw, y1 = y0 - H * lift, r = 7 + 9 * reach;
+    gold(4);
+    for (const ctx of [K.b, K.a]) { ctx.beginPath(); ctx.moveTo(cx, y0); ctx.bezierCurveTo(cx + sg * hw * 0.4, y0 + 6, cx + sg * hw * 0.75, y1 + 10, x1, y1); ctx.arc(x1 - sg * r, y1, r, sg > 0 ? 0 : Math.PI, sg > 0 ? -Math.PI * 1.3 : Math.PI * 2.3, sg > 0); ctx.stroke(); }
+    tips.push([x1 - sg * r, y1, r]);
+    // daun kecil di sepanjang sulur
+    K.b.fillStyle = gray(0.2);
+    for (const t of [0.35, 0.65]) { const lx = cx + sg * hw * t, ly = y0 + (y1 - y0) * t - 6; K.b.beginPath(); K.b.ellipse(lx, ly, 5, 10, sg * 0.9, 0, Math.PI * 2); K.b.fill(); }
+  }
+  // lubang tatahan: deret di tepi dalam, di tengah pilin sulur, dan kisi berselang di sela sulur (acak tetap)
+  const holes = [];
+  for (let i = 0; i < 26; i++) { const v = 0.08 + 0.86 * i / 25, hw = hwOf(v) - 27; if (hw > 6) for (const sg of [-1, 1]) holes.push([cx + sg * hw, top + v * H, 3.6]); }
+  for (const [x, y, r] of tips) holes.push([x, y, Math.max(3.5, r * 0.45)]);
+  for (let y = top + H * 0.14; y < baseY - 14; y += 15) for (let x = cx - W, j = 0; x < cx + W; x += 14, j++) {
+    const xx = x + ((Math.round((y - top) / 15)) % 2) * 7, v = (y - top) / H;
+    if (Math.abs(xx - cx) < 12 || Math.abs(xx - cx) > hwOf(v) - 36 || rnd() < 0.42) continue;
+    holes.push([xx, y, 2.4 + 1.2 * rnd()]);
+  }
+  cut(K.s, () => { for (const [x, y, r] of holes) { K.s.beginPath(); K.s.ellipse(x, y, r * 0.8, r * 1.2, 0, 0, Math.PI * 2); K.s.fill(); } }, 1);
+  for (const [x, y, r] of holes) { const g = K.a.createRadialGradient(x, y, 0, x, y, r * 3); g.addColorStop(0, gray(1)); g.addColorStop(1, gray(0)); K.a.fillStyle = g; K.a.fillRect(x - r * 3, y - r * 3, r * 6, r * 6); }
+};
 export function createFxAtlas() {
   const data = new Uint8Array(AW * AH * 4);
   const tex = new THREE.DataTexture(data, AW, AH, THREE.RGBAFormat, THREE.UnsignedByteType);
