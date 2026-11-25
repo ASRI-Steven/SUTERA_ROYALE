@@ -277,7 +277,11 @@ function make({ scene, camera }) {
     cells: ['lidah_api', 'tetes', 'retak', 'asap', 'serpih'], cas: [cell.serpih, pal.magma, 0.04, P.dropVm, 3, 1], kn: [cell.retak, cell.tetes, pal.magma, 1.8, P.flip, 1],
     fire(L, R, n) {
       const ads = R.ads > 0.5, m = R.muzzle;
-      gunUp(L, m, R.a.x + R.b.x * 0.3, R.a.y + R.b.y * 0.3, R.a.z + R.b.z * 0.3 + 0.5, cell.lidah_api, (ads ? 0.05 : 0.1) * (R.show ? 1.5 : 1), pal.magma, P.tongue, 0.2, 1.5);
+      // lidah 1,5× (orang pertama dulu ×1: 25 px di pinggul AR); orang pertama: moncong > 0,9 m dari kamera (AR 1,15 · runduk
+      // 1,47) diperbesar sebanding jarak supaya tinggi tampaknya setara SMG
+      let k = 1.5;
+      if (!R.show) { v2.copy(m).applyMatrix4(R.gun); k *= Math.max(1, -v2.z / 0.9); }
+      gunUp(L, m, R.a.x + R.b.x * 0.3, R.a.y + R.b.y * 0.3, R.a.z + R.b.z * 0.3 + 0.5, cell.lidah_api, (ads ? 0.05 : 0.1) * k, pal.magma, P.tongue, 0.2, 1.5);
       if (ads ? L.rand() > 0.35 : R.auto && (n & 1)) return;
       spray(L, R, m, cell.tetes, cnt(L, 3), R.show ? 0.07 : 0.05, 1.6, 2.6, pal.magma, P.flip, 0.5, 2, 1, 0.5);
     },
@@ -295,11 +299,11 @@ function make({ scene, camera }) {
     inspect(L, R) { for (let i = 0; i < 4; i++) gunShed(L, R.muzzle, cell.tetes, 1, 0.045, 0, -0.1, 0, 0.02, dropP(L), 0.6, 2, 0.2 + i * 0.4, pal.magma, 1); pop(L, R.muzzle, cell.asap, 0.1, pal.abu, 0, 1.4, P.smoke, 0.3, VZ.set(0, 0.07, 0)); gunRun(L, R, cell.lidah_api, 3, 0.05, pal.magma, P.tongue, 1.6, 0.15, 1.6, 0.5); },
     killGun(L, R, tier) {
       if (R.ads > 0.5) { spray(L, R, R.muzzle, cell.tetes, 3, 0.04, 1.2, 1.8, pal.magma, P.flip, 0.45, 2, 1); return; }
-      gunRun(L, R, cell.lidah_api, qn(6, 3), (R.show ? 0.12 : 0.085) + 0.02 * tier, pal.magma, P.tongue, tier === 2 ? 1.3 : 0.95, 0.05, 1.5, 0.5, 0, 0.05);
+      gunRun(L, R, cell.lidah_api, qn(7, 3), (R.show ? 0.12 : 0.1275) + 0.02 * tier, pal.magma, P.tongue, tier === 2 ? 1.3 : 0.95, 0.05, 1.5, 0.5, 0, 0.05); // orang pertama 1,5×, +1 lidah
       v3.copy(R.top).addScaledVector(R.b, 0.02);
       spray(L, R, v3, cell.tetes, qn(8, 3), 0.04, 0.8, 1.6, pal.magma, P.flip, 0.6, 2, 1, 0.2, 0.15, 0.04);
       if (tier >= 1) spray(L, R, v3, cell.serpih, qn(4, 2), 0.04, 0.8, 1.4, pal.magma, P.flip, 0.6, 1.5, 1, 0.2, 0.3, 0.05);
-      if (tier >= 2) gunRun(L, R, cell.lidah_api, 3, 0.06, pal.magma, P.tongue, 1.1, 0.08, 2.4, 0.5, 0, 0.2, 0.05, 0.1, 0.5);
+      if (tier >= 2) gunRun(L, R, cell.lidah_api, 3, R.show ? 0.06 : 0.09, pal.magma, P.tongue, 1.1, 0.08, 2.4, 0.5, 0, 0.2, 0.05, 0.1, 0.5);
     },
     // "Letusan": retakan menyala di tanah, pancuran lidah api, bom lava melengkung, asap
     finisher(p, F, tier) {
