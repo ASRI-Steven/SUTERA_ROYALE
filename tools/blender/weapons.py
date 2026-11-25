@@ -20,7 +20,10 @@ Kontrak GLB (web/game/assets/weapons/weapons.glb, dipakai web/game/weapons.js):
       <kind>            model orang pertama tanpa magasin/pompa (material metal dark poly grip gold glass dot)
       <kind>_mag        magasin (origin = titik masuk magasin, dianimasikan saat isi ulang); shotgun tidak punya
       shotgun_pump      pompa shotgun (origin di tengahnya, digeser di sumbu Z)
-      <kind>_lod1       satu mesh sederhana (≤ 350 segitiga) dengan warna verteks COLOR_0 (loot & tangan karakter)
+      <kind>_lod1       model dunia dekat dengan warna verteks COLOR_0 (tangan karakter dekat, lobi, panel loot): kotak
+                        build_lod1 ≤ 350 segitiga, atau M4 make_lod 2.000–2.800 segitiga (LOD_NEW)
+      <kind>_lod2       (M4, LOD_NEW) model dunia jauh 300–450 segitiga (kerumunan bot, loot di tanah); tanpa node ini
+                        runtime memakai <kind>_lod1
       <kind>_muzzle     ujung laras (empty)
       <kind>_sight      titik pada garis bidik tempat mata sejajar (empty): takik pisir belakang / pusat titik merah AR /
                         sumbu lensa okuler teropong DMR
@@ -2480,6 +2483,253 @@ def build_lod1(kind):
     return L
 
 
+# ---------------------------------------------------------------- M4: model dunia LOD1/LOD2 dari model orang pertama
+# make_lod(): rakitan orang pertama (badan + magasin + bagian bergerak + daun BUIS tegak; ar/burst: daun rebah di badan +
+# optik bawaan opt_<id>_lod1) → buang pulau kecil → remesh voxel (LOD1 1,2 mm, LOD2 4 mm: satu kulit
+# tertutup, bagian dalam & celah tipis hilang) → Decimate COLLAPSE ke anggaran segitiga → bahan tiap face = bahan face
+# rakitan terdekat → warna verteks = albedo MAT per face (make_vc_obj, tanpa AO). Decimate langsung pada rakitan (tanpa
+# remesh) gagal di uji M4a: LOD1 Gempa IoU 0,85, LOD2 tidak bisa turun di bawah ±700–1.400 segitiga (ratusan pulau).
+# lod_check() mencetak tabel: IoU siluet samping terhadap rakitan detail (LOD0), panjang bbox, kelas bahan
+# worldGunMaterial (game/skins.js), jarak telapak.
+LOD_NEW = ('pdw', 'burst', 'lmg')  # M4a: tiga perintis; senjata lain masih build_lod1 (runtime: _lod2 → _lod1)
+LOD_BUDGET = {1: (2000, 2800), 2: (300, 450)}           # senapan / SMG / shotgun
+LOD_BUDGET_PISTOL = {1: (900, 1200), 2: (150, 220)}     # P9 / Kobra
+LOD_TARGET = {1: 0.93, 2: 0.95}                         # sasaran segitiga = bagian dari batas atas anggaran
+LOD_ISLAND = {1: 0.006, 2: 0.020}                       # pulau lebih kecil dari ini (diagonal bbox) dibuang
+LOD_VOXEL = {1: 0.0012, 2: 0.004}
+LOD_IOU = {1: 0.93, 2: 0.85}
+LOD_BBOX = {1: 0.002, 2: 0.005}
+LOD_REPORT = []  # hasil lod_check() bangunan terakhir
+
+
+def lod_sources(kind, d):
+    """Salinan bmesh rakitan sebelum make_obj (yang membebaskannya): [(bmesh, geser)] + optik bawaan (lo dan detail)."""
+    S = [(d['body'].copy(), None)]
+    if 'mag' in d:
+        S.append((d['mag'][0].copy(), Vector(d['mag'][1])))
+    if 'pump' in d:
+        S.append((d['pump'][0].copy(), Vector(d['pump'][1])))
+    for (pn, pb, po_) in d.get('parts', []):
+        S.append((pb.copy(), Vector(po_)))
+    if 'buis' in d:
+        S.append((d['buis'][0].copy(), None))  # daun tegak (senjata tanpa optik bawaan)
+    oid = OPTIC_DEFAULT.get(kind)
+    lo, hi = [], []
+    if oid:
+        m = Vector(d['optic'])
+        lo.append((OPTICS[oid](lo=True)['body'], m))
+        hi.append((OPTICS[oid]()['body'], m))
+    return dict(parts=S, opt_lo=lo, opt_hi=hi)
+
+
+def lod_merge(items):
+    bm = bmesh.new()
+    for b, off in items:
+        c = b.copy()
+        if off is not None:
+            bmesh.ops.translate(c, vec=off, verts=c.verts)
+        merge(bm, c)
+    bm.normal_update()  # normal face lama (mis. tutup pelat setelah boolean) bisa nol → tesselasi BVH salah
+    return bm
+
+
+def drop_islands(bm, dmin):
+    """Buang pulau (komponen terhubung) dengan diagonal bbox < dmin."""
+    bm.verts.index_update()
+    seen = bytearray(len(bm.verts))
+    kill = []
+    for v0 in bm.verts:
+        if seen[v0.index]:
+            continue
+        comp, stack = [], [v0]
+        seen[v0.index] = 1
+        while stack:
+            v = stack.pop()
+            comp.append(v)
+            for e in v.link_edges:
+                u = e.other_vert(v)
+                if not seen[u.index]:
+                    seen[u.index] = 1
+                    stack.append(u)
+        xs, ys, zs = [v.co.x for v in comp], [v.co.y for v in comp], [v.co.z for v in comp]
+        if math.sqrt((max(xs) - min(xs)) ** 2 + (max(ys) - min(ys)) ** 2 + (max(zs) - min(zs)) ** 2) < dmin:
+            kill += comp
+    if kill:
+        bmesh.ops.delete(bm, geom=kill, context='VERTS')
+    return len(kill)
+
+
+def lod_decimate(bm, lo, hi):
+    """Decimate COLLAPSE (modifier) sampai segitiga di [lo, hi]; membebaskan bm → (bmesh baru, segitiga)."""
+    me = bpy.data.meshes.new('_lod')
+    bm.to_mesh(me)
+    n_in = tris_bm(bm)
+    bm.free()
+    for n in MAT_NAMES:  # slot bahan lengkap → indeks bahan global tetap utuh lewat modifier
+        me.materials.append(MATS[n])
+    ob = bpy.data.objects.new('_lod', me)
+    bpy.context.scene.collection.objects.link(ob)
+    md = ob.modifiers.new('col', 'DECIMATE')
+    md.decimate_type = 'COLLAPSE'
+    md.use_collapse_triangulate = True
+    dg = bpy.context.evaluated_depsgraph_get()
+
+    def count(r):
+        md.ratio = r
+        dg.update()
+        ev = ob.evaluated_get(dg)
+        m2 = ev.to_mesh()
+        n = sum(len(p.vertices) - 2 for p in m2.polygons)
+        ev.to_mesh_clear()
+        return n
+    t = (lo + hi) / 2
+    a, b, r = 0.0, 1.0, min(1.0, t / max(1, n_in))
+    for _ in range(20):  # tebakan sebanding (segitiga ≈ rasio × masukan), dijaga bisection
+        n = count(r)
+        if lo <= n <= hi:
+            break
+        if n > hi:
+            b = r
+        else:
+            a = r
+        r2 = r * t / max(1, n)
+        r = r2 if a < r2 < b else (a + b) / 2
+    me2 = bpy.data.meshes.new_from_object(ob.evaluated_get(dg))
+    out = bmesh.new()
+    out.from_mesh(me2)
+    bpy.data.objects.remove(ob)
+    bpy.data.meshes.remove(me)
+    bpy.data.meshes.remove(me2)
+    return out, tris_bm(out)
+
+
+def lod_remesh(bm, voxel):
+    """Remesh voxel (modifier) → kulit tertutup tunggal; membebaskan bm. Indeks bahan hilang (diisi lod_paint)."""
+    me = bpy.data.meshes.new('_lodr')
+    bm.to_mesh(me)
+    bm.free()
+    ob = bpy.data.objects.new('_lodr', me)
+    bpy.context.scene.collection.objects.link(ob)
+    md = ob.modifiers.new('rm', 'REMESH')
+    md.mode = 'VOXEL'
+    md.voxel_size = voxel
+    md.adaptivity = 0.0
+    dg = bpy.context.evaluated_depsgraph_get()
+    dg.update()
+    me2 = bpy.data.meshes.new_from_object(ob.evaluated_get(dg))
+    out = bmesh.new()
+    out.from_mesh(me2)
+    bpy.data.objects.remove(ob)
+    bpy.data.meshes.remove(me)
+    bpy.data.meshes.remove(me2)
+    return out
+
+
+def lod_paint(bm, ref):
+    """Indeks bahan tiap face LOD = bahan face rakitan terdekat (suara terbanyak dari pusat + sudut-sudutnya)."""
+    from mathutils.bvhtree import BVHTree
+    ref.normal_update()
+    ref.faces.ensure_lookup_table()
+    bvh = BVHTree.FromBMesh(ref)
+    mi = [f.material_index for f in ref.faces]
+    for f in bm.faces:
+        votes = {}
+        for p in [f.calc_center_median()] + [v.co for v in f.verts]:
+            hit = bvh.find_nearest(p)
+            if hit[0] is not None:
+                k = mi[hit[2]]
+                votes[k] = votes.get(k, 0) + (2 if len(votes) == 0 else 1)
+        if votes:
+            f.material_index = max(votes.items(), key=lambda kv: kv[1])[0]
+
+
+def make_lod(kind, level, src):
+    """LOD1 / LOD2 model dunia `kind` dari lod_sources() → bmesh (indeks bahan global, siap make_vc_obj)."""
+    bm = lod_merge(src['parts'] + src['opt_lo'])
+    drop_islands(bm, LOD_ISLAND[level])  # (las 0,2 mm rancangan tidak dipakai: merusak isi/luar remesh, IoU Gempa 0,98 → 0,86)
+    ref = bm.copy()
+    lo, hi = (LOD_BUDGET_PISTOL if kind in ('pistol', 'revolver') else LOD_BUDGET)[level]
+    t = int(hi * LOD_TARGET[level])
+    out, n = lod_decimate(lod_remesh(bm, LOD_VOXEL[level]), max(lo, t - (hi - lo) // 10), t)
+    lod_paint(out, ref)
+    ref.free()
+    return out
+
+
+def gun_cls(c):
+    """Kelas bahan dari warna verteks seperti worldGunMaterial (game/skins.js): 9 emas, 5 kayu, 3 karet, 4 badan."""
+    mx, mn = max(c), min(c)
+    sat = (mx - mn) / max(mx, 1e-3)
+    return 9 if (sat > 0.45 and c[0] > c[2] * 1.8 and mx > 0.2) else 5 if (sat > 0.3 and c[0] > c[2] * 1.3) else 3 if mx < 0.02 else 4
+
+
+def side_mask(bm, box, res=0.001):
+    """Siluet samping (dilihat dari +X) di kisi Y×Z selebar res: bytearray 0/1 dari sinar BVH."""
+    from mathutils.bvhtree import BVHTree
+    bm.normal_update()
+    bvh = BVHTree.FromBMesh(bm)
+    y0, y1, z0, z1 = box
+    ny, nz = int((y1 - y0) / res) + 1, int((z1 - z0) / res) + 1
+    M = bytearray(ny * nz)
+    d = Vector((-1.0, 0.0, 0.0))
+    for j in range(nz):
+        z = z0 + (j + 0.5) * res
+        for i in range(ny):
+            if bvh.ray_cast(Vector((1.0, y0 + (i + 0.5) * res, z)), d, 2.0)[0] is not None:
+                M[j * ny + i] = 1
+    return M
+
+
+def bbox_bm(bm):
+    xs, ys, zs = [v.co.x for v in bm.verts], [v.co.y for v in bm.verts], [v.co.z for v in bm.verts]
+    return (min(xs), max(xs), min(ys), max(ys), min(zs), max(zs))
+
+
+def cls_area(bm):
+    """Luas (%) per kelas bahan worldGunMaterial."""
+    cols = {i: srgb(MAT[n]['col']) for i, n in enumerate(MAT_NAMES)}
+    A = {}
+    tot = 0.0
+    for f in bm.faces:
+        a = f.calc_area()
+        c = gun_cls(cols[f.material_index])
+        A[c] = A.get(c, 0.0) + a
+        tot += a
+    return {k: round(100 * v / max(tot, 1e-12), 1) for k, v in sorted(A.items())}
+
+
+def lod_check(kind, src, lods, guard):
+    """Cetak & kembalikan tabel cek otomatis LOD: IoU siluet samping, panjang bbox, kelas bahan, jarak telapak."""
+    from mathutils.bvhtree import BVHTree
+    ref = lod_merge(src['parts'] + src['opt_hi'])
+    b0 = bbox_bm(ref)
+    box = (b0[2] - 0.005, b0[3] + 0.005, b0[4] - 0.005, b0[5] + 0.005)
+    m0 = side_mask(ref, box)
+    c0 = cls_area(ref)
+    bv0 = BVHTree.FromBMesh(ref)
+    pr, pl = Vector(HAND_R), Vector(guard)
+    rep = dict(kind=kind, lod0=dict(tris=tris_bm(ref), cls=c0, palmR=round(bv0.find_nearest(pr)[3] * 1000, 1),
+                                     palmL=round(bv0.find_nearest(pl)[3] * 1000, 1)))
+    for lv, bm in lods.items():
+        m = side_mask(bm, box)
+        inter = sum(1 for a, b in zip(m0, m) if a and b)
+        union = sum(1 for a, b in zip(m0, m) if a or b)
+        b1 = bbox_bm(bm)
+        dlen = abs((b1[3] - b1[2]) - (b0[3] - b0[2]))
+        dmax = max(abs(x - y) for x, y in zip(b0, b1))
+        bv = BVHTree.FromBMesh(bm)
+        r = dict(tris=tris_bm(bm), iou=round(inter / max(1, union), 3), dlen_mm=round(dlen * 1000, 2), dbox_mm=round(dmax * 1000, 2),
+                 cls=cls_area(bm), palmR=round(bv.find_nearest(pr)[3] * 1000, 1), palmL=round(bv.find_nearest(pl)[3] * 1000, 1))
+        lo, hi = (LOD_BUDGET_PISTOL if kind in ('pistol', 'revolver') else LOD_BUDGET)[lv]
+        r['ok'] = r['iou'] >= LOD_IOU[lv] and dlen <= LOD_BBOX[lv] and lo <= r['tris'] <= hi and set(k for k, v in c0.items() if v >= 0.5) <= set(r['cls'])
+        rep['lod%d' % lv] = r
+        log('LOD%d %-8s tris %5d  IoU %.3f (≥%.2f)  Δpanjang %.2f mm (≤%.0f)  Δbbox maks %.2f mm  kelas %s (LOD0 %s)  telapak R %.1f/L %.1f mm (LOD0 %.1f/%.1f)  %s'
+            % (lv, NAMES[kind], r['tris'], r['iou'], LOD_IOU[lv], r['dlen_mm'], LOD_BBOX[lv] * 1000, r['dbox_mm'], r['cls'], c0, r['palmR'], r['palmL'],
+               rep['lod0']['palmR'], rep['lod0']['palmL'], 'LOLOS' if r['ok'] else 'GAGAL'))
+    ref.free()
+    return rep
+
+
 # ---------------------------------------------------------------- objek & ekspor
 def gl(p):  # Blender → glTF
     return [round(p[0], 5), round(p[2], 5), round(-p[1], 5)]
@@ -2663,6 +2913,7 @@ NAMES = {'pistol': 'P9', 'smg': 'Kilat', 'ar': 'Garuda', 'shotgun': 'Badai', 'dm
 def build_all():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     REST.clear()
+    LOD_REPORT.clear()
     make_materials()
     objs, meta, fit_hands = [], {'weapons': [], 'hands': {}}, []
     only = opt('--kinds')  # iterasi cepat: --kinds ar,pistol (ekspor akhir harus tanpa opsi ini)
@@ -2673,6 +2924,7 @@ def build_all():
         t0 = time.time()
         d = fn()
         n0 = len(objs)
+        src = lod_sources(kind, d) if kind in LOD_NEW else None  # M4: salinan rakitan sebelum make_obj membebaskannya
         ob, tris = make_obj(kind, d['body'])
         objs.append(ob)
         w = dict(kind=kind, name=NAMES[kind], node=kind, tris=tris)
@@ -2716,10 +2968,21 @@ def build_all():
             fit_hands.append(hlo)
             meta['hands'][hl_name] = dict(tris=hlt, note='tangan kiri menggenggam ' + ('gagang (dua tangan)' if kind == 'pistol' else 'pelindung tangan') + '; letakkan di <kind>_guard')
         w['handL'] = hl_name
-        lo, lt = make_vc_obj(kind + '_lod1', build_lod1(kind))
-        objs.append(lo)
-        w['lod1'] = kind + '_lod1'
-        w['lod1Tris'] = lt
+        if src:  # M4: LOD1 + LOD2 dari rakitan orang pertama (cek otomatis dicetak)
+            lods = {lv: make_lod(kind, lv, src) for lv in (1, 2)}
+            LOD_REPORT.append(lod_check(kind, src, lods, d['guard']))
+            for lv, lbm in lods.items():
+                lo, lt = make_vc_obj('%s_lod%d' % (kind, lv), lbm)
+                objs.append(lo)
+                w['lod%d' % lv] = lo.name
+                w['lod%dTris' % lv] = lt
+            for b, _ in src['parts'] + src['opt_lo'] + src['opt_hi']:
+                b.free()
+        else:
+            lo, lt = make_vc_obj(kind + '_lod1', build_lod1(kind))
+            objs.append(lo)
+            w['lod1'] = kind + '_lod1'
+            w['lod1Tris'] = lt
         for k in ('muzzle', 'sight', 'guard'):
             objs.append(make_empty(kind + '_' + k, d[k]))
             w[k] = gl(d[k])
@@ -2732,7 +2995,7 @@ def build_all():
             objs.append(make_empty(kind + '_optic', d['optic']))
             w['optic'] = dict(pos=gl(d['optic']), default=OPTIC_DEFAULT.get(kind), rail=[round(d['rail'][0], 4), round(d['rail'][1], 4)])
         meta['weapons'].append(w)
-        log(kind, 'tris', w['tris'], 'lod1', lt, '%.1fs' % (time.time() - t0))
+        log(kind, 'tris', w['tris'], 'lod1', w['lod1Tris'], 'lod2', w.get('lod2Tris', '-'), '%.1fs' % (time.time() - t0))
     for kind, fn in NADES.items():  # granat: model genggam + LOD1 (origin = pusat badan)
         d = fn()
         ob, tris = make_obj(kind, d['body'])
@@ -2784,7 +3047,7 @@ def build_all():
                           'fp_forearm': dict(tris=tf, note='lengan bawah 1 m sepanjang +Y glTF (pergelangan di +0,5), diskala ke panjang lengan'),
                           'fp_hand_open': dict(tris=to_, note='tangan terbuka: jari ke −Z glTF, ibu jari +X; origin = pusat telapak')})
     log('tangan', 'kanan', tr, 'kiri', tl, 'kiri per senjata', sum(meta['hands'][o.name]['tris'] for o in fit_hands))
-    meta['version'] = 7  # v7: hotfix pisir (optik tembus pandang, cincin BUIS, ironD Kilat 0,30)
+    meta['version'] = 8  # v7: hotfix pisir (optik tembus pandang, cincin BUIS, ironD Kilat 0,30); v8: M4a <jenis>_lod2 (+ LOD1 baru) tiga perintis
     meta['axes'] = 'glTF: +Y atas, laras −Z, kanan +X; origin senjata = titik genggam gagang pistol (condong 18°)'
     return objs, meta
 

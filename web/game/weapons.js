@@ -8,18 +8,18 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { SKIN_COMMON, GUN_SKIN_GLSL, CHAR_SLEEVE_GLSL, SF_U, tickSkins, FLAME_VS, FLAME_FS, FLAME_STYLE } from './skinfx.js';
 
 // ---------- Model senjata dari Blender (tools/blender/weapons.py), opsional ----------
-// weapons.glb: <jenis> (model orang pertama), <jenis>_mag, shotgun_pump, <jenis>_lod1 (warna verteks, untuk loot &
-// tangan karakter), titik <jenis>_muzzle/_sight/_guard, tangan fp_hand_r/fp_hand_l, tangan kiri yang dipaskan per senjata
+// weapons.glb: <jenis> (model orang pertama), <jenis>_mag, shotgun_pump, <jenis>_lod1/_lod2 (warna verteks, untuk loot &
+// tangan karakter; _lod2 = jauh, M4), titik <jenis>_muzzle/_sight/_guard, tangan fp_hand_r/fp_hand_l, tangan kiri yang dipaskan per senjata
 // fp_hand_l_<jenis> (diletakkan di <jenis>_guard). Asal = pegangan tangan kanan, laras −Z.
 // Dimuat sebelum dunia dibangun (main.js); kalau gagal, model prosedural di bawah yang dipakai.
 // v6 (tools/blender/weapons.py): optik terpasang opt_<id> (+ _eye/_obj/_lod1, opt_s8_ring), titik pasang <jenis>_optic,
 // pisir lipat <jenis>_buis_up/_dn; weapons.json (data titik, optik, genggaman) dimuat paralel & opsional.
 let GLB = null, META = null;
 export async function loadWeaponModels(base = 'game/assets/weapons/') {
-  const meta = fetch(base + 'weapons.json?v=7').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const meta = fetch(base + 'weapons.json?v=8').then((r) => (r.ok ? r.json() : null)).catch(() => null);
   // weapons.glb terkompresi Draco; dekoder dari CDN yang sama dengan three (gagal → model prosedural lama)
   const draco = new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/');
-  const gltf = await new GLTFLoader().setDRACOLoader(draco).loadAsync(base + 'weapons.glb?v=7');
+  const gltf = await new GLTFLoader().setDRACOLoader(draco).loadAsync(base + 'weapons.glb?v=8');
   draco.dispose();
   gltf.scene.updateMatrixWorld(true);
   GLB = { root: gltf.scene };
@@ -139,10 +139,11 @@ function parts(kind) {
 export const SIGHT_Y = { pistol: 0.054, smg: 0.064, shotgun: 0.051, ar: 0.083, dmr: 0.088, sniper: 0.172, lmg: 0.163, revolver: 0.111, burst: 0.165, pdw: 0.145, dbs: 0.124 };
 export const MUZZLE_Z = { pistol: -0.15, smg: -0.37, shotgun: -0.63, ar: -0.63, dmr: -0.8, sniper: -0.95, lmg: -0.8, revolver: -0.24, burst: -0.61, pdw: -0.34, dbs: -0.62 };
 
-// Model tergeletak (loot): satu geometri berwarna per verteks per jenis senjata.
-export function gunGeometry(kind) {
-  const lod = glbNode(kind + '_lod1');
-  const lg = lod && lodGeometry(lod);
+// Model dunia (tangan karakter, loot): satu geometri berwarna per verteks per jenis senjata. lod 1 = dekat (orang ketiga,
+// lobi, panel loot), 2 = jauh (kerumunan bot, loot di tanah). Cadangan berantai: <jenis>_lod2 → <jenis>_lod1 → prosedural.
+export function gunGeometry(kind, lod = 1) {
+  const node = (lod >= 2 && glbNode(kind + '_lod2')) || glbNode(kind + '_lod1');
+  const lg = node && lodGeometry(node);
   if (lg) return lg;
   return mergeGeometries(parts(kind).map(({ g, m }) => {
     const x = g.index ? g.toNonIndexed() : g.clone();
