@@ -1312,7 +1312,8 @@ function buildCharacter3(outfit, gear, look) {
   const pocket = () => { // lekuk bahu: tubuh/kostum + rompi yang sedang tampak (Rig.pose memakai rig.pk)
     let vg = null;
     for (let k = 1; k <= 3; k++) { const P = parts['vest' + k]; if (P && P[0].visible) vg = P[0].geometry; }
-    rig.pk = pocketOf(cos ? cos.lods[0] : v.lods[0], vg);
+    const pk = pocketOf(cos ? cos.lods[0] : v.lods[0], vg), add = cos && cos.meta.pocket; // costume.json pocket [siaga, bidik] (m): tambahan
+    rig.pk = add ? [(pk ? pk[0] : 0) + add[0], (pk ? pk[1] : 0) + add[1]] : pk; //   kedalaman untuk kain tebal di bahu/lengan atas yang tak terukur
   };
   pocket();
   const C = {
