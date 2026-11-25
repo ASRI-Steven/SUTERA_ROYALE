@@ -29,16 +29,16 @@
     "m1_lod1"
    ],
    "tris": [
-    16579,
-    5799
+    16778,
+    5874
    ],
    "verts": [
-    9910,
-    3902
+    10127,
+    4009
    ],
    "detail": {
     "head": 3499,
-    "hand": 4497,
+    "hand": 4396,
     "male_casualsuit01": 3000,
     "eye": 172,
     "blangkon": 768,
@@ -56,13 +56,14 @@
     "selop_tumit_L": 36,
     "selop_sol_R": 88,
     "selop_atas_R": 96,
-    "selop_tumit_R": 36
+    "selop_tumit_R": 36,
+    "jarik_dalam": 300
    },
-   "glbBytes": 581604,
+   "glbBytes": 593616,
    "albedo": "m1_albedo.webp",
    "normal": "m1_normal.webp",
    "orm": "m1_orm.webp",
-   "texBytes": 501824,
+   "texBytes": 481768,
    "springs": [
     {
      "name": "jarik0",
@@ -431,16 +432,16 @@
     "f1_lod1"
    ],
    "tris": [
-    16396,
-    5737
+    16510,
+    5788
    ],
    "verts": [
-    9760,
-    3816
+    9877,
+    3879
    ],
    "detail": {
     "head": 3499,
-    "hand": 4314,
+    "hand": 4129,
     "male_casualsuit01": 2999,
     "eye": 172,
     "blangkon": 768,
@@ -458,13 +459,14 @@
     "selop_tumit_L": 36,
     "selop_sol_R": 88,
     "selop_atas_R": 96,
-    "selop_tumit_R": 36
+    "selop_tumit_R": 36,
+    "jarik_dalam": 299
    },
-   "glbBytes": 572576,
+   "glbBytes": 579324,
    "albedo": "f1_albedo.webp",
    "normal": "f1_normal.webp",
    "orm": "f1_orm.webp",
-   "texBytes": 497370,
+   "texBytes": 466656,
    "springs": [
     {
      "name": "jarik0",
@@ -811,16 +813,16 @@
     "m2_lod1"
    ],
    "tris": [
-    16536,
-    5783
+    16730,
+    5859
    ],
    "verts": [
-    9881,
-    3894
+    10086,
+    3986
    ],
    "detail": {
     "head": 3500,
-    "hand": 4452,
+    "hand": 4347,
     "male_casualsuit01": 3000,
     "eye": 172,
     "blangkon": 768,
@@ -838,13 +840,14 @@
     "selop_tumit_L": 36,
     "selop_sol_R": 88,
     "selop_atas_R": 96,
-    "selop_tumit_R": 36
+    "selop_tumit_R": 36,
+    "jarik_dalam": 299
    },
-   "glbBytes": 580060,
+   "glbBytes": 591192,
    "albedo": "m2_albedo.webp",
    "normal": "m2_normal.webp",
    "orm": "m2_orm.webp",
-   "texBytes": 503762,
+   "texBytes": 481374,
    "springs": [
     {
      "name": "jarik0",
@@ -1191,16 +1194,16 @@
     "f2_lod1"
    ],
    "tris": [
-    16513,
-    5774
+    16655,
+    5833
    ],
    "verts": [
-    9812,
-    3842
+    9940,
+    3908
    ],
    "detail": {
     "head": 3500,
-    "hand": 4429,
+    "hand": 4271,
     "male_casualsuit01": 3000,
     "eye": 172,
     "blangkon": 768,
@@ -1218,13 +1221,14 @@
     "selop_tumit_L": 36,
     "selop_sol_R": 88,
     "selop_atas_R": 96,
-    "selop_tumit_R": 36
+    "selop_tumit_R": 36,
+    "jarik_dalam": 300
    },
-   "glbBytes": 575996,
+   "glbBytes": 583412,
    "albedo": "f2_albedo.webp",
    "normal": "f2_normal.webp",
    "orm": "f2_orm.webp",
-   "texBytes": 496270,
+   "texBytes": 464872,
    "springs": [
     {
      "name": "jarik0",
@@ -1567,7 +1571,7 @@
  },
  "hideHair": true,
  "hideHelmet": true,
- "hideVest": false,
+ "hideVest": true,
  "hidePack": false,
  "glove": null,
  "far": {

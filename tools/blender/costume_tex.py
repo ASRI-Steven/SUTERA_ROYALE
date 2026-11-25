@@ -320,5 +320,135 @@ def wood(ctx, col='#5b3a1f', rough=0.5, seed=0):
     return _out(ctx, alb, rough + 0.1 * ring, 0.0, 0.0002 * ring, use_src_normal=False)
 
 
-MATS = dict(cloth=cloth, ripstop=ripstop, knit=knit, leather=leather, nylon=nylon, flat=flat, gold=gold, steel=steel,
-            batik_parang=batik_parang, feather=feather, satin=satin, wood=wood)
+# ---------- Ondel-ondel (M3b) ----------
+def kembang8(ctx, latar='#b3141b', kembang='#e2a93b', tengah='#7a0d12', tepi='#5a0a0e', period=0.09, size=0.36, rough=0.42, prada=0.85, coords=None, seed=0):
+    """satin merah berbunga emas delapan kelopak (motif buatan): kisi bunga berselang, kelopak = |cos 4θ| (8 cuping), cakram tengah
+    merah tua, garis tepi kelopak gelap, daun kecil di antara bunga. Bunga = emas (logam prada), latar satin."""
+    a, y = coords(ctx) if coords else wrap_coords(ctx)
+    P = ctx['P']; n = len(P)
+    f = fbm(P, 6.0, 3, seed)
+    row = np.floor(y / period); u = a / period + 0.5 * (row % 2)
+    fx = ((u % 1) - 0.5) * period; fy = (((y / period) % 1) - 0.5) * period
+    r = np.sqrt(fx * fx + fy * fy) / period; th = np.arctan2(fy, fx)
+    lob = 0.5 + 0.5 * np.abs(np.cos(4 * th)) ** 0.7
+    petal = sstep(size * lob * 1.02, size * lob * 0.86, r)
+    edge = np.clip(sstep(size * lob * 1.06, size * lob * 0.98, r) - petal, 0, 1) + sstep(0.012, 0.0, np.abs(r - size * 0.42)) * petal * 0.6
+    vein = sstep(0.06, 0.0, np.abs(np.sin(4 * th))) * sstep(size * 0.95, size * 0.3, r) * petal
+    disc = sstep(size * 0.3, size * 0.22, r)
+    # daun kecil di sela (titik tengah antar-bunga)
+    gx = (((u + 0.5) % 1) - 0.5) * period; gy = ((((y / period) + 0.5) % 1) - 0.5) * period
+    leaf = sstep(0.17, 0.12, np.sqrt((gx / 1.6) ** 2 + gy ** 2) / period)
+    alb = np.tile(lin(latar), (n, 1)) * (0.82 + 0.3 * f)[:, None]
+    gold = np.tile(lin(kembang), (n, 1)) * (0.85 + 0.25 * f)[:, None]
+    alb = mix(alb, gold * (1 - 0.25 * vein)[:, None], petal)
+    alb = mix(alb, np.tile(lin(tepi), (n, 1)), np.clip(edge, 0, 1) * 0.85)
+    alb = mix(alb, np.tile(lin(tengah), (n, 1)), disc)
+    alb = mix(alb, gold * 0.8, leaf * 0.9)
+    alb = alb * shade(ctx, 0.5)[:, None]
+    g = np.clip((petal * (1 - disc) + leaf * 0.9) * prada, 0, 1)
+    return _out(ctx, alb, mix(rough, 0.3, g), g * 0.9, 0.0004 * petal + 0.0002 * leaf - 0.0002 * edge, use_src_normal=True)
+
+
+def poleng(ctx, c1='#121212', c2='#e9e2cf', c3='#b3141b', cell=0.028, rough=0.85, seed=0):
+    """kain kotak-kotak selempang (sarung kotak buatan): dua lajur benang bersilang (gelap/gading) + garis merah tipis tiap 3 kotak,
+    tenunan polos halus. Koordinat = uv bagian buatan (meter)."""
+    u, v = ctx['uv'][:, 0], ctx['uv'][:, 1]
+    P = ctx['P']; n = len(P)
+    f = fbm(P, 18.0, 2, seed)
+    bu = ((u / cell) % 1) < 0.5; bv = ((v / cell) % 1) < 0.5
+    k = (bu.astype(np.float64) + bv.astype(np.float64)) / 2.0           # 0 / 0,5 / 1 → gading / campuran / gelap
+    alb = mix(np.tile(lin(c2), (n, 1)), np.tile(lin(c1), (n, 1)), k)
+    red = sstep(0.06, 0.03, np.minimum(np.abs(((u / (cell * 3)) % 1) - 0.5), np.abs(((v / (cell * 3)) % 1) - 0.5)))
+    alb = mix(alb, np.tile(lin(c3), (n, 1)), red * 0.9)
+    wv = 0.5 + 0.5 * np.sin(u * 2 * math.pi / 0.0016) * np.sin(v * 2 * math.pi / 0.0016)
+    alb = alb * (0.88 + 0.18 * f + 0.06 * wv)[:, None] * (0.55 + 0.45 * ctx['ao'])[:, None]
+    return _out(ctx, alb, rough, 0.0, 0.0002 * wv, use_src_normal=False)
+
+
+def topeng(ctx, kulit='#c8141c', putih='#f2ead8', hitam='#141010', bibir='#7a0a10', emas='#e2a93b', rough=0.32, seed=0):
+    """topeng kayu bercat (wajah buatan sendiri, bukan salinan karya orang): q = (u −1..1 melintang, v 0 dagu..1 dahi). Mata besar
+    putih berpupil, alis tebal melengkung, pipi lebih terang, bibir senyum, garis emas di tepi dahi. Cat kilap di atas serat kayu."""
+    q = ctx['q']; u, v = q[:, 0], q[:, 1]
+    P = ctx['P']; n = len(P)
+    f = fbm(P, 30.0, 3, seed); grain = fbm(P * np.array([1.0, 6.0, 1.0]), 60.0, 2, seed + 3)
+    alb = np.tile(lin(kulit), (n, 1)) * (0.86 + 0.2 * f + 0.05 * grain)[:, None]
+    cheek = sstep(0.26, 0.1, np.sqrt((np.abs(u) - 0.5) ** 2 + ((v - 0.42) * 1.3) ** 2))
+    alb = alb * (1 + 0.18 * cheek)[:, None]
+    for sx in (-1, 1):
+        ex, ey = u - sx * 0.36, (v - 0.62) * 1.25
+        eye = sstep(0.17, 0.15, np.sqrt(ex * ex * 0.75 + ey * ey))
+        pupil = sstep(0.07, 0.055, np.sqrt((ex + sx * 0.015) ** 2 + (ey + 0.01) ** 2))
+        rim = np.clip(sstep(0.2, 0.18, np.sqrt(ex * ex * 0.75 + ey * ey)) - eye, 0, 1)
+        brow = sstep(0.045, 0.025, np.abs((v - 0.8) - 0.12 * np.cos((u - sx * 0.36) * 4.2) + 0.05)) * sstep(0.32, 0.22, np.abs(u - sx * 0.36))
+        alb = mix(alb, np.tile(lin(putih), (n, 1)), eye)
+        alb = mix(alb, np.tile(lin(hitam), (n, 1)), np.clip(pupil + rim + brow, 0, 1))
+    smile = sstep(0.035, 0.015, np.abs((v - 0.17) - 0.22 * u * u)) * sstep(0.42, 0.34, np.abs(u))
+    alb = mix(alb, np.tile(lin(bibir), (n, 1)), smile)
+    band = sstep(0.93, 0.95, v)
+    alb = mix(alb, np.tile(lin(emas), (n, 1)), band)
+    alb = alb * (0.6 + 0.4 * ctx['ao'])[:, None]
+    return _out(ctx, alb, rough + 0.1 * (f - 0.5), band * 0.9, 0.0003 * grain, use_src_normal=False)
+
+
+# ---------- Kabut Kota (M3b) ----------
+def digicam(ctx, cols=('#9a9ea3', '#6e7277', '#4a4e53', '#c9ccce'), px=0.011, px2=0.028, accent=None, accent_at=None, rough=0.86, seed=0):
+    """loreng digital abu beton (buatan): dua ukuran piksel — gumpal besar (px2) dan serpih kecil (px) dari derau berkuantisasi,
+    di atas kain rajut halus. accent (heks) + accent_at(ctx) → topeng 0..1 warna aksen (oranye keselamatan)."""
+    a, y = wrap_coords(ctx)
+    P = ctx['P']; n = len(P)
+    def cellnoise(sz, sd):
+        i = np.floor(a / sz); j = np.floor(y / sz)
+        return vnoise(i * 0.37, j * 0.37, np.zeros_like(i), sd)
+    big = cellnoise(px2, seed + 3); small = cellnoise(px, seed + 9)
+    m = 0.55 * big + 0.45 * small
+    c = [np.tile(lin(h), (n, 1)) for h in cols]
+    alb = c[0]
+    alb = mix(alb, c[1], (m > 0.5).astype(np.float64))
+    alb = mix(alb, c[2], (m > 0.64).astype(np.float64))
+    alb = mix(alb, c[3], (m < 0.3).astype(np.float64))
+    f = fbm(P, 40.0, 2, seed)
+    knitv = 0.5 + 0.5 * np.sin(a * 2 * math.pi / 0.003) * np.sin(y * 2 * math.pi / 0.0022)
+    alb = alb * (0.9 + 0.12 * f + 0.05 * knitv)[:, None] * shade(ctx, 0.55)[:, None]
+    if accent is not None and accent_at is not None:
+        mk = np.clip(accent_at(ctx), 0, 1)
+        alb = mix(alb, np.tile(lin(accent), (n, 1)) * (0.85 + 0.2 * f)[:, None] * (0.6 + 0.4 * ctx['ao'])[:, None], mk)
+    return _out(ctx, alb, rough, 0.0, 0.00018 * knitv)
+
+
+def fleece(ctx, col='#3b3e43', col2=None, rough=0.97, pile=0.004, seed=0):
+    """fleece/polar (buatan): bulu halus berkontras rendah (derau sangat rapat + gumpal lembut), tanpa kilap"""
+    P = ctx['P']; n = len(P)
+    f = fbm(P, 160.0, 2, seed); g = fbm(P, 22.0, 3, seed + 5)
+    alb = np.tile(lin(col), (n, 1)) * (0.88 + 0.1 * f + 0.1 * g)[:, None]
+    if col2:
+        alb = mix(alb, np.tile(lin(col2), (n, 1)), sstep(0.55, 0.7, g) * 0.5)
+    alb = alb * shade(ctx, 0.6)[:, None]
+    return _out(ctx, alb, rough, 0.0, pile * 0.1 * f)
+
+
+def rubber(ctx, col='#1d1f22', rough=0.62, ribs=0.0, seed=0):
+    """karet/plastik matte (respirator): sedikit derau + rusuk melingkar opsional (q.v)"""
+    P = ctx['P']; n = len(P)
+    f = fbm(P, 50.0, 3, seed)
+    h = None
+    alb = np.tile(lin(col), (n, 1)) * (0.88 + 0.2 * f)[:, None] * (0.55 + 0.45 * ctx['ao'])[:, None]
+    if ribs and ctx.get('q') is not None:
+        rb = 0.5 + 0.5 * np.sin(ctx['q'][:, 1] * 2 * math.pi * ribs)
+        alb = alb * (0.85 + 0.2 * rb)[:, None]; h = 0.0006 * rb
+    return _out(ctx, alb, rough + 0.1 * (f - 0.5), 0.0, h, use_src_normal=False)
+
+
+def bunga(ctx, palette=('#e4262c', '#f28c1c', '#f6d02c', '#3aa845', '#2b7bd6', '#c2348f'), rough=0.6, seed=0):
+    """bunga kertas kembang kelapa: warna per tangkai dari q.x (indeks/12), pelangi berulang; kertas krep beralur halus"""
+    q = ctx['q']; P = ctx['P']; n = len(P)
+    idx = np.floor(q[:, 0] * 12 + 1e-6).astype(np.int64) % len(palette)
+    pal = np.array([lin(h) for h in palette])
+    f = fbm(P, 90.0, 2, seed)
+    crepe = 0.5 + 0.5 * np.sin(q[:, 1] * 2 * math.pi * 9)
+    alb = pal[idx] * (0.82 + 0.18 * f + 0.08 * crepe)[:, None] * (0.6 + 0.4 * ctx['ao'])[:, None]
+    return _out(ctx, alb, rough, 0.0, 0.0003 * crepe, use_src_normal=False)
+
+
+MATS = dict(bunga=bunga, cloth=cloth, ripstop=ripstop, knit=knit, leather=leather, nylon=nylon, flat=flat, gold=gold, steel=steel,
+            batik_parang=batik_parang, feather=feather, satin=satin, wood=wood, kembang8=kembang8, poleng=poleng, topeng=topeng,
+            digicam=digicam, fleece=fleece, rubber=rubber)

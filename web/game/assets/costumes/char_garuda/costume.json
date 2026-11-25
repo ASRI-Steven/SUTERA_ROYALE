@@ -29,12 +29,12 @@
     "m1_lod1"
    ],
    "tris": [
-    17390,
-    6497
+    18142,
+    6480
    ],
    "verts": [
-    10999,
-    4836
+    11701,
+    4949
    ],
    "detail": {
     "head": 3499,
@@ -46,18 +46,18 @@
     "paruh": 56,
     "helm_pita": 40,
     "jambul": 144,
-    "sayap_bulu": 1080,
-    "sayap_rangka": 300,
+    "sayap_bulu": 1712,
+    "sayap_rangka": 420,
     "dodot": 1456,
     "dodot_ekor": 176,
     "sabuk": 224,
     "sabuk_kepala": 96
    },
-   "glbBytes": 655428,
+   "glbBytes": 685920,
    "albedo": "m1_albedo.webp",
    "normal": "m1_normal.webp",
    "orm": "m1_orm.webp",
-   "texBytes": 463604,
+   "texBytes": 468288,
    "springs": [
     {
      "name": "sayapL",
@@ -470,12 +470,12 @@
     "f1_lod1"
    ],
    "tris": [
-    17390,
-    6498
+    18142,
+    6480
    ],
    "verts": [
-    10955,
-    4765
+    11659,
+    4879
    ],
    "detail": {
     "head": 3499,
@@ -487,18 +487,18 @@
     "paruh": 56,
     "helm_pita": 40,
     "jambul": 144,
-    "sayap_bulu": 1080,
-    "sayap_rangka": 300,
+    "sayap_bulu": 1712,
+    "sayap_rangka": 420,
     "dodot": 1456,
     "dodot_ekor": 176,
     "sabuk": 224,
     "sabuk_kepala": 96
    },
-   "glbBytes": 651752,
+   "glbBytes": 682336,
    "albedo": "f1_albedo.webp",
    "normal": "f1_normal.webp",
    "orm": "f1_orm.webp",
-   "texBytes": 448820,
+   "texBytes": 461618,
    "springs": [
     {
      "name": "sayapL",
@@ -889,12 +889,12 @@
     "m2_lod1"
    ],
    "tris": [
-    17390,
-    6496
+    18142,
+    6479
    ],
    "verts": [
-    11010,
-    4829
+    11712,
+    4942
    ],
    "detail": {
     "head": 3500,
@@ -906,18 +906,18 @@
     "paruh": 56,
     "helm_pita": 40,
     "jambul": 144,
-    "sayap_bulu": 1080,
-    "sayap_rangka": 300,
+    "sayap_bulu": 1712,
+    "sayap_rangka": 420,
     "dodot": 1456,
     "dodot_ekor": 176,
     "sabuk": 224,
     "sabuk_kepala": 96
    },
-   "glbBytes": 655552,
+   "glbBytes": 686040,
    "albedo": "m2_albedo.webp",
    "normal": "m2_normal.webp",
    "orm": "m2_orm.webp",
-   "texBytes": 459890,
+   "texBytes": 473616,
    "springs": [
     {
      "name": "sayapL",
@@ -1308,12 +1308,12 @@
     "f2_lod1"
    ],
    "tris": [
-    17389,
-    6498
+    18141,
+    6480
    ],
    "verts": [
-    10973,
-    4785
+    11678,
+    4899
    ],
    "detail": {
     "head": 3499,
@@ -1325,18 +1325,18 @@
     "paruh": 56,
     "helm_pita": 40,
     "jambul": 144,
-    "sayap_bulu": 1080,
-    "sayap_rangka": 300,
+    "sayap_bulu": 1712,
+    "sayap_rangka": 420,
     "dodot": 1456,
     "dodot_ekor": 176,
     "sabuk": 224,
     "sabuk_kepala": 96
    },
-   "glbBytes": 652964,
+   "glbBytes": 683576,
    "albedo": "f2_albedo.webp",
    "normal": "f2_normal.webp",
    "orm": "f2_orm.webp",
-   "texBytes": 443220,
+   "texBytes": 488316,
    "springs": [
     {
      "name": "sayapL",

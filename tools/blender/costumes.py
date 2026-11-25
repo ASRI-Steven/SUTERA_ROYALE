@@ -61,7 +61,8 @@ def _batik(B):
     return (BLP.blangkon(B, blang, band) + BLP.jarik(B, kain, wir)
             + BLP.stagen(B, M('cloth', col='#2b1810', weave=0.012, rough=0.85), M('satin', col='#6b1a14', rough=0.5), gold)
             + BLP.keris_kecil(B, M('wood', col='#5b3a1f'), M('gold', rough=0.3, engrave='feather'), M('wood', col='#2b1a10', rough=0.4))
-            + BLP.selop(B, M('leather', col='#231510', rough=0.45), M('leather', col='#120c09', rough=0.7)))
+            + BLP.selop(B, M('leather', col='#231510', rough=0.45), M('leather', col='#120c09', rough=0.7))
+            + BLP.jarik_dalam(B, M('cloth', col='#1a120d', rough=0.92, grain=0.05)))
 
 
 def _garuda(B):
@@ -71,6 +72,18 @@ def _garuda(B):
     return (BLP.garuda_helm(B, M('gold', rough=0.26, engrave='feather'), M('flat', col='#7a1420', rough=0.3, metal=0.2), M('feather', base=None, tip='#8a1826'))
             + BLP.garuda_wings(B, fe, gold)
             + BLP.dodot(B, M('satin', col='#6e1220', border=lambda c: (1 - c['q'][:, 1]) * 0.5, border_w=0.06), M('satin', col='#7c1624', pleat=8, border=lambda c: (1 - c['q'][:, 1]) * 0.55, border_w=0.05), gold))
+
+
+def _ondel(B):
+    # topeng & mahkota kreasi sendiri (bukan salinan foto/karya orang), tanpa atribut agama; selempang kotak = kain sarung buatan
+    return (BLP.topeng_ondel(B, M('topeng', kulit='#c8141c'), M('flat', col='#0e0b0b', rough=0.55))
+            + BLP.kembang_kelapa(B, M('gold', rough=0.32), M('flat', col='#2f6b2a', rough=0.5), M('bunga'))
+            + BLP.selempang_kotak(B, M('poleng', c1='#151313', c2='#ece4cf', c3='#c4161c', cell=0.03)))
+
+
+def _kabut(B):
+    return (BLP.respirator(B, M('rubber', col='#2a2d31'), M('flat', col='#ff6a13', rough=0.45), M('rubber', col='#3b3f44', ribs=5))
+            + BLP.tas_dada(B, M('nylon', col='#3f4348'), M('nylon', col='#ff6a13'), M('steel', col='#8a8d92')))
 
 
 COSTUMES = {
@@ -86,7 +99,7 @@ COSTUMES = {
     'char_batik': dict(
         name='Batik Parang',
         layers=[dict(src='SYS:male_casualsuit01', keep='top', delete='above_hip', mat=M('batik_parang', latar='#43240f', motif='#dcc693', period=0.05, prada=0.45), tris=3000, prio=1.15)],
-        bl=_batik, glove=None, sole=0.012, hairline=(0.034, 0.03), hideHair=True, hideHelmet=True, hideVest=False, hidePack=False,
+        bl=_batik, glove=None, sole=0.012, hairline=(0.034, 0.03), hideHair=True, hideHelmet=True, hideVest=True, hidePack=False,
         far=dict(shirt='#6b3e1e', sleeve='#6b3e1e', pants='#5a3115', glove=None, cuff='#D29F52', inner='#e6d3a3')),
     'char_garuda': dict(
         name='Garuda Emas',
@@ -94,6 +107,30 @@ COSTUMES = {
                 dict(src='PK:matcreator_mc-scifi-armor_helios', mat=M('gold', rough=0.3, engrave='feather', dark=0.42), tris=5200, pre=20000, offset=0.006, prio=1.2)],
         bl=_garuda, glove='#5a0f1a', hideHair=True, hideHelmet=True, hideVest=True, hidePack=True,
         far=dict(shirt='#d9a23a', sleeve='#d9a23a', pants='#6e1220', glove='#5a0f1a', cuff='#d9a23a', inner='#6e1220')),
+    'char_ondel': dict(
+        name='Ondel-ondel',
+        # jubah biarawan (CC0) dipotong selutut + rok berpegas 6 rantai × 2 ruas; celana & sepatu dari aset sistem. Celana bermotif
+        # sama (latar lebih gelap): belahan samping jubah bawaan aset tidak tampak sebagai lubang hitam, betis terbaca kain panjang
+        layers=[dict(src='SYS:male_casualsuit01', keep='pants', mat=M('kembang8', latar='#8e1017', kembang='#c08a2e', prada=0.6), tris=1400),
+                dict(src='PK:donitz_monk_robe', cut=0.47, drop=(1.2, 0.45), cuff=True, sleeve=0.75, skirt=dict(name='jubah', ys=[0.95, 0.72, 0.5], follow=('thigh', 'shin'), n=6, off=0.03),
+                     mat=M('kembang8', latar='#b3141b', kembang='#e2a93b'), tris=5400, pre=12000, offset=0.004, prio=1.2),
+                dict(src='SYS:shoes01', kind='shoe', mat=M('leather', col='#141214', rough=0.5), tris=900)],
+        bl=_ondel, glove='#f2ead8', hideHair=True, hideHelmet=True, hideVest=True, hidePack=False, thumbcam=(1.4, 1.3), texq=76,
+        pocket=(0.03, 0.03),  # rig.js: + kedalaman lekuk bahu (m) siaga/bidik — kain jubah di bahu kanan tak terukur pocketOf
+        far=dict(shirt='#c41a20', sleeve='#c41a20', pants='#8e1017', glove='#f2ead8', cuff='#e8b445', inner='#f1e8d2')),
+    'char_kabut': dict(
+        name='Kabut Kota',
+        # panel gelap bahu & lutut (deskripsi katalog): topeng aksen dari posisi pose diam (bahu: y > 1,33 & |x| > 0,11; lutut: pita
+        # tinggi lutut yang menghadap depan)
+        layers=[dict(src='SYS:male_casualsuit02', keep='top', mat=M('digicam', cols=('#a7abb0', '#7c8086', '#55595e', '#d0d3d5'), accent='#3a3e44',
+                                                                   accent_at=lambda c: np.clip((c['P'][:, 1] - 1.33) / 0.025, 0, 1) * np.clip((np.abs(c['P'][:, 0]) - 0.11) / 0.025, 0, 1)), tris=2600),
+                dict(src='SYS:male_casualsuit02', keep='pants', mat=M('digicam', cols=('#8e9297', '#6a6e73', '#46494e', '#b9bcbf'), px=0.012, px2=0.03, accent='#3a3e44',
+                                                                     accent_at=lambda c: np.clip((c['P'][:, 1] - 0.41) / 0.02, 0, 1) * np.clip((0.61 - c['P'][:, 1]) / 0.02, 0, 1) * np.clip((c['N'][:, 2] - 0.15) / 0.2, 0, 1)), tris=1800),
+                dict(src='PK:joepal_medical_mouth_protection', mat=M('rubber', col='#34383d'), tris=200, offset=0.003, prio=1.5),
+                dict(src='PK:donitz_monk_robe_hood', mat=M('fleece', col='#3b3e43', col2='#2e3135'), tris=1800, pre=6000, offset=0.004, prio=1.3),
+                dict(src='SYS:shoes02', kind='shoe', mat=M('leather', col='#2b2d31', rough=0.6), tris=1200)],
+        bl=_kabut, glove='#3a3d42', grip=True, hideHair=True, hideHelmet=True, hideVest=True, hidePack=False,
+        far=dict(shirt='#8a8e93', sleeve='#8a8e93', pants='#7a7e83', glove='#3a3d42', cuff='#ff6a13', inner='#2c2e33')),
 }
 
 
@@ -172,6 +209,73 @@ def keep_region(p, keep):
     p.update(pos=pos, W=W, uv=uv, faces=faces, rest=p['rest'][vi], ow=p['ow'][vi])
 
 
+def drop_parts(p, ymin, xspan):
+    """buang komponen terhubung lapisan yang seluruhnya di atas ymin dan lebih lebar dari xspan pada pose diam — kapelet (jubah
+    bahu) jubah biarawan: popor senapan di lekuk bahu kanan masuk ke kapelet & sisi ketiaknya meregang saat lengan terangkat"""
+    F = p['faces']; nv = len(p['rest'])
+    par = np.arange(nv)
+
+    def find(x):
+        while par[x] != x:
+            par[x] = par[par[x]]; x = par[x]
+        return x
+    for f in F:
+        r0 = find(int(f[0, 0]))
+        for v in f[1:, 0]:
+            r = find(int(v))
+            if r != r0:
+                par[r] = r0
+    roots = np.array([find(v) for v in range(nv)])
+    R = p['rest']; drop = []
+    for r in np.unique(roots):
+        m = roots == r
+        if R[m, 1].min() > ymin and np.ptp(R[m, 0]) > xspan:
+            drop.append(int(r))
+    keep = [f for f in F if int(roots[f[0, 0]]) not in drop]
+    pos, W, uv, faces, vi = C3.compact(p['pos'], p['W'], p['uv'], keep)
+    p.update(pos=pos, W=W, uv=uv, faces=faces, rest=p['rest'][vi].copy(), ow=p['ow'][vi])
+    log(f"   buang komponen {p['name']} (y > {ymin}, lebar > {xspan}): {len(drop)} komponen, {len(F) - len(faces)} face")
+
+
+def cuff_to_forearm(p):
+    """lengan baju lebar: bobot tangan → lengan bawah (manset ikut lengan bawah; telapak berputar di dalam manset tanpa menarik
+    kain menjadi segitiga runcing saat tangan memegang senjata)"""
+    O = p['ow']; n = 0
+    for S in ('L', 'R'):
+        h, f = BI['hand' + S], BI['fore' + S]
+        n += int((O[:, h] > 0.01).sum()); O[:, f] += O[:, h]; O[:, h] = 0
+    log(f"   manset {p['name']}: {n} verteks berbobot tangan dipindah ke lengan bawah")
+
+
+def sleeve_shrink(p, k, ru=0.058, rl=0.05, ymax=1.42):
+    """lengan baju lebar dipersempit ke sumbu lengan pose diam (x = ±0,2, z = 0): jarak radial × k, tidak kurang dari ru (lengan atas)
+    / rl (lengan bawah), berbaur ke bentuk asli dekat bahu (ymax). Verteks berbobot lengan atas/bawah > 0,5 (manset sudah di lengan
+    bawah). Ondel: popor DMR/AR di lekuk bahu kanan tidak masuk lengan baju kanan (tembus.js: lobi m1 1,5 → 0,8 cm)"""
+    P, O = p['rest'], p['ow']; n = 0
+    for s, S in ((1, 'L'), (-1, 'R')):
+        w = O[:, BI['arm' + S]] + O[:, BI['fore' + S]]
+        sel = np.nonzero((w > 0.5) & (P[:, 1] < ymax))[0]
+        dx, dz, y = P[sel, 0] - 0.2 * s, P[sel, 2], P[sel, 1]
+        r = np.hypot(dx, dz); rmin = np.where(y > 1.21, ru, rl)
+        f = np.where(r > rmin, np.maximum(rmin, r * k) / np.maximum(r, 1e-9), 1.0)
+        f = f + (1 - f) * np.clip((y - (ymax - 0.06)) / 0.06, 0, 1)
+        P[sel, 0] = 0.2 * s + dx * f; P[sel, 2] = dz * f
+        n += int((f < 0.999).sum())
+    log(f"   lengan baju {p['name']} dipersempit × {k}: {n} verteks")
+
+
+def cut_below(p, yc):
+    """potong pakaian panjang (jubah) di tinggi yc pose diam: face yang seluruhnya di bawah yc dibuang, verteks di bawah yc
+    diratakan ke yc (kelim lurus)"""
+    R = p['rest']
+    keep = [f for f in p['faces'] if R[f[:, 0], 1].max() > yc + 0.005]
+    pos, W, uv, faces, vi = C3.compact(p['pos'], p['W'], p['uv'], keep)
+    p.update(pos=pos, W=W, uv=uv, faces=faces, rest=p['rest'][vi].copy(), ow=p['ow'][vi])
+    low = p['rest'][:, 1] < yc
+    p['rest'][low, 1] = yc
+    log(f"   potong {p['name']} di y {yc:.2f}: {len(faces)} face, {int(low.sum())} verteks diratakan ke kelim")
+
+
 def push_out(p, inner, offset):
     """verteks lapisan luar yang menembus / terlalu dekat lapisan dalam (pose diam) digeser keluar sepanjang normal lapisan dalam.
     Zirah bercangkang ganda: sisi yang menghadap tubuh (normal berlawanan) cukup di offset/3 supaya tetap di bawah sisi luarnya."""
@@ -234,6 +338,14 @@ def build_base(a, mh, cid, key):
     for p in layers:
         if p['spec'].get('keep'):
             keep_region(p, p['spec']['keep'])
+        if p['spec'].get('cut'):
+            cut_below(p, p['spec']['cut'])
+        if p['spec'].get('drop'):
+            drop_parts(p, *p['spec']['drop'])
+        if p['spec'].get('cuff'):
+            cuff_to_forearm(p)
+        if p['spec'].get('sleeve'):
+            sleeve_shrink(p, p['spec']['sleeve'])
     fit = {}
     for i, p in enumerate(layers):
         if p['spec'].get('offset'):
@@ -254,6 +366,16 @@ def add_bl(var):
         var['springs'] = []
         return
     B = BLP.Body(var)
+    for p in var['parts']:  # lapisan mhclo berok (jubah): bagian bawah pinggang memakai bobot rantai pegas rok (bukan paha/betis)
+        sk = p.get('spec', {}).get('skirt') if p.get('spec') else None
+        if not sk:
+            continue
+        wf = BLP.skirt_rig(B, sk['name'], sk['ys'], sk['follow'], n=sk.get('n', 6), off=sk.get('off', 0.02))
+        P = p['rest']; O = BLP.wide(p['ow']); W2 = wf(P)
+        arm = O[:, [BI[b] for b in ('armL', 'foreL', 'handL', 'armR', 'foreR', 'handR')]].sum(axis=1)
+        t = np.maximum(BLP.sstep(sk['ys'][0] - 0.02, sk['ys'][0] + 0.1, P[:, 1]), BLP.sstep(0.25, 0.6, arm))
+        p['ow'] = (O * t[:, None] + W2 * (1 - t[:, None])).astype(np.float32)
+        log(f"   rok berpegas {p['name']}: {int((t < 0.99).sum())} verteks memakai bobot rantai")
     meshes = [m for m in S['bl'](B) if not m.empty()]
     for m in meshes:
         p = m.finish()
@@ -273,10 +395,41 @@ def add_bl(var):
         p['ow'] = ow.astype(np.float32); p['slot'] = np.full(len(P), SI['fixed'], dtype=np.int64); p['srcmat'] = {}
         var['parts'].append(p)
     var['springs'] = B.springs
-    if B.springs:
-        for p in var['parts']:  # tulang tambahan (pegas): semua bagian memakai matriks bobot selebar NBW
+    if B.springs or S.get('grip'):
+        for p in var['parts']:  # tulang tambahan (pegas, genggam): semua bagian memakai matriks bobot selebar NBW
             p['ow'] = BLP.wide(p['ow'])
+    if S.get('grip'):
+        add_grip(var, BLP.XB + sum(len(c['pts']) - 1 for c in B.springs))
     log('   bagian buatan:', ', '.join(f"{m.name} {len(np.concatenate(m.T))}" for m in meshes))
+
+
+GRIP_MAX = 0.6  # rad: jari menutup di sekitar garis buku jari saat menggenggam senjata (runtime: × bobot IK tangan)
+
+
+def add_grip(var, j0):
+    """tulang genggam gripL/R (pilot M3b): bobot ruas telunjuk–kelingking (yang di characters3 dilebur ke 'hand') dipindah ke
+    tulang tambahan j0 (kiri) / j0+1 (kanan); poros = rata-rata sendi buku jari (telunjuk–kelingking) pada pose diam, sumbu =
+    arah jari × normal telapak (sudut + = menutup ke telapak). Hanya bagian yang membawa bobot MakeHuman (kulit/sarung tangan)."""
+    rt = var['rt']; mh = rt.mh; J = rt.J
+    out = {}
+    for side, S, sg, jj in (('l', 'L', 1.0, j0), ('r', 'R', -1.0, j0 + 1)):
+        kn = np.array([J[f'{side}-finger-{fi}-1'] for fi in (2, 3, 4, 5)])
+        piv = rt.M[f'hand_{side}'].apply(kn).mean(axis=0)
+        ax = np.cross([0.0, -1.0, 0.0], [-sg, 0.0, 0.0]); ax /= np.linalg.norm(ax)
+        cols = [mh.bi[f'{n}_0{k}_{side}'] for n in ('index', 'middle', 'ring', 'pinky') for k in (1, 2, 3) if f'{n}_0{k}_{side}' in mh.bi]
+        moved = 0
+        for p in var['parts']:
+            if p.get('W') is None or p.get('bl') or 'ow' not in p:
+                continue
+            Wm = p['W']
+            g = Wm[:, cols].sum(axis=1) / np.maximum(Wm.sum(axis=1), 1e-9)
+            hb = BI['hand' + S]
+            mv = np.minimum(g, p['ow'][:, hb]).astype(np.float32)
+            p['ow'][:, hb] -= mv; p['ow'][:, jj] += mv
+            moved += int((mv > 0.05).sum())
+        out[S] = dict(joint=int(jj), pivot=[round(float(v), 4) for v in piv], axis=[round(float(v), 4) for v in ax], max=GRIP_MAX)
+        log(f"   genggam {S}: tulang {jj}, {moved} verteks, poros {np.round(piv, 3)}")
+    var['grip'] = out
 
 
 # ---------- Buang yang tertutup ----------
@@ -462,14 +615,23 @@ def compose(var, res=RES):
 PY = shutil.which('python3')
 
 
+MAGICK = shutil.which('magick') or next((p for p in ('/opt/homebrew/bin/magick', '/usr/local/bin/magick') if os.path.exists(p)), None)
+
+
 def to_webp(png, out, size, q):
-    """PNG → WebP lewat Pillow (python3 sistem); tanpa Pillow → PNG disalin apa adanya (lalu costume.json menunjuk .png)"""
+    """PNG → WebP lewat Pillow (python3 sistem); tanpa Pillow → ImageMagick (magick); tanpa keduanya → PNG disalin apa adanya
+    (lalu costume.json menunjuk .png)"""
     if PY:
         r = subprocess.run([PY, '-c', 'import sys\nfrom PIL import Image\nim = Image.open(sys.argv[1]); s = int(sys.argv[3])\nim = im.resize((s, s), Image.LANCZOS) if im.size[0] != s else im\nim.save(sys.argv[2], "WEBP", quality=int(sys.argv[4]), method=6)',
                             png, out, str(size), str(q)], capture_output=True)
         if r.returncode == 0:
             return os.path.basename(out)
-        log('   PERINGATAN: Pillow tidak tersedia, tekstur disimpan PNG:', r.stderr.decode()[-200:])
+    if MAGICK:
+        r = subprocess.run([MAGICK, png, '-filter', 'Lanczos', '-resize', f'{size}x{size}!', '-quality', str(q), '-define', 'webp:method=6', out], capture_output=True)
+        if r.returncode == 0:
+            return os.path.basename(out)
+        log('   PERINGATAN: magick gagal:', r.stderr.decode()[-200:])
+    log('   PERINGATAN: Pillow & magick tidak tersedia, tekstur disimpan PNG')
     alt = out.replace('.webp', '.png'); shutil.copy(png, alt)
     return os.path.basename(alt)
 
@@ -551,7 +713,7 @@ def build_lods(var):
             groups = [('eye', np.ones(len(T), dtype=bool), None, C3.LOD_TARGET['eye'][:2])]
         else:
             t0 = p.get('budget', 2000)
-            groups = [(p['name'], np.ones(len(T), dtype=bool), None, (t0, max(int(t0 * LOD1), 24)))]
+            groups = [(p['name'], np.ones(len(T), dtype=bool), None, (t0, max(int(p.get('budget1') or t0 * LOD1), 24)))]
         for kind, tm, wts, tg in groups:
             if not tm.any():
                 continue
@@ -662,7 +824,7 @@ def sheet_object(name, L, prefix, tone='#c68c66', glove=None):
     return ob
 
 
-def render_sheet(var, lods, prefix, out_dir, thumb=None, glove=None):
+def render_sheet(var, lods, prefix, out_dir, thumb=None, glove=None, thumbcam=None):
     C3.reset_scene()
     sc = C3.setup_render(520, 940, 20)
     sc.world.node_tree.nodes['Background'].inputs[0].default_value = (0.62, 0.64, 0.68, 1)
@@ -682,7 +844,8 @@ def render_sheet(var, lods, prefix, out_dir, thumb=None, glove=None):
         sc.render.film_transparent = True; fo.hide_render = True
         sc.render.resolution_x, sc.render.resolution_y = 512, 512
         sc.render.image_settings.color_mode = 'RGBA'
-        sc.camera = C3.ortho_cam('thumb', (2.4, -4.6, 1.5), (0, 0, 1.27), 1.12)
+        tz, ts = thumbcam or (1.27, 1.12)  # COSTUMES[...]['thumbcam'] = (tinggi sasaran, skala orto): mahkota/hiasan tinggi ikut terbingkai
+        sc.camera = C3.ortho_cam('thumb', (2.4, -4.6, tz + 0.23), (0, 0, tz), ts)
         png = os.path.join(out_dir, f'{tag}_thumb.png')
         sc.render.filepath = png; bpy.ops.render.render(write_still=True)
         to_webp(png, thumb, 256, 88)
@@ -703,8 +866,19 @@ def main(a):
     if a.sheet:
         os.makedirs(a.sheet, exist_ok=True)
     C3.island_prio = island_prio  # prioritas texel per bagian kostum
-    mh = mhdata.MakeHuman(a.mpfb, a.assets)
     ids = [k for k in (a.only.split(',') if a.only else COSTUMES.keys()) if k]
+    if a.stage == 'manifest':  # hanya bidang tingkat atas costume.json dari COSTUMES (tanpa membangun ulang mesh/tekstur)
+        for cid in ids:
+            S = COSTUMES[cid]; jp = os.path.join(a.out, cid, 'costume.json')
+            if not os.path.exists(jp):
+                continue
+            J = json.load(open(jp))
+            J.update(name=S['name'], hideHair=bool(S.get('hideHair')), hideHelmet=bool(S.get('hideHelmet')), hideVest=bool(S.get('hideVest')),
+                     hidePack=bool(S.get('hidePack')), glove=S.get('glove'), far=S.get('far'), pocket=list(S['pocket']) if S.get('pocket') else None)
+            json.dump(J, open(jp, 'w'), indent=1)
+            log('manifest', jp)
+        return
+    mh = mhdata.MakeHuman(a.mpfb, a.assets)
     keys = [k for k in a.variants.split(',') if k in C3.VARIANTS]
     for cid in ids:
         S = COSTUMES[cid]
@@ -735,20 +909,24 @@ def main(a):
                 mv = variants.get(key, {})
                 mv.update(glb=f'{key}.glb', lods=names, tris=[int(len(L['tri'])) for L in lods], verts=[int(len(L['pos'])) for L in lods], detail=lods[0]['detail'], glbBytes=size)
                 if a.stage == 'all':
-                    mv['albedo'] = to_webp(prefix + '_albedo.png', os.path.join(odir, f'{key}_albedo.webp'), 2048, 84)
+                    mv['albedo'] = to_webp(prefix + '_albedo.png', os.path.join(odir, f'{key}_albedo.webp'), 2048, S.get('texq', 84))  # texq: motif rapat → kualitas lebih rendah (≤ 550 KB)
                     mv['normal'] = to_webp(prefix + '_normal.png', os.path.join(odir, f'{key}_normal.webp'), 1024, 88)
                     mv['orm'] = to_webp(prefix + '_orm.png', os.path.join(odir, f'{key}_orm.webp'), 1024, 84)
                 mv['springs'] = var.get('springs', [])
+                if var.get('grip'):
+                    mv['grip'] = var['grip']
+                else:
+                    mv.pop('grip', None)
                 if a.stage == 'all':
                     mv['texBytes'] = sum(os.path.getsize(os.path.join(odir, mv[k])) for k in ('albedo', 'normal', 'orm'))
                 variants[key] = mv
                 fits[key] = {n: dict(pushed=round(f[0], 4), deepest_mm=round(f[1] * 1000, 1)) for n, f in var['fit'].items()}
                 credits = [credit_of(a, p) for p in var['parts'] if p.get('src')] or credits
             if a.sheet and os.path.exists(prefix + '_albedo.png'):
-                render_sheet(var, lods, prefix, a.sheet, thumb=os.path.join(odir, 'thumb.webp') if key == keys[0] and a.stage != 'sheet' else None, glove=S.get('glove'))
+                render_sheet(var, lods, prefix, a.sheet, thumb=os.path.join(odir, 'thumb.webp') if key == keys[0] and a.stage != 'sheet' else None, glove=S.get('glove'), thumbcam=S.get('thumbcam'))
             log(f'{cid} {key} selesai dalam {time.time() - t0:.0f} dtk')
         if a.stage != 'sheet':
-            J = dict(version=1, id=cid, name=S['name'], bones=BONES, variants={k: variants[k] for k in C3.VARIANTS if k in variants},
+            J = dict(version=1, id=cid, name=S['name'], bones=BONES, variants={k: variants[k] for k in C3.VARIANTS if k in variants}, pocket=list(S['pocket']) if S.get('pocket') else None,
                      hideHair=bool(S.get('hideHair')), hideHelmet=bool(S.get('hideHelmet')), hideVest=bool(S.get('hideVest')), hidePack=bool(S.get('hidePack')),
                      glove=S.get('glove'), far=S.get('far'), thumb='thumb.webp' if os.path.exists(os.path.join(odir, 'thumb.webp')) else None,
                      spring=any(v.get('springs') for v in variants.values()), mech=[], emis=None, fp=None, fit=fits, credits=credits or J.get('credits', []),

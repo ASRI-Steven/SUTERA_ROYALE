@@ -250,6 +250,7 @@ export class Rig {
     this.m = { speed: 0, crouch: 0, aim: 0, air: 0, armed: 0, fall: 0, chute: 0, dead: 0, hit: 0, fire: 0, punch: 0, punchSide: 1, guard: 0, hipYaw: 0, pitch: 0, sit: 0, bike: 0, steer: 0, rl: 0, rlu: 0, heal: 0, ht: 0, swap: 0, prone: 0, swim: 0, stroke: 0, cd: 0, thr: 0, hold: 0, tuck: 0, bw: 0, slide: 0 };
     this.bt = null; // data popor senapan berpopor terakhir (BUTT) — dipakai selama bw memudar setelah ganti ke senjata tanpa popor
     this.pk = null; // [siaga, bidik]: kedalaman lekuk bahu tubuh yang dipakai relatif ke rata-rata tubuh v3 (pocketOf); null = 0
+    this.grip = 0; // bobot IK tangan frame ini (0 = tangan lepas): jari kostum ber-gripL/R menutup sebanding
     this.cphase = 0;
     this.A = null; // pose udara (map/rigair.js), dibuat saat pertama mengudara
   }
@@ -557,6 +558,7 @@ export class Rig {
       if (D) aimHand(b.armL, b.foreL, b.handL, _qh, ikW);
     }
     if (hw === 0) { b.handL.quaternion.identity(); b.handR.quaternion.identity(); }
+    this.grip = hw; // bobot genggam (tulang gripL/R kostum, lihat writeGrip)
     // ----- mengobati (IK, ruang dada): bawaan/perban = lengan kiri melintang di depan perut, tangan kanan memutarinya;
     //       P3K = kotak di depan perut lalu suntik ke lengan kiri; minum = tangan kanan ke mulut, tangan kiri lepas
     if (m.heal > 0.01 && m.dead < 0.99) {
@@ -1094,7 +1096,7 @@ export function loadCostume(id, variantKey, base = 'game/assets/costumes/') {
     const mat = costumeMaterial(map, normalMap, orm);
     if (ENV3) mat.envMap = ENV3;
     COS_MATS.push(mat);
-    return { id, variant: variantKey, meta, lods, mat, springs: mv.springs || null };
+    return { id, variant: variantKey, meta, lods, mat, springs: mv.springs || null, grip: mv.grip || null };
   })();
   const p = Promise.race([work, new Promise((_, rej) => setTimeout(() => rej(new Error('batas waktu ' + COS_TIMEOUT / 1000 + ' dtk')), COS_TIMEOUT))]).catch((e) => {
     if (!COS_WARNED.has(id)) { COS_WARNED.add(id); console.warn('Kostum ' + id + ' tidak dimuat (' + e.message + '), pakai tampilan lama'); }
@@ -1125,6 +1127,7 @@ export function costumeProbe(asset) {
 // dibatasi `slack` (kain tidak bisa tertinggal sampai ditembus lutut), tidak menembus lantai, panjang ruas tetap, batas sudut.
 // Tanpa alokasi per langkah.
 const SPR_BASE = 19, SPR_ROWS = 2, SPR_MAX = SPR_ROWS * 19, SPR_TAU = 1 / 0.035, SPR_SIDE = 1.2;
+const AIR_FOLLOW = 0.85; // di udara: seberapa besar kain berhenti mengikuti betis (pengikut 'shin…', lihat stepSprings)
 function makeSprings(asset, rig) {
   const L = asset.springs;
   if (!L || !L.length || !V3) return null;
@@ -1144,7 +1147,7 @@ function makeSprings(asset, rig) {
       for (const name of (s.follow && out && s.follow[i]) || []) {
         if (!rig.b[name] || V3.bones.indexOf(name) < 0) continue;
         const px = piv(name, 0), py = piv(name, 1), pz = piv(name, 2);
-        F.push({ bone: rig.b[name], x: pts[i * 3 + 3] - px, y: pts[i * 3 + 4] - py, z: pts[i * 3 + 5] - pz,
+        F.push({ bone: rig.b[name], x: pts[i * 3 + 3] - px, y: pts[i * 3 + 4] - py, z: pts[i * 3 + 5] - pz, shin: name.startsWith('shin'),
           bias: SPR_SIDE * ((px - piv(s.parent, 0)) * out[0] + (py - piv(s.parent, 1)) * out[1] + (pz - piv(s.parent, 2)) * out[2]) });
       }
       fol.push(F);
@@ -1155,10 +1158,14 @@ function makeSprings(asset, rig) {
       stiff: s.stiff === undefined ? 40 : s.stiff, damp: s.damp === undefined ? 6 : s.damp, grav: s.grav === undefined ? 0.6 : s.grav, slack: s.slack === undefined ? 0.05 : s.slack,
       cosL: Math.cos(lim), sinL: Math.sin(lim), live: false });
   }
-  return chains.length ? { chains, root: rig.root } : null;
+  return chains.length ? { chains, root: rig.root, rig } : null;
 }
 function stepSprings(S, data, dt) {
-  const g0 = 9.8 * dt * dt, floor = S.root.matrixWorld.elements[13] + 0.025;
+  // di udara (terjun/payung/mendarat, wa = bobot pose udara rigair.js): tanpa gravitasi (kain tidak melorot ke tanah di antara kaki
+  // yang terbuka) dan ruas yang mengikuti betis berhenti ikut betis yang menekuk ke atas (kain tetap memeluk paha; pengikut paha
+  // tetap penuh). slack tidak dilonggarkan: × 1,5 tidak mengubah gambar tetapi menaikkan tembus kaki (gerak.js: garuda 0 → 2 %)
+  const A = S.rig.A, wa = A && A.on ? clamp(A.w, 0, 1) : 0, fk = 1 - AIR_FOLLOW * wa;
+  const g0 = 9.8 * dt * dt * (1 - wa), floor = S.root.matrixWorld.elements[13] + 0.025;
   for (let ci = 0; ci < S.chains.length; ci++) {
     const c = S.chains[ci], e = c.bone.matrixWorld.elements, pos = c.pos, prev = c.prev, dir = c.dir, pts = c.pts, loc = c.loc;
     const rx = e[0] * loc[0] + e[4] * loc[1] + e[8] * loc[2] + e[12], ry = e[1] * loc[0] + e[5] * loc[1] + e[9] * loc[2] + e[13], rz = e[2] * loc[0] + e[6] * loc[1] + e[10] * loc[2] + e[14];
@@ -1182,7 +1189,7 @@ function stepSprings(S, data, dt) {
         for (let k = 0; k < F.length; k++) {
           const f = F[k], m = f.bone.matrixWorld.elements;
           const fx = m[0] * f.x + m[4] * f.y + m[8] * f.z + m[12], fy = m[1] * f.x + m[5] * f.y + m[9] * f.z + m[13], fz = m[2] * f.x + m[6] * f.y + m[10] * f.z + m[14];
-          const gain = fx * ox + fy * oy + fz * oz - s0, wk = Math.exp(clamp((gain + f.bias) * SPR_TAU, -30, 30)), pad = clamp(gain, 0, 0.12) * 0.35; // makin terdorong kaki, makin longgar (lutut tidak menyembul di antara dua rantai)
+          const gain = fx * ox + fy * oy + fz * oz - s0, wk = Math.exp(clamp((gain + f.bias) * SPR_TAU, -30, 30)) * (f.shin ? fk : 1), pad = clamp(gain, 0, 0.12) * 0.35; // makin terdorong kaki, makin longgar (lutut tidak menyembul di antara dua rantai)
           w += wk; sx += (fx + ox * pad) * wk; sy += (fy + oy * pad) * wk; sz += (fz + oz * pad) * wk;
         }
         tx = sx / w; ty = sy / w; tz = sz / w;
@@ -1226,6 +1233,37 @@ function stepSprings(S, data, dt) {
   }
 }
 
+// ---------- Tulang genggam kostum (gripL/R, pilot M3b) ----------
+// costume.json variants.<v>.grip = { L|R: { joint, pivot, axis, max } } (pose diam). Matriks kulit tulang genggam = kulit tangan ×
+// putar(sumbu, max × rig.grip) di poros buku jari → ruas telunjuk–kelingking menutup saat tangan memegang senjata (rig.grip = bobot
+// IK tangan; 0 saat terjun/obat/tanpa senjata → jari kembali ke lengkung bawaan). Hanya karakter tunggal berkostum.
+function makeGrip(G) {
+  const one = (g, hand) => g && g.joint >= SPR_BASE && g.joint < SPR_MAX && { j: g.joint, hb: V3.bones.indexOf(hand), px: g.pivot[0], py: g.pivot[1], pz: g.pivot[2], ax: g.axis[0], ay: g.axis[1], az: g.axis[2], max: g.max || 0.6 };
+  const L = one(G.L, 'handL'), R = one(G.R, 'handR');
+  return L || R ? { L, R } : null;
+}
+function writeGrip(data, rig, G) {
+  const w = rig.grip || 0;
+  for (let s = 0; s < 2; s++) {
+    const g = s ? G.R : G.L;
+    if (!g) continue;
+    const ang = g.max * w, c = Math.cos(ang), sn = Math.sin(ang), t = 1 - c, x = g.ax, y = g.ay, z = g.az;
+    const r00 = c + x * x * t, r01 = x * y * t - z * sn, r02 = x * z * t + y * sn;
+    const r10 = y * x * t + z * sn, r11 = c + y * y * t, r12 = y * z * t - x * sn;
+    const r20 = z * x * t - y * sn, r21 = z * y * t + x * sn, r22 = c + z * z * t;
+    const tx = g.px - (r00 * g.px + r01 * g.py + r02 * g.pz), ty = g.py - (r10 * g.px + r11 * g.py + r12 * g.pz), tz = g.pz - (r20 * g.px + r21 * g.py + r22 * g.pz);
+    const h = g.hb * 16, o = g.j * 16;
+    for (let i = 0; i < 3; i++) { // (kulit tangan) × T(poros)·R·T(−poros), kolom-mayor
+      const h0 = data[h + i], h1 = data[h + 4 + i], h2 = data[h + 8 + i], h3 = data[h + 12 + i];
+      data[o + i] = h0 * r00 + h1 * r10 + h2 * r20;
+      data[o + 4 + i] = h0 * r01 + h1 * r11 + h2 * r21;
+      data[o + 8 + i] = h0 * r02 + h1 * r12 + h2 * r22;
+      data[o + 12 + i] = h0 * tx + h1 * ty + h2 * tz + h3;
+    }
+    data[o + 3] = 0; data[o + 7] = 0; data[o + 11] = 0; data[o + 15] = 1;
+  }
+}
+
 // ---------- Satu karakter (pemain orang ketiga) ----------
 // look: { variant: 'm1' | 'f1' | …, hair: indeks gaya rambut }. outfit: lihat writePalette3 (+ hair, gear, pack untuk bagian kaku).
 function buildCharacter3(outfit, gear, look) {
@@ -1238,12 +1276,13 @@ function buildCharacter3(outfit, gear, look) {
   rig.root.add(body, shadow);
   // pegas kostum: waktu yang berlalu dikumpulkan dari rig.pose (pembungkus per karakter; kelas Rig tidak diubah) dan dipakai
   // saat renderer meminta matriks (matriks dunia tulang sudah mutakhir). Tidak digambar (orang pertama) → tidak dihitung.
-  let spr = null, sprDt = -1;
+  let spr = null, sprDt = -1, grp = null;
   const pose0 = rig.pose;
   rig.pose = function (s, dt) { const r = pose0.call(this, s, dt); if (spr) sprDt = Math.max(sprDt, 0) + (dt || 0); return r; };
   store.onUpdate = () => { // dipanggil renderer sekali per pass
     writeRow3(store.data, 0, rig);
     if (spr && sprDt !== 0) { stepSprings(spr, store.data, sprDt < 0 ? 0 : Math.min(sprDt, 1 / 30)); sprDt = 0; }
+    if (grp) writeGrip(store.data, rig, grp);
     store.boneTexture.needsUpdate = true;
   };
   writePalette3(store.data, 0, outfit);
@@ -1273,7 +1312,8 @@ function buildCharacter3(outfit, gear, look) {
   const pocket = () => { // lekuk bahu: tubuh/kostum + rompi yang sedang tampak (Rig.pose memakai rig.pk)
     let vg = null;
     for (let k = 1; k <= 3; k++) { const P = parts['vest' + k]; if (P && P[0].visible) vg = P[0].geometry; }
-    rig.pk = pocketOf(cos ? cos.lods[0] : v.lods[0], vg);
+    const pk = pocketOf(cos ? cos.lods[0] : v.lods[0], vg), add = cos && cos.meta.pocket; // costume.json pocket [siaga, bidik] (m): tambahan
+    rig.pk = add ? [(pk ? pk[0] : 0) + add[0], (pk ? pk[1] : 0) + add[1]] : pk; //   kedalaman untuk kain tebal di bahu/lengan atas yang tak terukur
   };
   pocket();
   const C = {
@@ -1303,6 +1343,7 @@ function buildCharacter3(outfit, gear, look) {
         body.geometry = g; body.material = asset.mat; shadow.geometry = gs;
       } else { body.geometry = geo0[0]; body.material = v.mat; shadow.geometry = geo0[1]; }
       spr = asset ? makeSprings(asset, rig) : null; sprDt = -1; C.springs = spr;
+      grp = asset && asset.grip ? makeGrip(asset.grip) : null; C.grip = grp;
       palette();
       for (const k in parts) show(k);
       pocket();
