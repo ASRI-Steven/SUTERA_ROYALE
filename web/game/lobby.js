@@ -171,6 +171,9 @@ function createStage({ scene, camera, col, sunDir, sfx = null }) {
     show.flame.mesh.position.copy(muzzleLocal(kind));
     hold.scale.setScalar(Math.min(1.25, 0.82 / len)); // senapan panjang & pistol mengisi bingkai yang sama
     hold.rotation.set(0.08, 0, 0);
+    // bahan view-model hanya tergambar di stensil ≠ 1 (lensa optik), padahal tanah luar kawasan menulis stensil 1 (world.js,
+    // renderOrder −50) → garis bolong di pita cakrawala. Bagian opak digambar sesudah langit (−100), sebelum tanah.
+    hold.traverse((o) => { if (o.isMesh && o.material && !o.material.transparent && !o.renderOrder) o.renderOrder = -75; });
     show.obj = hold;
     show.gun = gun; show.kind = kind; show.id = id; show.queue.length = 0; show.demoT = 0;
     show.mag = gun.children.find((ch) => ch.name === kind + '_mag') || null;
