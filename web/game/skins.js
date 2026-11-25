@@ -55,7 +55,7 @@ export const CHAR_SKINS = [
   C('char_tenun', 'Tenun Ikat', 'langka', 'wastra', 'Belah ketupat bertingkat nila, karat, dan krem dengan tepi luntur khas tenun ikat.', CHAR_FX.tenun,
     { shirt: '#1d2a5a', sleeve: '#1d2a5a', pants: '#151a33', glove: '#1b1712', cuff: '#a3401f', inner: '#e8d9b5', gear: '#2b2f45', pack: '#5a2a18' }),
   C('char_ondel', 'Ondel-ondel', 'langka', 'panggung', 'Jaket merah berbunga emas delapan kelopak, dalaman gading berpita kembang kelapa.', CHAR_FX.ondel,
-    { shirt: '#c41a20', sleeve: '#c41a20', pants: '#141214', glove: '#141214', cuff: '#e8b445', inner: '#f1e8d2', gear: '#3a2a20', pack: '#7a1418' }),
+    { shirt: '#c41a20', sleeve: '#c41a20', pants: '#141214', glove: '#141214', cuff: '#e8b445', inner: '#f1e8d2', gear: '#3a2a20', pack: '#7a1418' }, { costume: true }),
   C('char_batik', 'Batik Parang', 'epik', 'wastra', 'Jaket parang sogan-krem; kilau emas berjalan menyusuri garis parangnya.', CHAR_FX.batik,
     { shirt: '#6b3e1e', sleeve: '#6b3e1e', pants: '#231c1a', glove: '#3a2416', cuff: '#D29F52', inner: '#e6d3a3', gear: '#3a2416', pack: '#6b3e1e' }, { costume: true, spring: true }),
   C('char_neon', 'Neon Kota', 'epik', 'neo', 'Setelan gelap dengan garis cahaya yang berdenyut mengalir, berganti toska dan magenta.', CHAR_FX.neon,
