@@ -15,7 +15,7 @@ const CELLS = {
   benang: [64, 256], pamor: [64, 256], retak: [256, 256], segi6: [256, 256], embun: [256, 256], kisi: [256, 256], bingkai: [256, 256], cincin2: [256, 256],
   tetes: [128, 128], asap: [128, 128], serpih: [128, 128], chevron: [128, 128], pelat: [128, 128], salju: [128, 128], glif: [128, 128], bintang8: [128, 128],
   ketupat: [128, 128], kelopak: [128, 128], mendak: [128, 128], segitiga: [128, 128], prisma: [128, 128], kerang: [128, 128], gelembung: [128, 128], butir: [128, 128],
-  awan: [256, 128], ombak: [256, 128],
+  awan: [256, 256], ombak: [256, 128], // awan: gumpal kumulus persegi (M2s; dulu 256×128 berdasar lebar → gugus pipih)
 };
 // palet: [ramp albedo, ramp emisi] (hex, merata 0..1)
 const PALETTES = {
@@ -425,15 +425,16 @@ const DRAW = {
     poly(K.s, [[X(0.52), Y(0)], [X(0.86), Y(0)], [X(0.56), Y(0.3)], [X(0.8), Y(0.3)], [X(0.42), Y(0.62)], [X(0.62), Y(0.62)], [X(0.3), Y(1)], [X(0.36), Y(0.7)], [X(0.16), Y(0.7)], [X(0.44), Y(0.4)], [X(0.2), Y(0.4)]]); K.s.fill();
     K.b.strokeStyle = gray(0.0); K.b.lineWidth = 6; K.b.lineJoin = 'round'; K.b.beginPath(); K.b.moveTo(X(0.68), Y(0)); K.b.lineTo(X(0.42), Y(0.35)); K.b.lineTo(X(0.6), Y(0.35)); K.b.lineTo(X(0.3), Y(0.66)); K.b.lineTo(X(0.48), Y(0.66)); K.b.lineTo(X(0.3), Y(1)); K.b.stroke();
   },
-  // awan badai: gumpalan berdasar rata, bawah gelap
+  // awan badai: satu gumpal kumulus (kubah bertumpuk berdasar rata, bawah gelap, dasar berpendar); sel persegi. Gugus awan
+  // = 3–5 gumpal bertumpuk (game/fxlib.js CLOUD)
   awan(K, w, h) {
     SEED = 71;
-    const m = SPREAD + 2, base = h - m - 8;
-    vgrad(K.b, w, h, [[0, 0.74], [1, 1]]); vgrad(K.a, w, h, [[0, 0], [0.7, 0], [1, 0.35]]);
+    const m = SPREAD + 2, S = w - 2 * m, X = (u) => m + u * S, Y = (v) => m + v * S;
+    vgrad(K.b, w, h, [[0, 0.62], [0.5, 0.8], [1, 1]]); vgrad(K.a, w, h, [[0, 0], [0.68, 0], [1, 0.4]]);
     K.s.fillStyle = '#fff';
-    for (const [x, r] of [[0.16, 0.2], [0.32, 0.3], [0.5, 0.36], [0.68, 0.3], [0.85, 0.2]]) { K.s.beginPath(); K.s.arc(m + x * (w - 2 * m), base - r * (h - 2 * m) * 0.95, r * (h - 2 * m) * 0.98, 0, Math.PI * 2); K.s.fill(); }
-    K.s.fillRect(m + 14, base - 24, w - 2 * m - 28, 24);
-    for (let i = 0; i < 22; i++) { K.g.fillStyle = gray(0.6 + 0.35 * rnd()); K.g.beginPath(); K.g.arc(m + rnd() * (w - 2 * m), m + rnd() * (h - 2 * m), 8 + 10 * rnd(), 0, Math.PI * 2); K.g.fill(); }
+    for (const [x, y, r] of [[0.2, 0.78, 0.17], [0.4, 0.72, 0.22], [0.62, 0.72, 0.21], [0.82, 0.79, 0.15], [0.33, 0.52, 0.19], [0.58, 0.45, 0.24], [0.45, 0.28, 0.18], [0.73, 0.56, 0.15]]) { K.s.beginPath(); K.s.arc(X(x), Y(y), r * S, 0, Math.PI * 2); K.s.fill(); }
+    K.s.fillRect(X(0.12), Y(0.8), S * 0.76, S * 0.16);
+    for (let i = 0; i < 30; i++) { K.g.fillStyle = gray(0.6 + 0.35 * rnd()); K.g.beginPath(); K.g.arc(X(0.1 + 0.8 * rnd()), Y(0.15 + 0.75 * rnd()), 8 + 12 * rnd(), 0, Math.PI * 2); K.g.fill(); }
   },
   // segitiga foil: bingkai segitiga + segitiga kecil di dalam (ramp pelangi menyilang)
   segitiga(K, w, h) {

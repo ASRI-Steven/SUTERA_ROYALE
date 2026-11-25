@@ -516,6 +516,17 @@ function make({ scene, camera }) {
   };
 
   // ===== Badai Petir (epik): kilat, busur bercabang, awan badai =====
+  // gugus awan badai: 3–5 gumpal kumulus bertumpuk [ox, oy (× s: kanan, atas), skala, asp, fz (× 0,12·s ke depan)] — besar di
+  // tengah, dua mengapit lebih rendah, satu di puncak, satu di belakang-atas; geser depan-belakang (0,15 m pada s 1,25)
+  // supaya tidak pipih. Billboard tanpa putar (bloomC), naik pelan vy. r/u/f = sumbu kanan/atas/depan (ruang jangkar `an`).
+  const CLOUD = [[0, 0, 1, 1.3, 0], [-0.62, -0.16, 0.72, 1.25, 1], [0.64, -0.12, 0.76, 1.35, -1], [0.08, 0.42, 0.66, 1.2, 0.5], [-0.28, 0.26, 0.6, 1.25, -1]];
+  function cloud(L, x, y, z, r, u, f, s, n, life, gain, dl, an, vy) {
+    for (let i = 0; i < n; i++) {
+      const c = CLOUD[i], o = c[0] * s, h = c[1] * s, d = c[4] * 0.12 * s;
+      L.emit(x + r.x * o + u.x * h + f.x * d, y + r.y * o + u.y * h + f.y * d, z + r.z * o + u.z * h + f.z * d, u.x * vy, u.y * vy, u.z * vy, 0, 1, 0, 0, s * c[2], c[3], P.bloomC, L.rand(), pal.petir, gain, an, 0, cell.awan, life - i * 0.03, dl + i * 0.03);
+    }
+  }
+  const UP = new THREE.Vector3(0, 1, 0), FR = new THREE.Vector3(), SD = new THREE.Vector3();
   THEMES.petir = {
     name: 'Badai Petir', finisher: 'Disambar', brass: '#8f9cff',
     cells: ['kilat', 'cabang', 'awan', 'cincin'], cas: [cell.cabang, pal.petir, 0.06, P.flickPop, 3, 0.5], kn: [cell.cincin, cell.cabang, pal.petir, 1.8, P.flip, 0.5],
@@ -533,20 +544,20 @@ function make({ scene, camera }) {
       else if (ev === 'bolt') pop(L, R.port, cell.cabang, 0.1, pal.petir, 2.8, 0.3, P.flickPop, 0, ZERO, 0.5, -1.2);
     },
     equip(L, R) { gunRun(L, R, cell.kilat, qn(3, 2), 0.13, pal.petir, P.flickPop, 0.3, 0.12, 3, 0.5, 0, 0, 0.05); gunRun(L, R, cell.cabang, 3, 0.1, pal.petir, P.flickPop, 0.3, 0.1, 2.6, 0.5, 0, 0.05, 0.03); },
-    inspect(L, R) { VZ.copy(R.top); VZ.y += 0.06; pop(L, VZ, cell.awan, 0.045, pal.petir, 0.6, 2.0, P.smoke, 0, ZERO, 2); for (let i = 0; i < 3; i++) gunUp(L, R.top, rr(L, -0.15, 0.15), 1, rr(L, -0.2, 0.2), cell.kilat, 0.08, pal.petir, P.flick, 0.14, 3, 0.5, 0.5 + i * 0.5); },
+    inspect(L, R) { VZ.copy(R.top); VZ.y += 0.06; cloud(L, VZ.x, VZ.y, VZ.z, R.b, R.a, R.c, 0.034, 4, 2.0, 0.6, 0, 1, 0.004); for (let i = 0; i < 3; i++) gunUp(L, R.top, rr(L, -0.15, 0.15), 1, rr(L, -0.2, 0.2), cell.kilat, 0.08, pal.petir, P.flick, 0.14, 3, 0.5, 0.5 + i * 0.5); },
     killGun(L, R, tier) {
       if (R.ads > 0.5) { pop(L, R.muzzle, cell.cabang, 0.08, pal.petir, 2.6, 0.3, P.flickPop, 0, ZERO, 0.5, -1); return; }
       const p = v3.copy(R.top).addScaledVector(R.b, R.show ? 0 : 0.03), k = R.show ? 1.35 : 1, hgt = 0.11 * k;
       VZ.copy(p).addScaledVector(R.a, hgt + 0.02 * k);
-      pop(L, VZ, cell.awan, 0.055 * k, pal.petir, 0.6, tier === 2 ? 1.3 : 1.0, P.smoke, 0, ZERO, 2);
+      cloud(L, VZ.x, VZ.y, VZ.z, R.b, R.a, R.c, 0.042 * k, tier === 2 ? 5 : 4, tier === 2 ? 1.3 : 1.0, 0.6, 0, 1, 0.006 * k);
       for (let i = 0; i < 1 + 2 * Math.min(1, tier) ; i++) gunUp(L, p, R.a.x + rr(L, -0.2, 0.2), R.a.y, R.a.z + rr(L, -0.2, 0.2), cell.kilat, hgt, pal.petir, P.flick, 0.22, 3.2, 0.5, 0.3 + i * 0.25);
       gunRun(L, R, cell.cabang, qn(4, 2), 0.09 * k, pal.petir, P.flickPop, 0.3, 0.05, 2.8, 0.5, 0, 0.32, 0.03, 0.3, 1);
       if (tier >= 2) gunOrbit(L, R, R.muzzle.z * 0.5, cell.cabang, 4, 0.1, 0.05, 5, pal.petir, P.orbit, 1.2, 2.6, 0.5, 0, 0.3);
     },
-    // "Disambar": awan terbentuk 3,3 m di atas korban, kilat menyambar tiga kedip, cabang merayap di tanah
+    // "Disambar": gugus awan terbentuk 3 m di atas korban, kilat menyambar tiga kedip, cabang merayap di tanah
     finisher(p, F, tier) {
-      const top = 3.3; // cukup rendah supaya awan masih masuk bingkai kamera lobi
-      for (const [ox, oz, s, dl] of [[0, 0, 1.25, 0], [-0.9, 0.2, 0.9, 0.08], [0.9, -0.2, 0.95, 0.12]]) W.emit(p.x + F.sx * ox, p.y + top + (s < 1 ? -0.15 : 0), p.z + F.sz * ox + oz, 0, 0, 0, 0, 1, 0, 0, s, 2, P.smoke, W.rand(), pal.petir, 0.5, 0, 0, cell.awan, 1.6 - dl, dl);
+      const top = 3.0; // pusat gugus; puncaknya ±3,9 m, masih masuk bingkai kamera lobi
+      cloud(W, p.x, p.y + top, p.z, SD.set(F.sx, 0, F.sz), UP, FR.set(-F.bx, 0, -F.bz), 1.25, tier ? 5 : 4, 1.6, 0.5, 0, 0, 0.12);
       const strike = (ox, oz, dl, sz = 0.42) => { W.emit(p.x + ox, p.y, p.z + oz, 0, 0, 0, rr(W, -0.06, 0.06), 1, rr(W, -0.06, 0.06), 0, top - 0.2, sz, P.flick, W.rand(), pal.petir, 3.4, 0, 0, cell.kilat, 0.5, dl); stamp(v2.set(p.x + ox, p.y, p.z + oz), 0.06, cell.cincin, 2.6, pal.petir, 2.4, 0.4, P.ring, 0.1, dl); };
       strike(0, 0, 0.4);
       if (tier >= 1) { strike(F.sx * 0.9, F.sz * 0.9, 0.62, 0.3); strike(-F.sx * 0.9, -F.sz * 0.9, 0.78, 0.3); }
