@@ -61,7 +61,8 @@ def _batik(B):
     return (BLP.blangkon(B, blang, band) + BLP.jarik(B, kain, wir)
             + BLP.stagen(B, M('cloth', col='#2b1810', weave=0.012, rough=0.85), M('satin', col='#6b1a14', rough=0.5), gold)
             + BLP.keris_kecil(B, M('wood', col='#5b3a1f'), M('gold', rough=0.3, engrave='feather'), M('wood', col='#2b1a10', rough=0.4))
-            + BLP.selop(B, M('leather', col='#231510', rough=0.45), M('leather', col='#120c09', rough=0.7)))
+            + BLP.selop(B, M('leather', col='#231510', rough=0.45), M('leather', col='#120c09', rough=0.7))
+            + BLP.jarik_dalam(B, M('cloth', col='#1a120d', rough=0.92, grain=0.05)))
 
 
 def _garuda(B):
@@ -86,7 +87,7 @@ COSTUMES = {
     'char_batik': dict(
         name='Batik Parang',
         layers=[dict(src='SYS:male_casualsuit01', keep='top', delete='above_hip', mat=M('batik_parang', latar='#43240f', motif='#dcc693', period=0.05, prada=0.45), tris=3000, prio=1.15)],
-        bl=_batik, glove=None, sole=0.012, hairline=(0.034, 0.03), hideHair=True, hideHelmet=True, hideVest=False, hidePack=False,
+        bl=_batik, glove=None, sole=0.012, hairline=(0.034, 0.03), hideHair=True, hideHelmet=True, hideVest=True, hidePack=False,
         far=dict(shirt='#6b3e1e', sleeve='#6b3e1e', pants='#5a3115', glove=None, cuff='#D29F52', inner='#e6d3a3')),
     'char_garuda': dict(
         name='Garuda Emas',
@@ -462,14 +463,23 @@ def compose(var, res=RES):
 PY = shutil.which('python3')
 
 
+MAGICK = shutil.which('magick') or next((p for p in ('/opt/homebrew/bin/magick', '/usr/local/bin/magick') if os.path.exists(p)), None)
+
+
 def to_webp(png, out, size, q):
-    """PNG → WebP lewat Pillow (python3 sistem); tanpa Pillow → PNG disalin apa adanya (lalu costume.json menunjuk .png)"""
+    """PNG → WebP lewat Pillow (python3 sistem); tanpa Pillow → ImageMagick (magick); tanpa keduanya → PNG disalin apa adanya
+    (lalu costume.json menunjuk .png)"""
     if PY:
         r = subprocess.run([PY, '-c', 'import sys\nfrom PIL import Image\nim = Image.open(sys.argv[1]); s = int(sys.argv[3])\nim = im.resize((s, s), Image.LANCZOS) if im.size[0] != s else im\nim.save(sys.argv[2], "WEBP", quality=int(sys.argv[4]), method=6)',
                             png, out, str(size), str(q)], capture_output=True)
         if r.returncode == 0:
             return os.path.basename(out)
-        log('   PERINGATAN: Pillow tidak tersedia, tekstur disimpan PNG:', r.stderr.decode()[-200:])
+    if MAGICK:
+        r = subprocess.run([MAGICK, png, '-filter', 'Lanczos', '-resize', f'{size}x{size}!', '-quality', str(q), '-define', 'webp:method=6', out], capture_output=True)
+        if r.returncode == 0:
+            return os.path.basename(out)
+        log('   PERINGATAN: magick gagal:', r.stderr.decode()[-200:])
+    log('   PERINGATAN: Pillow & magick tidak tersedia, tekstur disimpan PNG')
     alt = out.replace('.webp', '.png'); shutil.copy(png, alt)
     return os.path.basename(alt)
 
@@ -551,7 +561,7 @@ def build_lods(var):
             groups = [('eye', np.ones(len(T), dtype=bool), None, C3.LOD_TARGET['eye'][:2])]
         else:
             t0 = p.get('budget', 2000)
-            groups = [(p['name'], np.ones(len(T), dtype=bool), None, (t0, max(int(t0 * LOD1), 24)))]
+            groups = [(p['name'], np.ones(len(T), dtype=bool), None, (t0, max(int(p.get('budget1') or t0 * LOD1), 24)))]
         for kind, tm, wts, tg in groups:
             if not tm.any():
                 continue

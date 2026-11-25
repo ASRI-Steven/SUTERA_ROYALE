@@ -22,8 +22,8 @@ def sstep(a, b, x):
 
 
 class Mesh:
-    def __init__(self, name, mat, wspec, tris=None, prio=1.0):
-        self.name, self.mat, self.wspec, self.tris, self.prio = name, mat, wspec, tris, prio
+    def __init__(self, name, mat, wspec, tris=None, prio=1.0, tris1=None):
+        self.name, self.mat, self.wspec, self.tris, self.prio, self.tris1 = name, mat, wspec, tris, prio, tris1  # tris1: jatah LOD1 (bawaan tris × LOD1)
         self.P, self.UV, self.Q, self.T, self.G, self.n, self.ng = [], [], [], [], [], 0, 0
 
     def _add(self, P, UV, T, Q=None):
@@ -128,7 +128,7 @@ class Mesh:
         N = acc[inv]; N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-12)
         faces = [np.stack([t, t], axis=1) for t in T]
         return dict(name=self.name, kind='cloth', bl=True, rest=P, pos=P.copy(), faces=faces, uv=UV, q=Q, nrm=N, wspec=self.wspec, mat=self.mat,
-                    budget=self.tris or len(T), prio=self.prio)
+                    budget=self.tris or len(T), budget1=self.tris1, prio=self.prio)
 
 
 # ---------- konteks ukuran tubuh ----------
@@ -377,6 +377,26 @@ def jarik(B, mat, mat_wiron, y_top=1.045, y_hem=0.27):
             qq[k, j] = (j / (nc - 1) * npl, f)
     w.grid(pts, q=qq)
     return [m, w]
+
+
+def jarik_dalam(B, mat, y_top=1.0, y_knee=0.6):
+    """celana dalam gelap selutut di bawah jarik (§43): yang tampak saat jarik terbuka (terjun, lari lebar, dilihat dari bawah) adalah
+    kain gelap, bukan paha/pinggul telanjang. Lingkar panggul dari selubung badan, lalu tabung per paha mengikuti permukaan paha
+    (sinar dari sumbu paha), bobot pinggul ↔ paha menurut tinggi & sisi (leg_weights) — tidak memakai pegas, jadi tidak pernah membuka."""
+    out = []
+    ys = np.linspace(y_top, 0.86, 5)
+    zc, R, th = B.hull(ys, nb=48)
+    m = Mesh('jarik_dalam', mat, ('fn', leg_weights), tris=300, prio=0.6)
+    m.grid(B.ring_pts(ys, zc, R, th, 0.005), wrap=True)
+    for S, sg in (('L', 1), ('R', -1)):
+        yy = np.linspace(0.88, y_knee, 6)
+        rows = []
+        for y in yy:
+            pp, nn = B.around(sg * 0.1, y, 0.0, n=12, lift=0.006, rmax=0.16)
+            rows.append(pp)
+        m.grid(np.array(rows), wrap=True)
+    out.append(m)
+    return out
 
 
 def stagen(B, mat_sash, mat_epek, mat_gold):
@@ -722,18 +742,18 @@ def garuda_wings(B, mat_feather, mat_gold):
     out = []
     ys = np.array([1.40]); zc, R, th = B.hull(ys, nb=48, xmax=0.24)
     zb = zc[0] - R[0][int(np.argmax(np.abs(th)))]
-    fe = Mesh('sayap_bulu', mat_feather, ('bone', 'chest'), tris=1500, prio=1.0)
-    bo = Mesh('sayap_rangka', mat_gold, ('bone', 'chest'), tris=300, prio=1.2)
+    fe = Mesh('sayap_bulu', mat_feather, ('bone', 'chest'), tris=2300, prio=1.0, tris1=480)  # LOD1 total ≤ 6,5 rb
+    bo = Mesh('sayap_rangka', mat_gold, ('bone', 'chest'), tris=420, prio=1.2)
     for sg in (1, -1):
         root = np.array([sg * 0.07, 1.40, zb - 0.015])
         elbow = np.array([sg * 0.115, 1.585, zb - 0.085])
         wrist = np.array([sg * 0.165, 1.44, zb - 0.12])
         tipj = np.array([sg * 0.17, 1.22, zb - 0.135])
-        bo.tube([root, 0.5 * (root + elbow) + [0, 0.01, -0.01], elbow], [0.02, 0.017, 0.015], n=6)
-        bo.tube([elbow, 0.5 * (elbow + wrist) + [sg * 0.008, 0.012, -0.004], wrist], [0.015, 0.013, 0.012], n=6)
-        bo.tube([wrist, tipj], [0.012, 0.007], n=6)
-        bo.ellipsoid(elbow, 0.021, 0.021, 0.021, nu=8, nv=5)
-        bo.ellipsoid(root + [0, 0.0, 0.004], 0.034, 0.04, 0.02, nu=8, nv=5)  # dudukan di punggung
+        bo.tube([root, 0.5 * (root + elbow) + [0, 0.01, -0.01], elbow], [0.024, 0.02, 0.018], n=7)   # rangka tabung r ≥ 1,8 cm (§43)
+        bo.tube([elbow, 0.5 * (elbow + wrist) + [sg * 0.008, 0.012, -0.004], wrist], [0.018, 0.016, 0.014], n=7)
+        bo.tube([wrist, tipj], [0.014, 0.008], n=6)
+        bo.ellipsoid(elbow, 0.025, 0.025, 0.025, nu=8, nv=5)
+        bo.ellipsoid(root + [0, 0.0, 0.004], 0.036, 0.045, 0.026, nu=8, nv=5)  # dudukan di punggung
         back = np.array([-sg * 0.10, 0.0, -1.0])
         # primer: dari pergelangan → ujung jari, menjuntai ke bawah; makin ke luar makin panjang
         npr = 8
@@ -758,10 +778,26 @@ def garuda_wings(B, mat_feather, mat_gold):
                 r0 = seg + [0, 0.012 - 0.012 * lay, off]
                 d = nrm([-sg * 0.16 * (1 - f), -1.0, -0.12])
                 fe.leaf(r0, d, back, L, 0.058, nu=3, nv=4, bend=-0.03, cup=0.08, tip=0.5)
+        # lapis kedua (§43: sayap tipis dari samping): primer & sekunder berselang setengah jarak, 2,5 cm lebih ke belakang
+        for k in range(npr - 1):
+            f = (k + 0.5) / (npr - 1)
+            r0 = wrist * (1 - f) + tipj * f + [0, 0.01, -0.029 - 0.003 * k]
+            d = nrm([sg * (0.03 - 0.07 * f), -1.0, -0.13 + 0.05 * f])
+            fe.leaf(r0, d, back, 0.34 + 0.12 * f, 0.058, nu=3, nv=5, bend=-0.03, cup=0.07)
+        for k in range(nse - 1):
+            f = (k + 1.0) / nse
+            r0 = elbow * (1 - f) + wrist * f + [0, 0.004, -0.035 - 0.002 * k]
+            d = nrm([-sg * (0.22 - 0.2 * f), -1.0, -0.1])
+            fe.leaf(r0, d, back, 0.3 - 0.05 * abs(f - 0.6), 0.06, nu=3, nv=5, bend=-0.03, cup=0.07)
         # bulu bahu (skapular) menutup pangkal ke arah tulang belakang
         for k in range(4):
             r0 = root + [-sg * 0.012 * k, 0.03 - 0.03 * k, -0.02]
             fe.leaf(r0, nrm([-sg * 0.25, -1.0, -0.05]), back, 0.2 - 0.02 * k, 0.06, nu=3, nv=4, bend=-0.02, cup=0.08)
+        # bulu penutup pangkal (§43): tiga baris pendek mengembang di atas dudukan, menebalkan siluet samping di pangkal
+        for lay in range(3):
+            for k in range(3):
+                r0 = root + [sg * (0.01 + 0.018 * k), 0.05 - 0.02 * lay, -0.018 - 0.016 * lay]
+                fe.leaf(r0, nrm([sg * (0.18 + 0.1 * k), -1.0, -0.35 - 0.1 * lay]), back, 0.12 + 0.02 * lay, 0.055, nu=3, nv=4, bend=-0.04, cup=0.1, tip=0.5)
     # goyangan ringan (M3): satu ruas pegas per sayap, berpangkal di dudukan punggung; bobot naik dari pangkal ke ujung
     roots = {}
     for sg in (1, -1):
