@@ -34,7 +34,7 @@ function make({ scene, camera }) {
   let V = null, vm = null, theme = null, level = 2, shots = 0, impacts = 0, casN = 0, LQ = 1, pendEquip = 0;
   try { const s = localStorage.getItem('royale.skinfx'), i = SKINFX_LEVELS.indexOf(s); if (i >= 0) level = i; } catch (e) { /* abaikan */ }
   const cell = {}; for (const n of atlas.names) cell[n] = atlas.cell(n);
-  const pal = {}; for (const n of ['merak', 'emas', 'garuda', 'magma', 'abu', 'plasma', 'es', 'neon', 'songket', 'keris', 'petir', 'holoC', 'holoM', 'holoY', 'spektrum', 'mutiara', 'laut']) pal[n] = atlas.palRow(n);
+  const pal = {}; for (const n of ['merak', 'emas', 'garuda', 'magma', 'abu', 'plasma', 'es', 'neon', 'songket', 'keris', 'petir', 'holoC', 'holoM', 'holoY', 'spektrum', 'mutiara', 'laut', 'senja', 'naga', 'mendung', 'kawung', 'wayang', 'ondel', 'marmer']) pal[n] = atlas.palRow(n);
   const HOLO = [pal.holoC, pal.holoM, pal.holoY];
   // jangkar senjata: A = orang pertama (diisi vm.anchors tiap frame), S = etalase lobi. a = "atas", b = "samping" di ruang
   // senjata, dipilih supaya bidang (a, b) menghadap kamera: A → sumbu layar (kipas selalu condong ke kanan-luar layar,
@@ -649,6 +649,15 @@ function make({ scene, camera }) {
     },
   };
 
+  // ===== Dampak bertema 7 skin langka (lite): hanya cap di titik kena peluru pemain + kilas kecil berputar (tiap dampak ke-2
+  // dalam 25 m); tanpa tembak, isi ulang, cabut/periksa, kill, finisher, dan tanpa tombol "Lihat efek" (has() = false).
+  // Bentuk & palet dari data skin: GUN_SKINS th.fx = { id: 'dampak', shape: sel atlas, pal: palet, lite: true } =====
+  const LITE = { cell: 0, pal: 0 };
+  THEMES.dampak = {
+    name: 'Dampak bertema', lite: true, cells: [],
+    impact(p, d, full) { hit(p, d, LITE.cell, 0.28, LITE.pal, 2.0, 0.36); if (full) hit(p, d, LITE.cell, 0.15, LITE.pal, 2.0, 0.3, P.spinPop, 0.05); },
+  };
+
   // titik kerja magasin: titik lubang magasin (dari weapons.js / lobi) ada DI DALAM magasin, jadi kartu potong di sana
   // tertutup magasin & receiver. Geser 3 cm ke arah kamera (R.c, ruang senjata) supaya kartunya lahir di depan magasin.
   const magOut = (R) => R.mag.copy(R.mag0).addScaledVector(R.c, 0.03);
@@ -683,6 +692,7 @@ function make({ scene, camera }) {
   }
   const dist2 = (p) => { const dx = p.x - camera.position.x, dy = p.y - camera.position.y, dz = p.z - camera.position.z; return dx * dx + dy * dy + dz * dz; };
   const on = () => !!theme && level > 0;
+  const full = () => on() && !theme.lite; // tema lite (dampak skin langka): hanya impact()
   const tierOf = (n) => (n >= 5 ? 2 : n >= 3 ? 1 : 0);
   const F = { cx: 0, cz: 0, sx: 1, sz: 0, bx: 0, bz: 1, lod: 0 };
   function finish(T, p, from, n, lod) {
@@ -694,7 +704,7 @@ function make({ scene, camera }) {
 
   const api = {
     get level() { return level; }, atlas, world: W, get vmLayer() { return V; },
-    has: (fx) => !!(fx && THEMES[fx.id]),
+    has: (fx) => !!(fx && THEMES[fx.id] && !fx.lite), // lite = hanya dampak: tanpa fitur & peragaan efek berbentuk
     setLevel(i) { level = Math.max(0, Math.min(2, i | 0)); try { localStorage.setItem('royale.skinfx', SKINFX_LEVELS[level]); } catch (e) { /* abaikan */ } if (!level) { W.clear(); if (V) V.clear(); } },
     // adegan senjata orang pertama: lapisan kedua yang menempel senjata
     attachVm(v) {
@@ -704,13 +714,17 @@ function make({ scene, camera }) {
       v.scene.add(V.group);
     },
     // tema dari skin yang dipakai: gs = entri GUN_SKINS (atau null)
-    setThemes(gs) { const fx = gs && gs.th && gs.th.fx; theme = fx && THEMES[fx.id] ? THEMES[fx.id] : null; shots = impacts = casN = 0; pendEquip = 0; if (theme) atlas.need(theme.cells); },
-    brass: () => (theme && level > 0 ? theme.brass : null),
+    setThemes(gs) {
+      const fx = gs && gs.th && gs.th.fx; theme = fx && THEMES[fx.id] ? THEMES[fx.id] : null; shots = impacts = casN = 0; pendEquip = 0;
+      if (theme && theme.lite) { LITE.cell = cell[fx.shape] ?? cell.kilau4; LITE.pal = pal[fx.pal] ?? pal.emas; atlas.need([cell[fx.shape] !== undefined ? fx.shape : 'kilau4']); }
+      else if (theme) atlas.need(theme.cells);
+    },
+    brass: () => (full() ? theme.brass : null),
     setLight(L) { if (L && L.sun && L.sky) { cSun.copy(L.sun).multiplyScalar(0.55); cAmb.copy(L.sky).multiplyScalar(0.5).addScalar(0.18); W.setLight(cSun, cAmb); if (V) V.setLight(cSun, cAmb); } },
     setShade(k) { W.setShade(k); if (V) V.setShade(Math.max(0.25, k)); },
     // pemain menembak. fp = orang pertama (senjata tampil); muz = moncong dunia (orang ketiga), dir = arah tembak
     fire(agent, kind, fp, muz, dir, auto) {
-      if (!on() || !agent || !agent.isPlayer) return;
+      if (!full() || !agent || !agent.isPlayer) return;
       shots++;
       const ok = fp && V && A.ok;
       if (ok && A.scoped) return;
@@ -727,7 +741,7 @@ function make({ scene, camera }) {
     },
     // kejadian lini waktu isi ulang senjata orang pertama (weapons.js props.cue): keluar / masuk / kokang
     cue(agent, ck) {
-      if (!on() || !V || !A.ok || A.scoped) return;
+      if (!full() || !V || !A.ok || A.scoped) return;
       const ev = ck === 'out' || ck === 'open' ? 'out' : ck === 'in' || ck === 'close' || ck === 'shell' ? 'in' : ck === 'bolt' || ck === 'pump' || ck === 'tap' ? 'bolt' : null;
       if (ev) { V.sizeK = 1.3; try { theme.cue(V, A, ev, ck === 'shell' || ck === 'tap' ? 0.5 : 1); } finally { V.sizeK = 1; } } // isi ulang di orang pertama: kartu 1,3×
       return ev;
@@ -735,12 +749,12 @@ function make({ scene, camera }) {
     // cabut / periksa (weapons.js SKIN.cue). Cabut: saat kejadian tiba senjata lama masih turun (jangkar belum ada), jadi
     // efeknya ditunda sampai senjata baru tampil (paling lama 0,9 dtk)
     event(agent, ev) {
-      if (!on() || !V) return;
+      if (!full() || !V) return;
       if (ev === 'equip') { if (A.ok && !A.scoped) theme.equip(V, A); else pendEquip = 0.9; }
       else if (ev === 'inspect' && A.ok && !A.scoped) theme.inspect(V, A);
     },
     // kait weapons.js: selongsong (p = titik lontar ruang kamera) → true = diganti kartu bertema
-    hook(ev, p) { if (ev !== 'casing' || !on() || !V) return false; return theme.casing ? theme.casing(V, p, casN++) : casing(V, p, casN++, theme); },
+    hook(ev, p) { if (ev !== 'casing' || !full() || !V) return false; return theme.casing ? theme.casing(V, p, casN++) : casing(V, p, casN++, theme); },
     // peluru pemain mengenai sesuatu di p (arah peluru d)
     impact(agent, p, d) {
       if (!on() || !agent || !agent.isPlayer) return;
@@ -751,18 +765,18 @@ function make({ scene, camera }) {
     },
     // pemain menyingkirkan korban: n = kill beruntun, byGun = dengan senjata api
     kill(victim, n, head, byGun) {
-      if (!on() || !byGun || !victim || !victim.pos) return;
+      if (!full() || !byGun || !victim || !victim.pos) return;
       if (V && A.ok && !A.scoped) { A.sz = 1; theme.killGun(V, A, tierOf(n), head); }
       const d2 = dist2(victim.pos);
       finish(theme, victim.pos, camera.position, n, d2 < 25 * 25 ? 0 : d2 < 80 * 80 ? 1 : 2);
       return Math.sqrt(d2);
     },
-    knock(victim) { if (on() && victim && victim.pos && dist2(victim.pos) < 80 * 80) { if (theme.knock) theme.knock(victim.pos); else knockDef(victim.pos, theme); } },
+    knock(victim) { if (full() && victim && victim.pos && dist2(victim.pos) < 80 * 80) { if (theme.knock) theme.knock(victim.pos); else knockDef(victim.pos, theme); } },
     // ---------- etalase lobi ----------
     // obj = grup senjata etalase (atau null), pts = { muzzle, port, mag, top } (Vector3 ruang senjata), fx = th.fx skin itu
     show(obj, pts, fx) {
       showObj = obj || null;
-      S.ok = !!(obj && fx && THEMES[fx.id]);
+      S.ok = !!(obj && api.has(fx));
       S.theme = S.ok ? THEMES[fx.id] : null;
       W.setClear(obj ? 0 : 1); // etalase: tanpa zona bersih bidikan
       if (S.ok) { S.muzzle.copy(pts.muzzle); S.port.copy(pts.port); S.mag0.copy(pts.mag); S.mag.copy(pts.mag); S.top.copy(pts.top); atlas.need(S.theme.cells); }

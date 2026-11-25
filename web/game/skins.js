@@ -82,20 +82,21 @@ export const CHAR_SKINS = [
 // glow = pendar isi ulang/periksa/cabut, voice = suara tembakan (audio.js VOICES), kill = efek kill (killfx.js),
 // emblem = lambang tema (dulu spanduk kill), color/color2 = warna tema (toko), killAnim = senjata beranimasi saat kill
 // (weapons.js killPulse; bawaan = skin yang punya pendar, yaitu semua epik/legendaris), fx = set efek berbentuk Skin v2
-// ({ id } = tema di game/fxlib.js: tembak, isi ulang, cabut/periksa, kill di senjata, finisher)
+// ({ id } = tema di game/fxlib.js: tembak, isi ulang, cabut/periksa, kill di senjata, finisher; langka: { id: 'dampak', shape,
+// pal, lite: true } = hanya dampak peluru bertema, sel atlas `shape` + palet `pal` game/fxshapes.js)
 const G = (id, name, rarity, col, desc, fx, th = {}) => ({ id, name, rarity, col, price: fx ? PRICE[rarity] : 0, desc, fx, kind: 'weapon', th: th.glow && th.killAnim === undefined ? { ...th, killAnim: true } : th });
 export const GUN_SKINS = [
   G('gun_default', 'Baja Standar', 'biasa', 'taktis', 'Tampilan pabrik: baja hitam dan polimer.', 0, { color: '#d29f52' }),
   G('gun_karbon', 'Karbon Hitam', 'biasa', 'taktis', 'Anyaman serat karbon berpernis; kilau seratnya berubah mengikuti sudut pandang.', GUN_FX.karbon, { coat: true, color: '#b8c0c8' }),
   G('gun_rimba', 'Kamuflase Rimba', 'biasa', 'taktis', 'Cat loreng hutan yang doff dengan noda bertepi organik, serasi dengan skin Rimba.', GUN_FX.rimba, { color: '#8c9a52' }),
   G('gun_gurun', 'Debu Merapi', 'biasa', 'taktis', 'Loreng digital abu vulkanik dua ukuran piksel, doff dan tidak memantul.', GUN_FX.gurun, { color: '#b9ad94' }),
-  G('gun_senja', 'Senja', 'langka', 'alam', 'Cat permen berpernis bergradasi jingga ke ungu dengan serpih logam yang berkelip.', GUN_FX.senja, { coat: true, tracer: [7, 3.2, 3.6], color: '#ff8c1a', color2: '#7b3fe0' }),
-  G('gun_naga', 'Merah Naga', 'langka', 'alam', 'Sisik naga berkubah bertepi emas dengan kilau jingga di sudut landai.', GUN_FX.naga, { coat: true, tracer: [7.5, 2.4, 1.2], color: '#e0322a', color2: '#f0b84a' }),
-  G('gun_mendung', 'Batik Mega Mendung', 'langka', 'wastra', 'Awan Cirebon berlapis gradasi biru dengan garis putih di tiap lapis, berpernis satin.', GUN_FX.mendung, { coat: true, tracer: [3.4, 5, 8], color: '#4f86e0', color2: '#d6ebff' }),
-  G('gun_kawung', 'Batik Kawung', 'langka', 'wastra', 'Empat kelopak kawung krem di atas sogan, isen titik emas, dan relief timbul.', GUN_FX.kawung, { coat: true, tracer: [6.5, 4.6, 2.2], color: '#d39a4a', color2: '#ead7a8' }),
-  G('gun_wayang', 'Wayang Kulit', 'langka', 'pusaka', 'Ornamen kulit bertatah: cincin emas, merah, dan tosca berlubang tatahan.', GUN_FX.wayang, { tracer: [6.5, 4.2, 1.8], color: '#d9a640', color2: '#a3261b' }),
-  G('gun_ondel', 'Ondel-ondel', 'langka', 'panggung', 'Pernis merah berbunga emas dan gading berpita kembang kelapa warna-warni.', GUN_FX.ondel, { coat: true, tracer: [7.5, 3, 2.6], color: '#e8323a', color2: '#f2c230' }),
-  G('gun_marmer', 'Marmer Kencana', 'langka', 'kencana', 'Marmer putih dipoles dengan urat emas seperti kintsugi; gagang marmer hitam.', GUN_FX.marmer, { coat: true, tracer: [6.5, 5.2, 3.2], color: '#e9b44a', color2: '#f2efe9' }),
+  G('gun_senja', 'Senja', 'langka', 'alam', 'Cat permen berpernis bergradasi jingga ke ungu dengan serpih logam yang berkelip.', GUN_FX.senja, { coat: true, tracer: [7, 3.2, 3.6], color: '#ff8c1a', color2: '#7b3fe0', fx: { id: 'dampak', shape: 'kilau4', pal: 'senja', lite: true } }),
+  G('gun_naga', 'Merah Naga', 'langka', 'alam', 'Sisik naga berkubah bertepi emas dengan kilau jingga di sudut landai.', GUN_FX.naga, { coat: true, tracer: [7.5, 2.4, 1.2], color: '#e0322a', color2: '#f0b84a', fx: { id: 'dampak', shape: 'serpih', pal: 'naga', lite: true } }),
+  G('gun_mendung', 'Batik Mega Mendung', 'langka', 'wastra', 'Awan Cirebon berlapis gradasi biru dengan garis putih di tiap lapis, berpernis satin.', GUN_FX.mendung, { coat: true, tracer: [3.4, 5, 8], color: '#4f86e0', color2: '#d6ebff', fx: { id: 'dampak', shape: 'cincin2', pal: 'mendung', lite: true } }),
+  G('gun_kawung', 'Batik Kawung', 'langka', 'wastra', 'Empat kelopak kawung krem di atas sogan, isen titik emas, dan relief timbul.', GUN_FX.kawung, { coat: true, tracer: [6.5, 4.6, 2.2], color: '#d39a4a', color2: '#ead7a8', fx: { id: 'dampak', shape: 'kelopak', pal: 'kawung', lite: true } }),
+  G('gun_wayang', 'Wayang Kulit', 'langka', 'pusaka', 'Ornamen kulit bertatah: cincin emas, merah, dan tosca berlubang tatahan.', GUN_FX.wayang, { tracer: [6.5, 4.2, 1.8], color: '#d9a640', color2: '#a3261b', fx: { id: 'dampak', shape: 'mendak', pal: 'wayang', lite: true } }),
+  G('gun_ondel', 'Ondel-ondel', 'langka', 'panggung', 'Pernis merah berbunga emas dan gading berpita kembang kelapa warna-warni.', GUN_FX.ondel, { coat: true, tracer: [7.5, 3, 2.6], color: '#e8323a', color2: '#f2c230', fx: { id: 'dampak', shape: 'bintang8', pal: 'ondel', lite: true } }),
+  G('gun_marmer', 'Marmer Kencana', 'langka', 'kencana', 'Marmer putih dipoles dengan urat emas seperti kintsugi; gagang marmer hitam.', GUN_FX.marmer, { coat: true, tracer: [6.5, 5.2, 3.2], color: '#e9b44a', color2: '#f2efe9', fx: { id: 'dampak', shape: 'retak', pal: 'marmer', lite: true } }),
   G('gun_es', 'Kristal Es', 'epik', 'alam', 'Faset es dengan cahaya aurora yang bergerak di dalamnya, kilau salju, dan aksen kristal berpendar. Tembakan berdenting kristal; lawan pecah jadi serpih es.', GUN_FX.es,
     { coat: true, tracer: [2.6, 5.2, 8.5], flash: [2.6, 4.8, 7.2], flame: { style: 'frost', c1: '#7fd8ff', c2: '#ffffff' }, glow: true, voice: 'crystal', kill: 'shatter', emblem: 'es', color: '#5fd8ff', color2: '#e8f8ff', fx: { id: 'es' } }),
   G('gun_neon', 'Neon Ungu', 'epik', 'neo', 'Kisi segi enam menyala dengan gelombang energi yang mengalir ke moncong dan sel data berkedip. Tembakan synth berdenyut.', GUN_FX.neon,
@@ -133,6 +134,7 @@ export function skinFeatures(s) {
     if (th.fx && SFX && SFX.has(th.fx)) { f.push(['muzzle', 'Efek tembak berbentuk']); f.push(['anim', 'Isi ulang bertema']); f.push(['kill', 'Animasi kill + finisher']); }
     else if (th.killAnim) f.push(['kill', 'Animasi kill']);
     else if (th.kill) f.push(['kill', 'Denting kill khusus']);
+    if (th.fx && th.fx.lite) f.push(['muzzle', 'Dampak peluru bertema']); // langka: hanya dampak (fxlib.js THEMES.dampak)
     if (th.tracer) f.push(['tracer', th.flash ? 'Pelacak & kilatan khusus' : 'Pelacak berwarna']);
     if (th.flame) f.push(['muzzle', 'Nyala moncong beranimasi']);
   } else {

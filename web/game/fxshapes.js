@@ -38,6 +38,14 @@ const PALETTES = {
   spektrum: [['#ff5a7a', '#ffb040', '#f8f060', '#50e890', '#40c8ff', '#8a70ff', '#ff6ad2'], ['#ff4a6a', '#ffa030', '#f0e850', '#40e080', '#30b8ff', '#7a60ff', '#ff5ac8']],
   mutiara: [['#ffffff', '#fde8f0', '#f7c6d8', '#bff0ec', '#d9b0e8', '#e8a890'], ['#fff8fc', '#f8d0e0', '#c890a8', '#70b0a8', '#806090', '#604030']],
   laut: [['#ffffff', '#d8fbf6', '#7fe0d8', '#2aa8c0', '#106a98', '#0a3a66'], ['#f0fffc', '#8ff0e6', '#2fc0c8', '#0a6a90', '#04304a', '#02182a']], // ombak Mutiara Laut: buih → toska → biru laut
+  // M2s: dampak bertema 7 skin langka (warna skinnya: game/skins.js th.color/color2)
+  senja: [['#fff4d8', '#ffc070', '#ff8c1a', '#c04a8a', '#7b3fe0'], ['#fff0c0', '#ffb050', '#ff7a20', '#b03a90', '#5a2ac0']],
+  naga: [['#ffe8b0', '#f0b84a', '#e0322a', '#8a1410', '#3a0808'], ['#ffe0a0', '#f0a030', '#e02a1a', '#6a0c08', '#200404']],
+  mendung: [['#ffffff', '#d6ebff', '#8ab8f0', '#4f86e0', '#1d3f8a'], ['#f0f8ff', '#b8d8ff', '#6a9ef0', '#3a6ad0', '#142e70']],
+  kawung: [['#fbf0d0', '#ead7a8', '#d39a4a', '#8a5a2a', '#3a2412'], ['#fff0c8', '#f0c878', '#d0903a', '#6a4018', '#201008']],
+  wayang: [['#fff0b8', '#d9a640', '#a3261b', '#1f8a7a', '#2a1a10'], ['#ffe8a0', '#e0a030', '#b02a1a', '#20a090', '#100804']],
+  ondel: [['#fff6d0', '#f2c230', '#e8323a', '#9a1418', '#3a0a0c'], ['#fff0b0', '#f2b020', '#e82a30', '#7a1014', '#200406']],
+  marmer: [['#ffffff', '#f4f1ec', '#e9b44a', '#b07a20', '#7d7a76'], ['#fff8e8', '#fff0d0', '#f0b840', '#a06a18', '#303030']],
 };
 
 // ---------- jarak Euclid kuadrat (Felzenszwalb & Huttenlocher), per baris lalu per kolom ----------
