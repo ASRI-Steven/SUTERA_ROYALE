@@ -1258,6 +1258,8 @@ Rancangan lengkap tiap alur (audit, angka, kriteria lulus, milestone) ada di `do
 
 ### 35.2 BELUM SELESAI — lanjutkan dari sini (urut prioritas Steven)
 
+> **STATUS 25 Nov sore: tiga hotfix laporan Steven + alur yang sedang berjalan → §47.**
+>
 > **STATUS TERBARU (25 Nov siang, sesi Jason) — tabel di bawah ini sudah USANG, dipertahankan sebagai catatan asal.**
 > Branch WIP lama di tabel (`4e1db01`, `5cc34ee`, `7e55e92`, `2b58e1d`, `cffc563`) tidak pernah ada di origin; semua alur
 > **dibangun ulang dari main** dan sudah digabung + di-push ke `origin/main` (rinciannya §36–§46, satu bagian per penggabungan).
@@ -1594,3 +1596,70 @@ worktree `.wt/skinv2` (branch `wip/skinv2`), mengikuti `docs/rancangan/2026-11-2
   mobil biasa lewat; gerbang itu tidak masuk pilihan uji kendaraan M5) — usul: perpanjang bukaan sampai tikungan; beberapa pintu
   k3 membuka ke lorong belakang ruko yang baru tembus ke jalan setelah > 70 m (sah, kurang berguna); sisa anggaran segitiga tembok
   ±9 rb; build ±2,5 mnt. Belum (dari §40): `alsut-grass.json` belum dibangun ulang, gedung context belum dipangkas.
+
+## 47. Sesi 25 Nov siang — tiga hotfix laporan Steven (desain Fable, eksekusi Opus) — SUDAH di main lokal, `?v=202611251316`; BELUM push
+
+Steven minta alur setengah jalan dilanjutkan (pola: rancangan Fable, eksekusi Opus) dan sambil main melaporkan tiga bug. Tiap alur dirancang ulang
+oleh agen Fable: `docs/rancangan/2026-11-25/{skinv2-m3,senjata-m4,kostum-m3b}.md`. Agen Plan terkunci baca-saja, jadi bagian "RINGKASAN" di
+awal tiap berkas = catatan desainer, dan reproduksi di peramban jadi langkah pertama eksekutor. Tiap bug = §0 rancangan alurnya, dikerjakan
+eksekutor Opus sebagai commit terpisah di worktree baru `.wt/<alur>` (branch `wip/<alur>`), lalu digabung dengan `.wt/_tools/integ/gabung.sh`.
+
+- **"Garis tengah pecah"** (Skin v2: `ff6763e`, `326600e`; gabung `0b91a76`). Dua akar terbukti di uji D0 (waktu virtual, frame identik antar-keadaan):
+  1. *Toko → Senjata*: etalase melayang tepat di depan anggota regu 0, yang memegang AR tegak dengan skin sama + kemeja dalam terang →
+     garis tegak terpotong. Perbaikan: `lobby.js squadVis` (regu + label nama disembunyikan selama etalase tampil).
+  2. *Stensil (juga di pertandingan)*: bahan view-model hanya tergambar di stensil ≠ 1 (topeng lensa, `weapons.js`), padahal tanah luar
+     kawasan menulis stensil 1 (`world.js`). Akibatnya ada garis 1 px di pita cakrawala: baju biru tembus di etalase; garis melintang di titik
+     merah saat membidik ke batas kawasan; laras + handguard hilang bila dilihat dari tempat tinggi. Perbaikan: bagian opak etalase
+     `renderOrder −75`, `postfx.js` `clearStencil()` sebelum pass senjata orang pertama, dan `main.js` (Hemat) `clear(false,true,true)`.
+  - Lembar: `.wt/_shots/2026-11-25/skinv2/{bug-garis,sebelum-sesudah-etalase,sebelum-sesudah-stensil}.jpg`.
+- **Pisir besi / titik merah menutupi musuh** (Senjata: `b6b7fcc`, `d0d0540`; gabung `0f18927`).
+  - Akar:
+    1. sadel turret `opt_rds` (juga s2/s4/s8) adalah loft pejal bertutup yang menyumbat tabung → ADS Garuda = cakram hitam + titik merah,
+       sasaran 25/50 m hilang;
+    2. daun BUIS belakang (Kilat, Lebah, Elang, Rajawali, Gempa) = pelat 15 mm berlubang 4,4 mm.
+  - Perbaikan `weapons.py`/`gunkit.py`:
+    - sadel dilubangi;
+    - daun belakang → cincin tipis `Ri` 4,2–6,2 mm;
+    - pejera depan bertelinga terbuka, lebar tiang 1,6–3,0 mm;
+    - puncak tiang/manik Badai, Gada, Gempa, Kobra 0,2 mm di bawah garis bidik; takik Kobra ±2,3 mm;
+    - `ironD` Kilat 0,30;
+    - `check_sightlines()` membatalkan ekspor bila garis bidik/optik tersumbat.
+  - Rilis: `weapons.json` v7, loader `?v=7`, GLB 2,27 MB (bangun 96 dtk). Titik HUD disembunyikan saat ADS pisir besi (kelas `iron`,
+    `royale.css`).
+  - Ukur:
+    - pusat layar bebas 4/11 → 11/11;
+    - sasaran 25/50 m terlihat 1–44 % → ≥ 99,6 %;
+    - Garuda r < 2,5° tertutup 4,1 %: BUIS depan terlipat tampak 1,8–2,5° di bawah titik merah (`front=False` bila Steven mau).
+  - Lembar: `.wt/_shots/2026-11-25/senjata/{bug-pisir,pisir-sesudah,G1-pisir}.jpg`. G1 baris terakhir = varian takik-U Elang;
+    pilihan cincin vs takik-U (`REAR_STYLE`) menunggu Steven.
+- **Senjata tembus badan** (Kostum: `2db784a`; gabung `436cebb`).
+  - Akar: `Rig.pose` menaruh popor senapan di dalam bahu kanan untuk SEMUA karakter (bukan khusus kostum), lalu tarik mundur jangkauan tangan
+    kiri (`d53b6ee`) menggeser senjata 3–16 cm lagi.
+  - Perbaikan (`rig.js` saja):
+    - popor di lekuk bahu: `BUTT` dihitung dari bbox `gun_<jenis>` di `addGearParts` (`buttOf`); `POCKET`, `pocketOf` per tubuh/kostum/rompi;
+    - badan serong `BLADE` 0,5 rad (±29°, bahu kiri maju), berlaku untuk pemain, lobi, dan bot;
+    - tangan kiri boleh mundur sepanjang pelindung tangan ≤ 25 cm; tarik mundur ≤ 2 cm;
+    - moncong siaga 0,35 rad.
+  - Ukur (`.wt/_tools/tembus.js`, 5.236 kombinasi):
+    - kedalaman maks ar/shotgun/lmg/burst/pdw/dbs 9,84 → 0,89 cm;
+    - dmr/sniper 9,92 → 2,93 cm (popor LOD1 masih kotak 43–44 cm; menunggu Senjata M4);
+    - pistol/revolver/smg identik bit;
+    - `gripbench` +0,005–0,015 ms per 60 rig.
+  - Lembar: `.wt/_shots/2026-11-25/kostum/{bug-tembus,tembus-sesudah,tembus-banding,tembus-tanding}.jpg`.
+- **Diuji**: tiap hotfix oleh eksekutornya di headless (lembar di atas). Setelah tiap gabung: uji asap integrasi (`asap.sh`: zona, terjun,
+  payung, mendarat, jalan), 0 galat. **Belum diuji**: ponsel/perangkat nyata, pertandingan penuh, toko m2/f2 di peramban, gabungan GLB v7 +
+  pose baru dilihat dari dekat di orang ketiga.
+- **Kekurangan / keputusan terbuka**:
+  - pose `TUCK` (§38) tetap menembus ±15 cm;
+  - popor tampak tinggi di bahu (perlu mata Steven);
+  - kilatan moncong bot dihitung dari mata bot (±38 cm dari moncong);
+  - menunggu jawaban Steven: badan serong untuk semua karakter bersenapan, kostum menyembunyikan rompi, +±25 MB repo untuk 7 kostum,
+    cincin vs takik-U.
+- **Lanjutan saat bagian ini ditulis**:
+  - Skin v2 M2s (8 butir sisa §45) di `.wt/skinv2-m3`;
+  - Senjata M4a (`make_lod`, LOD1/LOD2 Lebah/Petir/Gempa, runtime, Kobra di scratch → gerbang G2) di `.wt/senjata-m4`;
+  - Kostum M3b-1 (perintis Ondel + Kabut, alat gerak, perbaikan §43 → gerbang) menunggu jawaban Steven.
+- **Catatan mesin Steven**: worktree lama `.wt/{skinv2,senjata,kostum,tataletak,terjun,bangunan,…}` = WIP basi 24 Nov yang sudah digantikan
+  versi §36–§46. Jangan digabung.
+- **Alat baru** (lokal, `.wt/_tools/`): `vwaktu.js`, `etalase.js`, `pisir-{ukur.py,banding.py,shot.js,asap.js,tukar.js,varian-u.sh}`,
+  `tembus.js`, `tembus_{ambil.mjs,foto.js,sheet.sh,tanding.js}`.
