@@ -420,8 +420,8 @@ function make({ scene, camera }) {
     inspect(L, R) { for (let k = 0; k < 3; k++) gunRun(L, R, cell.glif, 4, 0.045, pal.neon, P.bloom, 0.45, 0.1, 2.2, 1, 0, k * 0.5, 0.035); },
     killGun(L, R, tier) {
       if (R.ads > 0.5) { pop(L, R.muzzle, cell.segi6, 0.07, pal.neon, 2, 0.3, P.glint); return; }
-      const p = v3.copy(R.top).addScaledVector(R.b, R.show ? 0 : 0.05).addScaledVector(R.a, 0.03), k = R.show ? 1.35 : 1;
-      for (let i = 0; i < 3; i++) gunStamp(L, R, p, cell.segi6, (0.11 + 0.05 * i + 0.02 * tier) * k, pal.neon, 2.2, tier ? 0.9 : 0.6, 0.25, 0.05 + i * 0.12);
+      const p = v3.copy(R.top).addScaledVector(R.b, R.show ? 0 : 0.03).addScaledVector(R.a, 0.03), k = R.show ? 1.35 : 1;
+      for (let i = 0; i < 3; i++) gunStamp(L, R, p, cell.segi6, (0.06 + 0.026 * i + 0.011 * tier) * k, pal.neon, 2.2, tier ? 0.9 : 0.6, 0.25, 0.05 + i * 0.12); // cincin terbesar beruntun 5 ≤ 22 % tinggi layar (AR)
       gunFan(L, R, p, cell.garis, qn(7, 4), 0.1 * k, R.f0 - 10, R.f1 + 10, 0.3, P.fanFast, 0, 2.4, 0.1, 1, pal.neon, 0.2);
       if (tier >= 2) spray(L, R, p, cell.glif, qn(8, 4), 0.04, 0.5, 1.4, pal.neon, P.bloom, 0.6, 2.2, 1, 0.2, 0.3, 0.05);
     },
