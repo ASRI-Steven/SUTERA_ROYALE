@@ -37,6 +37,7 @@ function makeBones() {
     add('foot' + k, 'shin' + k, 0, -0.42, 0);
   }
   add('gun', 'chest', -0.13, 0.06, 0.24);
+  b.gun.rotation.order = 'YXZ'; // putar Y (badan serong, lihat BLADE) dulu baru angguk X: sama dengan XYZ selama y = 0
   return b;
 }
 
@@ -166,8 +167,9 @@ const HQ = {
   longR: handQ([1, 0, 0], [0, -0.34, 0.94], true), // telapak kanan di sisi kanan gagang, jari membungkus ke depan
   pisL: handQ([-1, 0, 0], [0, -0.45, 0.89], false), // telapak kiri menutup tangan kanan dari sisi kiri
   pisR: handQ([1, 0, 0], [0, -0.3, 0.95], true),
+  stockR: handQ([1, 0, 0], [0, 0.2, 0.98], true), // senapan berpopor (bw): pergelangan lebih rendah, lengan bawah di bawah popor
 };
-const _qh = new THREE.Quaternion(), _qf = new THREE.Quaternion(), _pv = new THREE.Vector3();
+const _qh = new THREE.Quaternion(), _qf = new THREE.Quaternion(), _pv = new THREE.Vector3(), _qs = new THREE.Quaternion();
 // pergelangan (ruang dada) untuk pusat telapak p (ruang dada) dengan orientasi tangan q (ruang dada)
 function wristFor(p, q, right, out) { return out.copy(p).sub(_pv.set(right ? -PALM[0] : PALM[0], PALM[1], PALM[2]).applyQuaternion(q)); }
 // putar tulang tangan ke orientasi q (ruang dada) setelah IK lengan; w = bobot (0 = menggantung lurus)
@@ -202,11 +204,12 @@ function rl3Point(i, G, pis, gun, out) {
   else out.set(pis ? 0.005 : 0.045, pis ? g0[1] + 0.13 : g0[1] + 0.11, pis ? g0[2] + 0.02 : g0[2] + 0.08); // tuas kokang / slide
   return out.applyQuaternion(gun.quaternion).add(gun.position);
 }
-// sama, dari data model (setGripPoints): titik = pusat telapak kiri (ruang dada)
-function rl3Palm(i, D, gun, out) {
+// sama, dari data model (setGripPoints): titik = pusat telapak kiri (ruang dada); sl = telapak kiri mundur di pelindung
+// tangan (m.slide, senapan berpopor) untuk kunci penyangga 0/7
+function rl3Palm(i, D, gun, out, sl) {
   if (i === 3) return out.set(0.1, 0.04, 0.24); // kantong rompi kiri (ruang dada)
   const L = D.l, M = D.mag;
-  if (i === 0 || i === 7) out.copy(L);
+  if (i === 0 || i === 7) out.set(L.x, L.y, L.z - sl);
   else if (i === 6) { if (D.pis) out.set(0.02, 0.06, -0.03); else out.set(0.045, L.y + 0.01, Math.max(0.02, L.z - 0.24)); } // slide / tuas kokang
   else {
     if (D.pis) out.set(0.02, -0.13, 0.01); // dasar gagang
@@ -220,6 +223,21 @@ function rl3Palm(i, D, gun, out) {
 const _ht = new THREE.Vector3(), _hu = new THREE.Vector3();
 // senjata saat menempel dinding (ruang dada): [x, y, z, putar-x (− = moncong ke atas), putar-z]
 const TUCK = [-0.1, -0.02, 0.12, -1.2, 0];
+// ----- senapan berpopor (Kostum M3b §0): popor di lekuk bahu kanan, badan serong. Dulu senjata berasal di depan dada lalu
+// ditarik mundur sepanjang laras supaya tangan kiri sampai → popor menembus bahu kanan dan keluar di belakangnya.
+// Bobot sikap bw (m.bw) = bobot popor jenis senjata (BUTT) × bersenjata × bukan tiarap/terjun/payung/mati/renang/obat/duduk/
+// menempel dinding/melempar; 0 → pose lama utuh (pistol, revolver, smg, halaman peta, model senjata gagal dimuat).
+const BLADE = 0.5; // θ (rad) badan serong penuh: dada −θ (bahu kiri maju), leher & kepala +θ/2 (wajah tetap ke depan), senjata +θ
+const POCKET = [-0.148, 0.26, 0.057, -0.122, 0.263, 0.065]; // lekuk bahu kanan (ruang dada, tubuh v3 rata-rata; z + rig.pk per tubuh): siaga xyz, bidik xyz
+const READY_PITCH = 0.35; // moncong turun saat siaga (rad) untuk senapan berpopor (pose lama 0,55)
+const SLIDE_MIN = 0.14, PULL_MAX = 0.02; // telapak kiri boleh mundur di pelindung tangan sampai 14 cm di depan gagang; sisa: senjata ditarik ≤ 2 cm
+const POLE_BW = [-0.64, -0.1, -0.89, 0.69, -0.93, 0.36]; // kutub siku kanan xyz, kiri xyz (ruang karakter) saat bw = 1
+const RSH_FWD = 0.029, RREACH = 0.456, RSH_MAX = 0.05; // bahu kanan maju RSH_FWD (m), lalu seperlunya (≤ RSH_MAX) bila jarak bahu → pergelangan kanan > RREACH
+const SLOPE = 0.66; // permukaan badan di bawah lekuk bahu maju SLOPE m per m turun (penempatan bantalan popor)
+const RECOIL_BW = 0.3; // hentak tembak senapan berpopor = 0,3 × 5 cm sepanjang −laras (bahu ikut terdorong lewat angguk dada)
+const BUTT = {}; // jenis → { y, z, hx, hy, w }: bantalan popor (pusat, setengah lebar/tinggi; ruang tulang senjata) dari model dunia (addGearParts), w = bobot popor
+const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const _Y = new THREE.Vector3(0, 1, 0), _qn = new THREE.Quaternion();
 export class Rig {
   constructor() {
     const b = this.b = makeBones();
@@ -229,12 +247,15 @@ export class Rig {
     this.chain = Object.values(b); // induk selalu lebih dulu dari anaknya (urutan makeBones)
     this.phase = Math.random() * PI * 2;
     this.t = Math.random() * 10;
-    this.m = { speed: 0, crouch: 0, aim: 0, air: 0, armed: 0, fall: 0, chute: 0, dead: 0, hit: 0, fire: 0, punch: 0, punchSide: 1, guard: 0, hipYaw: 0, pitch: 0, sit: 0, bike: 0, steer: 0, rl: 0, rlu: 0, heal: 0, ht: 0, swap: 0, prone: 0, swim: 0, stroke: 0, cd: 0, thr: 0, hold: 0, tuck: 0 };
+    this.m = { speed: 0, crouch: 0, aim: 0, air: 0, armed: 0, fall: 0, chute: 0, dead: 0, hit: 0, fire: 0, punch: 0, punchSide: 1, guard: 0, hipYaw: 0, pitch: 0, sit: 0, bike: 0, steer: 0, rl: 0, rlu: 0, heal: 0, ht: 0, swap: 0, prone: 0, swim: 0, stroke: 0, cd: 0, thr: 0, hold: 0, tuck: 0, bw: 0, slide: 0 };
+    this.bt = null; // data popor senapan berpopor terakhir (BUTT) — dipakai selama bw memudar setelah ganti ke senjata tanpa popor
+    this.pk = null; // [siaga, bidik]: kedalaman lekuk bahu tubuh yang dipakai relatif ke rata-rata tubuh v3 (pocketOf); null = 0
     this.cphase = 0;
     this.A = null; // pose udara (map/rigair.js), dibuat saat pertama mengudara
   }
   pose(s, dt) {
     this.b.armL.position.z = 0; // bahu kiri maju hanya selama IK senjata (lihat bawah)
+    this.b.armR.position.z = 0; // bahu kanan maju hanya selama memegang senapan berpopor (RSH_FWD, RREACH)
     if ((s.freefall || s.chute) && poseAir(this, s, dt, true)) return this.updateWorld(); // pose udara penuh: tanpa pose dasar
     const b = this.b, m = this.m;
     _kdt = dt;
@@ -309,8 +330,18 @@ export class Rig {
     const lean = 0.05 * walkW + 0.2 * runK * (1 - 0.7 * Math.max(aim, arm * 0.5)) + 0.28 * cr;
     b.spine.rotation.set(lean + breathe - 0.32 * m.hit, -m.hipYaw - sn * 0.1 * walkW, 0);
     const look = m.pitch * (1 - m.dead) * (1 - m.fall);
-    b.chest.rotation.set(-look * 0.5 - 0.07 * m.fire + breathe, -0.32 * pk * m.punchSide * (1 - arm), 0);
-    b.head.rotation.set(-look * 0.45 - 0.15 * m.hit + lerp(0, -0.9, m.fall) - 0.25 * cfw, 0, 0);
+    // senapan berpopor: bobot sikap (keadaan tiarap/renang/obat/duduk/dinding/lempar dari frame sebelumnya — semuanya halus)
+    const BT = (GRIPS && GRIPS[s.gunKind] && BUTT[s.gunKind]) || null;
+    if (BT && BT.w > 0) this.bt = BT; // senapan berpopor terakhir: dipakai selama bw memudar sesudah ganti ke pistol/smg
+    const thwP = Math.max(m.hold, m.thr > 0 ? Math.min(1, m.thr / 0.25) : 0);
+    const bwT = BT && BT.w > 0 ? BT.w * arm * (1 - m.prone) * (1 - m.chute) * (1 - m.fall) * (1 - m.dead) * (1 - m.swim) * (1 - m.heal) * (1 - m.sit) * (1 - m.tuck) * (1 - thwP) : 0;
+    m.bw += (bwT - m.bw) * k(10);
+    if (bwT === 0 && m.bw < 1e-4) m.bw = 0;
+    const bw = m.bw, th = BLADE * bw;
+    b.chest.rotation.set(-look * 0.5 - 0.07 * m.fire + breathe, -0.32 * pk * m.punchSide * (1 - arm) - th, 0);
+    b.head.rotation.set(-look * 0.45 - 0.15 * m.hit + lerp(0, -0.9, m.fall) - 0.25 * cfw, 0.5 * th, 0);
+    if (th !== 0 || b.neck.rotation.y !== 0) b.neck.rotation.set(0, 0.5 * th, 0);
+    if (bw > 0) b.armR.position.z = RSH_FWD * bw; // bahu kanan sedikit maju (protraksi): siku kanan bisa menekuk di bawah popor
     // ----- lengan: ayun bebas ↔ pegang senjata (siaga ↔ bidik) ↔ payung / terjun / mati
     const swingA = (0.3 + 0.6 * runK) * walkW, elbow = -(0.22 + 1.15 * runK) * walkW - 0.12;
     const arms = this.arms;
@@ -337,7 +368,18 @@ export class Rig {
       fa.rotation.set(fx, 0, 0);
     }
     b.gun.position.set(lerp(-0.13, -0.11, aim), lerp(0.02, 0.27, aim), lerp(0.26, 0.22, aim) - 0.05 * m.fire);
-    b.gun.rotation.set(lerp(0.55, 0, aim) * (1 - m.chute) - look * 0.5 + (1 - aim) * 0.12 * walkW * Math.sin(2 * ph), 0, 0);
+    b.gun.rotation.set(lerp(lerp(0.55, READY_PITCH, bw), 0, aim) * (1 - m.chute) - look * 0.5 + (1 - aim) * 0.12 * walkW * Math.sin(2 * ph), th, 0);
+    if (bw > 0) { // bantalan popor di lekuk bahu K: asal senjata = K − R·B (+ maju sejauh sudut bantalan terdalam); hentak sepanjang −laras
+      const B = BT && BT.w > 0 ? BT : this.bt, P = POCKET, q = b.gun.quaternion, rc = 0.05 * m.fire * (1 - (1 - RECOIL_BW) * bw);
+      _pv.set(0, B.y, B.z).applyQuaternion(q);
+      _ra.set(0, 0, 1).applyQuaternion(q);
+      // sudut bantalan (±hx, ±hy) terdalam terhadap permukaan yang maju SLOPE per turun dari K: kedalaman sudut c = R·(±hx, ±hy, 0)
+      // = −(c.z + SLOPE·c.y) → maks = hx·|R20 + s·R10| + hy·|R21 + s·R11|; senjata dimajukan sejauh itu
+      const dz = B.hx * Math.abs(2 * (q.x * q.z - q.w * q.y) + SLOPE * 2 * (q.x * q.y + q.w * q.z)) + B.hy * Math.abs(2 * (q.y * q.z + q.w * q.x) + SLOPE * (1 - 2 * (q.x * q.x + q.z * q.z)));
+      const pk = this.pk, kz = lerp(P[2] + (pk ? pk[0] : 0), P[5] + (pk ? pk[1] : 0), aim); // pk: kedalaman lekuk tubuh ini (pocketOf)
+      const p = b.gun.position, z0 = p.z + 0.05 * m.fire;
+      p.set(lerp(p.x, lerp(P[0], P[3], aim) - _pv.x - rc * _ra.x, bw), lerp(p.y, lerp(P[1], P[4], aim) - _pv.y - rc * _ra.y, bw), lerp(z0, kz + dz - _pv.z - rc * _ra.z, bw) - 0.05 * m.fire * (1 - bw));
+    }
     // ----- menempel dinding (s.tuck 0..1, dari sinar pendek searah hadap — bots.js draw / player.js): senjata ditarik ke
     //       dada dengan moncong ke atas (siap-tinggi) supaya laras tidak menembus dinding; tangan mengikuti lewat IK
     m.tuck += (clamp(s.tuck || 0, 0, 1) - m.tuck) * k(10);
@@ -345,6 +387,7 @@ export class Rig {
       const w = m.tuck * arm * (1 - m.chute) * (1 - m.fall) * (1 - m.dead), e = w * w * (3 - 2 * w);
       b.gun.position.set(lerp(b.gun.position.x, TUCK[0], e), lerp(b.gun.position.y, TUCK[1], e), lerp(b.gun.position.z, TUCK[2], e));
       b.gun.rotation.x = lerp(b.gun.rotation.x, TUCK[3], e);
+      b.gun.rotation.y = lerp(b.gun.rotation.y, 0, e);
       b.gun.rotation.z = lerp(b.gun.rotation.z, TUCK[4], e);
     }
     // ----- isi ulang: senjata dimiringkan & sedikit diangkat ke depan dada; tangan kiri mengikuti jalur IK (lihat bawah)
@@ -353,11 +396,13 @@ export class Rig {
     if (rl >= 0) m.rlu = rl;
     if (m.rl > 0.01) {
       const w = m.rl * arm * (1 - m.dead) * (1 - m.chute) * (1 - m.fall), u = m.rlu;
-      const bell = Math.sin(Math.PI * clamp((u - 0.02) / 0.9, 0, 1)) * w;
+      const bell = Math.sin(Math.PI * clamp((u - 0.02) / 0.9, 0, 1)) * w, B = bw > 0 ? (BT && BT.w > 0 ? BT : this.bt) : null;
+      if (B) _rb.set(0, B.y, B.z).applyQuaternion(b.gun.quaternion).add(b.gun.position); // senapan berpopor: popor tetap di lekuk
       b.gun.rotation.z += 0.55 * bell;
       b.gun.rotation.x += 0.22 * bell;
       b.gun.position.x -= 0.03 * bell;
       b.gun.position.y += 0.035 * bell;
+      if (B) b.gun.position.addScaledVector(_rb.sub(_ra.set(0, B.y, B.z).applyQuaternion(b.gun.quaternion).add(b.gun.position)), bw); // miring di sekitar popor
       b.head.rotation.x += 0.3 * bell; // melihat ke senjata
       b.chest.rotation.x += 0.06 * bell;
     }
@@ -456,20 +501,30 @@ export class Rig {
       if (D) {
         hw = ikW;
         // jangkauan lengan kiri (0,28 + 0,25 m): pelindung tangan senapan panjang di luar jangkauan → bahu kiri maju (maks.
-        // 4 cm), sisanya senjata ditarik ke belakang sepanjang larasnya; kedua tangan tetap di titiknya
+        // 4 cm), lalu (senapan berpopor, bw) telapak kiri mundur di pelindung tangan sampai SLIDE_MIN di depan gagang dan sisanya
+        // senjata ditarik ≤ PULL_MAX; tanpa popor (bw = 0): senjata ditarik ke belakang sepanjang larasnya seperlunya
         _qh.copy(b.gun.quaternion).multiply(D.pis ? HQ.pisL : HQ.longL);
         wristFor(_ra.copy(D.l).applyQuaternion(b.gun.quaternion).add(b.gun.position), _qh, false, _rb);
         const ex = _rb.distanceTo(b.armL.position) - 0.515;
+        m.slide = 0;
         if (ex > 0) {
           b.armL.position.z = Math.min(ex, 0.04) * ikW;
           _rb.sub(b.armL.position); // v = pergelangan − bahu; geser d sepanjang −laras g: |v − d·g| = 0,515
           _pv.set(0, 0, 1).applyQuaternion(b.gun.quaternion);
           const gv = _pv.dot(_rb), disc = gv * gv - _rb.lengthSq() + 0.515 * 0.515;
           const d = disc > 0 ? gv - Math.sqrt(disc) : gv;
-          if (d > 0) b.gun.position.addScaledVector(_pv, -d * ikW);
+          if (d > 0 && bw > 0) {
+            const s0 = Math.min(d, Math.max(0, D.l.z - SLIDE_MIN));
+            m.slide = s0 * bw;
+            b.gun.position.addScaledVector(_pv, -lerp(d, Math.min(d - s0, PULL_MAX), bw) * ikW);
+          } else if (d > 0) b.gun.position.addScaledVector(_pv, -d * ikW);
         }
-        _qh.copy(b.gun.quaternion).multiply(D.pis ? HQ.pisR : HQ.longR);
+        _qh.copy(b.gun.quaternion).multiply(D.pis ? HQ.pisR : bw <= 0 ? HQ.longR : bw >= 0.999 ? HQ.stockR : _qs.copy(HQ.longR).slerp(HQ.stockR, bw));
         wristFor(_ra.copy(D.r).applyQuaternion(b.gun.quaternion).add(b.gun.position), _qh, true, _t);
+        if (bw > 0) { // popor panjang: bahu kanan maju seperlunya (≤ RSH_MAX) supaya siku kanan tetap menekuk, lengan atas di bawah popor
+          const er = _t.distanceTo(b.armR.position) - RREACH;
+          if (er > 0) b.armR.position.z += Math.min(er, RSH_MAX) * bw * ikW;
+        }
       }
       else _t.set(G[0][0], G[0][1], G[0][2]).applyQuaternion(b.gun.quaternion).add(b.gun.position);
       if (thw > 0.01) { // ayunan granat (ruang dada): ditarik di belakang bahu → lepas di depan-atas → turun ke kiri
@@ -479,25 +534,25 @@ export class Rig {
         } else _ht.set(-0.28, 0.33 + Math.sin(this.t * 3) * 0.01, -0.12);
         _t.lerp(_ht, thw);
       }
-      _pole.set(-0.55, -1, -0.25).applyQuaternion(_qc);
+      _pole.set(lerp(-0.55, POLE_BW[0], bw), lerp(-1, POLE_BW[1], bw), lerp(-0.25, POLE_BW[2], bw)).applyQuaternion(_qc);
       solveArm(b.armR, b.foreR, _t, _pole, ikW, 0.28, D ? 0.25 : 0.3);
       if (D) aimHand(b.armR, b.foreR, b.handR, _qh, ikW * (1 - thw));
-      if (D) _t.copy(D.l).applyQuaternion(b.gun.quaternion).add(b.gun.position);
+      if (D) _t.set(D.l.x, D.l.y, D.l.z - m.slide).applyQuaternion(b.gun.quaternion).add(b.gun.position);
       else _t.set(G[1][0], G[1][1], G[1][2]).applyQuaternion(b.gun.quaternion).add(b.gun.position);
       if (m.rl > 0.01) { // jalur magasin: kunci RL3_T, antar kunci smoothstep
         const u = m.rlu, pis = s.gunKind === 'pistol' || s.gunKind === 'revolver';
         let j = 0;
         while (j < RL3_T.length - 1 && u > RL3_T[j + 1]) j++;
-        if (j >= RL3_T.length - 1) { if (D) rl3Palm(7, D, b.gun, _ra); else rl3Point(7, G, pis, b.gun, _ra); }
+        if (j >= RL3_T.length - 1) { if (D) rl3Palm(7, D, b.gun, _ra, m.slide); else rl3Point(7, G, pis, b.gun, _ra); }
         else {
           const v = clamp((u - RL3_T[j]) / (RL3_T[j + 1] - RL3_T[j]), 0, 1), e = v * v * (3 - 2 * v);
-          if (D) { rl3Palm(j, D, b.gun, _ra); rl3Palm(j + 1, D, b.gun, _rb); } else { rl3Point(j, G, pis, b.gun, _ra); rl3Point(j + 1, G, pis, b.gun, _rb); }
+          if (D) { rl3Palm(j, D, b.gun, _ra, m.slide); rl3Palm(j + 1, D, b.gun, _rb, m.slide); } else { rl3Point(j, G, pis, b.gun, _ra); rl3Point(j + 1, G, pis, b.gun, _rb); }
           _ra.lerp(_rb, e);
         }
         _t.lerp(_ra, m.rl);
       }
       if (D) { _qh.copy(b.gun.quaternion).multiply(D.pis ? HQ.pisL : HQ.longL); wristFor(_ra.copy(_t), _qh, false, _t); }
-      _pole.set(0.45, -1, 0.05).applyQuaternion(_qc);
+      _pole.set(lerp(0.45, POLE_BW[3], bw), lerp(-1, POLE_BW[4], bw), lerp(0.05, POLE_BW[5], bw)).applyQuaternion(_qc);
       solveArm(b.armL, b.foreL, _t, _pole, ikW, 0.28, D ? 0.25 : 0.3);
       if (D) aimHand(b.armL, b.foreL, b.handL, _qh, ikW);
     }
@@ -569,7 +624,9 @@ export class Rig {
         if (m.one > 0.01) b.armL.quaternion.premultiply(q.setFromAxisAngle(ax3.Y, -spT * m.one * (1 - m.rl))); // tangan kiri sopir tetap ke setir
       }
     }
-    if (s.freefall || s.chute || s.landT >= 0 || (this.A && this.A.on)) poseAir(this, s, dt, false);
+    if ((s.freefall || s.chute || s.landT >= 0 || (this.A && this.A.on)) && poseAir(this, s, dt, false) && th !== 0) {
+      b.neck.quaternion.multiply(_qn.setFromAxisAngle(_Y, 0.5 * th)); // campuran pose udara menulis leher mutlak: putaran serong tetap ikut
+    }
     this.updateWorld();
   }
   // Matriks dunia semua tulang (induk → anak) tanpa penelusuran umum three.js. Anak non-tulang (mesh perlengkapan pada
@@ -630,7 +687,28 @@ export function setCharacterParts(x) {
 // Perlengkapan tambahan dari luar (mis. model tiap senjata dari game/weapons.js): [{ gear, bone, geo }], didaftarkan
 // sebelum buildCharacter/createCrowd.
 const EXTRA = [];
-export function addGearParts(list) { for (const p of list) EXTRA.push({ bones: [p.bone], geo: p.geo, gear: p.gear, vc: true, fixed: true, mat: new THREE.MeshLambertMaterial({ vertexColors: true }) }); }
+export function addGearParts(list) {
+  for (const p of list) {
+    EXTRA.push({ bones: [p.bone], geo: p.geo, gear: p.gear, vc: true, fixed: true, mat: new THREE.MeshLambertMaterial({ vertexColors: true }) });
+    if (p.bone === 'gun' && /^gun_/.test(p.gear || '')) buttOf(p.gear.slice(4), p.geo);
+  }
+}
+// ujung popor model dunia (ruang tulang senjata, +Z depan): z = belakang kotak batas, y = rata-rata y verteks 4 cm terbelakang,
+// hx/hy = setengah lebar/tinggi bantalan (verteks 2 cm terbelakang); bobot popor w: senjata yang ujung belakangnya ≤ 12 cm di
+// belakang gagang (pistol, revolver, smg) = 0 → pose lama
+function buttOf(kind, geo) {
+  const pa = geo && geo.attributes.position;
+  if (!pa || !pa.count) return;
+  let z0 = Infinity, sy = 0, n = 0, hx = 0, y0 = Infinity, y1 = -Infinity;
+  for (let i = 0; i < pa.count; i++) z0 = Math.min(z0, pa.getZ(i));
+  for (let i = 0; i < pa.count; i++) {
+    const z = pa.getZ(i), y = pa.getY(i);
+    if (z < z0 + 0.04) { sy += y; n++; }
+    if (z < z0 + 0.02) { hx = Math.max(hx, Math.abs(pa.getX(i))); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  }
+  const y = sy / n;
+  BUTT[kind] = { y, z: z0, hx, hy: Math.max(y1 - y, y - y0), w: sstep(0.12, 0.25, -z0) };
+}
 function defs() {
   DEFS ||= partDefs();
   if (!DEFS.extra) { DEFS.push(...EXTRA); DEFS.extra = true; }
@@ -881,6 +959,95 @@ export function setCharacterEnv(env) {
 }
 export function characterVariants() { return V3 ? V3.variants.map((v) => ({ key: v.key, female: v.female, hair: v.hair.length })) : []; }
 const variantIndex = (key) => { const i = V3.variants.findIndex((v) => v.key === key); return i < 0 ? 0 : i; };
+// Lekuk bahu per tubuh (Kostum M3b §0): z permukaan terdepan (ruang dada) di titik lekuk siaga & bidik, diukur SEKALI per
+// geometri pada pose siaga & bidik dengan senapan rujukan (ar) — hanya verteks di sekitar lekuk yang dikuliti di CPU. Selisihnya
+// terhadap rata-rata empat tubuh v3 menggeser POCKET.z (jaket berkerah m1 ±3 cm lebih tebal dari f1; kostum lain lagi).
+function pocketRaw(geo) {
+  if (geo.userData.pocket) return geo.userData.pocket;
+  const res = [-Infinity, -Infinity], pa = geo.attributes.position, si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight, ix = geo.index;
+  if (!GRIPS || !GRIPS.ar || !BUTT.ar || !si || !sw || !ix) return res; // tanpa data senjata: tidak di-cache, pergeseran 0
+  const NB = V3.bones.length, pv = V3.pivots, ci = V3.bones.indexOf('chest') * 3, n = pa.count, sel = new Int32Array(n).fill(-1);
+  let m = 0;
+  for (let i = 0; i < n; i++) {
+    const x = pa.getX(i) - pv[ci], y = pa.getY(i) - pv[ci + 1], z = pa.getZ(i) - pv[ci + 2];
+    if (x < -0.34 || x > 0.04 || y < -0.06 || y > 0.42 || z < -0.08) continue;
+    if (si.getX(i) >= NB || si.getY(i) >= NB || si.getZ(i) >= NB || si.getW(i) >= NB) continue; // ruas pegas: lewati
+    let bi = si.getX(i), bw = sw.getX(i); // tulang dominan: badan + lengan atas kanan, bukan lengan bawah/tangan/sisi kiri
+    if (sw.getY(i) > bw) { bi = si.getY(i); bw = sw.getY(i); }
+    if (sw.getZ(i) > bw) { bi = si.getZ(i); bw = sw.getZ(i); }
+    if (sw.getW(i) > bw) bi = si.getW(i);
+    if (/^(fore|hand)|L$/.test(V3.bones[bi])) continue;
+    sel[i] = m++;
+  }
+  const W = new Float32Array(m * 3), r = new Rig(), T = new THREE.Matrix4(), inv = new THREE.Matrix4(), K = V3.bones.map(() => new THREE.Matrix4());
+  for (let pass = 0; pass < 2; pass++) {
+    const s = { speed: 0, armed: true, aim: pass === 1, pitch: 0, moveYaw: 0, gunKind: 'ar' };
+    for (let k = 0; k < 14; k++) r.pose(s, 0.1);
+    inv.copy(r.b.chest.matrixWorld).invert();
+    for (let k = 0; k < NB; k++) K[k].multiplyMatrices(inv, r.b[V3.bones[k]].matrixWorld).multiply(T.makeTranslation(-pv[k * 3], -pv[k * 3 + 1], -pv[k * 3 + 2]));
+    for (let i = 0; i < n; i++) {
+      const j = sel[i];
+      if (j < 0) continue;
+      const x = pa.getX(i), y = pa.getY(i), z = pa.getZ(i);
+      let ox = 0, oy = 0, oz = 0;
+      for (let c = 0; c < 4; c++) {
+        const w = c === 0 ? sw.getX(i) : c === 1 ? sw.getY(i) : c === 2 ? sw.getZ(i) : sw.getW(i);
+        if (!w) continue;
+        const e = K[c === 0 ? si.getX(i) : c === 1 ? si.getY(i) : c === 2 ? si.getZ(i) : si.getW(i)].elements;
+        ox += w * (e[0] * x + e[4] * y + e[8] * z + e[12]); oy += w * (e[1] * x + e[5] * y + e[9] * z + e[13]); oz += w * (e[2] * x + e[6] * y + e[10] * z + e[14]);
+      }
+      W[j * 3] = ox; W[j * 3 + 1] = oy; W[j * 3 + 2] = oz;
+    }
+    const px = POCKET[pass * 3], py = POCKET[pass * 3 + 1];
+    for (let t = 0; t < ix.count; t += 3) {
+      const a = sel[ix.getX(t)], b = sel[ix.getX(t + 1)], c = sel[ix.getX(t + 2)];
+      if (a < 0 || b < 0 || c < 0) continue;
+      const ax = W[a * 3], ay = W[a * 3 + 1], bx = W[b * 3], by = W[b * 3 + 1], cx = W[c * 3], cy = W[c * 3 + 1];
+      if ((px < ax && px < bx && px < cx) || (px > ax && px > bx && px > cx) || (py < ay && py < by && py < cy) || (py > ay && py > by && py > cy)) continue;
+      const d = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy);
+      if (d === 0) continue;
+      const l0 = ((by - cy) * (px - cx) + (cx - bx) * (py - cy)) / d, l1 = ((cy - ay) * (px - cx) + (ax - cx) * (py - cy)) / d, l2 = 1 - l0 - l1;
+      if (l0 < 0 || l1 < 0 || l2 < 0) continue;
+      res[pass] = Math.max(res[pass], l0 * W[a * 3 + 2] + l1 * W[b * 3 + 2] + l2 * W[c * 3 + 2]);
+    }
+  }
+  geo.userData.pocket = res;
+  return res;
+}
+// rompi (bagian kaku di tulang dada, geometri sudah di ruang dada): z terdepan di titik lekuk siaga & bidik
+function vestRaw(geo) {
+  if (geo.userData.pocket) return geo.userData.pocket;
+  const pa = geo.attributes.position, ix = geo.index, n = ix ? ix.count : pa.count, res = [-Infinity, -Infinity];
+  for (let pass = 0; pass < 2; pass++) {
+    const px = POCKET[pass * 3], py = POCKET[pass * 3 + 1];
+    for (let t = 0; t < n; t += 3) {
+      const a = ix ? ix.getX(t) : t, b = ix ? ix.getX(t + 1) : t + 1, c = ix ? ix.getX(t + 2) : t + 2;
+      const ax = pa.getX(a), ay = pa.getY(a), bx = pa.getX(b), by = pa.getY(b), cx = pa.getX(c), cy = pa.getY(c);
+      if ((px < ax && px < bx && px < cx) || (px > ax && px > bx && px > cx) || (py < ay && py < by && py < cy) || (py > ay && py > by && py > cy)) continue;
+      const d = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy);
+      if (d === 0) continue;
+      const l0 = ((by - cy) * (px - cx) + (cx - bx) * (py - cy)) / d, l1 = ((cy - ay) * (px - cx) + (ax - cx) * (py - cy)) / d, l2 = 1 - l0 - l1;
+      if (l0 < 0 || l1 < 0 || l2 < 0) continue;
+      res[pass] = Math.max(res[pass], l0 * pa.getZ(a) + l1 * pa.getZ(b) + l2 * pa.getZ(c));
+    }
+  }
+  return (geo.userData.pocket = res);
+}
+// → [siaga, bidik] pergeseran z lekuk (tubuh/kostum + rompi yang tampak) terhadap rata-rata tubuh v3; null bila data senjata belum
+// ada / lekuk tak terukur
+function pocketOf(geo, vest) {
+  if (!GRIPS || !GRIPS.ar || !BUTT.ar || !geo) return null;
+  if (!V3.pk0) {
+    const a = V3.variants.map((v) => pocketRaw(v.lods[0])).filter((q) => q[0] > -1 && q[1] > -1);
+    if (!a.length) return null;
+    V3.pk0 = [a.reduce((t, q) => t + q[0], 0) / a.length, a.reduce((t, q) => t + q[1], 0) / a.length];
+  }
+  const q = pocketRaw(geo), r = vest ? vestRaw(vest) : null;
+  if (!(q[0] > -1 && q[1] > -1)) return null;
+  const z0 = r && r[0] > q[0] ? r[0] : q[0], z1 = r && r[1] > q[1] ? r[1] : q[1];
+  return [clamp(z0 - V3.pk0[0], -0.08, 0.08), clamp(z1 - V3.pk0[1], -0.08, 0.08)];
+}
+const vestGeo = (vi, lv) => { const g = lv > 0 && V3.variants[vi].gear.find((x) => x.name === 'vest' + lv); return g ? g.geo : null; };
 // bagian kaku v3: { name, bone, geo, mat, tint ('hair' | 'gear' | 'pack' | null), variant (−1 = semua), style, lod, maxD }
 function defs3() {
   if (!V3.defs) {
@@ -1098,13 +1265,20 @@ function buildCharacter3(outfit, gear, look) {
   const show = (name) => { for (const o of parts[name] || []) o.visible = o.userData.want && !hidden(name); };
   // palet saat berkostum: kulit ikut karakter; tangan = sarung tangan kostum (atau kulit bila kostumnya bertangan telanjang); tanpa pola sfChar
   const palette = () => writePalette3(store.data, 0, cos ? { ...cur, glove: cos.meta.glove || cur.skin, fx: 0 } : cur);
+  const pocket = () => { // lekuk bahu: tubuh/kostum + rompi yang sedang tampak (Rig.pose memakai rig.pk)
+    let vg = null;
+    for (let k = 1; k <= 3; k++) { const P = parts['vest' + k]; if (P && P[0].visible) vg = P[0].geometry; }
+    rig.pk = pocketOf(cos ? cos.lods[0] : v.lods[0], vg);
+  };
+  pocket();
   const C = {
     rig, root: rig.root, parts, v3: true, variant: v.key, costume: null,
     // nama biasa: nyala/mati. 'helmet' / 'vest': on = tingkat (0–3) → bagian helmet1..3 / vest1..3
     setGear(name, on) {
-      if (parts[name]) { for (const o of parts[name]) o.userData.want = !!on; show(name); return; }
+      if (parts[name]) { for (const o of parts[name]) o.userData.want = !!on; show(name); if (/^vest/.test(name)) pocket(); return; }
       const lv = on === true ? 1 : on | 0;
       for (let k = 1; k <= 3; k++) { const P = parts[name + k]; if (P) { for (const o of P) o.userData.want = lv === k; show(name + k); } }
+      if (name === 'vest') pocket();
     },
     // ganti pakaian (mis. skin): palet tubuh + warna bagian kaku yang ikut warna pakaian (rambut, helm/rompi, ransel)
     setOutfit(o) {
@@ -1126,6 +1300,7 @@ function buildCharacter3(outfit, gear, look) {
       spr = asset ? makeSprings(asset, rig) : null; sprDt = -1; C.springs = spr;
       palette();
       for (const k in parts) show(k);
+      pocket();
     },
   };
   return C;
@@ -1171,6 +1346,7 @@ function createCrowd3(scene, n) {
     return o;
   });
   const variant = new Uint8Array(n), hairSt = new Uint8Array(n), vis = new Uint8Array(n), dist = new Float32Array(n), near = new Uint8Array(n), moved = new Uint8Array(n);
+  const PKV = new Array(V3.variants.length * 4).fill(null);
   const cx = new Float32Array(n), cy = new Float32Array(n), cz = new Float32Array(n), px = new Float32Array(n), py = new Float32Array(n), pz = new Float32Array(n);
   const tint = new Float32Array(n * 9), c0 = new Int16Array(n), c1 = new Int16Array(n);
   let zoomK = 1, hasFr = false, texDirty = true, legacy = false;
@@ -1236,6 +1412,7 @@ function createCrowd3(scene, n) {
     // Karakter tampil. (x, y, z) = posisi akar sekarang; d = jarak ke kamera (m); posed = rig baru dipose frame ini
     // (kalau tidak, baris matriks hanya digeser mengikuti perpindahan akar); inF = hasil inView; gun = jenis senjata atau null.
     put(i, rig, x, y, z, d, posed, inF, gun, helmet, vest, pack) {
+      { const vi = variant[i], lv = vest > 3 ? 3 : vest > 0 ? vest : 0, q = vi * 4 + lv; rig.pk = PKV[q] || (PKV[q] = pocketOf(V3.variants[vi].lods[0], vestGeo(vi, lv))); } // lekuk bahu varian + rompi bot ini (pose berikutnya)
       if (posed) { writeRow3(data, i, rig); px[i] = cx[i] = x; py[i] = cy[i] = y; pz[i] = cz[i] = z; moved[i] = 1; texDirty = true; }
       else {
         const dx = x - cx[i], dy = y - cy[i], dz = z - cz[i];
