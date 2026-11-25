@@ -1663,3 +1663,75 @@ eksekutor Opus sebagai commit terpisah di worktree baru `.wt/<alur>` (branch `wi
   versi §36–§46. Jangan digabung.
 - **Alat baru** (lokal, `.wt/_tools/`): `vwaktu.js`, `etalase.js`, `pisir-{ukur.py,banding.py,shot.js,asap.js,tukar.js,varian-u.sh}`,
   `tembus.js`, `tembus_{ambil.mjs,foto.js,sheet.sh,tanding.js}`.
+
+## 48. Sesi 25 Nov sore — Senjata M4a, Skin v2 M2s + M3a, Kostum M3b-1 — SUDAH di main lokal, `?v=202611251711`; BELUM push; tiga gerbang visual menunggu Steven
+
+Lanjutan §47 dengan pola yang sama: rancangan `docs/rancangan/2026-11-25/*.md`, eksekutor Opus di `.wt/<alur>`, gabung dengan
+`.wt/_tools/integ/gabung.sh`. Setelah tiap gabung `asap.sh` lulus dengan 0 galat.
+
+- **Senjata M4a** (gabung `df2c094`, `?v=202611251332`):
+  - `make_lod` (remesh voxel + decimate) untuk perintis Lebah/Petir/Gempa: LOD1 ±2.564 tris, LOD2 ±418 tris.
+    `weapons.json` v8, GLB 2,42 MB, loader `?v=8` (`df88498`).
+  - Runtime `gunGeometry(kind, lod)`.
+  - Senjata kerumunan dua LOD, satu bahan per jenis (`b28e7ba`):
+    - `rig.js`: LOD2 di atas 22 m × zoomK, histeresis 3 m;
+    - `main.js` `crowdGeo`;
+    - loot memakai LOD2.
+  - Ikon HUD Garuda/Petir menggambar optik bawaan (`9f04765`).
+  - **Gerbang G2** (`.wt/_shots/2026-11-25/senjata/G2/`, G2a–G2f; calon Kobra di scratch) menunggu Steven.
+  - Sesudah G2: M4b = 8 senjata sisanya (GLB ≤ 2,7 MB, sekalian popor dmr/sniper yang masih tembus 2–3 cm), lalu M4c Kobra.
+  - Agen eksekutor diparkir.
+- **Skin v2 M2s** (gabung `1a4ccf2`, `?v=202611251349`), 8 butir sisa §45:
+  - efek isi ulang terlihat di orang pertama;
+  - lidah api Magma diperbesar;
+  - cincin kill Neon diperkecil;
+  - awan Petir jadi gugus kumulus;
+  - sapuan cabut/periksa berwarna tema;
+  - kolam Points lama `killfx.js` dihapus;
+  - dampak peluru bertema untuk 7 skin langka;
+  - tab **Bundel** di toko (9 set, bonus finisher +1 tingkat).
+- **Skin v2 M3a** (gabung `99b24f0`, `?v=202611251502`):
+  - Skin baru `gun_kayon` (Kayon Blencong, legendaris, SF_GUN 22, preset pahlawan `hero`).
+  - Skin baru `gun_maung` (Loreng Maung, epik, SF_GUN 26).
+  - Koleksi satwa/bahari/kriya; atlas 77,3 %.
+  - Finisher diperbesar menurut jarak: siluet ≥ 3,5 % tinggi layar sampai 60 m.
+  - **Gerbang** (`.wt/_shots/2026-11-25/skinv2/gerbang-{kayon,maung,garuda-pembanding}.jpg`) menunggu Steven, yang sedang mencoba
+    di game. Sesudah gerbang: M3b = Terumbu, Angklung, Komodo, Lurik. Agen eksekutor diparkir.
+  - Kekurangan:
+    - Maung dengan kill beruntun ≥ 3 membuat cangkang lama `killPulse` menyala oranye penuh;
+    - pola Kayon dari jauh tampak seperti bintik emas.
+- **Kostum M3b-1** (gabung `c826288`, `?v=202611251711`):
+  - Pegas kain di udara (`69b04b1`): saat terjun/payung gravitasi kain dimatikan dan pengikut betis dikali (1 − 0,85·w udara).
+    Dicoba lalu dibatalkan: slack ×1,5 dan penghalusan waktu bagian kaki.
+  - §43 (`3da95f4`, `bfedf5b`):
+    - Batik `hideVest` + `jarik_dalam` (≤ 300 tris, bobot per kaki, sampai bawah lutut);
+    - sayap Garuda dua lapis (LOD0 18.142 / LOD1 6.480).
+  - Perintis kostum `char_ondel` (`b084f49`, `546f35e`): Ondel-ondel, langka, LOD0 15,15 rb tris, 4 varian 4,08 MB.
+    - Kapelet CC0 dibuang karena popor masuk 7,7 cm di lobi f1.
+    - Kini lobi ≤ 0,83 cm, maks 1,63 cm, 11 dari 704 kombinasi > 1 cm.
+    - `costume.json` `pocket` [0,03; 0,03], dibaca `rig.js` hanya bila ada (`5497a4b`).
+    - Katalog `spring: true` (`2059bd7`).
+  - Perintis kostum `char_kabut` (`a38ce82`): Kabut Kota, biasa, LOD0 ±13,0 rb tris, 4 varian 2,98 MB; lobi 0,88 cm, maks 1,79 cm.
+  - Tulang genggam `gripL/R` dipakai di kabut (tulang 21/22) dan **dipertahankan**: dari dekat jelas lebih baik, dari jarak orang
+    ketiga hanya beberapa piksel.
+  - Pipeline baru: `cut_below`, skirt pada lapisan mhclo, `add_grip`, `thumbcam`, `texq`, `accent_at`, `--stage manifest`.
+  - **Ambang rancangan yang gagal** (definisi ukur di `penilaian.txt`):
+    - kedip ≤ 2/dtk tidak tercapai untuk kain yang mengikuti kaki (langkah lari ±3/dtk);
+    - jarik Batik saat lari tembus maks 11,8 %.
+  - **Gerbang §1.8**: `.wt/_shots/2026-11-25/kostum/gerbang/`, berisi `ondel.jpg`, `kabut.jpg`, `toko.jpg`, `pose.jpg`,
+    `popor-ondel-{lobi,laga}.jpg`, `gerak/`, dan `penilaian.txt`.
+  - Sedang dipoles di `.wt/kostum-m3b`, belum digabung:
+    - topeng ondel membulat dan menutup belakang kepala;
+    - bahu/kerah ondel;
+    - tas dada kabut (flap, gesper, tali);
+    - `seams` di `costume_tex.py`.
+  - Belum: M3b-2 (gurun, rimba, merahputih, samudra, tenun), M3c, M4–M6.
+- **Alat baru** (lokal, `.wt/_tools/`):
+  - Kostum: `gerak.js` (metrik/film/biaya kain), `gerak_sheet.sh`, `pose_lembar.sh`, `kostum_lembar.sh`, `foto2.js`,
+    `tangan_lembar.sh`, `toko_kartu.js`, `toko_lembar.sh`, `ganti_cepat.js`, `beli_kostum.js`, `blokir_kostum.js`, `laga_kostum.js`,
+    `asap_kostum.sh` (salinan `asap.sh` untuk port worktree).
+  - Skin dan senjata: `fxprobe.js`, `fpskin.js`, `kobra-m4c.{py,sh}`.
+  - `tembus.js` sekarang mencakup ondel/kabut. Hasilnya tidak deterministik antar-muat halaman (±0,05–0,1 cm di dmr/sniper/lmg),
+    tetapi identik dalam satu muat halaman.
+- **Koin tak terbatas untuk uji** tetap TIDAK ada di kode. Steven memakai snippet konsol yang menulis `localStorage`
+  `royale.profile.v1.coins`, lalu `location.reload()`.
