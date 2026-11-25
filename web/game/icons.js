@@ -7,7 +7,7 @@
 // frame (di menu, sebelum pertandingan) lalu MELEPAS konteks itu; permintaan baru sesudahnya membuat konteks lagi seperlunya.
 import * as THREE from 'three';
 import { itemGeometry, ITEMS } from './loot.js';
-import { WEAPONS, NADES, gunGeometry, weaponRoot } from './weapons.js';
+import { WEAPONS, NADES, gunGeometry, weaponRoot, OPTIC_DEFAULT } from './weapons.js';
 
 const cache = new Map(), sils = new Map();
 let rdr = null, scene = null, cam = null, mat = null, silMat = null, cv2 = null;
@@ -104,9 +104,11 @@ export function itemIcon(type) {
 // ---------- Siluet senjata & granat ----------
 const SIL_W = 384, SIL_H = 176; // ukuran gambar terbesar (px); dirender 2× lalu dikecilkan supaya tepinya halus
 let HD = null; // akar weapons.glb (model detail) yang dimuat warmIcons; null → pakai gunGeometry (lod1 / prosedural)
-function silParts(kind) { // objek model detail satu senjata: simpul <kind> + bagian lepasnya (<kind>_mag, _pump, _cyl, …) tanpa lod1
+function silParts(kind) { // objek model detail satu senjata: simpul <kind> + bagian lepasnya (<kind>_mag, _pump, _cyl, …) tanpa lod
   if (!HD) return null;
   const out = HD.children.filter((o) => (o.name === kind || o.name.startsWith(kind + '_')) && !/_lod\d$/.test(o.name) && !o.name.endsWith('_buis_dn')); // pisir lipat: hanya yang tegak
+  const oid = OPTIC_DEFAULT[kind], mount = oid && HD.getObjectByName(kind + '_optic'), opt = oid && HD.getObjectByName('opt_' + oid);
+  if (mount && opt) { const o = opt.clone(true); o.position.copy(mount.position); out.push(o); } // optik bawaan (Garuda titik merah, Petir holo) selalu terpasang di game
   let meshes = 0;
   for (const o of out) o.traverse((m) => { if (m.isMesh) meshes++; });
   return meshes ? out : null;
@@ -115,7 +117,7 @@ function renderSil(kind) {
   if (!rdr) init();
   const grp = new THREE.Group(), parts = silParts(kind), back = [];
   let tmpGeo = null;
-  if (parts) for (const o of parts) { back.push([o, o.parent]); grp.add(o); } // dipinjam sebentar dari akar GLB (matriks lokal = matriks dunia aslinya)
+  if (parts) for (const o of parts) { if (o.parent) back.push([o, o.parent]); grp.add(o); } // dipinjam sebentar dari akar GLB (matriks lokal = matriks dunia aslinya); salinan optik tidak dikembalikan
   else { tmpGeo = gunGeometry(kind); grp.add(new THREE.Mesh(tmpGeo, silMat)); }
   grp.updateMatrixWorld(true);
   const bb = new THREE.Box3().setFromObject(grp), c = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3());
