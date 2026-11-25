@@ -81,6 +81,11 @@ def _ondel(B):
             + BLP.selempang_kotak(B, M('poleng', c1='#151313', c2='#ece4cf', c3='#c4161c', cell=0.03)))
 
 
+def _kabut(B):
+    return (BLP.respirator(B, M('rubber', col='#2a2d31'), M('flat', col='#ff6a13', rough=0.45), M('rubber', col='#3b3f44', ribs=5))
+            + BLP.tas_dada(B, M('nylon', col='#3f4348'), M('nylon', col='#ff6a13'), M('steel', col='#8a8d92')))
+
+
 COSTUMES = {
     'char_malam': dict(
         name='Operator Malam',
@@ -112,7 +117,19 @@ COSTUMES = {
                 dict(src='SYS:shoes01', kind='shoe', mat=M('leather', col='#141214', rough=0.5), tris=900)],
         bl=_ondel, glove='#f2ead8', hideHair=True, hideHelmet=True, hideVest=True, hidePack=False, thumbcam=(1.4, 1.3), texq=76,
         far=dict(shirt='#c41a20', sleeve='#c41a20', pants='#8e1017', glove='#f2ead8', cuff='#e8b445', inner='#f1e8d2')),
-
+    'char_kabut': dict(
+        name='Kabut Kota',
+        # panel gelap bahu & lutut (deskripsi katalog): topeng aksen dari posisi pose diam (bahu: y > 1,33 & |x| > 0,11; lutut: pita
+        # tinggi lutut yang menghadap depan)
+        layers=[dict(src='SYS:male_casualsuit02', keep='top', mat=M('digicam', cols=('#a7abb0', '#7c8086', '#55595e', '#d0d3d5'), accent='#3a3e44',
+                                                                   accent_at=lambda c: np.clip((c['P'][:, 1] - 1.33) / 0.025, 0, 1) * np.clip((np.abs(c['P'][:, 0]) - 0.11) / 0.025, 0, 1)), tris=2600),
+                dict(src='SYS:male_casualsuit02', keep='pants', mat=M('digicam', cols=('#8e9297', '#6a6e73', '#46494e', '#b9bcbf'), px=0.012, px2=0.03, accent='#3a3e44',
+                                                                     accent_at=lambda c: np.clip((c['P'][:, 1] - 0.41) / 0.02, 0, 1) * np.clip((0.61 - c['P'][:, 1]) / 0.02, 0, 1) * np.clip((c['N'][:, 2] - 0.15) / 0.2, 0, 1)), tris=1800),
+                dict(src='PK:joepal_medical_mouth_protection', mat=M('rubber', col='#34383d'), tris=200, offset=0.003, prio=1.5),
+                dict(src='PK:donitz_monk_robe_hood', mat=M('fleece', col='#3b3e43', col2='#2e3135'), tris=1800, pre=6000, offset=0.004, prio=1.3),
+                dict(src='SYS:shoes02', kind='shoe', mat=M('leather', col='#2b2d31', rough=0.6), tris=1200)],
+        bl=_kabut, glove='#3a3d42', grip=True, hideHair=True, hideHelmet=True, hideVest=True, hidePack=False,
+        far=dict(shirt='#8a8e93', sleeve='#8a8e93', pants='#7a7e83', glove='#3a3d42', cuff='#ff6a13', inner='#2c2e33')),
 }
 
 
@@ -316,10 +333,41 @@ def add_bl(var):
         p['ow'] = ow.astype(np.float32); p['slot'] = np.full(len(P), SI['fixed'], dtype=np.int64); p['srcmat'] = {}
         var['parts'].append(p)
     var['springs'] = B.springs
-    if B.springs:
-        for p in var['parts']:  # tulang tambahan (pegas): semua bagian memakai matriks bobot selebar NBW
+    if B.springs or S.get('grip'):
+        for p in var['parts']:  # tulang tambahan (pegas, genggam): semua bagian memakai matriks bobot selebar NBW
             p['ow'] = BLP.wide(p['ow'])
+    if S.get('grip'):
+        add_grip(var, BLP.XB + sum(len(c['pts']) - 1 for c in B.springs))
     log('   bagian buatan:', ', '.join(f"{m.name} {len(np.concatenate(m.T))}" for m in meshes))
+
+
+GRIP_MAX = 0.6  # rad: jari menutup di sekitar garis buku jari saat menggenggam senjata (runtime: × bobot IK tangan)
+
+
+def add_grip(var, j0):
+    """tulang genggam gripL/R (pilot M3b): bobot ruas telunjuk–kelingking (yang di characters3 dilebur ke 'hand') dipindah ke
+    tulang tambahan j0 (kiri) / j0+1 (kanan); poros = rata-rata sendi buku jari (telunjuk–kelingking) pada pose diam, sumbu =
+    arah jari × normal telapak (sudut + = menutup ke telapak). Hanya bagian yang membawa bobot MakeHuman (kulit/sarung tangan)."""
+    rt = var['rt']; mh = rt.mh; J = rt.J
+    out = {}
+    for side, S, sg, jj in (('l', 'L', 1.0, j0), ('r', 'R', -1.0, j0 + 1)):
+        kn = np.array([J[f'{side}-finger-{fi}-1'] for fi in (2, 3, 4, 5)])
+        piv = rt.M[f'hand_{side}'].apply(kn).mean(axis=0)
+        ax = np.cross([0.0, -1.0, 0.0], [-sg, 0.0, 0.0]); ax /= np.linalg.norm(ax)
+        cols = [mh.bi[f'{n}_0{k}_{side}'] for n in ('index', 'middle', 'ring', 'pinky') for k in (1, 2, 3) if f'{n}_0{k}_{side}' in mh.bi]
+        moved = 0
+        for p in var['parts']:
+            if p.get('W') is None or p.get('bl') or 'ow' not in p:
+                continue
+            Wm = p['W']
+            g = Wm[:, cols].sum(axis=1) / np.maximum(Wm.sum(axis=1), 1e-9)
+            hb = BI['hand' + S]
+            mv = np.minimum(g, p['ow'][:, hb]).astype(np.float32)
+            p['ow'][:, hb] -= mv; p['ow'][:, jj] += mv
+            moved += int((mv > 0.05).sum())
+        out[S] = dict(joint=int(jj), pivot=[round(float(v), 4) for v in piv], axis=[round(float(v), 4) for v in ax], max=GRIP_MAX)
+        log(f"   genggam {S}: tulang {jj}, {moved} verteks, poros {np.round(piv, 3)}")
+    var['grip'] = out
 
 
 # ---------- Buang yang tertutup ----------
@@ -792,6 +840,10 @@ def main(a):
                     mv['normal'] = to_webp(prefix + '_normal.png', os.path.join(odir, f'{key}_normal.webp'), 1024, 88)
                     mv['orm'] = to_webp(prefix + '_orm.png', os.path.join(odir, f'{key}_orm.webp'), 1024, 84)
                 mv['springs'] = var.get('springs', [])
+                if var.get('grip'):
+                    mv['grip'] = var['grip']
+                else:
+                    mv.pop('grip', None)
                 if a.stage == 'all':
                     mv['texBytes'] = sum(os.path.getsize(os.path.join(odir, mv[k])) for k in ('albedo', 'normal', 'orm'))
                 variants[key] = mv

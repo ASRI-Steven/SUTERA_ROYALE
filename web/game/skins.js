@@ -47,7 +47,7 @@ export const CHAR_SKINS = [
   C('char_malam', 'Operator Malam', 'biasa', 'taktis', 'Taktis hitam arang dengan panel pelindung dan garis emas tipis.', CHAR_FX.malam,
     { shirt: '#1b1c20', sleeve: '#1b1c20', pants: '#15161a', glove: '#0e0e11', cuff: '#D29F52', inner: '#2a2b30', gear: '#1f2126', pack: '#17181c' }, { costume: true }),
   C('char_kabut', 'Kabut Kota', 'biasa', 'taktis', 'Loreng digital abu-abu dua ukuran piksel dengan panel bahu & lutut gelap.', CHAR_FX.kabut,
-    { shirt: '#8a8e93', sleeve: '#8a8e93', pants: '#8a8e93', glove: '#3a3d42', cuff: '#5d6167', inner: '#2c2e33', gear: '#6a6e74', pack: '#4b4f55' }),
+    { shirt: '#8a8e93', sleeve: '#8a8e93', pants: '#8a8e93', glove: '#3a3d42', cuff: '#5d6167', inner: '#2c2e33', gear: '#6a6e74', pack: '#4b4f55' }, { costume: true }),
   C('char_gurun', 'Debu Merapi', 'biasa', 'taktis', 'Loreng digital abu vulkanik dan pasir, serasi dengan skin senjata Debu Merapi.', CHAR_FX.gurun,
     { shirt: '#9a9282', sleeve: '#9a9282', pants: '#9a9282', glove: '#4a4339', cuff: '#6e655a', inner: '#3c3731', gear: '#8a7f6c', pack: '#6b6152' }),
   C('char_rimba', 'Rimba', 'langka', 'taktis', 'Loreng hutan tropis bertepi organik dengan panel bahu & lutut hijau tua.', CHAR_FX.rimba,

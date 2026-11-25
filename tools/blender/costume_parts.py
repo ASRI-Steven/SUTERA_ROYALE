@@ -1048,3 +1048,66 @@ def selempang_kotak(B, mat, mat_knot=None):
         kn.grid(np.array([[c0 + [dx - 0.03, 0, 0], c0 + [dx + 0.03, 0, 0]], [c0 + [dx - 0.035, -L, 0.012], c0 + [dx + 0.035, -L, 0.012]]]))
     out.append(kn)
     return out
+
+
+# ============================================================ KABUT KOTA (M3b) ============================================================
+def respirator(B, mat_can, mat_ring, mat_valve):
+    """dua tabung filter di kiri-kanan mulut (di atas masker kain dari paket CC0) + katup buang di tengah; cincin oranye keselamatan"""
+    out = []
+    ym = B.yc - 0.105
+    # depan masker dari LUAR (sinar dari dalam kepala kena rongga mulut lebih dulu → tabung tertanam di wajah, tertutup tudung)
+    hit, n = B.ray((0, ym, B.zc + 0.4), (0, 0, -1), 0.5)
+    zf = hit[2] if hit is not None else B.zc + B.b + 0.03
+    c = Mesh('respirator_tabung', mat_can, ('bone', 'head'), tris=420, prio=1.6)
+    r = Mesh('respirator_cincin', mat_ring, ('bone', 'head'), prio=1.8)
+    for sx in (1, -1):  # dua filter di depan-samping mulut, condong ke luar & bawah (tampak di bukaan tudung)
+        base = np.array([sx * 0.04, ym - 0.012, zf - 0.006])
+        ax = nrm([sx * 0.55, -0.25, 0.8])
+        c.tube([base - ax * 0.004, base + ax * 0.03], 0.026, n=12)
+        r.tube([base + ax * 0.011, base + ax * 0.019], 0.0275, n=12, caps=False)
+        r.tube([base + ax * 0.029, base + ax * 0.0315], 0.021, n=12)
+    out += [c, r]
+    v = Mesh('respirator_katup', mat_valve, ('bone', 'head'), prio=1.8)
+    v.box([0, ym - 0.022, zf + 0.01], [0.016, 0, 0], [0, 0.016, 0], [0, 0, 0.011], taper=0.75)
+    out.append(v)
+    return out
+
+
+def tas_dada(B, mat_bag, mat_strap, mat_buckle):
+    """tas dada (sling) di dada kiri bawah, tali dari tas melewati bahu kanan ke punggung lalu kembali ke sisi kiri tas.
+    1 rantai pegas 2 ruas: tas berayun sedikit saat berlari (tali tetap di badan)."""
+    out = []
+    ys = np.array([1.30]); zc, R, th = B.hull(ys, nb=48, xmax=0.24)
+    j0 = int(np.argmin(np.abs(th - 0.35)))
+    zf = zc[0] + R[0][j0] * math.cos(th[j0]) + 0.01
+    c = np.array([0.075, 1.30, zf + 0.035])
+    top = c + [0.0, 0.065, -0.012]
+    j = add_chain(B, 'tas', 'chest', [top, top + [0, -0.06, 0.006], top + [0, -0.12, 0.012]], stiff=30, damp=4.0, grav=0.55, slack=0.025, limit=35, out=(0.0, 0.0, 1.0))
+
+    def bw(P):
+        O = np.zeros((len(P), NBW), dtype=np.float32)
+        t = sstep(top[1] + 0.01, top[1] - 0.05, P[:, 1])
+        t2 = sstep(top[1] - 0.05, top[1] - 0.11, P[:, 1])
+        O[:, BI['chest']] = 1 - t
+        O[:, j] = t * (1 - t2); O[:, j + 1] = t * t2
+        return O
+    bag = Mesh('tas', mat_bag, ('fn', bw), tris=500, prio=1.3)
+    bag.box(c, [0.085, 0, 0], [0, 0.062, 0], [0, 0, 0.032], taper=0.9, taper_y=0.92)
+    bag.box(c + [0, 0.03, 0.033], [0.08, 0, 0], [0, 0.026, 0], [0, 0, 0.004])                 # tutup
+    bag.box(c + [-0.045, -0.012, 0.036], [0.022, 0, 0], [0, 0.028, 0], [0, 0, 0.008])          # kantong depan kecil
+    out.append(bag)
+    bk = Mesh('tas_gesper', mat_buckle, ('fn', bw), prio=1.8)
+    bk.box(c + [0.0, 0.002, 0.04], [0.016, 0, 0], [0, 0.012, 0], [0, 0, 0.004])
+    out.append(bk)
+    # tali: dari sudut kanan-atas tas, naik melewati bahu kanan, turun di punggung ke pinggang kiri belakang, kembali ke sisi kiri tas
+    s = Mesh('tas_tali', mat_strap, ('skin',), tris=400)
+    a0 = c + [-0.085, 0.05, 0.0]
+    path = np.array([a0, [-0.1, 1.42, 0.13], [-0.13, 1.53, 0.04], [-0.12, 1.5, -0.08], [-0.02, 1.33, -0.14], [0.11, 1.15, -0.12], [0.17, 1.17, 0.0], c + [0.085, -0.03, -0.01]])
+    u = np.linspace(0, 1, len(path)); uu = np.linspace(0, 1, 28)
+    sm = np.stack([np.interp(uu, u, path[:, k]) for k in range(3)], axis=1)
+    pp, nn = B.onto(sm, 0.012, ref=np.array([0, 1.3, 0]))
+    tang = np.gradient(pp, axis=0); tang /= np.maximum(np.linalg.norm(tang, axis=1, keepdims=True), 1e-9)
+    sd = np.cross(nn, tang); sd /= np.maximum(np.linalg.norm(sd, axis=1, keepdims=True), 1e-9)
+    s.grid(np.stack([pp - sd * 0.02, pp + nn * 0.004 - sd * 0.018, pp + nn * 0.004 + sd * 0.018, pp + sd * 0.02], axis=1))
+    out.append(s)
+    return out
