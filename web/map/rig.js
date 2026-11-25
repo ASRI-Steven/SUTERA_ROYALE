@@ -1125,6 +1125,7 @@ export function costumeProbe(asset) {
 // dibatasi `slack` (kain tidak bisa tertinggal sampai ditembus lutut), tidak menembus lantai, panjang ruas tetap, batas sudut.
 // Tanpa alokasi per langkah.
 const SPR_BASE = 19, SPR_ROWS = 2, SPR_MAX = SPR_ROWS * 19, SPR_TAU = 1 / 0.035, SPR_SIDE = 1.2;
+const AIR_FOLLOW = 0.85; // di udara: seberapa besar kain berhenti mengikuti betis (pengikut 'shin…', lihat stepSprings)
 function makeSprings(asset, rig) {
   const L = asset.springs;
   if (!L || !L.length || !V3) return null;
@@ -1144,7 +1145,7 @@ function makeSprings(asset, rig) {
       for (const name of (s.follow && out && s.follow[i]) || []) {
         if (!rig.b[name] || V3.bones.indexOf(name) < 0) continue;
         const px = piv(name, 0), py = piv(name, 1), pz = piv(name, 2);
-        F.push({ bone: rig.b[name], x: pts[i * 3 + 3] - px, y: pts[i * 3 + 4] - py, z: pts[i * 3 + 5] - pz,
+        F.push({ bone: rig.b[name], x: pts[i * 3 + 3] - px, y: pts[i * 3 + 4] - py, z: pts[i * 3 + 5] - pz, shin: name.startsWith('shin'),
           bias: SPR_SIDE * ((px - piv(s.parent, 0)) * out[0] + (py - piv(s.parent, 1)) * out[1] + (pz - piv(s.parent, 2)) * out[2]) });
       }
       fol.push(F);
@@ -1155,10 +1156,14 @@ function makeSprings(asset, rig) {
       stiff: s.stiff === undefined ? 40 : s.stiff, damp: s.damp === undefined ? 6 : s.damp, grav: s.grav === undefined ? 0.6 : s.grav, slack: s.slack === undefined ? 0.05 : s.slack,
       cosL: Math.cos(lim), sinL: Math.sin(lim), live: false });
   }
-  return chains.length ? { chains, root: rig.root } : null;
+  return chains.length ? { chains, root: rig.root, rig } : null;
 }
 function stepSprings(S, data, dt) {
-  const g0 = 9.8 * dt * dt, floor = S.root.matrixWorld.elements[13] + 0.025;
+  // di udara (terjun/payung/mendarat, wa = bobot pose udara rigair.js): tanpa gravitasi (kain tidak melorot ke tanah di antara kaki
+  // yang terbuka) dan ruas yang mengikuti betis berhenti ikut betis yang menekuk ke atas (kain tetap memeluk paha; pengikut paha
+  // tetap penuh). slack tidak dilonggarkan: × 1,5 tidak mengubah gambar tetapi menaikkan tembus kaki (gerak.js: garuda 0 → 2 %)
+  const A = S.rig.A, wa = A && A.on ? clamp(A.w, 0, 1) : 0, fk = 1 - AIR_FOLLOW * wa;
+  const g0 = 9.8 * dt * dt * (1 - wa), floor = S.root.matrixWorld.elements[13] + 0.025;
   for (let ci = 0; ci < S.chains.length; ci++) {
     const c = S.chains[ci], e = c.bone.matrixWorld.elements, pos = c.pos, prev = c.prev, dir = c.dir, pts = c.pts, loc = c.loc;
     const rx = e[0] * loc[0] + e[4] * loc[1] + e[8] * loc[2] + e[12], ry = e[1] * loc[0] + e[5] * loc[1] + e[9] * loc[2] + e[13], rz = e[2] * loc[0] + e[6] * loc[1] + e[10] * loc[2] + e[14];
@@ -1182,7 +1187,7 @@ function stepSprings(S, data, dt) {
         for (let k = 0; k < F.length; k++) {
           const f = F[k], m = f.bone.matrixWorld.elements;
           const fx = m[0] * f.x + m[4] * f.y + m[8] * f.z + m[12], fy = m[1] * f.x + m[5] * f.y + m[9] * f.z + m[13], fz = m[2] * f.x + m[6] * f.y + m[10] * f.z + m[14];
-          const gain = fx * ox + fy * oy + fz * oz - s0, wk = Math.exp(clamp((gain + f.bias) * SPR_TAU, -30, 30)), pad = clamp(gain, 0, 0.12) * 0.35; // makin terdorong kaki, makin longgar (lutut tidak menyembul di antara dua rantai)
+          const gain = fx * ox + fy * oy + fz * oz - s0, wk = Math.exp(clamp((gain + f.bias) * SPR_TAU, -30, 30)) * (f.shin ? fk : 1), pad = clamp(gain, 0, 0.12) * 0.35; // makin terdorong kaki, makin longgar (lutut tidak menyembul di antara dua rantai)
           w += wk; sx += (fx + ox * pad) * wk; sy += (fy + oy * pad) * wk; sz += (fz + oz * pad) * wk;
         }
         tx = sx / w; ty = sy / w; tz = sz / w;
