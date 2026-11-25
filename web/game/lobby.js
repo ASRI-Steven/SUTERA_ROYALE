@@ -100,6 +100,9 @@ function createStage({ scene, camera, col, sunDir, sfx = null }) {
     g.remove(ch.root);
     ch.root.traverse((o) => { if (o.geometry && o.geometry.isInstancedBufferGeometry) o.geometry.dispose(); if (o.isSkinnedMesh && o.skeleton && o.skeleton.dispose) o.skeleton.dispose(); });
   }
+  // selama etalase senjata tampil regu disembunyikan: senjata di tangan & badan anggota 0 tepat di belakang etalase (garis pecah)
+  let squadOn = true;
+  function squadVis(v) { squadOn = v; for (const m of members) if (m) m.ch.root.visible = v; }
   // (bangun ulang) anggota i; skinId: pratinjau skin lain tanpa menyimpannya
   const active = (i) => i === 0 || partySlots()[i - 1]; // slot rekan kosong: tidak ada karakter di panggung
   function build(i, skinId) {
@@ -114,6 +117,7 @@ function createStage({ scene, camera, col, sunDir, sfx = null }) {
     if (sl2[3]) { ch.setGear('gun_' + sl2[3], true); gunSkin(ch, sl2[3], profile.equipped.weapon); }
     ch.root.position.set(S.x + rx * sl2[0] - ux * sl2[1], 0, S.z + rz * sl2[0] - uz * sl2[1]);
     ch.root.rotation.y = yaw0 + sl2[2];
+    ch.root.visible = squadOn;
     g.add(ch.root);
     ch.root.updateMatrixWorld(true);
     const skn = skinById(skinId || m.skin);
@@ -131,7 +135,7 @@ function createStage({ scene, camera, col, sunDir, sfx = null }) {
   const focus = new THREE.Vector3().copy(S), _v = new THREE.Vector3();
   // titik layar (px) di atas kepala anggota i untuk label nama; false kalau di belakang kamera
   function headXY(i, out) {
-    if (!members[i]) return false;
+    if (!members[i] || !members[i].ch.root.visible) return false;
     const hb = members[i].ch.rig.b.head;
     _v.setFromMatrixPosition(hb.matrixWorld);
     _v.y += 0.34;
@@ -150,7 +154,7 @@ function createStage({ scene, camera, col, sunDir, sfx = null }) {
   g.add(show.root);
   function gunShow(id, kind) {
     const key = id + '|' + kind;
-    if (key === show.key) { show.root.visible = true; return; }
+    if (key === show.key) { show.root.visible = true; squadVis(false); return; }
     show.key = key;
     const gun = previewWeapon(kind, id);
     if (!gun) return;
@@ -167,6 +171,9 @@ function createStage({ scene, camera, col, sunDir, sfx = null }) {
     show.flame.mesh.position.copy(muzzleLocal(kind));
     hold.scale.setScalar(Math.min(1.25, 0.82 / len)); // senapan panjang & pistol mengisi bingkai yang sama
     hold.rotation.set(0.08, 0, 0);
+    // bahan view-model hanya tergambar di stensil ≠ 1 (lensa optik), padahal tanah luar kawasan menulis stensil 1 (world.js,
+    // renderOrder −50) → garis bolong di pita cakrawala. Bagian opak digambar sesudah langit (−100), sebelum tanah.
+    hold.traverse((o) => { if (o.isMesh && o.material && !o.material.transparent && !o.renderOrder) o.renderOrder = -75; });
     show.obj = hold;
     show.gun = gun; show.kind = kind; show.id = id; show.queue.length = 0; show.demoT = 0;
     show.mag = gun.children.find((ch) => ch.name === kind + '_mag') || null;
@@ -179,10 +186,11 @@ function createStage({ scene, camera, col, sunDir, sfx = null }) {
     hold.visible = false;
     show.root.add(hold);
     show.root.visible = true;
+    squadVis(false);
     const done = () => { if (show.obj === hold) hold.visible = true; };
     compileSkinAsync(hold, camera, scene).then(done, done);
   }
-  function gunHide() { show.root.visible = false; show.queue.length = 0; show.demoT = 0; if (show.man) { g.remove(show.man.root); dispose(show.man.char); show.man = null; } }
+  function gunHide() { show.root.visible = false; squadVis(true); show.queue.length = 0; show.demoT = 0; if (show.man) { g.remove(show.man.root); dispose(show.man.char); show.man = null; } }
   // ---------- "Lihat efek" (Skin v2): peragaan efek berbentuk di senjata etalase lewat sutradara yang sama dengan di tangan ----------
   // what = 'fire' | 'reload' | 'kill' | 'finisher'; n = hitungan kill beruntun. Selama peragaan meja putar ditahan tiga perempat.
   const later = (t, fn) => show.queue.push({ t, fn });

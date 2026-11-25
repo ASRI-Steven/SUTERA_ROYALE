@@ -295,6 +295,7 @@ void main() {
       renderer.autoClear = false;
       if (vm) { // senjata orang pertama: target yang sama, kedalaman dipadatkan ke 0…0,02 → selalu di depan adegan
         const gl = renderer.getContext();
+        renderer.clearStencil(); // stensil dunia (tanah luar kawasan = 1) melubangi bahan view-model (uji stensil ≠ 1 lensa optik)
         gl.depthRange(0, 0.02);
         renderer.render(vm.scene, vm.camera);
         gl.depthRange(0, 1);

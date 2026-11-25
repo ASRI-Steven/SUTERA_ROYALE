@@ -1023,7 +1023,7 @@ function start(D, realAssets, envAssets, furnAssets) {
       renderer.render(scene, camera);
       if (view.fp) {
         renderer.autoClear = false;
-        renderer.clearDepth();
+        renderer.clear(false, true, true); // kedalaman + stensil dunia (lihat postfx.js render)
         renderer.render(player.vm.scene, player.vm.camera);
         renderer.autoClear = true;
       }
