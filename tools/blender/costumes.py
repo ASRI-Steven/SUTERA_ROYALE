@@ -112,10 +112,11 @@ COSTUMES = {
         # jubah biarawan (CC0) dipotong selutut + rok berpegas 6 rantai × 2 ruas; celana & sepatu dari aset sistem. Celana bermotif
         # sama (latar lebih gelap): belahan samping jubah bawaan aset tidak tampak sebagai lubang hitam, betis terbaca kain panjang
         layers=[dict(src='SYS:male_casualsuit01', keep='pants', mat=M('kembang8', latar='#8e1017', kembang='#c08a2e', prada=0.6), tris=1400),
-                dict(src='PK:donitz_monk_robe', cut=0.47, skirt=dict(name='jubah', ys=[0.95, 0.72, 0.5], follow=('thigh', 'shin'), n=6, off=0.03),
+                dict(src='PK:donitz_monk_robe', cut=0.47, drop=(1.2, 0.45), cuff=True, sleeve=0.75, skirt=dict(name='jubah', ys=[0.95, 0.72, 0.5], follow=('thigh', 'shin'), n=6, off=0.03),
                      mat=M('kembang8', latar='#b3141b', kembang='#e2a93b'), tris=5400, pre=12000, offset=0.004, prio=1.2),
                 dict(src='SYS:shoes01', kind='shoe', mat=M('leather', col='#141214', rough=0.5), tris=900)],
         bl=_ondel, glove='#f2ead8', hideHair=True, hideHelmet=True, hideVest=True, hidePack=False, thumbcam=(1.4, 1.3), texq=76,
+        pocket=(0.03, 0.03),  # rig.js: + kedalaman lekuk bahu (m) siaga/bidik — kain jubah di bahu kanan tak terukur pocketOf
         far=dict(shirt='#c41a20', sleeve='#c41a20', pants='#8e1017', glove='#f2ead8', cuff='#e8b445', inner='#f1e8d2')),
     'char_kabut': dict(
         name='Kabut Kota',
@@ -208,6 +209,61 @@ def keep_region(p, keep):
     p.update(pos=pos, W=W, uv=uv, faces=faces, rest=p['rest'][vi], ow=p['ow'][vi])
 
 
+def drop_parts(p, ymin, xspan):
+    """buang komponen terhubung lapisan yang seluruhnya di atas ymin dan lebih lebar dari xspan pada pose diam — kapelet (jubah
+    bahu) jubah biarawan: popor senapan di lekuk bahu kanan masuk ke kapelet & sisi ketiaknya meregang saat lengan terangkat"""
+    F = p['faces']; nv = len(p['rest'])
+    par = np.arange(nv)
+
+    def find(x):
+        while par[x] != x:
+            par[x] = par[par[x]]; x = par[x]
+        return x
+    for f in F:
+        r0 = find(int(f[0, 0]))
+        for v in f[1:, 0]:
+            r = find(int(v))
+            if r != r0:
+                par[r] = r0
+    roots = np.array([find(v) for v in range(nv)])
+    R = p['rest']; drop = []
+    for r in np.unique(roots):
+        m = roots == r
+        if R[m, 1].min() > ymin and np.ptp(R[m, 0]) > xspan:
+            drop.append(int(r))
+    keep = [f for f in F if int(roots[f[0, 0]]) not in drop]
+    pos, W, uv, faces, vi = C3.compact(p['pos'], p['W'], p['uv'], keep)
+    p.update(pos=pos, W=W, uv=uv, faces=faces, rest=p['rest'][vi].copy(), ow=p['ow'][vi])
+    log(f"   buang komponen {p['name']} (y > {ymin}, lebar > {xspan}): {len(drop)} komponen, {len(F) - len(faces)} face")
+
+
+def cuff_to_forearm(p):
+    """lengan baju lebar: bobot tangan → lengan bawah (manset ikut lengan bawah; telapak berputar di dalam manset tanpa menarik
+    kain menjadi segitiga runcing saat tangan memegang senjata)"""
+    O = p['ow']; n = 0
+    for S in ('L', 'R'):
+        h, f = BI['hand' + S], BI['fore' + S]
+        n += int((O[:, h] > 0.01).sum()); O[:, f] += O[:, h]; O[:, h] = 0
+    log(f"   manset {p['name']}: {n} verteks berbobot tangan dipindah ke lengan bawah")
+
+
+def sleeve_shrink(p, k, ru=0.058, rl=0.05, ymax=1.42):
+    """lengan baju lebar dipersempit ke sumbu lengan pose diam (x = ±0,2, z = 0): jarak radial × k, tidak kurang dari ru (lengan atas)
+    / rl (lengan bawah), berbaur ke bentuk asli dekat bahu (ymax). Verteks berbobot lengan atas/bawah > 0,5 (manset sudah di lengan
+    bawah). Ondel: popor DMR/AR di lekuk bahu kanan tidak masuk lengan baju kanan (tembus.js: lobi m1 1,5 → 0,8 cm)"""
+    P, O = p['rest'], p['ow']; n = 0
+    for s, S in ((1, 'L'), (-1, 'R')):
+        w = O[:, BI['arm' + S]] + O[:, BI['fore' + S]]
+        sel = np.nonzero((w > 0.5) & (P[:, 1] < ymax))[0]
+        dx, dz, y = P[sel, 0] - 0.2 * s, P[sel, 2], P[sel, 1]
+        r = np.hypot(dx, dz); rmin = np.where(y > 1.21, ru, rl)
+        f = np.where(r > rmin, np.maximum(rmin, r * k) / np.maximum(r, 1e-9), 1.0)
+        f = f + (1 - f) * np.clip((y - (ymax - 0.06)) / 0.06, 0, 1)
+        P[sel, 0] = 0.2 * s + dx * f; P[sel, 2] = dz * f
+        n += int((f < 0.999).sum())
+    log(f"   lengan baju {p['name']} dipersempit × {k}: {n} verteks")
+
+
 def cut_below(p, yc):
     """potong pakaian panjang (jubah) di tinggi yc pose diam: face yang seluruhnya di bawah yc dibuang, verteks di bawah yc
     diratakan ke yc (kelim lurus)"""
@@ -284,6 +340,12 @@ def build_base(a, mh, cid, key):
             keep_region(p, p['spec']['keep'])
         if p['spec'].get('cut'):
             cut_below(p, p['spec']['cut'])
+        if p['spec'].get('drop'):
+            drop_parts(p, *p['spec']['drop'])
+        if p['spec'].get('cuff'):
+            cuff_to_forearm(p)
+        if p['spec'].get('sleeve'):
+            sleeve_shrink(p, p['spec']['sleeve'])
     fit = {}
     for i, p in enumerate(layers):
         if p['spec'].get('offset'):
@@ -804,8 +866,19 @@ def main(a):
     if a.sheet:
         os.makedirs(a.sheet, exist_ok=True)
     C3.island_prio = island_prio  # prioritas texel per bagian kostum
-    mh = mhdata.MakeHuman(a.mpfb, a.assets)
     ids = [k for k in (a.only.split(',') if a.only else COSTUMES.keys()) if k]
+    if a.stage == 'manifest':  # hanya bidang tingkat atas costume.json dari COSTUMES (tanpa membangun ulang mesh/tekstur)
+        for cid in ids:
+            S = COSTUMES[cid]; jp = os.path.join(a.out, cid, 'costume.json')
+            if not os.path.exists(jp):
+                continue
+            J = json.load(open(jp))
+            J.update(name=S['name'], hideHair=bool(S.get('hideHair')), hideHelmet=bool(S.get('hideHelmet')), hideVest=bool(S.get('hideVest')),
+                     hidePack=bool(S.get('hidePack')), glove=S.get('glove'), far=S.get('far'), pocket=list(S['pocket']) if S.get('pocket') else None)
+            json.dump(J, open(jp, 'w'), indent=1)
+            log('manifest', jp)
+        return
+    mh = mhdata.MakeHuman(a.mpfb, a.assets)
     keys = [k for k in a.variants.split(',') if k in C3.VARIANTS]
     for cid in ids:
         S = COSTUMES[cid]
@@ -853,7 +926,7 @@ def main(a):
                 render_sheet(var, lods, prefix, a.sheet, thumb=os.path.join(odir, 'thumb.webp') if key == keys[0] and a.stage != 'sheet' else None, glove=S.get('glove'), thumbcam=S.get('thumbcam'))
             log(f'{cid} {key} selesai dalam {time.time() - t0:.0f} dtk')
         if a.stage != 'sheet':
-            J = dict(version=1, id=cid, name=S['name'], bones=BONES, variants={k: variants[k] for k in C3.VARIANTS if k in variants},
+            J = dict(version=1, id=cid, name=S['name'], bones=BONES, variants={k: variants[k] for k in C3.VARIANTS if k in variants}, pocket=list(S['pocket']) if S.get('pocket') else None,
                      hideHair=bool(S.get('hideHair')), hideHelmet=bool(S.get('hideHelmet')), hideVest=bool(S.get('hideVest')), hidePack=bool(S.get('hidePack')),
                      glove=S.get('glove'), far=S.get('far'), thumb='thumb.webp' if os.path.exists(os.path.join(odir, 'thumb.webp')) else None,
                      spring=any(v.get('springs') for v in variants.values()), mech=[], emis=None, fp=None, fit=fits, credits=credits or J.get('credits', []),

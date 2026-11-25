@@ -29,18 +29,18 @@
     "m1_lod1"
    ],
    "tris": [
-    15147,
-    5526
+    15149,
+    5525
    ],
    "verts": [
-    9515,
-    3994
+    9427,
+    3954
    ],
    "detail": {
-    "head": 3499,
+    "head": 3500,
     "hand": 1499,
     "male_casualsuit01": 1399,
-    "donitz_monk_robe": 5399,
+    "donitz_monk_robe": 5400,
     "shoes01": 899,
     "eye": 172,
     "topeng": 384,
@@ -51,7 +51,7 @@
     "selempang": 240,
     "selempang_simpul": 84
    },
-   "glbBytes": 561704,
+   "glbBytes": 557620,
    "albedo": "m1_albedo.webp",
    "normal": "m1_normal.webp",
    "orm": "m1_orm.webp",
@@ -397,7 +397,7 @@
      "limit": 28
     }
    ],
-   "texBytes": 516138
+   "texBytes": 450196
   },
   "f1": {
    "glb": "f1.glb",
@@ -407,11 +407,11 @@
    ],
    "tris": [
     15150,
-    5527
+    5526
    ],
    "verts": [
-    9537,
-    3990
+    9435,
+    3939
    ],
    "detail": {
     "head": 3500,
@@ -428,7 +428,7 @@
     "selempang": 240,
     "selempang_simpul": 84
    },
-   "glbBytes": 562308,
+   "glbBytes": 557400,
    "albedo": "f1_albedo.webp",
    "normal": "f1_normal.webp",
    "orm": "f1_orm.webp",
@@ -774,7 +774,7 @@
      "limit": 28
     }
    ],
-   "texBytes": 489018
+   "texBytes": 457856
   },
   "m2": {
    "glb": "m2.glb",
@@ -784,11 +784,11 @@
    ],
    "tris": [
     15150,
-    5526
+    5527
    ],
    "verts": [
-    9514,
-    3982
+    9427,
+    3942
    ],
    "detail": {
     "head": 3499,
@@ -805,7 +805,7 @@
     "selempang": 240,
     "selempang_simpul": 84
    },
-   "glbBytes": 561304,
+   "glbBytes": 557248,
    "albedo": "m2_albedo.webp",
    "normal": "m2_normal.webp",
    "orm": "m2_orm.webp",
@@ -1151,7 +1151,7 @@
      "limit": 28
     }
    ],
-   "texBytes": 504718
+   "texBytes": 446802
   },
   "f2": {
    "glb": "f2.glb",
@@ -1161,11 +1161,11 @@
    ],
    "tris": [
     15150,
-    5526
+    5525
    ],
    "verts": [
-    9536,
-    3986
+    9435,
+    3935
    ],
    "detail": {
     "head": 3500,
@@ -1182,7 +1182,7 @@
     "selempang": 240,
     "selempang_simpul": 84
    },
-   "glbBytes": 562136,
+   "glbBytes": 557268,
    "albedo": "f2_albedo.webp",
    "normal": "f2_normal.webp",
    "orm": "f2_orm.webp",
@@ -1528,9 +1528,13 @@
      "limit": 28
     }
    ],
-   "texBytes": 486874
+   "texBytes": 454132
   }
  },
+ "pocket": [
+  0.03,
+  0.03
+ ],
  "hideHair": true,
  "hideHelmet": true,
  "hideVest": true,
@@ -1552,25 +1556,25 @@
  "fit": {
   "m1": {
    "donitz_monk_robe": {
-    "pushed": 0.1624,
+    "pushed": 0.209,
     "deepest_mm": 29.8
    }
   },
   "f1": {
    "donitz_monk_robe": {
-    "pushed": 0.1789,
-    "deepest_mm": 29.9
+    "pushed": 0.2343,
+    "deepest_mm": 29.7
    }
   },
   "m2": {
    "donitz_monk_robe": {
-    "pushed": 0.1629,
-    "deepest_mm": 29.3
+    "pushed": 0.2113,
+    "deepest_mm": 29.8
    }
   },
   "f2": {
    "donitz_monk_robe": {
-    "pushed": 0.1783,
+    "pushed": 0.2318,
     "deepest_mm": 29.7
    }
   }
