@@ -379,17 +379,31 @@ def jarik(B, mat, mat_wiron, y_top=1.045, y_hem=0.27):
     return [m, w]
 
 
-def jarik_dalam(B, mat, y_top=1.0, y_knee=0.6):
+def dalam_weights(P):
+    """bobot celana dalam: seperti leg_weights, tetapi di bawah selangkangan tiap tabung hanya ikut kakinya sendiri (pembagian
+    kiri/kanan tajam di garis tengah) supaya sisi dalam tabung tidak tertarik ke kaki seberang saat kaki terbuka (terjun)"""
+    O = leg_weights(P).astype(np.float64)
+    y, x = P[:, 1], P[:, 0]
+    k = sstep(0.82, 0.9, y)
+    w0 = sstep(-0.075, 0.075, x); w1 = sstep(-0.012, 0.012, x); wl = k * w0 + (1 - k) * w1
+    hip = O[:, BI['hips']]; s = sstep(0.40, 0.58, y)
+    O[:, BI['thighL']] = (1 - hip) * wl * s; O[:, BI['shinL']] = (1 - hip) * wl * (1 - s)
+    O[:, BI['thighR']] = (1 - hip) * (1 - wl) * s; O[:, BI['shinR']] = (1 - hip) * (1 - wl) * (1 - s)
+    return O.astype(np.float32)
+
+
+def jarik_dalam(B, mat, y_top=1.0, y_knee=0.47):
     """celana dalam gelap selutut di bawah jarik (§43): yang tampak saat jarik terbuka (terjun, lari lebar, dilihat dari bawah) adalah
-    kain gelap, bukan paha/pinggul telanjang. Lingkar panggul dari selubung badan, lalu tabung per paha mengikuti permukaan paha
-    (sinar dari sumbu paha), bobot pinggul ↔ paha menurut tinggi & sisi (leg_weights) — tidak memakai pegas, jadi tidak pernah membuka."""
+    kain gelap, bukan paha/pinggul telanjang. Lingkar panggul dari selubung badan (turun sampai di bawah selangkangan, menutup celah
+    di antara paha), lalu tabung per paha mengikuti permukaan paha sampai bawah lutut, bobot pinggul ↔ paha menurut tinggi & sisi
+    (dalam_weights) — tidak memakai pegas, jadi tidak pernah membuka."""
     out = []
-    ys = np.linspace(y_top, 0.86, 5)
+    ys = np.linspace(y_top, 0.8, 6)
     zc, R, th = B.hull(ys, nb=48)
-    m = Mesh('jarik_dalam', mat, ('fn', leg_weights), tris=300, prio=0.6)
+    m = Mesh('jarik_dalam', mat, ('fn', dalam_weights), tris=300, prio=0.6)
     m.grid(B.ring_pts(ys, zc, R, th, 0.005), wrap=True)
     for S, sg in (('L', 1), ('R', -1)):
-        yy = np.linspace(0.88, y_knee, 6)
+        yy = np.linspace(0.88, y_knee, 7)
         rows = []
         for y in yy:
             pp, nn = B.around(sg * 0.1, y, 0.0, n=12, lift=0.006, rmax=0.16)
