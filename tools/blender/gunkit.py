@@ -286,8 +286,9 @@ def rail_ref(top, base=-0.007):
 
 
 # ---------------------------------------------------------------- kenop, baut, lensa
-def knurl(r, h, n=40, depth=0.0006, z0=0.0, chamfer=0.0008):
-    """Silinder bergerigi lurus (sumbu Z, dari z0 ke z0 + h), tepi atas dibevel tipis, tutup atas datar."""
+def knurl(r, h, n=40, depth=0.0006, z0=0.0, chamfer=0.0008, caps=True):
+    """Silinder bergerigi lurus (sumbu Z, dari z0 ke z0 + h), tepi atas dibevel tipis, tutup atas datar.
+    caps=False: cincin terbuka (melingkari tabung optik tanpa menyumbat lubangnya)."""
     bm = bmesh.new()
     ring = lambda z, rr: [bm.verts.new(((rr - (depth if k % 2 else 0.0)) * math.cos(2 * pi * k / n), (rr - (depth if k % 2 else 0.0)) * math.sin(2 * pi * k / n), z)) for k in range(n)]
     A = ring(z0, r)
@@ -297,8 +298,9 @@ def knurl(r, h, n=40, depth=0.0006, z0=0.0, chamfer=0.0008):
         for k in range(n):
             k2 = (k + 1) % n
             bm.faces.new((R0[k], R0[k2], R1[k2], R1[k]))
-    bm.faces.new(list(reversed(A)))
-    top = bm.faces.new(C)
+    if caps:
+        bm.faces.new(list(reversed(A)))
+        bm.faces.new(C)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4], quad_method='BEAUTY', ngon_method='EAR_CLIP')
     return bm
