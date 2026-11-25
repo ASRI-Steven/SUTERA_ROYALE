@@ -84,11 +84,11 @@
    "buis": {
     "buis_up": {
      "node": "smg_buis_up",
-     "tris": 1100
+     "tris": 832
     },
     "buis_dn": {
      "node": "smg_buis_dn",
-     "tris": 1100
+     "tris": 832
     }
    },
    "handL": "fp_hand_l_smg",
@@ -119,6 +119,7 @@
     0.143,
     0.058
    ],
+   "ironD": 0.3,
    "grip": {
     "r": [
      0.026,
@@ -149,7 +150,7 @@
    "kind": "ar",
    "name": "Garuda",
    "node": "ar",
-   "tris": 32456,
+   "tris": 32188,
    "mag": {
     "node": "ar_mag",
     "pos": [
@@ -288,11 +289,11 @@
    "buis": {
     "buis_up": {
      "node": "dmr_buis_up",
-     "tris": 1100
+     "tris": 832
     },
     "buis_dn": {
      "node": "dmr_buis_dn",
-     "tris": 1100
+     "tris": 832
     }
    },
    "handL": "fp_hand_l_dmr",
@@ -378,11 +379,11 @@
    "buis": {
     "buis_up": {
      "node": "sniper_buis_up",
-     "tris": 1100
+     "tris": 832
     },
     "buis_dn": {
      "node": "sniper_buis_dn",
-     "tris": 1100
+     "tris": 832
     }
    },
    "handL": "fp_hand_l_sniper",
@@ -444,7 +445,7 @@
    "kind": "lmg",
    "name": "Gempa",
    "node": "lmg",
-   "tris": 28632,
+   "tris": 28248,
    "mag": {
     "node": "lmg_mag",
     "pos": [
@@ -457,11 +458,11 @@
    "buis": {
     "buis_up": {
      "node": "lmg_buis_up",
-     "tris": 488
+     "tris": 520
     },
     "buis_dn": {
      "node": "lmg_buis_dn",
-     "tris": 488
+     "tris": 520
     }
    },
    "handL": "fp_hand_l_lmg",
@@ -581,7 +582,7 @@
    "kind": "burst",
    "name": "Petir",
    "node": "burst",
-   "tris": 20912,
+   "tris": 20644,
    "mag": {
     "node": "burst_mag",
     "pos": [
@@ -662,11 +663,11 @@
    "buis": {
     "buis_up": {
      "node": "pdw_buis_up",
-     "tris": 1100
+     "tris": 832
     },
     "buis_dn": {
      "node": "pdw_buis_dn",
-     "tris": 1100
+     "tris": 832
     }
    },
    "handL": "fp_hand_l_pdw",
@@ -887,7 +888,7 @@
    "axisH": 0.03,
    "fill": null,
    "relief": 0.16,
-   "tris": 6736,
+   "tris": 6564,
    "lod1": "opt_rds_lod1",
    "lod1Tris": 60
   },
@@ -933,7 +934,7 @@
    "axisH": 0.034,
    "fill": 0.68,
    "relief": 0.06,
-   "tris": 6808,
+   "tris": 7212,
    "lod1": "opt_s2_lod1",
    "lod1Tris": 52
   },
@@ -954,7 +955,7 @@
    "axisH": 0.038,
    "fill": 0.94,
    "relief": 0.06,
-   "tris": 11394,
+   "tris": 10828,
    "lod1": "opt_s4_lod1",
    "lod1Tris": 80
   },
@@ -975,7 +976,7 @@
    "axisH": 0.04,
    "fill": 0.96,
    "relief": 0.068,
-   "tris": 17856,
+   "tris": 17592,
    "ring": {
     "node": "opt_s8_ring",
     "pos": [
@@ -989,6 +990,6 @@
    "lod1Tris": 144
   }
  },
- "version": 6,
+ "version": 7,
  "axes": "glTF: +Y atas, laras \u2212Z, kanan +X; origin senjata = titik genggam gagang pistol (condong 18\u00b0)"
 }
