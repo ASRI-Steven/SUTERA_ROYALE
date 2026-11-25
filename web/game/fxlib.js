@@ -695,11 +695,11 @@ function make({ scene, camera }) {
   const full = () => on() && !theme.lite; // tema lite (dampak skin langka): hanya impact()
   const tierOf = (n) => (n >= 5 ? 2 : n >= 3 ? 1 : 0);
   const F = { cx: 0, cz: 0, sx: 1, sz: 0, bx: 0, bz: 1, lod: 0 };
-  function finish(T, p, from, n, lod) {
+  function finish(T, p, from, n, lod, bonus = false) {
     let bx = p.x - from.x, bz = p.z - from.z; const bl = Math.hypot(bx, bz) || 1; bx /= bl; bz /= bl; // arah menjauhi pembunuh
     F.bx = bx; F.bz = bz; F.sx = -bz; F.sz = bx; F.cx = p.x + bx * 0.5; F.cz = p.z + bz * 0.5; F.lod = lod;
     LQ = lod === 0 ? 1 : lod === 1 ? 0.6 : 0.3; // LOD jarak: kartu kecil dikurangi, siluet besar tetap
-    try { T.finisher(p, F, tierOf(n)); } finally { LQ = 1; }
+    try { T.finisher(p, F, Math.min(2, tierOf(n) + (bonus ? 1 : 0))); } finally { LQ = 1; } // bonus set lengkap (skins.js BUNDLES): +1 tingkat
   }
 
   const api = {
@@ -763,12 +763,12 @@ function make({ scene, camera }) {
       impacts++;
       theme.impact(p, d, d2 < 25 * 25 && (impacts & 1) === 0);
     },
-    // pemain menyingkirkan korban: n = kill beruntun, byGun = dengan senjata api
-    kill(victim, n, head, byGun) {
+    // pemain menyingkirkan korban: n = kill beruntun, byGun = dengan senjata api, bonus = set bundel lengkap dipakai
+    kill(victim, n, head, byGun, bonus = false) {
       if (!full() || !byGun || !victim || !victim.pos) return;
       if (V && A.ok && !A.scoped) { A.sz = 1; theme.killGun(V, A, tierOf(n), head); }
       const d2 = dist2(victim.pos);
-      finish(theme, victim.pos, camera.position, n, d2 < 25 * 25 ? 0 : d2 < 80 * 80 ? 1 : 2);
+      finish(theme, victim.pos, camera.position, n, d2 < 25 * 25 ? 0 : d2 < 80 * 80 ? 1 : 2, bonus);
       return Math.sqrt(d2);
     },
     knock(victim) { if (full() && victim && victim.pos && dist2(victim.pos) < 80 * 80) { if (theme.knock) theme.knock(victim.pos); else knockDef(victim.pos, theme); } },

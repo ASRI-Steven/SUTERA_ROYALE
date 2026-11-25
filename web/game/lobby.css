@@ -212,6 +212,12 @@
 .lb-card.locked .lb-thumb img { filter: saturate(.85); }
 .lb-price { display: inline-flex; align-items: center; gap: .32em; font-weight: 800; color: var(--gold2); font-variant-numeric: tabular-nums; }
 .lb-price.no { color: #ff9c90; }
+/* bundel: dua gambar kecil berdampingan (kartu, dialog) + daftar isi bundel di kartu detail */
+.lb-bd-th { display: grid; grid-template-columns: 1fr 1fr; gap: .25em; width: 100%; }
+.lb-bd-l { display: grid; gap: .35em; margin-top: .55em; }
+.lb-bd-i { display: grid; grid-template-columns: 3.6em 1fr auto; align-items: center; gap: .6em; padding: .3em .45em; border-radius: .6em; background: rgba(255, 255, 255, .05); }
+.lb-bd-i > div { min-width: 0; display: grid; gap: .1em; }
+.lb-bd-i b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lb-detail { position: sticky; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 1.2em; margin-top: .3em; padding: 1em 1.1em; border-radius: var(--r); border: 1px solid var(--ln); border-left: .28em solid var(--rc);
   background: #1e1a4c; box-shadow: 0 -1em 1.6em -.6em rgba(14, 12, 36, .9); }
 .lb-detail h3 { margin: .2em 0 .25em; font: 600 1.4em/1.1 var(--display); letter-spacing: .06em; }

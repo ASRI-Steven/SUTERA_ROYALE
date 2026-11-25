@@ -4,7 +4,7 @@
 // senjata + finisher di korban, hanya kill dengan senjata api). Spanduk HUD dihapus 24 Nov; kolam partikel Points lama
 // (dimatikan sejak 18 Nov) dihapus di Skin v2 M2s.
 // main.js: createKillFx({ scene, hud, sfx }) → { kill(korban, kepala, senjata), knock(korban, kepala), update(dt), preview(pos, n, id) }.
-import { gunTheme } from './skins.js';
+import { gunTheme, bundleComplete } from './skins.js';
 import * as audio from './audio.js';
 import { killPulse } from './weapons.js';
 
@@ -26,7 +26,7 @@ export function createKillFx({ sfx = null } = {}) {
       const th = gunTheme();
       play(streak, false, th); // denting bertema skin
       if (th.killAnim) killPulse(streak, false); // senjata beranimasi (skin epik/legendaris), pengganti spanduk
-      if (sfx && th.fx) { const d = sfx.kill(victim, streak, head, !!(w && w.inst)); if (d !== undefined) audio.finisher(th.fx.id, streak, d); } // Skin v2: kipas di senjata + finisher di korban
+      if (sfx && th.fx) { const d = sfx.kill(victim, streak, head, !!(w && w.inst), bundleComplete()); if (d !== undefined) audio.finisher(th.fx.id, streak, d); } // Skin v2: kipas di senjata + finisher di korban (set lengkap: finisher +1 tingkat)
     },
     // pemain melumpuhkan korban (main.js knock()): denting ringan, hitungan beruntun tidak naik
     knock(victim, head) {

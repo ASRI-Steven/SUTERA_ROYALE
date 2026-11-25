@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { buildCharacter, loadCostume, costumeProbe } from '../map/rig.js';
 import { vmSkinned, setVmArms, gunPreview, setSkinFx, SF_G0 } from './weapons.js';
 import { CHAR_FX, GUN_FX, GUN_SKIN_GLSL, SF_U, AURA_VS_PARS, AURA_VS_BEGIN, AURA_FS } from './skinfx.js';
-import { profile } from './profile.js';
+import { profile, owns } from './profile.js';
 import * as audio from './audio.js';
 
 export const RARITY = {
@@ -122,6 +122,28 @@ export const GUN_SKINS = [
 ];
 const BY = new Map([...CHAR_SKINS, ...GUN_SKINS].map((s) => [s.id, s]));
 export const skinById = (id) => BY.get(id) || null;
+
+// ---------- Bundel: set skin senjata + skin karakter ----------
+// Harga = jumlah harga barang yang BELUM dimiliki (tanpa diskon: tangga harga utuh). Bonus kosmetik bila keduanya dipakai:
+// finisher kill naik satu tingkat (game/fxlib.js kill → bonus). Baris yang salah satu id-nya belum ada di katalog dilewati
+// (bundel skin baru boleh didaftarkan lebih dulu; tampil setelah kostumnya ada).
+export const BUNDLES = [
+  { id: 'set_merak', name: 'Set Dadak Merak', gun: 'gun_reog', char: 'char_warok' },
+  { id: 'set_garuda', name: 'Set Garuda Emas', gun: 'gun_garuda', char: 'char_garuda' },
+  { id: 'set_magma', name: 'Set Inti Magma', gun: 'gun_magma', char: 'char_magma' },
+  { id: 'set_es', name: 'Set Kristal Es', gun: 'gun_es', char: 'char_es' },
+  { id: 'set_neon', name: 'Set Neon', gun: 'gun_neon', char: 'char_neon' },
+  { id: 'set_reaktor', name: 'Set Reaktor', gun: 'gun_plasma', char: 'char_reaktor' },
+  { id: 'set_empu', name: 'Set Pusaka Empu', gun: 'gun_keris', char: 'char_empu' },
+  { id: 'set_wastra', name: 'Set Wastra', gun: 'gun_songket', char: 'char_batik' },
+  { id: 'set_kencana', name: 'Set Kencana', gun: 'gun_mutiara', char: 'char_kencana' },
+];
+export const bundles = () => BUNDLES.filter((b) => BY.has(b.gun) && BY.has(b.char));
+export const bundleById = (id) => bundles().find((b) => b.id === id) || null;
+export const bundleOf = (id) => bundles().find((b) => b.gun === id || b.char === id) || null;
+export const bundlePrice = (b) => (owns(b.gun) ? 0 : BY.get(b.gun).price) + (owns(b.char) ? 0 : BY.get(b.char).price);
+// set lengkap sedang dipakai (skin senjata & karakter satu bundel)
+export const bundleComplete = (eq = profile.equipped) => !!(eq && bundles().some((b) => eq.weapon === b.gun && eq.character === b.char));
 export const collectionOf = (s) => COLLECTIONS.find((c) => c.id === s.col) || COLLECTIONS[0];
 // keistimewaan skin untuk label di toko: animasi, suara tembakan, efek kill, pelacak/kilatan, aura
 export function skinFeatures(s) {
@@ -136,6 +158,7 @@ export function skinFeatures(s) {
     else if (th.kill) f.push(['kill', 'Denting kill khusus']);
     if (th.fx && th.fx.lite) f.push(['muzzle', 'Dampak peluru bertema']); // langka: hanya dampak (fxlib.js THEMES.dampak)
     if (th.tracer) f.push(['tracer', th.flash ? 'Pelacak & kilatan khusus' : 'Pelacak berwarna']);
+    const b = bundleOf(s.id); if (b) f.push(['set', 'Bagian dari ' + b.name]);
     if (th.flame) f.push(['muzzle', 'Nyala moncong beranimasi']);
   } else {
     if (s.costume) f.push(['model', 'Kostum bermodel']);
@@ -143,6 +166,7 @@ export function skinFeatures(s) {
     if (RARITY[s.rarity].rank >= 2 || s.fx === CHAR_FX.samudra) f.push(['anim', 'Pola beranimasi']);
     if (s.cuffGlow) f.push(['glow', 'Manset menyala']);
     if (s.aura) f.push(['aura', 'Aura api / energi beranimasi']);
+    const b = bundleOf(s.id); if (b) f.push(['set', 'Bagian dari ' + b.name]);
   }
   return f;
 }
