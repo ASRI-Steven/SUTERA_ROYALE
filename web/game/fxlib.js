@@ -34,7 +34,7 @@ function make({ scene, camera }) {
   let V = null, vm = null, theme = null, level = 2, shots = 0, impacts = 0, casN = 0, LQ = 1, pendEquip = 0;
   try { const s = localStorage.getItem('royale.skinfx'), i = SKINFX_LEVELS.indexOf(s); if (i >= 0) level = i; } catch (e) { /* abaikan */ }
   const cell = {}; for (const n of atlas.names) cell[n] = atlas.cell(n);
-  const pal = {}; for (const n of ['merak', 'emas', 'garuda', 'magma', 'abu', 'plasma', 'es', 'neon', 'songket', 'keris', 'petir', 'holoC', 'holoM', 'holoY', 'spektrum', 'mutiara', 'laut', 'senja', 'naga', 'mendung', 'kawung', 'wayang', 'ondel', 'marmer', 'kayon']) pal[n] = atlas.palRow(n);
+  const pal = {}; for (const n of ['merak', 'emas', 'garuda', 'magma', 'abu', 'plasma', 'es', 'neon', 'songket', 'keris', 'petir', 'holoC', 'holoM', 'holoY', 'spektrum', 'mutiara', 'laut', 'senja', 'naga', 'mendung', 'kawung', 'wayang', 'ondel', 'marmer', 'kayon', 'maung']) pal[n] = atlas.palRow(n);
   const HOLO = [pal.holoC, pal.holoM, pal.holoY];
   // jangkar senjata: A = orang pertama (diisi vm.anchors tiap frame), S = etalase lobi. a = "atas", b = "samping" di ruang
   // senjata, dipilih supaya bidang (a, b) menghadap kamera: A → sumbu layar (kipas selalu condong ke kanan-luar layar,
@@ -706,6 +706,63 @@ function make({ scene, camera }) {
       if (tier >= 1) { kayon(-1.3, 0.3, 2.0, 0.16, 4); kayon(1.3, 0.3, 2.0, 0.2, 4); }
       stamp(v2.set(F.cx, p.y, F.cz), 0.05, cell.cincin, 2.2 + 0.5 * tier, pal.kayon, 1.6, 0.7, P.ring, 0.15, 1.3); // ditancapkan
       if (F.lod < 2) for (let i = 0; i < qn(4 + 2 * tier, 2); i++) { const a = rr(W, -1.2, 1.2); W.emit(F.cx, p.y + 0.08, F.cz, F.sx * Math.sin(a) * 2.5, Math.cos(a) * 2.2 + 0.6, F.sz * Math.sin(a) * 2.5, 0, 1, 0, 0, 0.36, 0.16, P.streak, 0, pal.kayon, 2.4, 0, 0, cell.garis, 0.4, 1.3 + i * 0.02); }
+    },
+  };
+
+  // ===== Loreng Maung (epik, M3a): cakar tiga sabetan + jumbai bulu; jingga doff (kartu cakar berinti jingga-putih) =====
+  // sabetan = kartu lesat `streak` (pengganti preset `slash`: NP penuh) yang bergerak pelan searah sabetan: "lap" masuk 0,04 dtk,
+  // larut dari ujung. (x, y, z) = titik tengah sabetan, (ux, uy, uz) = arah satuan, sp = laju (m/dtk di ruang jangkar)
+  const slash = (L, x, y, z, ux, uy, uz, size, gain, life, delay, an, sp, asp = 0.8) => L.emit(x + ux * size * 0.5, y + uy * size * 0.5, z + uz * size * 0.5, ux * sp, uy * sp, uz * sp, 0, 1, 0, 0, size, asp, P.streak, 0, pal.maung, gain, an, 0, cell.cakar, life, delay);
+  const D1 = new THREE.Vector3(), D2 = new THREE.Vector3();
+  THEMES.maung = {
+    name: 'Loreng Maung', finisher: 'Terkam', brass: '#c98a3a',
+    cells: ['cakar', 'jumbai', 'cincin'], cas: [cell.jumbai, pal.maung, 0.05, P.dropVm, 3, 0.25], kn: [cell.cakar, cell.jumbai, pal.maung, 1.8, P.drift, 0.25],
+    fire(L, R, n) {
+      const ads = R.ads > 0.5, k = (ads ? 0.5 : 1) * (R.show ? 1.5 : 1);
+      pop(L, R.muzzle, cell.cakar, 0.09 * k, pal.maung, 2.2, 0.12, P.pop, 0, ZERO, 0.8, rr(L, -0.5, 0.5)); // kilas cakar di moncong
+      if (ads ? L.rand() > 0.35 : R.auto && (n & 1)) return;
+      spray(L, R, R.muzzle, cell.jumbai, 1, R.show ? 0.14 : 0.1, 1.6, 2.4, pal.maung, P.dart, 0.4, 1, 0.25, 0.4); // sejumput bulu melesat
+    },
+    fireWorld(p, d, n, k, floorY, sp) { wShed(p, d, 1, cell.jumbai, 0.2, 0.26, pal.maung, P.drift, 1.2, k, floorY, sp, 1, 0.25); },
+    impact(p, d, full) { hit(p, d, cell.cakar, 0.32, pal.maung, 1.8, 0.32, P.bloom, 0, 0.8); if (full) ricochet(p, d, cell.jumbai, 2, 0.12, 0.16, pal.maung, P.drop, 0.6, 1, 0.25); },
+    cue(L, R, ev, k) { // sabetan kecil di lubang magasin
+      const sp = vmL(L) ? 0.12 : 0.3, m = R.mag;
+      D1.copy(R.b).sub(R.a).multiplyScalar(0.7071); D2.copy(R.b).add(R.a).multiplyScalar(-0.7071);
+      if (ev === 'out') { slash(L, m.x, m.y, m.z, D1.x, D1.y, D1.z, 0.075, 2.2, 0.32, 0, 1, sp); gunShed(L, m, cell.jumbai, cnt(L, 2 * k), 0.05, 0, -0.2, 0, 0.12, dropP(L), 0.6, 1, 0.05, pal.maung, 0.25); }
+      else if (ev === 'in') { slash(L, m.x, m.y, m.z, D1.x, D1.y, D1.z, 0.075, 2.2, 0.32, 0, 1, sp); slash(L, m.x, m.y, m.z, D2.x, D2.y, D2.z, 0.075, 2.2, 0.32, 0.08, 1, sp); }
+      else if (ev === 'bolt') slash(L, R.port.x, R.port.y, R.port.z, R.b.x, R.b.y, R.b.z, 0.065, 2.2, 0.28, 0, 1, sp);
+    },
+    equip(L, R) {
+      gunFan(L, R, R.top, cell.jumbai, qn(5, 3), 0.08, R.f0, R.f1, 0.4, P.fanFast, 0, 1.1, 0, 1, pal.maung, 0.25);
+      D1.copy(R.b).add(R.a).multiplyScalar(0.7071); VZ.copy(R.top).addScaledVector(R.a, 0.04);
+      slash(L, VZ.x, VZ.y, VZ.z, D1.x, D1.y, D1.z, 0.1, 2.2, 0.3, 0.15, 1, vmL(L) ? 0.12 : 0.3);
+    },
+    inspect(L, R) { // jumbai bulu berombak sepanjang laras + tiga sabetan tergores bergiliran di atas receiver
+      gunRun(L, R, cell.jumbai, qn(5, 3), 0.07, pal.maung, P.wave, 0.7, 0.12, 1.1, 0.25, 0, 0.1, 0);
+      D1.copy(R.b).sub(R.a).multiplyScalar(0.7071);
+      for (let i = 0; i < 3; i++) { VZ.copy(R.top).addScaledVector(R.a, 0.035); VZ.z += (i - 1) * 0.07; slash(L, VZ.x, VZ.y, VZ.z, D1.x, D1.y, D1.z, 0.07, 2.0, 0.35, 0.5 + i * 0.35, 1, vmL(L) ? 0.08 : 0.2); }
+    },
+    // kill di senjata: sabetan cakar melintang di atas senjata; beruntun ≥ 3 menyilang, ≥ 5 + sabetan mendatar & jumbai
+    killGun(L, R, tier) {
+      if (R.ads > 0.5) { pop(L, R.muzzle, cell.cakar, 0.07, pal.maung, 2.2, 0.3, P.glint, 0, ZERO, 0.8); return; }
+      const k = R.show ? 1.35 : 1, sz = (0.12 + 0.015 * tier) * k, sp = vmL(L) ? 0.15 : 0.35;
+      const p = v3.copy(R.top).addScaledVector(R.b, R.show ? 0 : 0.03).addScaledVector(R.a, 0.05 * k);
+      D1.copy(R.b).sub(R.a).multiplyScalar(0.7071); D2.copy(R.b).add(R.a).multiplyScalar(-0.7071);
+      slash(L, p.x, p.y, p.z, D1.x, D1.y, D1.z, sz, 2.4, 0.38, 0.02, 1, sp);
+      if (tier >= 1) slash(L, p.x, p.y, p.z, D2.x, D2.y, D2.z, sz, 2.4, 0.38, 0.14, 1, sp);
+      if (tier >= 2) { slash(L, p.x, p.y, p.z, R.b.x, R.b.y, R.b.z, sz * 1.2, 2.6, 0.42, 0.26, 1, sp); spray(L, R, p, cell.jumbai, qn(6, 3), 0.06, 0.8, 1.6, pal.maung, driftP(L), 0.8, 1, 0.25, 0.2, 0.3, 0.03); }
+      gunShed(L, p, cell.jumbai, qn(3 + 2 * tier, 2), 0.055, 0.1, 0.05, 0, 0.3, driftP(L), 0.8, 1, 0.3, pal.maung, 0.25);
+    },
+    // "Terkam": dua sabetan cakar 2,4 m menyilang di 1,2 m (selang 0,12 dtk) di depan korban, inti jingga-putih; cincin di tanah;
+    // 8 jumbai beterbangan. Beruntun ≥ 3: sabetan ketiga mendatar; ≥ 5: lebih besar + cincin kedua & jumbai tambahan.
+    finisher(p, F, tier) {
+      const y = p.y + 1.2, x = p.x - F.bx * 0.35, z = p.z - F.bz * 0.35, sz = 2.4 + 0.3 * tier;
+      slash(W, x, y, z, F.sx * 0.7071, -0.7071, F.sz * 0.7071, sz, 2.6, 0.5, 0.02, 0, 2.0);
+      slash(W, x, y, z, -F.sx * 0.7071, -0.7071, -F.sz * 0.7071, sz, 2.6, 0.5, 0.14, 0, 2.0);
+      if (tier >= 1) slash(W, x, y + 0.1, z, F.sx, 0, F.sz, sz * 0.9, 2.6, 0.5, 0.26, 0, 2.0);
+      stamp(p, 0.05, cell.cincin, 3.0 + 0.4 * tier, pal.maung, 1.6, 1.0, P.ring, 0.15, 0.08);
+      if (tier >= 2) stamp(p, 0.06, cell.cincin, 4.4, pal.maung, 1.4, 0.9, P.ring, 0.1, 0.3);
+      if (F.lod < 2) burst(p, 1.1, cell.jumbai, 8 + 4 * (tier >> 1), 0.3, 0.42, 0.8, 2.4, 0.5, 2.2, pal.maung, P.drift, 1.3, 1.1, p.y, 0.25, 0.12, 0.01);
     },
   };
 

@@ -28,6 +28,10 @@ export const COLLECTIONS = [
   { id: 'alam', name: 'Amukan Alam', desc: 'Es, magma, petir, samudra, naga, dan senja.' },
   { id: 'neo', name: 'Neo Sutera', desc: 'Kota masa depan: neon, hologram, dan reaktor plasma.' },
   { id: 'kencana', name: 'Kencana', desc: 'Kemewahan: marmer berurat emas dan mutiara laut.' },
+  // Skin v2 M3–M5 (rancangan §4.1); koleksi tanpa skin tidak ditampilkan
+  { id: 'satwa', name: 'Satwa Nusantara', desc: 'Cendrawasih, maung, dan komodo.' },
+  { id: 'bahari', name: 'Bahari', desc: 'Phinisi, terumbu karang, dan jalur rempah.' },
+  { id: 'kriya', name: 'Kriya', desc: 'Ukir Jepara, perak filigri, dan anyam rotan.' },
 ];
 // pakaian bawaan pemain (sama dengan OUTFIT di game/player.js)
 export const DEFAULT_OUTFIT = { shirt: '#503EBA', sleeve: '#503EBA', pants: '#2b2940', skin: '#c68c66', hair: '#231c18', shoes: '#1c1b22', gear: '#4c5340', pack: '#3a3d34', trim: '#D29F52', glove: '#25232c', cuff: '#D29F52', inner: '#d9d5cc' };
@@ -122,6 +126,8 @@ export const GUN_SKINS = [
   // ---- Skin v2 M3a (rancangan skinv2.md §4.2) ----
   G('gun_kayon', 'Kayon Blencong', 'legendaris', 'panggung', 'Kulit hitam bertatah kerawang bertepi emas; cahaya blencong ambar berkedip di balik lubang tatahannya. Tembakan berketuk cempala dan bergong suwukan; kill ditutup kayon yang ditancapkan.', GUN_FX.kayon,
     { tracer: [8, 4.6, 1.2], flash: [8, 4.8, 1.6], flame: { style: 'fire', c1: '#ff8a1a', c2: '#ffe7a0', size: 0.045 }, glow: true, voice: 'wayang', emblem: 'kayon', color: '#e8a33a', color2: '#1a1410', fx: { id: 'kayon' } }),
+  G('gun_maung', 'Loreng Maung', 'epik', 'satwa', 'Loreng bulu jingga-hitam dengan sisi bawah krem, doff tanpa cahaya. Tembakan menggeram rendah; kill disambut sabetan cakar.', GUN_FX.maung,
+    { tracer: [8, 3.6, 1.0], flash: [7.5, 3.8, 1.4], flame: { style: 'glint', c1: '#ff8a1a', c2: '#fff1d0' }, glow: true, voice: 'auman', emblem: 'maung', color: '#ec8a2a', color2: '#141008', fx: { id: 'maung' } }),
 ];
 const BY = new Map([...CHAR_SKINS, ...GUN_SKINS].map((s) => [s.id, s]));
 export const skinById = (id) => BY.get(id) || null;

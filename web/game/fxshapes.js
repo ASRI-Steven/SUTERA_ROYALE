@@ -16,8 +16,8 @@ const CELLS = {
   tetes: [128, 128], asap: [128, 128], serpih: [128, 128], chevron: [128, 128], pelat: [128, 128], salju: [128, 128], glif: [128, 128], bintang8: [128, 128],
   ketupat: [128, 128], kelopak: [128, 128], mendak: [128, 128], segitiga: [128, 128], prisma: [128, 128], kerang: [128, 128], gelembung: [128, 128], butir: [128, 128],
   awan: [256, 256], ombak: [256, 128], // awan: gumpal kumulus persegi (M2s; dulu 256×128 berdasar lebar → gugus pipih)
-  // M3a: Kayon (daun kerawang, gunungan = siluet pahlawan)
-  tatah: [128, 256], gunungan: [256, 512],
+  // M3a: Kayon (daun kerawang, gunungan = siluet pahlawan) · Maung (cakar tiga sabetan, jumbai bulu)
+  tatah: [128, 256], gunungan: [256, 512], cakar: [256, 256], jumbai: [64, 256],
 };
 // palet: [ramp albedo, ramp emisi] (hex, merata 0..1)
 const PALETTES = {
@@ -48,8 +48,9 @@ const PALETTES = {
   wayang: [['#fff0b8', '#d9a640', '#a3261b', '#1f8a7a', '#2a1a10'], ['#ffe8a0', '#e0a030', '#b02a1a', '#20a090', '#100804']],
   ondel: [['#fff6d0', '#f2c230', '#e8323a', '#9a1418', '#3a0a0c'], ['#fff0b0', '#f2b020', '#e82a30', '#7a1014', '#200406']],
   marmer: [['#ffffff', '#f4f1ec', '#e9b44a', '#b07a20', '#7d7a76'], ['#fff8e8', '#fff0d0', '#f0b840', '#a06a18', '#303030']],
-  // M3a. kayon: emas sungging → ambar → kulit hitam; emisi = cahaya blencong ambar
+  // M3a. kayon: emas sungging → ambar → kulit hitam; emisi = cahaya blencong ambar. maung: putih → krem → jingga → hitam loreng
   kayon: [['#fff0c0', '#e0a83a', '#b8741e', '#3a2414', '#0d0a08'], ['#fff2c8', '#ffc45a', '#ff9a2a', '#7a3a0a', '#1a0a02']],
+  maung: [['#fff8ec', '#f4d6a6', '#ec8a2a', '#c45a12', '#141008'], ['#fff6e6', '#ffd08a', '#ff8a2a', '#b8460a', '#100400']],
 };
 
 // ---------- jarak Euclid kuadrat (Felzenszwalb & Huttenlocher), per baris lalu per kolom ----------
@@ -531,7 +532,7 @@ const DRAW = {
 };
 
 
-// ---------- M3a: Kayon ----------
+// ---------- M3a: Kayon & Maung ----------
 // daun kerawang (Kayon): daun runcing bertangkai, tepi & urat emas, berlubang tatahan (tetes miring ke urat + titik di urat);
 // emisi = cahaya blencong ambar dari balik lubang. Tanpa wajah/hewan.
 DRAW.tatah = function (K, w, h) {
@@ -593,6 +594,32 @@ DRAW.gunungan = function (K, w, h) {
   cut(K.s, () => { for (const [x, y, r] of holes) { K.s.beginPath(); K.s.ellipse(x, y, r * 0.8, r * 1.2, 0, 0, Math.PI * 2); K.s.fill(); } }, 1);
   for (const [x, y, r] of holes) { const g = K.a.createRadialGradient(x, y, 0, x, y, r * 3); g.addColorStop(0, gray(1)); g.addColorStop(1, gray(0)); K.a.fillStyle = g; K.a.fillRect(x - r * 3, y - r * 3, r * 6, r * 6); }
 };
+// cakar (Maung): tiga sabetan sejajar, tegak di sel (kartu lesat mengikuti arah sabetan), meruncing di kedua ujung; inti
+// putih-panas → jingga di tepi (aditif)
+DRAW.cakar = function (K, w, h) {
+  const m = SPREAD + 3, top = m, bot = h - m, H = bot - top;
+  fillAll(K.b, 0.56, w, h); fillAll(K.a, 1, w, h);
+  const stroke = (ctx, x0, y0, y1, half, bend) => { ctx.beginPath(); const N = 24;
+    for (let i = 0; i <= N; i++) { const t = i / N, y = y0 + (y1 - y0) * t, x = x0 + bend * Math.sin(Math.PI * t) - half * Math.pow(Math.sin(Math.PI * t), 0.7); ctx.lineTo(x, y); }
+    for (let i = N; i >= 0; i--) { const t = i / N, y = y0 + (y1 - y0) * t, x = x0 + bend * Math.sin(Math.PI * t) + half * Math.pow(Math.sin(Math.PI * t), 0.7); ctx.lineTo(x, y); } ctx.closePath(); };
+  for (const [ox, off] of [[-0.26, 0.07], [0, 0], [0.26, 0.07]]) {
+    const x0 = w / 2 + ox * w, y0 = top + H * off, y1 = bot - H * off * 0.6;
+    K.s.fillStyle = '#fff'; stroke(K.s, x0, y0, y1, 15, 12); K.s.fill();
+    K.b.fillStyle = gray(0.2); stroke(K.b, x0, y0, y1, 6, 12); K.b.fill(); // inti jingga muda (putih murni hilang di langit terang)
+  }
+};
+// jumbai bulu (Maung): berkas 7 helai halus meruncing dari pangkal (bawah sel); pangkal krem → jingga → ujung hitam
+DRAW.jumbai = function (K, w, h) {
+  const cx = w / 2, m = SPREAD + 2, bot = h - m, H = bot - m;
+  vgrad(K.b, w, h, [[0, 0.93], [0.3, 0.72], [0.6, 0.5], [1, 0.25]]);
+  K.s.strokeStyle = '#fff'; K.s.lineCap = 'round';
+  for (let i = 0; i < 7; i++) {
+    const u = i / 6 - 0.5, x0 = cx + u * 8, tipX = cx + u * (w - 2 * m) * 0.85, lw0 = 6 - Math.abs(u) * 3.5, len = 0.8 + 0.2 * (1 - Math.abs(u) * 2);
+    let px = x0, py = bot;
+    for (let s = 1; s <= 12; s++) { const t = s / 12, x = x0 + (tipX - x0) * t + Math.sin(t * 3.2 + i * 1.7) * 2.2, y = bot - H * len * t; K.s.lineWidth = Math.max(1.3, lw0 * (1 - t * 0.85)); K.s.beginPath(); K.s.moveTo(px, py); K.s.lineTo(x, y); K.s.stroke(); px = x; py = y; }
+  }
+};
+
 export function createFxAtlas() {
   const data = new Uint8Array(AW * AH * 4);
   const tex = new THREE.DataTexture(data, AW, AH, THREE.RGBAFormat, THREE.UnsignedByteType);

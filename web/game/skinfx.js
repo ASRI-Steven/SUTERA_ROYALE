@@ -435,8 +435,8 @@ vec3 sfSleeve(int fx, vec3 p, vec3 n, vec3 base, inout vec3 emis) {
 // ---------- Senjata ----------
 // nomor skin senjata (define SF_GUN): 1 karbon · 2 rimba · 3 debu merapi · 4 senja · 5 naga · 6 mega mendung · 7 kawung ·
 // 8 wayang · 9 ondel-ondel · 10 marmer · 11 kristal es · 12 neon · 13 songket · 14 pamor keris · 15 petir · 16 holografik ·
-// 17 mutiara · 18 garuda · 19 dadak merak · 20 magma · 21 plasma · 22 kayon blencong
-export const GUN_FX = { none: 0, karbon: 1, rimba: 2, gurun: 3, senja: 4, naga: 5, mendung: 6, kawung: 7, wayang: 8, ondel: 9, marmer: 10, es: 11, neon: 12, songket: 13, keris: 14, petir: 15, holo: 16, mutiara: 17, garuda: 18, reog: 19, magma: 20, plasma: 21, kayon: 22 }; // 22–37 dipesan untuk 16 skin Skin v2 M3–M5 (urutan rancangan §4.2)
+// 17 mutiara · 18 garuda · 19 dadak merak · 20 magma · 21 plasma · 22 kayon blencong · 26 loreng maung
+export const GUN_FX = { none: 0, karbon: 1, rimba: 2, gurun: 3, senja: 4, naga: 5, mendung: 6, kawung: 7, wayang: 8, ondel: 9, marmer: 10, es: 11, neon: 12, songket: 13, keris: 14, petir: 15, holo: 16, mutiara: 17, garuda: 18, reog: 19, magma: 20, plasma: 21, kayon: 22, maung: 26 }; // 22–37 dipesan untuk 16 skin Skin v2 M3–M5 (urutan rancangan §4.2)
 // cls = kelas bahan (dari nama material GLB): 1 logam telanjang (laras, bolt) · 4 logam berlapis (badan) · 2 polimer ·
 // 3 karet/gagang/magasin · 5 kayu · 9 aksen (bidikan emas dsb.)
 // p, n = posisi & normal ruang objek senjata (m; laras ke −Z). col masuk = warna asli. vdn = |N·V|.
@@ -725,6 +725,21 @@ void sfGun(int cls, vec3 p, vec3 n, float vdn, inout vec3 col, inout float metal
     kHole = hole; }
   else if (cls == 1) { col = ${L('#2a1c12')}; metal = 1.0; rough = 0.38; emis = ${L('#ff9a2a')} * sw; }
   else if (cls == 9) { col = ${L('#e0a83a')}; metal = 1.0; rough = 0.2; emis = ${L('#ffb347')} * (0.3 + 0.9 * pow(0.5 + 0.5 * sin(T * 2.1), 4.0)) * gb; }
+#elif SF_GUN == 26 // loreng maung: bulu jingga doff — loreng hitam lebar berliku & meruncing melintang laras, sisi bawah krem-putih,
+                   // serat bulu halus; TIDAK menyala (hanya sapuan cabut/periksa & animasi kill)
+  float kStripe = 0.0;
+  if (body || cls == 3) {
+    float ph = p.z * 26.0 + sin(p.y * 36.0 + p.x * 28.0) * 0.8 + sfFbm(p * vec3(8.0, 15.0, 4.0)) * 3.8;
+    float band = abs(fract(ph * 0.3183) - 0.5) * 2.0, taper = sfN3(p * vec3(12.0, 24.0, 3.0) + 11.0);   // band 0 = tengah loreng (periode ±12 cm)
+    float st = (1.0 - smoothstep(0.22 + 0.22 * taper, 0.32 + 0.22 * taper, band)) * smoothstep(0.12, 0.32, taper + 0.1);
+    float belly = smoothstep(-0.25, -0.7, n.y), fur = sfN3(p * vec3(380.0, 380.0, 55.0));
+    col = mix(mix(${L('#e0781e')}, ${L('#c4561a')}, sfN3(p * 18.0) * 0.6), ${L('#efe2c8')}, belly);
+    col = mix(col, ${L('#120d0a')}, st * (1.0 - belly * 0.5)) * (0.86 + 0.28 * fur);
+    metal = 0.0; rough = 0.82; coat = 0.0; hgt = st * 0.35 + fur * 0.15;
+    emis = ${L('#ff8a2a')} * sw;
+    kStripe = st; }
+  else if (cls == 1) { col = ${L('#1c1612')}; metal = 0.9; rough = 0.45; emis = ${L('#ff8a2a')} * sw; }
+  else if (cls == 9) { col = ${L('#e8dcc0')}; metal = 0.0; rough = 0.4; }
 #endif
 #if SF_GUN >= 11 // animasi kill (skin epik/legendaris): gelombang dari pegangan ke moncong, lalu pola khas skin menyala & surut
   if (uSfK.x > 0.001) {
@@ -757,6 +772,9 @@ void sfGun(int cls, vec3 p, vec3 n, float vdn, inout vec3 col, inout float metal
     k = front * 2.0 + done * ke * 4.0 * bt; kc = mix(${L('#7f70ff')}, ${L('#f4f2ff')}, bt + front * 0.5);
 #elif SF_GUN == 22 // kayon: blencong menyala terang dari balik semua lubang tatahan, menyapu pegangan → moncong
     k = front * (1.2 + 3.0 * kHole) + done * ke * 2.6 * kHole; kc = mix(${L('#ff8a1a')}, ${L('#fff0c0')}, clamp(front, 0.0, 1.0));
+#elif SF_GUN == 26 // maung: tiga sabetan cakar cahaya jingga-putih ikut gelombang; loreng sesaat berpendar bara
+    float cl = sfAA(abs(fract((p.y * 1.8 - p.z) * 11.0) - 0.5), 0.07) * exp(-pow((p.z - zf) * 5.0, 2.0));
+    k = front * 1.4 + cl * 3.0 * ke + done * ke * 0.5 * kStripe; kc = mix(${L('#ff7a1a')}, ${L('#fff1d0')}, clamp(front + cl * 0.5, 0.0, 1.0));
 #else // skin beranimasi lain (songket, pamor, holo, mutiara): sapuan kilau diperkuat
     float gl = pow(0.5 + 0.5 * sin(uv.x * 90.0 + uv.y * 70.0 + T * 5.0), 8.0);
     k = front * 2.5 + done * ke * 1.4 * gl; kc = ${L('#fff0cc')};

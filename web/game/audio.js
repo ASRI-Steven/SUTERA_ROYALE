@@ -215,6 +215,15 @@ export const VOICES = {
     vNoise(c, N, o, t + 0.02, { type: 'highpass', f: 6500, q: 0.8, dur: 0.06, g: 0.22 }); vNoise(c, N, o, t + 0.07, { type: 'highpass', f: 5200, q: 0.8, dur: 0.05, g: 0.16 });
     vBell(c, o, t + 0.01, 131, [[1, 0.5, 1.0], [2.02, 0.22, 0.6], [2.98, 0.1, 0.35]], 0.38, 1.4);
   } },
+  auman: { base: [0.7, 1.5, 0.75], gain: 0.5, len: 0.8, layer(c, N, o, t) { // loreng maung: auman — gergaji 70–90 Hz lewat shaper, AM 30 Hz, bandpass 500 Hz
+    const bp = c.createBiquadFilter(), lp = c.createBiquadFilter(), am = c.createGain(), lfo = c.createOscillator(), lg = c.createGain(), w = vShaper(c, 3);
+    bp.type = 'bandpass'; bp.frequency.value = 500; bp.Q.value = 0.9; lp.type = 'lowpass'; lp.frequency.value = 850; lp.Q.value = 0.6;
+    am.gain.value = 0.6; lfo.frequency.value = 30; lg.gain.value = 0.4;
+    lfo.connect(lg).connect(am.gain); w.connect(lp).connect(am).connect(bp).connect(o); lfo.start(t); lfo.stop(t + 0.72);
+    vOsc(c, w, t, { type: 'sawtooth', f0: 90, f1: 70, dur: 0.65, g: 0.75, a: 0.07 }); // geram mengembang (serangan 70 ms), bukan denting
+    vOsc(c, o, t, { f0: 120, f1: 55, dur: 0.2, g: 0.5 });
+    vNoise(c, N, o, t, { type: 'lowpass', f: 700, q: 0.7, dur: 0.25, g: 0.3 });
+  } },
   chime: { base: [0.7, 0.9, 1.15], gain: 0.8, len: 0.7, layer(c, N, o, t) { // mutiara laut: lonceng lembut + tetes air
     vBell(c, o, t + 0.004, 1318, [[1, 0.5, 0.62], [2, 0.22, 0.38], [3.01, 0.1, 0.22]], 0.42);
     vOsc(c, o, t, { f0: 520, f1: 1500, dur: 0.05, g: 0.25, glide: 0.04 });
@@ -342,6 +351,11 @@ const FINISH = {
     tone({ t: t + 1.3, f0: 180, f1: 70, dur: 0.18, gain: 0.4 * g, type: 'sine', p }); burst({ t: t + 1.3, dur: 0.08, freq: 1800, q: 2, gain: 0.25 * g, type: 'bandpass', p });
     tone({ t: t + 1.32, f0: 131, f1: 130, dur: 1.6, gain: 0.32 * g, type: 'sine', p }); tone({ t: t + 1.32, f0: 264, f1: 262, dur: 1.0, gain: 0.1 * g, type: 'triangle', p });
   },
+  maung(t, g, p, n) { // dua desir sabetan + geram rendah + dentum
+    for (const dt of n >= 3 ? [0.02, 0.14, 0.26] : [0.02, 0.14]) burst({ t: t + dt, dur: 0.12, freq: 3200, q: 1.2, gain: 0.3 * g, type: 'bandpass', p });
+    tone({ t: t + 0.18, f0: 95, f1: 62, dur: 0.6, gain: 0.3 * g, type: 'sawtooth', p }); burst({ t: t + 0.18, dur: 0.5, freq: 520, q: 1.5, gain: 0.25 * g, type: 'bandpass', p });
+    tone({ t: t + 0.2, f0: 70, f1: 38, dur: 0.4, gain: 0.35 * g, type: 'sine', p });
+  },
   mutiara(t, g, p, n) { // gelembung "bloop" + desir ombak + lonceng air
     for (let i = 0; i < 3 + Math.min(2, n >> 1); i++) tone({ t: t + i * 0.14, f0: 320 + i * 60, f1: 900 + i * 120, dur: 0.09, gain: 0.14 * g, type: 'sine', p });
     burst({ t: t + 0.1, dur: 0.9, freq: 700, q: 0.8, gain: 0.2 * g, type: 'lowpass', p });
@@ -352,7 +366,7 @@ const FINISH = {
 // ---------- Kill: denting bertingkat (1 → 5+), bertema suara skin ----------
 // n = kill beruntun ke-n (nada naik tiap kill, kill ke-5+ jadi akor penuh); knock = melumpuhkan (versi pendek & redup)
 const KSTEP = [0, 3, 5, 7, 10, 12];
-const KFAM = { crystal: 'bell', chime: 'bell', pulse: 'synth', glitch: 'synth', plasma: 'synth', bonang: 'gamelan', gong: 'gamelan', garuda: 'gamelan', reog: 'gamelan', dragon: 'fire', thunder: 'storm', wayang: 'wood' };
+const KFAM = { crystal: 'bell', chime: 'bell', pulse: 'synth', glitch: 'synth', plasma: 'synth', bonang: 'gamelan', gong: 'gamelan', garuda: 'gamelan', reog: 'gamelan', dragon: 'fire', thunder: 'storm', wayang: 'wood', auman: 'fire' };
 export function killSting(n = 1, voice = null, knock = false, c = ctx, out = null, N = noise, t = null) {
   if (c === ctx && !ok()) return;
   const k = Math.max(1, Math.min(6, n | 0)), up = Math.pow(2, KSTEP[k - 1] / 12), t0 = t ?? c.currentTime;
