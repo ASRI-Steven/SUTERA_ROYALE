@@ -44,6 +44,9 @@ export const PRESETS = {
   flip:    [1, 0, 4.5, 0.8,  0, 0, 13.0, 0,        0.02, 0.15, 0, 0],                // balistik berputar pipih (serpih, kerang, tetes)
   bloomC:  [3, 0, 0, 0,      0, 0, 0, 0,           0.14, 0.25, 0, 0],                // mekar billboard potong (kerang, pelat)
   glow:    [4, 1, 0, 0,      0, 0, 0, 0,           0.25, 0.9, 0, 0],                 // cap tanah yang menyala lalu mendingin pelan
+  // ---- M3 (NP penuh setelah ini: preset baru berikutnya harus memakai ulang yang ada) ----
+  hero:    [6, 0, 0, 0,      0.2, 1.6, 0, 0,       0.35, 0.6, 0, 0],                 // siluet pahlawan: tumbuh dari pangkal, ayun kiri-kanan
+                                                                                       // (ayun rad, Hz) ±1,3 dtk lalu diam, larut dari pucuk
 };
 const PNAMES = Object.keys(PRESETS);
 export const PRESET = Object.fromEntries(PNAMES.map((n, i) => [n, i]));
@@ -128,6 +131,11 @@ void main() {
     ax = normalize(dir);
     if (P2.w > 0.0) { ax = normalize(ax + normalize(cross(ax, view)) * (P2.w * sin(t * 3.1 + seed * 40.0))); grow = backOut(kin); diss = 1.0 - kout; fade = P0.y > 0.5 ? kout : 1.0; }
     else { grow = kin; fade = kout * kout; }
+    if (P1.x > 0.0) { // pahlawan (hero): ayun kiri-kanan di pangkal (P1.x rad, P1.y Hz) lalu diam ("ditancapkan"); larut dari pucuk
+      float sw = P1.x * sin(6.2832 * P1.y * (t + seed * 0.25)) * (1.0 - smoothstep(0.85, 1.35, t)), cs = cos(sw), sn = sin(sw);
+      ax = normalize(ax * cs + normalize(cross(ax, view)) * sn);
+      grow = 1.0 - (1.0 - kin) * (1.0 - kin) * (1.0 - kin); fade = 1.0; diss = 1.0 - kout;
+    }
     sd = normalize(cross(ax, view));
   }
   float wav = P3.y > 0.0 ? P3.y * h * (0.25 + 0.75 * v) * sin(v * P3.z - t * P3.w + seed * 6.2832) : 0.0;
