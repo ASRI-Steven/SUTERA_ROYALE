@@ -749,8 +749,9 @@ function make({ scene, camera }) {
       const k = R.show ? 1.35 : 1, sz = (0.12 + 0.015 * tier) * k, sp = vmL(L) ? 0.15 : 0.35;
       const p = v3.copy(R.top).addScaledVector(R.b, R.show ? 0 : 0.03).addScaledVector(R.a, 0.05 * k);
       D1.copy(R.b).sub(R.a).multiplyScalar(0.7071); D2.copy(R.b).add(R.a).multiplyScalar(-0.7071);
-      slash(L, p.x, p.y, p.z, D1.x, D1.y, D1.z, sz, 2.4, 0.38, 0.02, 1, sp);
-      if (tier >= 1) slash(L, p.x, p.y, p.z, D2.x, D2.y, D2.z, sz, 2.4, 0.38, 0.14, 1, sp);
+      // sabetan aditif (kilat, "lap") + bekas cakar potong (bloomC, warna albedo) di bawahnya: aditif saja nyaris hilang di langit terang
+      slash(L, p.x, p.y, p.z, D1.x, D1.y, D1.z, sz, 2.4, 0.38, 0.02, 1, sp); pop(L, p, cell.cakar, sz * 0.9, pal.maung, 0.5, 0.5, P.bloomC, 0.05, ZERO, 0.8, 2.356);
+      if (tier >= 1) { slash(L, p.x, p.y, p.z, D2.x, D2.y, D2.z, sz, 2.4, 0.38, 0.14, 1, sp); pop(L, p, cell.cakar, sz * 0.9, pal.maung, 0.5, 0.5, P.bloomC, 0.17, ZERO, 0.8, -2.356); }
       if (tier >= 2) { slash(L, p.x, p.y, p.z, R.b.x, R.b.y, R.b.z, sz * 1.2, 2.6, 0.42, 0.26, 1, sp); spray(L, R, p, cell.jumbai, qn(6, 3), 0.06, 0.8, 1.6, pal.maung, driftP(L), 0.8, 1, 0.25, 0.2, 0.3, 0.03); }
       gunShed(L, p, cell.jumbai, qn(3 + 2 * tier, 2), 0.055, 0.1, 0.05, 0, 0.3, driftP(L), 0.8, 1, 0.3, pal.maung, 0.25);
     },
@@ -760,6 +761,7 @@ function make({ scene, camera }) {
       const dk = Math.max(1, Math.sqrt(dist2(p)) / 50), y = p.y + 1.2 * dk, x = p.x - F.bx * 0.35, z = p.z - F.bz * 0.35, sz = (2.4 + 0.3 * tier) * dk; // ≥ 3,5 % tinggi layar sampai 60 m
       slash(W, x, y, z, F.sx * 0.7071, -0.7071, F.sz * 0.7071, sz, 2.6, 0.5, 0.02, 0, 2.0);
       slash(W, x, y, z, -F.sx * 0.7071, -0.7071, -F.sz * 0.7071, sz, 2.6, 0.5, 0.14, 0, 2.0);
+      VZ.set(x, y, z); wpop(VZ, 0, cell.cakar, sz * 0.85, pal.maung, 0.5, 0.7, P.bloomC, 0.06, 0, 0.8, 2.356); wpop(VZ, 0, cell.cakar, sz * 0.85, pal.maung, 0.5, 0.7, P.bloomC, 0.18, 0, 0.8, -2.356); // bekas cakar potong
       if (tier >= 1) slash(W, x, y + 0.1, z, F.sx, 0, F.sz, sz * 0.9, 2.6, 0.5, 0.26, 0, 2.0);
       stamp(p, 0.05, cell.cincin, 3.0 + 0.4 * tier, pal.maung, 1.6, 1.0, P.ring, 0.15, 0.08);
       if (tier >= 2) stamp(p, 0.06, cell.cincin, 4.4, pal.maung, 1.4, 0.9, P.ring, 0.1, 0.3);
