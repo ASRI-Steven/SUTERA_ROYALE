@@ -702,8 +702,9 @@ function make({ scene, camera }) {
           W.emit(x + F.sx * s * size * 0.16, y, z + F.sz * s * size * 0.16, F.sx * s * 0.8 - F.bx * 0.3, rr(W, 0.1, 0.6), F.sz * s * 0.8 - F.bz * 0.3, rr(W, -0.5, 0.5), 1, rr(W, -0.5, 0.5), 0, rr(W, 0.24, 0.34) * size / 2.8, 0.5, P.drift, W.rand(), pal.kayon, 1.4, 0, p.y, cell.tatah, rr(W, 1.1, 1.5), dl + 1.78 + 0.46 * (0.7 - 0.52 * u)); // lepas saat garis larut (dari pucuk) melewati tingginya
         }
       };
-      kayon(0, 0, 2.8, 0.02, 12);
-      if (tier >= 1) { kayon(-1.3, 0.3, 2.0, 0.16, 4); kayon(1.3, 0.3, 2.0, 0.2, 4); }
+      const dk = Math.max(1, Math.sqrt(dist2(p)) / 50); // siluet pahlawan ≥ 3,5 % tinggi layar sampai 60 m (aturan rancangan §1.1)
+      kayon(0, 0, 2.8 * dk, 0.02, 12);
+      if (tier >= 1) { kayon(-1.3 * dk, 0.3, 2.0 * dk, 0.16, 4); kayon(1.3 * dk, 0.3, 2.0 * dk, 0.2, 4); }
       stamp(v2.set(F.cx, p.y, F.cz), 0.05, cell.cincin, 2.2 + 0.5 * tier, pal.kayon, 1.6, 0.7, P.ring, 0.15, 1.3); // ditancapkan
       if (F.lod < 2) for (let i = 0; i < qn(4 + 2 * tier, 2); i++) { const a = rr(W, -1.2, 1.2); W.emit(F.cx, p.y + 0.08, F.cz, F.sx * Math.sin(a) * 2.5, Math.cos(a) * 2.2 + 0.6, F.sz * Math.sin(a) * 2.5, 0, 1, 0, 0, 0.36, 0.16, P.streak, 0, pal.kayon, 2.4, 0, 0, cell.garis, 0.4, 1.3 + i * 0.02); }
     },
@@ -756,7 +757,7 @@ function make({ scene, camera }) {
     // "Terkam": dua sabetan cakar 2,4 m menyilang di 1,2 m (selang 0,12 dtk) di depan korban, inti jingga-putih; cincin di tanah;
     // 8 jumbai beterbangan. Beruntun ≥ 3: sabetan ketiga mendatar; ≥ 5: lebih besar + cincin kedua & jumbai tambahan.
     finisher(p, F, tier) {
-      const y = p.y + 1.2, x = p.x - F.bx * 0.35, z = p.z - F.bz * 0.35, sz = 2.4 + 0.3 * tier;
+      const dk = Math.max(1, Math.sqrt(dist2(p)) / 50), y = p.y + 1.2 * dk, x = p.x - F.bx * 0.35, z = p.z - F.bz * 0.35, sz = (2.4 + 0.3 * tier) * dk; // ≥ 3,5 % tinggi layar sampai 60 m
       slash(W, x, y, z, F.sx * 0.7071, -0.7071, F.sz * 0.7071, sz, 2.6, 0.5, 0.02, 0, 2.0);
       slash(W, x, y, z, -F.sx * 0.7071, -0.7071, -F.sz * 0.7071, sz, 2.6, 0.5, 0.14, 0, 2.0);
       if (tier >= 1) slash(W, x, y + 0.1, z, F.sx, 0, F.sz, sz * 0.9, 2.6, 0.5, 0.26, 0, 2.0);
