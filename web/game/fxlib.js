@@ -410,7 +410,7 @@ function make({ scene, camera }) {
     cue(L, R, ev, k) {
       if (ev === 'out') for (let i = 0; i < cnt(L, 4 * k); i++) pop(L, R.mag, cell.glif, 0.04, pal.neon, 2.2, 0.4, P.bloom, i * 0.08, VZ.set(rr(L, -0.05, 0.05), -0.3, 0));
       else if (ev === 'in') for (let i = 0; i < 3; i++) gunStamp(L, R, R.mag, cell.segi6, 0.05 + 0.03 * i, pal.neon, 2.2, 0.3, 1.9, i * 0.09);
-      else if (ev === 'bolt') gunRun(L, R, cell.garis, qn(4, 2), 0.1, pal.neon, P.streak, 0.25, 0.04, 2.4, 0.22, 0, 0, 0.012);
+      else if (ev === 'bolt') gunRun(L, R, cell.garis, qn(4, 2), 0.1, pal.neon, P.streak, 0.25, 0.04, 2.4, 0.22, 0, 0, 0.035); // di atas receiver (0,012 = di dalam receiver senjata tanpa optik)
     },
     equip(L, R) { gunRun(L, R, cell.kisi, qn(5, 3), 0.1, pal.neon, P.flickPop, 0.28, 0.07, 2.2, 1, 0, 0, 0.04); },
     inspect(L, R) { for (let k = 0; k < 3; k++) gunRun(L, R, cell.glif, 4, 0.045, pal.neon, P.bloom, 0.45, 0.1, 2.2, 1, 0, k * 0.5, 0.035); },
@@ -488,7 +488,7 @@ function make({ scene, camera }) {
     cue(L, R, ev, k) {
       if (ev === 'out') gunUp(L, R.mag, R.b.x * 0.3, -1, 0, cell.sulur, 0.1, pal.keris, P.tongue, 0.6, 2);
       else if (ev === 'in') { gunStamp(L, R, R.mag, cell.mendak, 0.07, pal.keris, 2, 0.5, 2.4); gunStamp(L, R, R.mag, cell.cincin, 0.1, pal.keris, 1.8, 0.4, 0.3, 0.2, P.ring); }
-      else if (ev === 'bolt') gunRun(L, R, cell.pamor, qn(4, 2), 0.11, pal.keris, P.streak, 0.3, 0.05, 2.2, 0.25, 0, 0, 0.012);
+      else if (ev === 'bolt') gunRun(L, R, cell.pamor, qn(4, 2), 0.11, pal.keris, P.streak, 0.3, 0.05, 2.2, 0.25, 0, 0, 0.035);
     },
     equip(L, R) { gunOrbit(L, R, R.top.z + 0.05, cell.sulur, 3, 0.1, 0.055, 7, pal.keris, P.helixAdd, 0.7, 2, 0.5, R.muzzle.z * 0.75, 0, -0.05, 0.08); },
     inspect(L, R) { for (let i = 0; i < 2; i++) gunRun(L, R, cell.sulur, 2, 0.1, pal.keris, P.tongue, 1.5, 0.3, 1.8, 0.5, 0, i * 0.5, 0, 0.2 + i * 0.2, 0.8); },
@@ -569,7 +569,7 @@ function make({ scene, camera }) {
     cue(L, R, ev, k) {
       if (ev === 'out') gunStamp(L, R, R.mag, cell.bingkai, 0.05, pal.holoC, 1.2, 0.4, 2.6);
       else if (ev === 'in') for (let i = 0; i < 3; i++) { VZ.copy(R.mag).addScaledVector(R.b, (i - 1) * 0.012); gunStamp(L, R, VZ, cell.bingkai, 0.1, HOLO[i], 1.2, 0.4, 0.5, i * 0.06, P.stamp); }
-      else if (ev === 'bolt') gunRun(L, R, cell.garis, qn(5, 3), 0.1, pal.spektrum, P.streak, 0.25, 0.04, 2.2, 0.22, 0, 0, 0.012);
+      else if (ev === 'bolt') gunRun(L, R, cell.garis, qn(5, 3), 0.1, pal.spektrum, P.streak, 0.25, 0.04, 2.2, 0.22, 0, 0, 0.035);
     },
     equip(L, R) { for (let i = 0; i < 3; i++) { VZ.copy(R.top).addScaledVector(R.b, 0.03); VZ.z -= 0.08; gunStamp(L, R, VZ, cell.bingkai, 0.16, HOLO[i], 1.2, 0.5, 2.4 - 0.5 * i, i * 0.07); } },
     inspect(L, R) { gunOrbit(L, R, R.muzzle.z * 0.6, cell.prisma, 3, 0.065, 0.08, 2.6, pal.spektrum, P.orbit, 1.9, 1.8, 1); },
@@ -637,6 +637,22 @@ function make({ scene, camera }) {
   // titik kerja magasin: titik lubang magasin (dari weapons.js / lobi) ada DI DALAM magasin, jadi kartu potong di sana
   // tertutup magasin & receiver. Geser 3 cm ke arah kamera (R.c, ruang senjata) supaya kartunya lahir di depan magasin.
   const magOut = (R) => R.mag.copy(R.mag0).addScaledVector(R.c, 0.03);
+  // orang pertama: selama animasi isi ulang lubang magasin turun ke tepi/bawah layar (di balik dok HUD), lubang lontar bisa
+  // di sisi senjata yang membelakangi kamera → kartunya tak terlihat. Titik lontar dipindah ke sisi yang menghadap kamera lalu
+  // 3 cm ke arah kamera (seperti magOut). Titik magasin digeser 1 cm per langkah ke arah titik lontar itu (maks. 6 langkah)
+  // sampai NDC-nya masuk (y ≥ −0,55, |x| ≤ 0,8); masih di luar → titik lontar. (Garis magasin → atas receiver menembus badan
+  // receiver: kartu potong di sana tertutup senjatanya sendiri.) Tanpa alokasi.
+  const vN = new THREE.Vector3(), vD = new THREE.Vector3();
+  const inView = (R, p, asp) => { vN.copy(p).applyMatrix4(R.gun); const z = -vN.z; return z > 0.02 && vN.y >= -0.55 * z * VM_TAN && Math.abs(vN.x) <= 0.8 * z * VM_TAN * asp; };
+  function fitFp(R, asp) {
+    if (R.c.x * R.port.x < 0) R.port.x = -R.port.x;
+    R.port.addScaledVector(R.c, 0.03);
+    if (inView(R, R.mag, asp)) return;
+    vD.copy(R.port).sub(R.mag);
+    const len = vD.length();
+    if (len > 1e-4) { vD.multiplyScalar(0.01 / len); for (let i = 0; i < 6 && i * 0.01 < len; i++) { R.mag.add(vD); if (inView(R, R.mag, asp)) return; } }
+    R.mag.copy(R.port);
+  }
   // jangkar etalase: sumbu kipas dipilih supaya bidangnya menghadap kamera lobi
   function showRig() {
     if (!showObj) return null;
@@ -698,7 +714,7 @@ function make({ scene, camera }) {
     cue(agent, ck) {
       if (!on() || !V || !A.ok || A.scoped) return;
       const ev = ck === 'out' || ck === 'open' ? 'out' : ck === 'in' || ck === 'close' || ck === 'shell' ? 'in' : ck === 'bolt' || ck === 'pump' || ck === 'tap' ? 'bolt' : null;
-      if (ev) theme.cue(V, A, ev, ck === 'shell' || ck === 'tap' ? 0.5 : 1);
+      if (ev) { V.sizeK = 1.3; try { theme.cue(V, A, ev, ck === 'shell' || ck === 'tap' ? 0.5 : 1); } finally { V.sizeK = 1; } } // isi ulang di orang pertama: kartu 1,3×
       return ev;
     },
     // cabut / periksa (weapons.js SKIN.cue). Cabut: saat kejadian tiba senjata lama masih turun (jangkar belum ada), jadi
@@ -765,7 +781,7 @@ function make({ scene, camera }) {
           V.setAnchor(1, A.gun);
           m1.extractRotation(A.gun); q1.setFromRotationMatrix(m1).invert(); // sumbu layar di ruang senjata
           A.a.set(0, 1, 0).applyQuaternion(q1); A.b.set(1, 0, 0).applyQuaternion(q1); A.c.set(0, 0, 1).applyQuaternion(q1);
-          A.mag0.copy(A.mag); magOut(A);
+          A.mag0.copy(A.mag); magOut(A); fitFp(A, vm.camera ? vm.camera.aspect : 16 / 9);
           if (pendEquip > 0 && theme && level > 0 && !A.scoped) { pendEquip = 0; A.sz = 1; theme.equip(V, A); }
         }
         if (pendEquip > 0) pendEquip -= dt;
