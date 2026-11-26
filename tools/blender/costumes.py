@@ -121,6 +121,7 @@ COSTUMES = {
                 dict(src='SYS:shoes01', kind='shoe', mat=M('leather', col='#141214', rough=0.5), tris=900)],
         bl=_ondel, glove='#f2ead8', hideHair=True, hideHelmet=True, hideVest=True, hidePack=False, thumbcam=(1.4, 1.3), texq=76, seams=True,
         head_tris=(900, 400),  # kulit kepala/leher/dada atas hampir seluruhnya di dalam cangkang kepala & kerah
+        neck_cut=(1.52, 1.66, 0.10),  # kulit leher di bawah kerah dibuang (kepala berputar → kulit tampak di tengkuk)
         pocket=(0.03, 0.03),  # rig.js: + kedalaman lekuk bahu (m) siaga/bidik — kain jubah di bahu kanan tak terukur pocketOf
         far=dict(shirt='#c41a20', sleeve='#c41a20', pants='#8e1017', glove='#f2ead8', cuff='#e8b445', inner='#f1e8d2')),
     'char_kabut': dict(
@@ -287,6 +288,19 @@ def shoulder_tidy(p, full, ymin=1.44, dmin=0.02, off=0.008):
         if h > dmin:
             R[i] = loc + nr * (off + 0.002); n += 1; far = max(far, h)
     log(f"   bahu {p['name']} dirapikan: {n} verteks (y > {ymin}, > {dmin * 100:.0f} cm dari kulit, terjauh {far * 100:.1f} cm) ditarik ke kulit + {off * 1000:.0f} mm")
+
+
+def neck_cut(var, y0, y1, xmax):
+    """kulit leher di bawah kerah tegak (ondel) dibuang. Di pose diam tertutup kerah, tetapi saat kepala berputar terhadap dada
+    (28,6° siaga/bidik/lari) kerah — puncaknya ikut kepala supaya tetap di dalam cangkang — bergeser dari kulit leher yang berbobot
+    leher MakeHuman (dada↔kepala 1,575–1,695), dan kulit tampak di tengkuk (uji kulit hijau)"""
+    sk = next(p for p in var['parts'] if p['kind'] == 'skin')
+    R = sk['rest']
+    keep = [f for f in sk['faces'] if not ((R[f[:, 0], 1] >= y0).all() and (R[f[:, 0], 1] <= y1).all() and (np.abs(R[f[:, 0], 0]) <= xmax).all())]
+    n = len(sk['faces']) - len(keep)
+    pos, W, uv, faces, vi = C3.compact(sk['pos'], sk['W'], sk['uv'], keep)
+    sk.update(pos=pos, W=W, uv=uv, faces=faces, rest=sk['rest'][vi], ow=sk['ow'][vi], slot=sk['slot'][vi])
+    log(f'   kulit leher di bawah kerah dibuang: {n} face (y {y0}–{y1}, |x| ≤ {xmax})')
 
 
 def cut_below(p, yc):
@@ -968,6 +982,8 @@ def main(a):
             t0 = time.time()
             var = build_base(a, mh, cid, key)
             add_bl(var)
+            if S.get('neck_cut'):
+                neck_cut(var, *S['neck_cut'])
             cull_hidden(var['parts'])
             var['parts'] = [p for p in var['parts'] if len(p['faces'])]
             var['atlas_side'] = C3.build_atlas(var['parts'], res=RES)

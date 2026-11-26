@@ -29,15 +29,15 @@
     "m1_lod1"
    ],
    "tris": [
-    14921,
+    14919,
     5525
    ],
    "verts": [
-    9532,
-    4104
+    9507,
+    4091
    ],
    "detail": {
-    "head": 900,
+    "head": 898,
     "hand": 1499,
     "male_casualsuit01": 1399,
     "donitz_monk_robe": 5400,
@@ -56,7 +56,7 @@
     "kerah": 220,
     "kerah_tepi": 160
    },
-   "glbBytes": 564412,
+   "glbBytes": 563184,
    "albedo": "m1_albedo.webp",
    "normal": "m1_normal.webp",
    "orm": "m1_orm.webp",
@@ -402,7 +402,7 @@
      "limit": 28
     }
    ],
-   "texBytes": 461048
+   "texBytes": 454728
   },
   "f1": {
    "glb": "f1.glb",
@@ -415,8 +415,8 @@
     5527
    ],
    "verts": [
-    9507,
-    4066
+    9512,
+    4078
    ],
    "detail": {
     "head": 900,
@@ -438,7 +438,7 @@
     "kerah": 220,
     "kerah_tepi": 160
    },
-   "glbBytes": 562420,
+   "glbBytes": 562964,
    "albedo": "f1_albedo.webp",
    "normal": "f1_normal.webp",
    "orm": "f1_orm.webp",
@@ -784,7 +784,7 @@
      "limit": 28
     }
    ],
-   "texBytes": 468560
+   "texBytes": 471934
   },
   "m2": {
    "glb": "m2.glb",
@@ -793,15 +793,15 @@
     "m2_lod1"
    ],
    "tris": [
-    14922,
-    5526
+    14923,
+    5527
    ],
    "verts": [
-    9533,
-    4094
+    9510,
+    4082
    ],
    "detail": {
-    "head": 899,
+    "head": 900,
     "hand": 1500,
     "male_casualsuit01": 1399,
     "donitz_monk_robe": 5400,
@@ -820,7 +820,7 @@
     "kerah": 220,
     "kerah_tepi": 160
    },
-   "glbBytes": 564128,
+   "glbBytes": 563024,
    "albedo": "m2_albedo.webp",
    "normal": "m2_normal.webp",
    "orm": "m2_orm.webp",
@@ -1166,7 +1166,7 @@
      "limit": 28
     }
    ],
-   "texBytes": 457968
+   "texBytes": 471214
   },
   "f2": {
    "glb": "f2.glb",
@@ -1175,15 +1175,15 @@
     "f2_lod1"
    ],
    "tris": [
-    14922,
+    14923,
     5528
    ],
    "verts": [
-    9505,
-    4070
+    9502,
+    4072
    ],
    "detail": {
-    "head": 899,
+    "head": 900,
     "hand": 1500,
     "male_casualsuit01": 1400,
     "donitz_monk_robe": 5400,
@@ -1202,7 +1202,7 @@
     "kerah": 220,
     "kerah_tepi": 160
    },
-   "glbBytes": 562476,
+   "glbBytes": 562452,
    "albedo": "f2_albedo.webp",
    "normal": "f2_normal.webp",
    "orm": "f2_orm.webp",
@@ -1548,7 +1548,7 @@
      "limit": 28
     }
    ],
-   "texBytes": 459416
+   "texBytes": 472466
   }
  },
  "pocket": [
