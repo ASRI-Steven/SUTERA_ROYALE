@@ -29,12 +29,12 @@
     "m1_lod1"
    ],
    "tris": [
-    13009,
-    4887
+    13936,
+    5200
    ],
    "verts": [
-    7761,
-    3332
+    8316,
+    3526
    ],
    "detail": {
     "head": 3500,
@@ -47,51 +47,20 @@
     "respirator_tabung": 144,
     "respirator_cincin": 192,
     "respirator_katup": 12,
-    "tas": 36,
-    "tas_gesper": 12,
-    "tas_tali": 162
+    "tas": 520,
+    "tas_tutup": 239,
+    "tas_gesper": 192,
+    "tas_tali_kunci": 12,
+    "tas_tali": 174
    },
-   "glbBytes": 467736,
+   "glbBytes": 499140,
    "albedo": "m1_albedo.webp",
    "normal": "m1_normal.webp",
    "orm": "m1_orm.webp",
-   "springs": [
-    {
-     "name": "tas",
-     "parent": "chest",
-     "joint": 19,
-     "pts": [
-      [
-       0.075,
-       1.365,
-       0.1943
-      ],
-      [
-       0.075,
-       1.305,
-       0.2003
-      ],
-      [
-       0.075,
-       1.245,
-       0.2063
-      ]
-     ],
-     "stiff": 30,
-     "damp": 4.0,
-     "grav": 0.55,
-     "slack": 0.025,
-     "limit": 35,
-     "out": [
-      0.0,
-      0.0,
-      1.0
-     ]
-    }
-   ],
+   "springs": [],
    "grip": {
     "L": {
-     "joint": 21,
+     "joint": 19,
      "pivot": [
       0.1972,
       0.8471,
@@ -105,7 +74,7 @@
      "max": 0.6
     },
     "R": {
-     "joint": 22,
+     "joint": 20,
      "pivot": [
       -0.1972,
       0.8471,
@@ -119,7 +88,7 @@
      "max": 0.6
     }
    },
-   "texBytes": 270898
+   "texBytes": 296310
   },
   "f1": {
    "glb": "f1.glb",
@@ -128,12 +97,12 @@
     "f1_lod1"
    ],
    "tris": [
-    12958,
-    4883
+    13886,
+    5196
    ],
    "verts": [
-    7763,
-    3317
+    8321,
+    3509
    ],
    "detail": {
     "head": 3500,
@@ -146,51 +115,20 @@
     "respirator_tabung": 144,
     "respirator_cincin": 192,
     "respirator_katup": 12,
-    "tas": 36,
-    "tas_gesper": 12,
-    "tas_tali": 162
+    "tas": 520,
+    "tas_tutup": 240,
+    "tas_gesper": 192,
+    "tas_tali_kunci": 12,
+    "tas_tali": 174
    },
-   "glbBytes": 466992,
+   "glbBytes": 498436,
    "albedo": "f1_albedo.webp",
    "normal": "f1_normal.webp",
    "orm": "f1_orm.webp",
-   "springs": [
-    {
-     "name": "tas",
-     "parent": "chest",
-     "joint": 19,
-     "pts": [
-      [
-       0.075,
-       1.365,
-       0.1932
-      ],
-      [
-       0.075,
-       1.305,
-       0.1992
-      ],
-      [
-       0.075,
-       1.245,
-       0.2052
-      ]
-     ],
-     "stiff": 30,
-     "damp": 4.0,
-     "grav": 0.55,
-     "slack": 0.025,
-     "limit": 35,
-     "out": [
-      0.0,
-      0.0,
-      1.0
-     ]
-    }
-   ],
+   "springs": [],
    "grip": {
     "L": {
-     "joint": 21,
+     "joint": 19,
      "pivot": [
       0.1975,
       0.8625,
@@ -204,7 +142,7 @@
      "max": 0.6
     },
     "R": {
-     "joint": 22,
+     "joint": 20,
      "pivot": [
       -0.1975,
       0.8625,
@@ -218,7 +156,7 @@
      "max": 0.6
     }
    },
-   "texBytes": 274892
+   "texBytes": 300388
   },
   "m2": {
    "glb": "m2.glb",
@@ -227,12 +165,12 @@
     "m2_lod1"
    ],
    "tris": [
-    13015,
-    4885
+    13943,
+    5195
    ],
    "verts": [
-    7766,
-    3337
+    8323,
+    3527
    ],
    "detail": {
     "head": 3499,
@@ -245,51 +183,20 @@
     "respirator_tabung": 144,
     "respirator_cincin": 192,
     "respirator_katup": 12,
-    "tas": 36,
-    "tas_gesper": 12,
-    "tas_tali": 162
+    "tas": 520,
+    "tas_tutup": 240,
+    "tas_gesper": 192,
+    "tas_tali_kunci": 12,
+    "tas_tali": 174
    },
-   "glbBytes": 468080,
+   "glbBytes": 499412,
    "albedo": "m2_albedo.webp",
    "normal": "m2_normal.webp",
    "orm": "m2_orm.webp",
-   "springs": [
-    {
-     "name": "tas",
-     "parent": "chest",
-     "joint": 19,
-     "pts": [
-      [
-       0.075,
-       1.365,
-       0.1935
-      ],
-      [
-       0.075,
-       1.305,
-       0.1995
-      ],
-      [
-       0.075,
-       1.245,
-       0.2055
-      ]
-     ],
-     "stiff": 30,
-     "damp": 4.0,
-     "grav": 0.55,
-     "slack": 0.025,
-     "limit": 35,
-     "out": [
-      0.0,
-      0.0,
-      1.0
-     ]
-    }
-   ],
+   "springs": [],
    "grip": {
     "L": {
-     "joint": 21,
+     "joint": 19,
      "pivot": [
       0.1972,
       0.8471,
@@ -303,7 +210,7 @@
      "max": 0.6
     },
     "R": {
-     "joint": 22,
+     "joint": 20,
      "pivot": [
       -0.1972,
       0.8471,
@@ -317,7 +224,7 @@
      "max": 0.6
     }
    },
-   "texBytes": 276702
+   "texBytes": 299712
   },
   "f2": {
    "glb": "f2.glb",
@@ -326,12 +233,12 @@
     "f2_lod1"
    ],
    "tris": [
-    12967,
-    4885
+    13894,
+    5197
    ],
    "verts": [
-    7766,
-    3316
+    8323,
+    3508
    ],
    "detail": {
     "head": 3499,
@@ -344,51 +251,20 @@
     "respirator_tabung": 144,
     "respirator_cincin": 192,
     "respirator_katup": 12,
-    "tas": 36,
-    "tas_gesper": 12,
-    "tas_tali": 162
+    "tas": 520,
+    "tas_tutup": 239,
+    "tas_gesper": 192,
+    "tas_tali_kunci": 12,
+    "tas_tali": 174
    },
-   "glbBytes": 467120,
+   "glbBytes": 498520,
    "albedo": "f2_albedo.webp",
    "normal": "f2_normal.webp",
    "orm": "f2_orm.webp",
-   "springs": [
-    {
-     "name": "tas",
-     "parent": "chest",
-     "joint": 19,
-     "pts": [
-      [
-       0.075,
-       1.365,
-       0.1963
-      ],
-      [
-       0.075,
-       1.305,
-       0.2023
-      ],
-      [
-       0.075,
-       1.245,
-       0.2083
-      ]
-     ],
-     "stiff": 30,
-     "damp": 4.0,
-     "grav": 0.55,
-     "slack": 0.025,
-     "limit": 35,
-     "out": [
-      0.0,
-      0.0,
-      1.0
-     ]
-    }
-   ],
+   "springs": [],
    "grip": {
     "L": {
-     "joint": 21,
+     "joint": 19,
      "pivot": [
       0.1975,
       0.8614,
@@ -402,7 +278,7 @@
      "max": 0.6
     },
     "R": {
-     "joint": 22,
+     "joint": 20,
      "pivot": [
       -0.1975,
       0.8614,
@@ -416,9 +292,10 @@
      "max": 0.6
     }
    },
-   "texBytes": 274480
+   "texBytes": 301512
   }
  },
+ "pocket": null,
  "hideHair": true,
  "hideHelmet": true,
  "hideVest": true,
@@ -433,7 +310,7 @@
   "inner": "#2c2e33"
  },
  "thumb": "thumb.webp",
- "spring": true,
+ "spring": false,
  "mech": [],
  "emis": null,
  "fp": null,
