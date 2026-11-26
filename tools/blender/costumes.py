@@ -85,7 +85,8 @@ def _ondel(B):
 
 def _kabut(B):
     return (BLP.respirator(B, M('rubber', col='#2a2d31'), M('flat', col='#ff6a13', rough=0.45), M('rubber', col='#3b3f44', ribs=5))
-            + BLP.tas_dada(B, M('nylon', col='#3f4348'), M('nylon', col='#2f3236'), M('nylon', col='#ff6a13'), M('steel', col='#8a8d92')))
+            # tas abu sedang + tutup hampir hitam: dua nada terbaca di jarak lobi (render pertama #3f4348/#2f3236 = satu kotak gelap)
+            + BLP.tas_dada(B, M('nylon', col='#50555c'), M('nylon', col='#1d1f22'), M('nylon', col='#ff6a13'), M('steel', col='#8a8d92')))
 
 
 COSTUMES = {

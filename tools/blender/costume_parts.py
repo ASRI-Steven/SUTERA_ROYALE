@@ -1218,11 +1218,12 @@ def _superelips(nu, nv, n=6.0):
     return d / (np.sum(np.abs(d) ** n, axis=-1, keepdims=True) ** (1.0 / n)), u, v
 
 
-def tas_dada(B, mat_bag, mat_flap, mat_strap, mat_buckle):
-    """tas dada (sling) di dada kiri bawah: badan kotak membulat (superelipsoid) yang punggungnya mengikuti dada (celah 4 mm), tutup
+def tas_dada(B, mat_bag, mat_flap, mat_strap, mat_buckle, gap=0.006):
+    """tas dada (sling) di dada kiri bawah: badan kotak membulat (superelipsoid) yang punggungnya mengikuti dada (celah `gap`), tutup
     (flap) menutup atas & depan atas, gesper baja + tali pengunci, cincin D di sudut atas, tali oranye dari cincin kanan melewati bahu
     kanan ke punggung lalu kembali ke cincin kiri. Kaku terhadap badan (bobot kulit menurut tinggi, tanpa pegas): tidak berayun masuk ke
-    dada saat lari/jongkok/tiarap."""
+    dada saat lari/jongkok/tiarap. gap 6 mm (bukan 4): dada jaket di bawah tas membawa ±30 % bobot lengan atas kiri (MakeHuman), jadi
+    saat lengan kiri memegang senjata dada jaket naik ±6 mm ke arah tas (tas_cek: 4 mm → celah min −0,36 cm)."""
     out = []
     hx, hy, hz = 0.082, 0.06, 0.027
     cx, cy = 0.075, 1.30
@@ -1230,18 +1231,26 @@ def tas_dada(B, mat_bag, mat_flap, mat_strap, mat_buckle):
     def zs(x, y):  # permukaan depan badan/jaket di (x, y)
         hit, _n = B.ray((x, y, 0.6), (0, 0, -1), 1.2)
         return hit[2] if hit is not None else 0.1
+    # tubuh sempit (f1): pusat tas bergeser ke tengah sampai tepi luarnya masih di depan dada (permukaan di tepi luar setinggi tengah &
+    # atas tas tidak > 3 cm di belakang permukaan di pusat). Tanpa ini sudut belakang-luar tas f1 tertarik ke samping rusuk (z 0,06) dan
+    # dimasuki jaket berbobot lengan saat lengan kiri memegang senjata (tas_cek2 f1: −1,0 cm)
+    zmid = lambda x: min(zs(x, cy), zs(x, cy + hy * 0.6))
+    z0 = zmid(cx)
+    while cx > 0.05 and zmid(cx + hx * 0.95) < z0 - 0.03:
+        cx -= 0.004
     zb = max(zs(cx + a * hx * 0.8, cy + b * hy * 0.8) for a in (-1, 0, 1) for b in (-1, 0, 1))
-    c = np.array([cx, cy, zb + 0.004 + hz])
+    c = np.array([cx, cy, zb + gap + hz])
     S, u, v = _superelips(28, 14)
     S = S * np.array([hx, hy, hz])
     P = c + S
     back = np.clip(-S[..., 2] / hz, 0, 1)            # 1 di punggung tas
     for i in range(P.shape[0]):
         for j in range(P.shape[1]):
-            if back[i, j] > 0.15:                    # punggung tas menempel ke dada: z = permukaan + 4 mm (dibaurkan ke bentuk bulat)
-                zt = zs(P[i, j, 0], P[i, j, 1]) + 0.004
+            if back[i, j] > 0.15:                    # punggung tas menempel ke dada: z = permukaan + gap (dibaurkan ke bentuk bulat),
+                zt = max(zs(P[i, j, 0], P[i, j, 1]) + gap, c[2] - hz - 0.06)  # paling jauh 6 cm di belakang bidang punggung
                 P[i, j, 2] = P[i, j, 2] + (zt - P[i, j, 2]) * min(1.0, back[i, j] * 1.2)
-    bag = Mesh('tas', mat_bag, ('skin',), tris=560, prio=1.3, seams=True)
+    C3.log(f'   tas dada: pusat x {cx:.3f} (semula 0,075), bidang punggung z {zb + gap:.3f}')
+    bag = Mesh('tas', mat_bag, ('skin',), tris=520, prio=1.3, seams=True)
     bag.grid(P, wrap=True)
     out.append(bag)
     # tutup: salinan +3 mm di bagian atas (v >= 42 %) yang menghadap depan (|u| < 2 rad), seluruh lingkar dekat puncak
@@ -1253,7 +1262,7 @@ def tas_dada(B, mat_bag, mat_flap, mat_strap, mat_buckle):
     for i in range(nv - 1):
         for j in range(nu):
             mask[i, j] = i >= i0 and (abs(u[j]) < 2.0 or i >= nv - 3)
-    flap = Mesh('tas_tutup', mat_flap, ('skin',), tris=260, prio=1.3, seams=True)
+    flap = Mesh('tas_tutup', mat_flap, ('skin',), tris=240, prio=1.3, seams=True)
     flap.grid(F, wrap=True, mask=mask)
     out.append(flap)
     # gesper di tepi bawah tutup (depan tengah) + lidah; cincin D di sudut atas
@@ -1262,16 +1271,20 @@ def tas_dada(B, mat_bag, mat_flap, mat_strap, mat_buckle):
     bk = Mesh('tas_gesper', mat_buckle, ('skin',), prio=1.8)
     bk.box(gp, [0.014, 0, 0], [0, 0.011, 0], [0, 0, 0.003])
     bk.tube([gp + [0, -0.010, 0.002], gp + [0, 0.010, 0.002]], 0.0022, n=6)
+    # cincin D berdiri di sudut atas (bidang x–y, pangkal di bawah tutup); WIP: pusat cincin di dalam superelips → tak terlihat
+    ring_top = {}
     for sx in (1, -1):
-        dpos = c + np.array([sx * hx * 0.92, hy * 0.72, 0.0])
-        bk.tube([dpos + [0, -0.008, 0], dpos + [0, 0.008, 0]], 0.0035, n=6)
+        xr = c[0] + sx * hx * 0.8; yb = c[1] + hy * (1 - 0.8 ** 6) ** (1 / 6) - 0.002; zr = c[2]
+        bk.tube([[xr - 0.011, yb, zr], [xr - 0.011, yb + 0.008, zr], [xr - 0.006, yb + 0.015, zr], [xr, yb + 0.017, zr],
+                 [xr + 0.006, yb + 0.015, zr], [xr + 0.011, yb + 0.008, zr], [xr + 0.011, yb, zr]], 0.002, n=6, caps=False)  # ujung tertanam di tas
+        ring_top[sx] = np.array([xr, yb + 0.017, zr])
     out.append(bk)
     ts = Mesh('tas_tali_kunci', mat_strap, ('skin',), prio=1.4)       # tali pengunci dari tutup ke gesper
     ts.box(gp + [0, 0.018, -0.0025], [0.009, 0, 0], [0, 0.022, 0], [0, 0, 0.0015])
     out.append(ts)
-    # tali bahu: dari cincin D kanan (-x) naik melewati bahu kanan, punggung, kembali ke cincin D kiri (+x)
+    # tali bahu: dari cincin D kanan (-x) naik melewati bahu kanan, punggung, kembali ke cincin D kiri (+x); ujung menyempit ke cincin
     s = Mesh('tas_tali', mat_strap, ('skin',), tris=420, seams=True)
-    a0 = c + np.array([-hx * 0.92, hy * 0.72, 0.0]); a1 = c + np.array([hx * 0.92, hy * 0.72, 0.0])
+    a0 = ring_top[-1]; a1 = ring_top[1]
     path = np.array([a0, [-0.1, 1.42, 0.13], [-0.13, 1.53, 0.04], [-0.12, 1.5, -0.08], [-0.02, 1.33, -0.14], [0.11, 1.15, -0.12], [0.17, 1.17, 0.0], a1])
     uu = np.linspace(0, 1, len(path)); u2 = np.linspace(0, 1, 30)
     sm = np.stack([np.interp(u2, uu, path[:, k]) for k in range(3)], axis=1)
@@ -1279,6 +1292,7 @@ def tas_dada(B, mat_bag, mat_flap, mat_strap, mat_buckle):
     pp[0], pp[-1] = a0, a1
     tang = np.gradient(pp, axis=0); tang /= np.maximum(np.linalg.norm(tang, axis=1, keepdims=True), 1e-9)
     sd = np.cross(nr, tang); sd /= np.maximum(np.linalg.norm(sd, axis=1, keepdims=True), 1e-9)
-    s.grid(np.stack([pp - sd * 0.019, pp + nr * 0.004 - sd * 0.017, pp + nr * 0.004 + sd * 0.017, pp + sd * 0.019], axis=1))
+    k = np.arange(len(pp)); wk = np.minimum(1.0, 0.55 + 0.15 * np.minimum(k, k[::-1]))[:, None]   # selebar cincin di kedua ujung
+    s.grid(np.stack([pp - sd * 0.019 * wk, pp + nr * 0.004 - sd * 0.017 * wk, pp + nr * 0.004 + sd * 0.017 * wk, pp + sd * 0.019 * wk], axis=1))
     out.append(s)
     return out
