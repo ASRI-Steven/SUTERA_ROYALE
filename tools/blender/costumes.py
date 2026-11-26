@@ -269,20 +269,21 @@ def sleeve_shrink(p, k, ru=0.058, rl=0.05, ymax=1.42):
     log(f"   lengan baju {p['name']} dipersempit × {k}: {n} verteks")
 
 
-def shoulder_tidy(p, skin, ymin=1.40, off=0.008):
+def shoulder_tidy(p, full, ymin=1.44, dmin=0.02, off=0.008):
     """ujung jahitan bahu & garis leher belakang jubah yang mencuat (terlihat setelah kapelet dibuang) ditarik ke permukaan kulit + off:
-    verteks di atas ymin yang berjarak > off + 6 mm dari kulit"""
-    V = skin['rest']; F = [tuple(int(i) for i in f[:, 0]) for f in skin['faces']]
-    tree = BVHTree.FromPolygons([tuple(v) for v in V], F)
-    R = p['rest']; n = 0
+    hanya verteks di atas ymin yang berjarak > dmin dari kulit. full = (verteks, face) tubuh UTUH pose diam — kulit yang sudah dibuang
+    di bawah pakaian membuat find_nearest menemukan tepi leher, bukan bahu (rancangan poles R1)"""
+    tree = BVHTree.FromPolygons([tuple(v) for v in full[0]], full[1])
+    R = p['rest']; n = 0; far = 0.0
     for i in np.nonzero(R[:, 1] > ymin)[0]:
         loc, nr, _, d = tree.find_nearest(Vector(R[i]), 0.12)
         if loc is None:
             continue
         loc, nr = np.array(loc), np.array(nr)
-        if float(np.dot(R[i] - loc, nr)) > off + 0.006:
-            R[i] = loc + nr * (off + 0.002); n += 1
-    log(f"   bahu {p['name']} dirapikan: {n} verteks ditarik ke kulit + {off * 1000:.0f} mm")
+        h = float(np.dot(R[i] - loc, nr))
+        if h > dmin:
+            R[i] = loc + nr * (off + 0.002); n += 1; far = max(far, h)
+    log(f"   bahu {p['name']} dirapikan: {n} verteks (y > {ymin}, > {dmin * 100:.0f} cm dari kulit, terjauh {far * 100:.1f} cm) ditarik ke kulit + {off * 1000:.0f} mm")
 
 
 def cut_below(p, yc):
@@ -356,6 +357,7 @@ def build_base(a, mh, cid, key):
     rt = C3.Retarget(mh, P, dict(sole=sole))
     for p in parts:
         p['rest'] = rt.apply(p['pos'], p['W']); p['ow'] = rt.our_weights(p['rest'], p['W'])
+    full = None  # tubuh utuh pose diam (sebelum kulit di bawah pakaian dibuang) untuk shoulder_tidy
     for p in layers:
         if p['spec'].get('keep'):
             keep_region(p, p['spec']['keep'])
@@ -368,7 +370,9 @@ def build_base(a, mh, cid, key):
         if p['spec'].get('sleeve'):
             sleeve_shrink(p, p['spec']['sleeve'])
         if p['spec'].get('shoulder'):
-            shoulder_tidy(p, parts[0])
+            if full is None:
+                full = (rt.apply(P, mh.W), [tuple(int(i) for i in f[:, 0]) for f, g in zip(mh.F, mh.G) if g == 'body'])
+            shoulder_tidy(p, full)
     fit = {}
     for i, p in enumerate(layers):
         if p['spec'].get('offset'):

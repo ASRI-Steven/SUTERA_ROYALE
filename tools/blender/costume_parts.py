@@ -915,13 +915,15 @@ class KepalaOndel:
         self.th = (np.arange(self.nt) + 0.5) / self.nt * 2 * math.pi - math.pi  # 0 = depan
         self.E = np.stack([np.linspace(self.elmin(t), 1.45, self.ne) for t in self.th], axis=1)   # (ne, nt)
         D = self.dirs(self.th[None, :], self.E)
-        rx, ryu, ryd, rzf, rzb = B.a + 0.032, (B.top - self.c[1]) + 0.028, 0.125, B.b + 0.05, B.b + 0.03
+        # muka depan b + 4,2 cm & pipi +1,0 cm (WIP b + 5 cm, pipi +1,6 cm): garis bidik SMG (pipi menempel) masuk 1,3 cm ke pipi kanan
+        # cangkang (tembus.js ondel m1 smg bidik 0,07 → 1,31 cm)
+        rx, ryu, ryd, rzf, rzb = B.a + 0.032, (B.top - self.c[1]) + 0.028, 0.125, B.b + 0.042, B.b + 0.03
         ry = np.where(D[..., 1] > 0, ryu, ryd); rz = np.where(D[..., 2] > 0, rzf, rzb)
         R = 1.0 / np.sqrt((D[..., 0] / rx) ** 2 + (D[..., 1] / ry) ** 2 + (D[..., 2] / rz) ** 2)
         T, E = self.th[None, :], self.E
         g = lambda a, b, sa, sb: np.exp(-(((T - a) / sa) ** 2 + ((E - b) / sb) ** 2))
         # dahi & pipi menggembung, hidung bulat, rahang dibulatkan
-        R = R + 0.014 * g(0, 0.5, 0.7, 0.35) + 0.016 * (g(0.75, -0.3, 0.38, 0.3) + g(-0.75, -0.3, 0.38, 0.3)) + 0.02 * g(0, -0.1, 0.17, 0.14) - 0.012 * g(0, -0.98, 0.55, 0.22)
+        R = R + 0.014 * g(0, 0.5, 0.7, 0.35) + 0.010 * (g(0.75, -0.3, 0.38, 0.3) + g(-0.75, -0.3, 0.38, 0.3)) + 0.02 * g(0, -0.1, 0.17, 0.14) - 0.012 * g(0, -0.98, 0.55, 0.22)
         # kepala asli + 1,2 cm: sinar dari luar ke dalam; kena di bawah dagu/tengkuk (leher, kerah) diabaikan
         need = np.zeros_like(R)
         for i in range(self.ne):
@@ -1002,7 +1004,9 @@ def kepala_ondel(B, mat_face, mat_dark, mat_ijuk, mat_rim=None):
     hair = []
     for e in els:
         t0 = th_h(e); tt = np.linspace(t0, 2 * math.pi - t0, nh)
-        hair.append(H.pt(tt, e, 0.012))
+        # baris terbawah terangkat +1 cm (memudar ke atas): tepi bawah cangkang di tengkuk hanya ±1 cm dari leher, tanpa ini baris
+        # dasar ijuk sejajar kerah dan kerah menembus tirai ijuk (render: pita gading di tengkuk, juga saat kepala lurus)
+        hair.append(H.pt(tt, e, 0.012 + 0.010 * sstep(-0.45, -0.85, e)))
     hair = np.array(hair)                                   # (14, nh, 3), baris pertama = tepi tengkuk
     hang = []
     base = hair[0]; out_d = np.stack([np.sin(np.linspace(th_h(els[0]), 2 * math.pi - th_h(els[0]), nh)), np.zeros(nh), np.cos(np.linspace(th_h(els[0]), 2 * math.pi - th_h(els[0]), nh))], axis=1)
@@ -1139,8 +1143,10 @@ def selempang_kotak(B, mat, mat_knot=None):
     return out
 
 
-def _skin_hull(B, ys, nb=40, band=0.02):
-    """selubung cembung KULIT saja (tanpa lengan) per tinggi — Body.hull memakai semua lapisan (jubah) sehingga terlalu lebar"""
+def _skin_hull(B, ys, nb=40, band=0.02, yneck=1.47, xneck=0.10):
+    """selubung cembung KULIT saja (tanpa lengan) per tinggi — Body.hull memakai semua lapisan (jubah) sehingga terlalu lebar.
+    Di atas yneck hanya |x| ≤ xneck (leher, bukan trapezius/bahu): tanpa ini dalaman & pangkal kerah jadi corong selebar bahu
+    (render pertama: "sayap" gading di tengkuk, rancangan poles R2)"""
     th = -math.pi + (np.arange(nb) + 0.5) * 2 * math.pi / nb
     Dd = np.stack([np.sin(th), np.cos(th)], axis=1)
     sk = B.skin; P = sk['rest']
@@ -1148,7 +1154,7 @@ def _skin_hull(B, ys, nb=40, band=0.02):
     Pb = P[arm < 0.35]
     zc = np.zeros(len(ys)); R = np.zeros((len(ys), nb))
     for k, y in enumerate(ys):
-        q = Pb[(np.abs(Pb[:, 1] - y) < band) & (np.abs(Pb[:, 0]) < 0.3)]
+        q = Pb[(np.abs(Pb[:, 1] - y) < band) & (np.abs(Pb[:, 0]) < (xneck if y > yneck else 0.3))]
         if len(q) < 4:
             zc[k] = zc[k - 1] if k else 0.0; R[k] = R[k - 1] if k else 0.06
             continue
@@ -1164,7 +1170,7 @@ def dalaman_kerah(B, head, mat_inner, mat_trim):
     bertepi emas sampai masuk ke tepi bawah cangkang kepala — tanpa kapelet, garis leher jubah memperlihatkan kulit dada/leher.
     Bobot: dalaman ikut badan menurut tinggi (seperti kulit), kerah dada <-> kepala seperti kulit leher."""
     out = []
-    ys = np.linspace(1.30, 1.53, 6)
+    ys = np.linspace(1.30, 1.50, 6)   # puncak 1,50 (WIP 1,53): pangkal leher, tidak naik ke trapezius
     zc, R, th = _skin_hull(B, ys, nb=40)
     rows = np.zeros((len(ys), len(th), 3))
     for k, y in enumerate(ys):
@@ -1180,12 +1186,14 @@ def dalaman_kerah(B, head, mat_inner, mat_trim):
     for k in range(nk):
         f = k / (nk - 1); yk = 1.50 + (ytop - 1.50) * f
         zq, Rq, _ = _skin_hull(B, np.array([float(np.mean(yk))]), nb=40, band=0.025)
-        r = Rq[0] + 0.007 + 0.004 * (1 - f)
+        r = Rq[0] + 0.004 + 0.003 * (1 - f)   # kerah tegak sempit (WIP +7..11 mm): tidak menembus tirai ijuk di tengkuk
         rk[k, :, 0] = r * np.sin(th); rk[k, :, 1] = yk; rk[k, :, 2] = zq[0] + r * np.cos(th)
 
-    def leher(P):
-        O = np.zeros((len(P), len(C3.BONES)), dtype=np.float32)
-        h = sstep(1.575, 1.695, P[:, 1])
+    yh = float(ytop.min()) - 0.005
+
+    def leher(P):  # dada di pangkal → kepala di cincin atas (di dalam cangkang). Baur kulit leher 1,575–1,695 (WIP) = kerah 95 % dada:
+        O = np.zeros((len(P), len(C3.BONES)), dtype=np.float32)    # kepala berputar 28,6° saat siaga → puncak kerah keluar di tengkuk
+        h = sstep(1.51, yh, P[:, 1])
         O[:, BI['chest']] = 1 - h; O[:, BI['head']] = h
         return O
     kc = Mesh('kerah', mat_inner, ('fn', leher), tris=220, prio=1.2, seams=True)
