@@ -75,15 +75,19 @@ def _garuda(B):
 
 
 def _ondel(B):
-    # topeng & mahkota kreasi sendiri (bukan salinan foto/karya orang), tanpa atribut agama; selempang kotak = kain sarung buatan
-    return (BLP.topeng_ondel(B, M('topeng', kulit='#c8141c'), M('flat', col='#0e0b0b', rough=0.55))
-            + BLP.kembang_kelapa(B, M('gold', rough=0.32), M('flat', col='#2f6b2a', rough=0.5), M('bunga'))
-            + BLP.selempang_kotak(B, M('poleng', c1='#151313', c2='#ece4cf', c3='#c4161c', cell=0.03)))
+    # kepala & mahkota kreasi sendiri (bukan salinan foto/karya orang), tanpa atribut agama; selempang kotak = kain sarung buatan
+    # tepi topeng emas (bukan kayu gelap): di jarak lobi kayu #6a3f1d tak terbaca di antara wajah merah & ijuk hitam, emas terbaca
+    kepala, H = BLP.kepala_ondel(B, M('topeng', kulit='#c8141c'), M('flat', col='#0e0b0b', rough=0.55), M('ijuk'), M('gold', rough=0.32))
+    return (kepala
+            + BLP.kembang_kelapa(B, M('gold', rough=0.32), M('flat', col='#2f6b2a', rough=0.5), M('bunga'), head=H)
+            + BLP.selempang_kotak(B, M('poleng', c1='#151313', c2='#ece4cf', c3='#c4161c', cell=0.03))
+            + BLP.dalaman_kerah(B, H, M('satin', col='#efe3c6', rough=0.5), M('gold', rough=0.3)))
 
 
 def _kabut(B):
     return (BLP.respirator(B, M('rubber', col='#2a2d31'), M('flat', col='#ff6a13', rough=0.45), M('rubber', col='#3b3f44', ribs=5))
-            + BLP.tas_dada(B, M('nylon', col='#3f4348'), M('nylon', col='#ff6a13'), M('steel', col='#8a8d92')))
+            # tas abu sedang + tutup hampir hitam: dua nada terbaca di jarak lobi (render pertama #3f4348/#2f3236 = satu kotak gelap)
+            + BLP.tas_dada(B, M('nylon', col='#50555c'), M('nylon', col='#1d1f22'), M('nylon', col='#ff6a13'), M('steel', col='#8a8d92')))
 
 
 COSTUMES = {
@@ -112,10 +116,12 @@ COSTUMES = {
         # jubah biarawan (CC0) dipotong selutut + rok berpegas 6 rantai × 2 ruas; celana & sepatu dari aset sistem. Celana bermotif
         # sama (latar lebih gelap): belahan samping jubah bawaan aset tidak tampak sebagai lubang hitam, betis terbaca kain panjang
         layers=[dict(src='SYS:male_casualsuit01', keep='pants', mat=M('kembang8', latar='#8e1017', kembang='#c08a2e', prada=0.6), tris=1400),
-                dict(src='PK:donitz_monk_robe', cut=0.47, drop=(1.2, 0.45), cuff=True, sleeve=0.75, skirt=dict(name='jubah', ys=[0.95, 0.72, 0.5], follow=('thigh', 'shin'), n=6, off=0.03),
+                dict(src='PK:donitz_monk_robe', cut=0.47, drop=(1.2, 0.45), cuff=True, sleeve=0.75, shoulder=True, skirt=dict(name='jubah', ys=[0.95, 0.72, 0.5], follow=('thigh', 'shin'), n=6, off=0.03),
                      mat=M('kembang8', latar='#b3141b', kembang='#e2a93b'), tris=5400, pre=12000, offset=0.004, prio=1.2),
                 dict(src='SYS:shoes01', kind='shoe', mat=M('leather', col='#141214', rough=0.5), tris=900)],
-        bl=_ondel, glove='#f2ead8', hideHair=True, hideHelmet=True, hideVest=True, hidePack=False, thumbcam=(1.4, 1.3), texq=76,
+        bl=_ondel, glove='#f2ead8', hideHair=True, hideHelmet=True, hideVest=True, hidePack=False, thumbcam=(1.4, 1.3), texq=76, seams=True,
+        head_tris=(900, 400),  # kulit kepala/leher/dada atas hampir seluruhnya di dalam cangkang kepala & kerah
+        neck_cut=(1.52, 1.66, 0.10),  # kulit leher di bawah kerah dibuang (kepala berputar → kulit tampak di tengkuk)
         pocket=(0.03, 0.03),  # rig.js: + kedalaman lekuk bahu (m) siaga/bidik — kain jubah di bahu kanan tak terukur pocketOf
         far=dict(shirt='#c41a20', sleeve='#c41a20', pants='#8e1017', glove='#f2ead8', cuff='#e8b445', inner='#f1e8d2')),
     'char_kabut': dict(
@@ -129,7 +135,10 @@ COSTUMES = {
                 dict(src='PK:joepal_medical_mouth_protection', mat=M('rubber', col='#34383d'), tris=200, offset=0.003, prio=1.5),
                 dict(src='PK:donitz_monk_robe_hood', mat=M('fleece', col='#3b3e43', col2='#2e3135'), tris=1800, pre=6000, offset=0.004, prio=1.3),
                 dict(src='SYS:shoes02', kind='shoe', mat=M('leather', col='#2b2d31', rough=0.6), tris=1200)],
-        bl=_kabut, glove='#3a3d42', grip=True, hideHair=True, hideHelmet=True, hideVest=True, hidePack=False,
+        bl=_kabut, glove='#3a3d42', grip=True, hideHair=True, hideHelmet=True, hideVest=True, hidePack=False, seams=True,
+        # rig.js: + kedalaman lekuk bahu (m) siaga/bidik. Tali tas baru di bahu kanan membuat pocketOf turun 0,57–0,59 cm (siaga) /
+        # 0,28–0,31 cm (bidik) dibanding aset 25 Nov → semua senjata bergeser mendekat; ini mengembalikan letak senjata 25 Nov
+        pocket=(0.006, 0.003),
         far=dict(shirt='#8a8e93', sleeve='#8a8e93', pants='#7a7e83', glove='#3a3d42', cuff='#ff6a13', inner='#2c2e33')),
 }
 
@@ -264,6 +273,36 @@ def sleeve_shrink(p, k, ru=0.058, rl=0.05, ymax=1.42):
     log(f"   lengan baju {p['name']} dipersempit × {k}: {n} verteks")
 
 
+def shoulder_tidy(p, full, ymin=1.44, dmin=0.02, off=0.008):
+    """ujung jahitan bahu & garis leher belakang jubah yang mencuat (terlihat setelah kapelet dibuang) ditarik ke permukaan kulit + off:
+    hanya verteks di atas ymin yang berjarak > dmin dari kulit. full = (verteks, face) tubuh UTUH pose diam — kulit yang sudah dibuang
+    di bawah pakaian membuat find_nearest menemukan tepi leher, bukan bahu (rancangan poles R1)"""
+    tree = BVHTree.FromPolygons([tuple(v) for v in full[0]], full[1])
+    R = p['rest']; n = 0; far = 0.0
+    for i in np.nonzero(R[:, 1] > ymin)[0]:
+        loc, nr, _, d = tree.find_nearest(Vector(R[i]), 0.12)
+        if loc is None:
+            continue
+        loc, nr = np.array(loc), np.array(nr)
+        h = float(np.dot(R[i] - loc, nr))
+        if h > dmin:
+            R[i] = loc + nr * (off + 0.002); n += 1; far = max(far, h)
+    log(f"   bahu {p['name']} dirapikan: {n} verteks (y > {ymin}, > {dmin * 100:.0f} cm dari kulit, terjauh {far * 100:.1f} cm) ditarik ke kulit + {off * 1000:.0f} mm")
+
+
+def neck_cut(var, y0, y1, xmax):
+    """kulit leher di bawah kerah tegak (ondel) dibuang. Di pose diam tertutup kerah, tetapi saat kepala berputar terhadap dada
+    (28,6° siaga/bidik/lari) kerah — puncaknya ikut kepala supaya tetap di dalam cangkang — bergeser dari kulit leher yang berbobot
+    leher MakeHuman (dada↔kepala 1,575–1,695), dan kulit tampak di tengkuk (uji kulit hijau)"""
+    sk = next(p for p in var['parts'] if p['kind'] == 'skin')
+    R = sk['rest']
+    keep = [f for f in sk['faces'] if not ((R[f[:, 0], 1] >= y0).all() and (R[f[:, 0], 1] <= y1).all() and (np.abs(R[f[:, 0], 0]) <= xmax).all())]
+    n = len(sk['faces']) - len(keep)
+    pos, W, uv, faces, vi = C3.compact(sk['pos'], sk['W'], sk['uv'], keep)
+    sk.update(pos=pos, W=W, uv=uv, faces=faces, rest=sk['rest'][vi], ow=sk['ow'][vi], slot=sk['slot'][vi])
+    log(f'   kulit leher di bawah kerah dibuang: {n} face (y {y0}–{y1}, |x| ≤ {xmax})')
+
+
 def cut_below(p, yc):
     """potong pakaian panjang (jubah) di tinggi yc pose diam: face yang seluruhnya di bawah yc dibuang, verteks di bawah yc
     diratakan ke yc (kelim lurus)"""
@@ -335,6 +374,7 @@ def build_base(a, mh, cid, key):
     rt = C3.Retarget(mh, P, dict(sole=sole))
     for p in parts:
         p['rest'] = rt.apply(p['pos'], p['W']); p['ow'] = rt.our_weights(p['rest'], p['W'])
+    full = None  # tubuh utuh pose diam (sebelum kulit di bawah pakaian dibuang) untuk shoulder_tidy
     for p in layers:
         if p['spec'].get('keep'):
             keep_region(p, p['spec']['keep'])
@@ -346,6 +386,10 @@ def build_base(a, mh, cid, key):
             cuff_to_forearm(p)
         if p['spec'].get('sleeve'):
             sleeve_shrink(p, p['spec']['sleeve'])
+        if p['spec'].get('shoulder'):
+            if full is None:
+                full = (rt.apply(P, mh.W), [tuple(int(i) for i in f[:, 0]) for f, g in zip(mh.F, mh.G) if g == 'body'])
+            shoulder_tidy(p, full)
     fit = {}
     for i, p in enumerate(layers):
         if p['spec'].get('offset'):
@@ -544,6 +588,8 @@ def compose(var, res=RES):
     slotmap = -np.ones((res, res), dtype=np.int16); skinm = np.zeros((res, res), dtype=np.float32); scalp = np.zeros((res, res), dtype=np.float32)
     ys, xs = np.nonzero(cov)
     side = var['atlas_side']
+    seam_on = bool(COSTUMES.get(var['cid'], {}).get('seams'))
+    Pmap = np.zeros((res, res, 3), dtype=np.float32) if seam_on else None
     for pi, p in enumerate(parts):
         if 'auv' not in p:
             continue
@@ -594,12 +640,16 @@ def compose(var, res=RES):
         name, kw = p['mat']
         o = TX.MATS[name](ctx, **kw)
         alb[y, x] = o['alb']; rough[y, x] = np.clip(o['rough'], 0.04, 1); metal[y, x] = np.clip(o['metal'], 0, 1); ao[y, x] = aot
+        if seam_on:
+            Pmap[y, x] = Pt
         if 'h' in o and o['h'] is not None:
             hgt[y, x] = o['h']
         if 'nor' in o:
             nor[y, x] = o['nor']
         # meter per texel pulau ini (skala seragam per pulau = sisi atlas / res / prioritas)
         mpt[y, x] = side / res / np.array([island_prio(p, np.unique(p['tris'][p['tri_isl'] == ii][:, :, 0])) for ii in np.unique(p['tri_isl'])])[np.searchsorted(np.unique(p['tri_isl']), p['tri_isl'][t])]
+    if seam_on:
+        apply_seams(parts, pid, alb, rough, hgt, Pmap)
     # relief → normal tangen (x = u, y = v pada larik; gaya OpenGL), ditambahkan ke normal sumber
     dx = np.zeros_like(hgt); dy = np.zeros_like(hgt)
     okx = (pid[:, 2:] == pid[:, :-2]) & (pid[:, 1:-1] >= 0); oky = (pid[2:, :] == pid[:-2, :]) & (pid[1:-1, :] >= 0)
@@ -610,6 +660,46 @@ def compose(var, res=RES):
     nor = n * 0.5 + 0.5
     var['maps'] = dict(alb=alb, nor=nor, ao=ao, rough=rough, metal=metal, slot=slotmap, cov=cov, skin=skinm, scalp=scalp, tid=tid, bar=bar, pid=pid)
     return var['maps']
+
+
+SEAM_MATS_WEAR = ('leather', 'steel', 'gold')
+
+
+def apply_seams(parts, pid, alb, rough, hgt, Pmap):
+    """Mutu (rancangan §1.2): garis jahit di tepi pulau UV & aus tepi — hanya kostum ber-COSTUMES.seams (ondel, kabut).
+    Jarak texel ke tepi pulau lewat erosi 4-arah (≤ 5 langkah ≈ 9 mm pada 1,7–1,9 mm/texel). Kain (lapisan mhclo 'cloth'/'shoe' dan
+    bagian buatan ber-seams): alur 2–3 texel dari tepi + jahitan putus-putus 5,5 mm (benang lebih terang, timbul), tepi 0–1 texel
+    sedikit gelap (lipatan). Logam/kulit: tepi 0–1 texel lebih terang & kasar (aus)."""
+    for pi, p in enumerate(parts):
+        mat = p.get('mat') if isinstance(p.get('mat'), tuple) else None
+        name = mat[0] if mat else ''
+        want = bool(p.get('seams')) if p.get('bl') else (p['kind'] in ('cloth', 'shoe') and name not in ('rubber',))
+        wear = name in SEAM_MATS_WEAR
+        if not (want or wear):
+            continue
+        m = pid == pi
+        if not m.any():
+            continue
+        d = np.full(m.shape, 99, dtype=np.int16); cur = m.copy()
+        for k in range(5):
+            er = cur.copy(); er[1:, :] &= cur[:-1, :]; er[:-1, :] &= cur[1:, :]; er[:, 1:] &= cur[:, :-1]; er[:, :-1] &= cur[:, 1:]
+            d[cur & ~er] = k; cur = er
+            if not cur.any():
+                break
+        if want:
+            yy, xx = np.nonzero((d == 2) | (d == 3))
+            hgt[yy, xx] -= 0.00012
+            P = Pmap[yy, xx]
+            dash = np.sin((P[:, 0] + P[:, 1] + P[:, 2]) * (2 * math.pi / 0.0055)) > 0.15
+            dy, dx = yy[dash], xx[dash]
+            alb[dy, dx] = np.clip(alb[dy, dx] * 1.55 + 0.02, 0, 1)
+            hgt[dy, dx] += 0.00026
+            ey, ex = np.nonzero(d <= 1)
+            alb[ey, ex] *= 0.86
+        if wear:
+            ey, ex = np.nonzero(d <= 1)
+            alb[ey, ex] = np.clip(alb[ey, ex] * 1.18, 0, 1); rough[ey, ex] = np.clip(rough[ey, ex] + 0.08, 0.04, 1)
+        log(f"   jahit/aus {p['name']}: {'jahit ' if want else ''}{'aus ' if wear else ''}{int(m.sum())} texel")
 
 
 PY = shutil.which('python3')
@@ -708,7 +798,8 @@ def build_lods(var):
             ishead = P[T].mean(axis=1)[:, 1] > 1.3
             z = P[:, 2]; y = P[:, 1]
             prot = np.clip((z - 0.0) / 0.07, 0, 1) * np.clip((y - 1.6) / 0.03, 0, 1) * np.clip((1.80 - y) / 0.03, 0, 1)
-            groups = [('head', ishead, 1 - 0.7 * prot, C3.LOD_TARGET['head'][:2]), ('hand', ~ishead, None, None)]
+            ht = COSTUMES.get(var['cid'], {}).get('head_tris') or C3.LOD_TARGET['head'][:2]  # kepala tertutup cangkang: jatah kulit kecil
+            groups = [('head', ishead, 1 - 0.7 * prot, ht), ('hand', ~ishead, None, None)]
         elif p['kind'] == 'eye':
             groups = [('eye', np.ones(len(T), dtype=bool), None, C3.LOD_TARGET['eye'][:2])]
         else:
@@ -891,6 +982,8 @@ def main(a):
             t0 = time.time()
             var = build_base(a, mh, cid, key)
             add_bl(var)
+            if S.get('neck_cut'):
+                neck_cut(var, *S['neck_cut'])
             cull_hidden(var['parts'])
             var['parts'] = [p for p in var['parts'] if len(p['faces'])]
             var['atlas_side'] = C3.build_atlas(var['parts'], res=RES)

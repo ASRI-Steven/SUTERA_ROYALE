@@ -449,6 +449,16 @@ def bunga(ctx, palette=('#e4262c', '#f28c1c', '#f6d02c', '#3aa845', '#2b7bd6', '
     return _out(ctx, alb, rough, 0.0, 0.0003 * crepe, use_src_normal=False)
 
 
-MATS = dict(bunga=bunga, cloth=cloth, ripstop=ripstop, knit=knit, leather=leather, nylon=nylon, flat=flat, gold=gold, steel=steel,
+def ijuk(ctx, col='#100c0a', col2='#2b1e15', rough=0.9, seed=0):
+    """rambut ijuk (serat aren) hitam kecokelatan untuk kepala ondel: helai searah q.y (atas → bawah), variasi per helai dari q.x"""
+    q = ctx['q']; P = ctx['P']; n = len(P)
+    f = fbm(P, 50.0, 2, seed)
+    strand = 0.5 + 0.5 * np.sin(q[:, 0] * 2 * math.pi * 90 + 3.0 * fbm(P * np.array([1.0, 0.2, 1.0]), 40.0, 2, seed + 5))
+    alb = mix(np.tile(lin(col), (n, 1)), np.tile(lin(col2), (n, 1)), np.clip(strand * 0.6 + 0.4 * f, 0, 1) * 0.7)
+    alb = alb * (0.55 + 0.45 * ctx['ao'])[:, None]
+    return _out(ctx, alb, rough - 0.1 * strand, 0.0, 0.0005 * strand, use_src_normal=False)
+
+
+MATS = dict(ijuk=ijuk, bunga=bunga, cloth=cloth, ripstop=ripstop, knit=knit, leather=leather, nylon=nylon, flat=flat, gold=gold, steel=steel,
             batik_parang=batik_parang, feather=feather, satin=satin, wood=wood, kembang8=kembang8, poleng=poleng, topeng=topeng,
             digicam=digicam, fleece=fleece, rubber=rubber)
