@@ -957,7 +957,7 @@ class KepalaOndel:
         return self.c + r[:, None] * self.dirs(np.atleast_1d(th), np.broadcast_to(el, np.atleast_1d(th).shape))
 
 
-def kepala_ondel(B, mat_face, mat_dark, mat_ijuk):
+def kepala_ondel(B, mat_face, mat_dark, mat_ijuk, mat_rim=None):
     """kepala ondel-ondel (kreasi sendiri, tanpa atribut agama): cangkang membulat yang MEMBUNGKUS seluruh kepala — dahi & pipi
     menggembung, hidung bulat, rahang membulat — dari rahang/tengkuk sampai ubun-ubun (jarak = maks(bentuk, kepala asli + 1,2 cm)).
     Wajah dicat bahan 'topeng' (q = θ/1,3 melintang, tinggi dagu→dahi; mata besar & alis), kumis bergulung & alis timbul 3D, bibir
@@ -1014,6 +1014,19 @@ def kepala_ondel(B, mat_face, mat_dark, mat_ijuk):
     hm = Mesh('rambut_ijuk', mat_ijuk, ('bone', 'head'), tris=700, prio=1.6)
     hm.grid(rows_h, q=qh)
     out.append(hm)
+    if mat_rim is not None:
+        # tepi topeng (rancangan: "bertepi kayu"; bahan dari pemanggil, ondel = emas): satu tabung tertutup r 6 mm membingkai wajah — bibir bawah di tepi cangkang (|θ| < θh), naik di garis rambut kiri
+        # (θ = +θh(e)), melintas ubun-ubun, turun di garis rambut kanan; menutup tepi mentah ijuk & bibir bawah sebahan wajah
+        t0 = th_h(-1.0)
+        lip = [H.pt(t, KepalaOndel.elmin(t), 0.004)[0] for t in np.linspace(-t0, t0, 9)]
+        es = np.linspace(KepalaOndel.elmin(t0), 1.42, 7)[1:]
+        left = [H.pt(th_h(e), e, 0.008)[0] for e in es]
+        top = [H.pt(t, 1.42, 0.008)[0] for t in np.linspace(th_h(1.42), -th_h(1.42), 4)[1:-1]]
+        right = [H.pt(-th_h(e), e, 0.008)[0] for e in es[::-1][:-1]]
+        loop = np.array(lip + left + top + right + [lip[0]])
+        rm = Mesh('topeng_tepi', mat_rim, ('bone', 'head'), tris=250, prio=1.6)
+        rm.tube(loop, 0.006, n=5, caps=False)
+        out.append(rm)
     return out, H
 
 
@@ -1029,7 +1042,8 @@ def kembang_kelapa(B, mat_band, mat_stick, mat_flower, n_stick=12, head=None):
     band = np.zeros((3, nt, 3)); qb = np.zeros((3, nt, 2))
     for i, (dy, tt) in enumerate(((0.0, t), (0.022, t + 0.004), (0.044, t))):
         if head is not None:  # duduk di cangkang kepala ondel: tiga baris elevasi 0,50–0,74 rad (di atas alis)
-            band[i] = head.pt(th, 0.5 + 0.12 * i, tt - 0.01 + 0.014 * sstep(0.75, 0.95, np.abs(th)))  # di luar rambut ijuk di belakang
+            # di luar rambut ijuk (+12 mm) di belakang: tepi pita +4 mm, baris tengah +8 mm di atas ijuk (WIP +14 mm: tengah 12 mm)
+            band[i] = head.pt(th, 0.5 + 0.12 * i, tt - 0.01 + 0.010 * sstep(0.75, 0.95, np.abs(th)))
         else:
             ph = np.arccos(np.clip((yb + dy - B.yc) / (B.crv + tt), -1, 1))
             band[i] = B.skull(th, ph, tt)

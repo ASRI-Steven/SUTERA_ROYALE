@@ -76,7 +76,8 @@ def _garuda(B):
 
 def _ondel(B):
     # kepala & mahkota kreasi sendiri (bukan salinan foto/karya orang), tanpa atribut agama; selempang kotak = kain sarung buatan
-    kepala, H = BLP.kepala_ondel(B, M('topeng', kulit='#c8141c'), M('flat', col='#0e0b0b', rough=0.55), M('ijuk'))
+    # tepi topeng emas (bukan kayu gelap): di jarak lobi kayu #6a3f1d tak terbaca di antara wajah merah & ijuk hitam, emas terbaca
+    kepala, H = BLP.kepala_ondel(B, M('topeng', kulit='#c8141c'), M('flat', col='#0e0b0b', rough=0.55), M('ijuk'), M('gold', rough=0.32))
     return (kepala
             + BLP.kembang_kelapa(B, M('gold', rough=0.32), M('flat', col='#2f6b2a', rough=0.5), M('bunga'), head=H)
             + BLP.selempang_kotak(B, M('poleng', c1='#151313', c2='#ece4cf', c3='#c4161c', cell=0.03))
