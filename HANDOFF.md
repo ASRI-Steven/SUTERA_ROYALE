@@ -1720,7 +1720,7 @@ Lanjutan §47 dengan pola yang sama: rancangan `docs/rancangan/2026-11-25/*.md`,
     - jarik Batik saat lari tembus maks 11,8 %.
   - **Gerbang §1.8**: `.wt/_shots/2026-11-25/kostum/gerbang/`, berisi `ondel.jpg`, `kabut.jpg`, `toko.jpg`, `pose.jpg`,
     `popor-ondel-{lobi,laga}.jpg`, `gerak/`, dan `penilaian.txt`.
-  - Sedang dipoles di `.wt/kostum-m3b`, belum digabung:
+  - Sedang dipoles di `.wt/kostum-m3b`, belum digabung (selesai 26 Nov, lihat §49):
     - topeng ondel membulat dan menutup belakang kepala;
     - bahu/kerah ondel;
     - tas dada kabut (flap, gesper, tali);
@@ -1735,3 +1735,63 @@ Lanjutan §47 dengan pola yang sama: rancangan `docs/rancangan/2026-11-25/*.md`,
     tetapi identik dalam satu muat halaman.
 - **Koin tak terbatas untuk uji** tetap TIDAK ada di kode. Steven memakai snippet konsol yang menulis `localStorage`
   `royale.profile.v1.coins`, lalu `location.reload()`.
+
+## 49. Kostum M3b-1 POLES — Ondel-ondel & Kabut Kota (26 Nov) — SUDAH di main lokal, `?v=202611261637`; BELUM push; MENUNGGU gerbang visual Steven (ulang)
+
+Polesan yang terputus 25 Nov (`720936e` seams + WIP 3 skrip Blender) dilanjutkan dengan pola yang sama: rancangan Fable
+`docs/rancangan/2026-11-26/kostum-poles.md`, eksekutor Opus di `.wt/kostum-m3b`, gabung `427da6a` lewat `gabung.sh` (uji asap 0 galat).
+
+- **Commit** di `wip/kostum-m3b`:
+  - `07b6a9c` WIP, `5febf1a` tas kabut, `3e46e73` kepala ondel, `d41825d` kerah/bahu ondel;
+  - `bf799d0` aset kabut, `f3a9ccb` aset ondel, `f6f7d61` `pocket` kabut, `d523533` `neck_cut` ondel + aset dibangun ulang.
+  - Angka byte "sesudah" di pesan commit `bf799d0`/`f3a9ccb`/`d523533` memakai KiB (keliru). Angka yang benar ada di tabel di bawah.
+- **Ondel**:
+  - kepala `kepala_ondel` (cangkang bulat + tepi topeng EMAS, bukan kayu + rambut ijuk) menggantikan `topeng_ondel`; cangkang muka
+    depan dikecilkan supaya SMG saat bidik tidak masuk pipi;
+  - pita mahkota duduk di cangkang (tepi +4 mm, tengah +8 mm di atas ijuk);
+  - dalaman gading + kerah tegak sempit (bobot dada → kepala); kulit leher di bawah kerah dibuang (`neck_cut`);
+  - bahu dirapikan (`shoulder_tidy` dari tubuh utuh, 33–44 verteks);
+  - belahan jubah dilewati (tidak terlihat sebagai lubang); `pocket` tetap (0,03; 0,03).
+- **Kabut**:
+  - tas dada superelips menempel: celah saat diam median 0,59/0,60 cm m1/f1 (`tas_cek2.js`), sebelumnya 1,65/1,82 cm;
+    tutup dua nada + gesper + tali kunci + 2 cincin D + tali;
+  - TANPA pegas (tas kaku, `springs: []`, `grip.joint` 19/20);
+  - `costume.json` `pocket` (0,006; 0,003): tali tas di bahu kanan menurunkan `pocketOf` ±0,6 cm sehingga tembus sempat gagal
+    (12 kombinasi > 1 cm). Dengan `pocket`, letak senjata kembali seperti 25 Nov;
+  - mata di dalam tudung dilewati (terbaca dari dekat; dari jauh butuh emisi = M4).
+- **Seams**: `COSTUMES.seams` aktif di ondel dan kabut. Terbaca di kabut, tenggelam di motif kembang8 jubah ondel. Batik/Garuda tidak
+  dipanggang ulang.
+- **Angka** (KB = 1000 B):
+
+| | ondel | kabut |
+|---|---|---|
+| LOD0 | 14.919–14.923 (≤ 16 rb) | 13.886–13.943 (≤ 14 rb, mepet) |
+| LOD1 | 5.525–5.528 | 5.195–5.200 |
+| GLB/varian | 562–563 KB | 498–499 KB |
+| Tekstur/varian | 455–472 KB | 296–302 KB |
+| 4 varian | 4,16 MB | 3,21 MB |
+| Unduhan saat dipakai | 1,06 MB | 0,81 MB |
+| tembus lobi / maks / kombinasi > 1 cm | 0,83 / 1,63 cm / 11 (= ambang, 2 muat identik) | 0,88 / 1,79 cm / 8 (= ambang) |
+
+  - `gerak.js` ondel sama dengan 25 Nov (selisih ≤ +0,06 poin). Kedip 8,57/dtk tetap gagal ambang 2, sama seperti 25 Nov. Kabut tanpa pegas.
+  - Asap 0 galat (ondel dan kabut dipakai), asap gabung juga 0 galat.
+- **Diuji**: tembus 2 kostum × 2 muat, gerak + biaya m1/f1, `tas_cek`/`tas_cek2`, asap, Toko beli → pakai → Koleksi, ganti cepat 10×,
+  m2/f2 termuat, laga orang ketiga (0 pesan konsol), uji kulit hijau di tengkuk.
+- **Belum diuji**: pertandingan dengan banyak karakter berkostum, jalur aset diblokir, gerak/tas_cek m2/f2, lengan orang pertama dari
+  dekat, perangkat lain. Lembar Cycles + thumb ondel dibuat dari aset sebelum `neck_cut` (pose diam identik).
+- **Kekurangan jujur (untuk gerbang)**:
+  - O1 kepala lulus, tetapi atas kepala di depan pita merah polos ("kubah merah") dan pita tepat di atas alis;
+  - O3 kerah sebagian: bercak gading bergerigi di dua sisi tengkuk, terlihat dari dekat belakang / ¾ belakang;
+  - K1 tas sebagian: di jarak lobi tutup terbaca sebagai kotak gelap + pita abu + tab oranye; ujung tali kiri masuk badan tas;
+  - J seams sebagian: jahitan jubah ondel tidak terbaca di motif.
+- **Gerbang**: `.wt/_shots/2026-11-26/kostum/gerbang/` (`penilaian.txt`, `ss-*.jpg` sebelum/sesudah, `ondel.jpg`, `kabut.jpg`,
+  `pose.jpg`, `gerak/`). Keputusan Steven:
+  - tas kaku atau berayun;
+  - mata kabut dan belahan jubah tetap dilewati;
+  - tepi topeng emas;
+  - bercak kerah di tengkuk;
+  - benang kontras untuk jahitan ondel;
+  - kubah merah.
+- **Alat baru** (lokal): `.wt/_tools/tas_cek2.js` (jarak bertanda ke segitiga dada). `tas_cek.js` lama salah memasangkan titik pada
+  tas baru.
+- **Belum dikerjakan**: M3b-2 (lima kostum), M3c, M4–M6. `rig.js`/`skins.js` tidak disentuh.
