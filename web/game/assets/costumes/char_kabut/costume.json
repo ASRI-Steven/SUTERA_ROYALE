@@ -295,7 +295,10 @@
    "texBytes": 301512
   }
  },
- "pocket": null,
+ "pocket": [
+  0.006,
+  0.003
+ ],
  "hideHair": true,
  "hideHelmet": true,
  "hideVest": true,

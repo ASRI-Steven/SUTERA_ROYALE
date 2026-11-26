@@ -135,6 +135,9 @@ COSTUMES = {
                 dict(src='PK:donitz_monk_robe_hood', mat=M('fleece', col='#3b3e43', col2='#2e3135'), tris=1800, pre=6000, offset=0.004, prio=1.3),
                 dict(src='SYS:shoes02', kind='shoe', mat=M('leather', col='#2b2d31', rough=0.6), tris=1200)],
         bl=_kabut, glove='#3a3d42', grip=True, hideHair=True, hideHelmet=True, hideVest=True, hidePack=False, seams=True,
+        # rig.js: + kedalaman lekuk bahu (m) siaga/bidik. Tali tas baru di bahu kanan membuat pocketOf turun 0,57–0,59 cm (siaga) /
+        # 0,28–0,31 cm (bidik) dibanding aset 25 Nov → semua senjata bergeser mendekat; ini mengembalikan letak senjata 25 Nov
+        pocket=(0.006, 0.003),
         far=dict(shirt='#8a8e93', sleeve='#8a8e93', pants='#7a7e83', glove='#3a3d42', cuff='#ff6a13', inner='#2c2e33')),
 }
 
