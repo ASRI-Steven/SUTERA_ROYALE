@@ -229,6 +229,22 @@ export const VOICES = {
     vOsc(c, o, t, { f0: 520, f1: 1500, dur: 0.05, g: 0.25, glide: 0.04 });
     vNoise(c, N, o, t, { type: 'highpass', f: 6000, q: 0.7, dur: 0.06, g: 0.08 });
   } },
+  angklung: { base: [0.75, 0.95, 1.15], gain: 0.6, len: 0.7, layer(c, N, o, t) { // bambu angklung: tabung dikocok = 6 ketukan bergetar 12 Hz, tiap ketukan 3 nada segitiga 784/1046/1568 Hz + ketuk bambu (noise bandpass)
+    for (let i = 0; i < 6; i++) {
+      const ti = t + i / 12, k = 1 - i * 0.13;
+      vOsc(c, o, ti, { type: 'triangle', f0: 784, dur: 0.12, g: 0.26 * k, a: 0.002 });
+      vOsc(c, o, ti + 0.004, { type: 'triangle', f0: 1046, dur: 0.1, g: 0.16 * k, a: 0.002 });
+      vOsc(c, o, ti + 0.008, { type: 'triangle', f0: 1568, dur: 0.08, g: 0.1 * k, a: 0.002 });
+      vNoise(c, N, o, ti, { f: 2400, q: 2.5, dur: 0.025, g: 0.22 * k, off: 0.1 + i * 0.07 }); // ketuk tabung di rangka
+    }
+  } },
+  gelembung: { base: [0.45, 1.2, 0.55], gain: 0.65, len: 0.6, layer(c, N, o, t) { // terumbu raja: "bloop" gelembung (sinus 300 → 900 Hz) ×2 + gelembung kecil + dentum teredam di air
+    vOsc(c, o, t, { f0: 300, f1: 900, dur: 0.09, g: 0.5, glide: 0.07, a: 0.006 });
+    vOsc(c, o, t + 0.09, { f0: 380, f1: 1150, dur: 0.08, g: 0.38, glide: 0.06, a: 0.006 });
+    vOsc(c, o, t + 0.17, { f0: 520, f1: 1500, dur: 0.06, g: 0.2, glide: 0.05, a: 0.004 });
+    vOsc(c, o, t, { f0: 110, f1: 55, dur: 0.2, g: 0.28 });
+    vNoise(c, N, o, t, { type: 'lowpass', f: 380, q: 0.7, dur: 0.25, g: 0.15 });
+  } },
 };
 let VOICE = null;
 const VBUF = new Map(); // nama suara → AudioBuffer (pra-render) | Promise (sedang dibuat)
@@ -361,12 +377,27 @@ const FINISH = {
     burst({ t: t + 0.1, dur: 0.9, freq: 700, q: 0.8, gain: 0.2 * g, type: 'lowpass', p });
     for (const [dt, f] of [[0.7, 1318], [0.85, 1976], [1.0, 2637]]) tone({ t: t + dt, f0: f, f1: f * 0.998, dur: 0.7, gain: 0.08 * g, type: 'sine', p });
   },
+  angklung(t, g, p, n) { // rumpun bambu: angklung dikocok tiga nada naik (getar 12 Hz) + ketuk bambu tiap nada + dengung rendah
+    const N = [784, 1046, 1568];
+    for (let i = 0; i < 3; i++) {
+      for (let j = 0; j < 5; j++) tone({ t: t + i * 0.24 + j * 0.083, f0: N[i], f1: N[i] * 0.996, dur: 0.07, gain: 0.08 * g * (1 - j * 0.12), type: 'triangle', p });
+      burst({ t: t + i * 0.24, dur: 0.04, freq: 1500, q: 2.5, gain: 0.2 * g, type: 'bandpass', p });
+    }
+    tone({ t: t + 0.72, f0: 392, f1: 390, dur: 0.9, gain: 0.1 * g, type: 'triangle', p });
+    if (n >= 5) tone({ t: t + 0.75, f0: 196, f1: 195, dur: 0.9, gain: 0.12 * g, type: 'sine', p });
+  },
+  terumbu(t, g, p, n) { // pusaran samudra (suara gelembung; kunci = id tema): desir air berpusar + gelembung naik bertubi + dentum dalam + manta meluncur
+    burst({ t, dur: 1.2, freq: 420, q: 0.9, gain: 0.22 * g, type: 'lowpass', p });
+    for (let i = 0; i < 6 + Math.min(4, n); i++) tone({ t: t + 0.1 + i * 0.11, f0: 280 + (i * 97 % 260), f1: 900 + (i * 131 % 500), dur: 0.08, gain: 0.1 * g, type: 'sine', p });
+    tone({ t: t + 0.05, f0: 85, f1: 45, dur: 0.5, gain: 0.35 * g, type: 'sine', p });
+    tone({ t: t + 0.5, f0: 196, f1: 165, dur: 1.1, gain: 0.08 * g, type: 'triangle', p });
+  },
 };
 
 // ---------- Kill: denting bertingkat (1 → 5+), bertema suara skin ----------
 // n = kill beruntun ke-n (nada naik tiap kill, kill ke-5+ jadi akor penuh); knock = melumpuhkan (versi pendek & redup)
 const KSTEP = [0, 3, 5, 7, 10, 12];
-const KFAM = { crystal: 'bell', chime: 'bell', pulse: 'synth', glitch: 'synth', plasma: 'synth', bonang: 'gamelan', gong: 'gamelan', garuda: 'gamelan', reog: 'gamelan', dragon: 'fire', thunder: 'storm', wayang: 'wood', auman: 'fire' };
+const KFAM = { crystal: 'bell', chime: 'bell', pulse: 'synth', glitch: 'synth', plasma: 'synth', bonang: 'gamelan', gong: 'gamelan', garuda: 'gamelan', reog: 'gamelan', dragon: 'fire', thunder: 'storm', wayang: 'wood', auman: 'fire', angklung: 'wood', gelembung: 'water' };
 export function killSting(n = 1, voice = null, knock = false, c = ctx, out = null, N = noise, t = null) {
   if (c === ctx && !ok()) return;
   const k = Math.max(1, Math.min(6, n | 0)), up = Math.pow(2, KSTEP[k - 1] / 12), t0 = t ?? c.currentTime;
@@ -382,6 +413,7 @@ export function killSting(n = 1, voice = null, knock = false, c = ctx, out = nul
     else if (fam === 'gamelan') vBell(c, o, ti, 659 * step(i), [[1, 0.5, d * 1.3], [2.0, 0.2, d * 0.7], [2.76, 0.1, d * 0.4]], 0.3, 3);
     else if (fam === 'fire') { vOsc(c, o, ti, { f0: 98 * step(i), f1: 60, dur: d, g: 0.4 }); vNoise(c, N, o, ti, { type: 'lowpass', f: 900, q: 0.8, dur: d * 0.7, g: 0.18 }); vBell(c, o, ti, 880 * step(i), [[1, 0.3, d * 0.6]], 0.22); }
     else if (fam === 'wood') { vOsc(c, o, ti, { f0: 523 * step(i), f1: 380 * step(i), dur: Math.min(0.12, d * 0.3), g: 0.42, glide: 0.06 }); vNoise(c, N, o, ti, { f: 1800 * step(i), q: 3, dur: 0.025, g: 0.3 }); if (last) vBell(c, o, ti + 0.02, 262 * step(i), [[1, 0.3, d], [2.0, 0.12, d * 0.6]], 0.2, 1.2); } // ketuk kayu (+ gong kecil di nada terakhir)
+    else if (fam === 'water') { vOsc(c, o, ti, { f0: 330 * step(i), f1: 990 * step(i), dur: Math.min(0.14, d * 0.4), g: 0.32, glide: Math.min(0.1, d * 0.3), a: 0.005 }); vOsc(c, o, ti, { f0: 120, f1: 60, dur: 0.18, g: 0.25 }); vNoise(c, N, o, ti, { type: 'lowpass', f: 500, q: 0.7, dur: 0.12, g: 0.12 }); if (last) vBell(c, o, ti + 0.03, 1318 * step(i), [[1, 0.25, d], [2.0, 0.1, d * 0.5]], 0.18); } // sinus meluncur naik ("bloop") + dentum teredam (+ denting air di nada terakhir)
     else if (fam === 'storm') { vNoise(c, N, o, ti, { type: 'highpass', f: 3000, q: 0.7, dur: 0.05, g: 0.35 }); vBell(c, o, ti, 1175 * step(i), [[1, 0.4, d], [2.0, 0.15, d * 0.5]], 0.3); }
     else vOsc(c, o, ti, { type: 'triangle', f0: 880 * step(i), dur: d * 0.7, g: 0.3 });
   }

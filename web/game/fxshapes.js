@@ -18,6 +18,9 @@ const CELLS = {
   awan: [256, 256], ombak: [256, 128], // awan: gumpal kumulus persegi (M2s; dulu 256×128 berdasar lebar → gugus pipih)
   // M3a: Kayon (daun kerawang, gunungan = siluet pahlawan) · Maung (cakar tiga sabetan, jumbai bulu)
   tatah: [128, 256], gunungan: [256, 512], cakar: [256, 256], jumbai: [64, 256],
+  // M3b: Komodo (gugus 3 sisik manik, dampak lite) · Angklung (daun bambu, batang bambu berbuku) · Terumbu (ikan, manta =
+  // siluet pahlawan; KEPALA DI ATAS sel: kartu mode 7 `helix`/`orbit` membuat ujung atas memimpin gerak)
+  sisik: [128, 128], daun_bambu: [128, 256], batang_bambu: [64, 256], ikan: [128, 256], manta: [256, 256],
 };
 // palet: [ramp albedo, ramp emisi] (hex, merata 0..1)
 const PALETTES = {
@@ -51,6 +54,12 @@ const PALETTES = {
   // M3a. kayon: emas sungging → ambar → kulit hitam; emisi = cahaya blencong ambar. maung: putih → krem → jingga → hitam loreng
   kayon: [['#fff0c0', '#e0a83a', '#b8741e', '#3a2414', '#0d0a08'], ['#fff2c8', '#ffc45a', '#ff9a2a', '#7a3a0a', '#1a0a02']],
   maung: [['#fff8ec', '#f4d6a6', '#ec8a2a', '#c45a12', '#141008'], ['#fff6e6', '#ffd08a', '#ff8a2a', '#b8460a', '#100400']],
+  // M3b. komodo: krem → zaitun → abu gelap; emisi rendah (cap dampak lite aditif: emisi nol = tak terlihat, jadi redup, tidak menyala)
+  komodo: [['#efe8c8', '#c9c49a', '#9a9c74', '#6a6c52', '#383a2c'], ['#8c8668', '#6c6a52', '#4a4a38', '#26261c', '#0e0e0a']],
+  // angklung: kuning bambu terang → kuning-hijau → hijau daun → hijau tua → cokelat rotan; emisi = kuning hangat (busur bunyi)
+  angklung: [['#f6eaa8', '#dcc456', '#a8b44a', '#6a922e', '#3a6420', '#7a5228'], ['#fff4c0', '#ffd860', '#d8e070', '#6a9a30', '#20400c', '#3a2410']],
+  // terumbu: buih → aqua → toska → kuning keemasan (ikan) → koral → biru laut → nila (punggung manta)
+  terumbu: [['#f4fffb', '#8ff3e8', '#19c9c0', '#ffc85a', '#ff8a6a', '#1c5f78', '#0a2a3a'], ['#e8fffa', '#7ff0e6', '#19c9c0', '#ffb84a', '#ff7a5a', '#0e5a6a', '#041820']],
 };
 
 // ---------- jarak Euclid kuadrat (Felzenszwalb & Huttenlocher), per baris lalu per kolom ----------
@@ -618,6 +627,102 @@ DRAW.jumbai = function (K, w, h) {
     let px = x0, py = bot;
     for (let s = 1; s <= 12; s++) { const t = s / 12, x = x0 + (tipX - x0) * t + Math.sin(t * 3.2 + i * 1.7) * 2.2, y = bot - H * len * t; K.s.lineWidth = Math.max(1.3, lw0 * (1 - t * 0.85)); K.s.beginPath(); K.s.moveTo(px, py); K.s.lineTo(x, y); K.s.stroke(); px = x; py = y; }
   }
+};
+// ---------- M3b ----------
+// gugus tiga sisik manik (Komodo, dampak lite): kubah tumpul bersegi membulat, satu di atas dua di bawah; pusat krem-zaitun
+// → tepi abu gelap, pori & tepi kubah di kanal detail; emisi rendah di tengah (cap aditif tetap terbaca, tidak menyala)
+DRAW.sisik = function (K, w, h) {
+  SEED = 53;
+  const blob = (ctx, x, y, r, rot) => { // segi tujuh membulat (osteoderm), jari-jari sedikit berbeda tiap sudut
+    const P = []; for (let i = 0; i < 7; i++) { const a = rot + i / 7 * Math.PI * 2, k = 1 - 0.08 * Math.cos(i * 2.3 + rot); P.push([x + Math.cos(a) * r * k, y + Math.sin(a) * r * k]); }
+    const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], s0 = mid(P[6], P[0]);
+    ctx.beginPath(); ctx.moveTo(s0[0], s0[1]);
+    for (let i = 0; i < 7; i++) { const m = mid(P[i], P[(i + 1) % 7]); ctx.quadraticCurveTo(P[i][0], P[i][1], m[0], m[1]); }
+    ctx.closePath();
+  };
+  fillAll(K.b, 0.9, w, h);
+  [[w / 2, 40, 22], [w / 2 - 25, 86, 22], [w / 2 + 25, 86, 21]].forEach(([x, y, r], j) => {
+    const rot = 0.4 + j * 1.1;
+    K.s.fillStyle = '#fff'; blob(K.s, x, y, r, rot); K.s.fill();
+    const g = K.b.createRadialGradient(x - r * 0.25, y - r * 0.3, 0, x, y, r); g.addColorStop(0, gray(0.06)); g.addColorStop(0.55, gray(0.4)); g.addColorStop(1, gray(0.8));
+    K.b.fillStyle = g; blob(K.b, x, y, r, rot); K.b.fill();
+    const ga = K.a.createRadialGradient(x, y, 0, x, y, r); ga.addColorStop(0, gray(0.6)); ga.addColorStop(1, gray(0.15));
+    K.a.fillStyle = ga; blob(K.a, x, y, r, rot); K.a.fill();
+    K.g.strokeStyle = gray(0.5); K.g.lineWidth = 2.5; blob(K.g, x, y, r * 0.9, rot); K.g.stroke(); // tepi kubah
+    K.g.fillStyle = gray(0.6); for (let i = 0; i < 6; i++) { const a = rnd() * Math.PI * 2, d = r * (0.15 + 0.5 * rnd()); K.g.beginPath(); K.g.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, 1.5 + rnd(), 0, Math.PI * 2); K.g.fill(); } // pori
+  });
+};
+// daun bambu (Angklung): helai lanset memanjang, terlebar di sepertiga bawah, meruncing panjang ke atas; tangkai pendek di
+// bawah; tulang daun kuning-hijau, urat sejajar (kanal detail)
+DRAW.daun_bambu = function (K, w, h) {
+  const cx = w / 2, m = SPREAD + 3, top = m, bot = h - m, H = bot - top, hw = w / 2 - m - 6;
+  const leaf = (ctx) => { ctx.beginPath(); ctx.moveTo(cx, bot - H * 0.06);
+    ctx.bezierCurveTo(cx - hw * 1.1, bot - H * 0.2, cx - hw * 0.9, top + H * 0.45, cx - 2, top); ctx.lineTo(cx + 2, top);
+    ctx.bezierCurveTo(cx + hw * 0.9, top + H * 0.45, cx + hw * 1.1, bot - H * 0.2, cx, bot - H * 0.06); ctx.closePath(); };
+  K.s.fillStyle = '#fff'; leaf(K.s); K.s.fill(); K.s.fillRect(cx - 2, bot - H * 0.08, 4, H * 0.08);
+  fillAll(K.b, 0.62, w, h);
+  K.b.strokeStyle = gray(0.8); K.b.lineWidth = 7; leaf(K.b); K.b.stroke();
+  K.b.strokeStyle = gray(0.38); K.b.lineWidth = 3.5; K.b.beginPath(); K.b.moveTo(cx, h - m); K.b.lineTo(cx, top + H * 0.06); K.b.stroke();
+  K.g.strokeStyle = gray(0.72); K.g.lineWidth = 1.2;
+  for (const f of [-0.6, -0.32, 0.32, 0.6]) { K.g.beginPath(); K.g.moveTo(cx + f * hw * 0.5, bot - H * 0.1); K.g.quadraticCurveTo(cx + f * hw * 0.95, top + H * 0.5, cx + f * 4, top + H * 0.08); K.g.stroke(); }
+  fillAll(K.a, 0.08, w, h);
+};
+// batang bambu (Angklung): tabung tegak empat ruas, pangkal di bawah, ujung atas dipotong miring seperti tabung angklung; bayangan
+// silinder di ramp (kuning terang di tengah → hijau di tepi), buku = cincin gelap sedikit menonjol (emisi: pendar buku)
+DRAW.batang_bambu = function (K, w, h) {
+  const cx = w / 2, m = SPREAD + 2, top = m + 4, bot = h - m, hw = 11;
+  K.s.fillStyle = '#fff'; K.s.beginPath(); K.s.moveTo(cx - hw, bot); K.s.lineTo(cx - hw, top + 14); K.s.lineTo(cx + hw, top); K.s.lineTo(cx + hw, bot); K.s.closePath(); K.s.fill();
+  const nodes = [0.22, 0.46, 0.7, 0.9].map((v) => bot - (bot - top) * v);
+  for (const y of nodes) K.s.fillRect(cx - hw - 2, y - 2, hw * 2 + 4, 4);
+  const g = K.b.createLinearGradient(cx - hw, 0, cx + hw, 0); g.addColorStop(0, gray(0.64)); g.addColorStop(0.4, gray(0.1)); g.addColorStop(0.6, gray(0.18)); g.addColorStop(1, gray(0.72));
+  K.b.fillStyle = g; K.b.fillRect(0, 0, w, h);
+  K.g.strokeStyle = gray(0.45); K.g.lineWidth = 3; for (const y of nodes) { K.g.beginPath(); K.g.moveTo(cx - hw - 2, y); K.g.lineTo(cx + hw + 2, y); K.g.stroke(); }
+  K.g.strokeStyle = gray(0.86); K.g.lineWidth = 1; for (const x of [-6, -2, 3, 7]) { K.g.beginPath(); K.g.moveTo(cx + x, bot); K.g.lineTo(cx + x, top + 16); K.g.stroke(); }
+  K.a.strokeStyle = gray(0.6); K.a.lineWidth = 4; for (const y of nodes) { K.a.beginPath(); K.a.moveTo(cx - hw, y); K.a.lineTo(cx + hw, y); K.a.stroke(); }
+};
+// ikan (Terumbu): ikan karang ramping tampak atas, KEPALA DI ATAS sel, ekor bercabang di bawah, sepasang sirip dada; kepala-badan
+// kuning keemasan → ekor koral, sirip toska, mata nila; tulang punggung & sisik di kanal detail; emisi: badan sedang, ekor & sirip kuat
+DRAW.ikan = function (K, w, h) {
+  const cx = w / 2, m = SPREAD + 3, top = m + 2, bot = h - m, H = bot - top, bw = w * 0.2;
+  const body = (ctx) => { ctx.beginPath(); ctx.moveTo(cx, top);
+    ctx.bezierCurveTo(cx + bw * 1.15, top + H * 0.12, cx + bw * 1.0, top + H * 0.5, cx + bw * 0.18, top + H * 0.72); ctx.lineTo(cx - bw * 0.18, top + H * 0.72);
+    ctx.bezierCurveTo(cx - bw * 1.0, top + H * 0.5, cx - bw * 1.15, top + H * 0.12, cx, top); ctx.closePath(); };
+  const tail = (ctx) => { ctx.beginPath(); ctx.moveTo(cx - bw * 0.16, top + H * 0.7); ctx.quadraticCurveTo(cx - bw * 0.9, top + H * 0.88, cx - bw * 1.25, bot);
+    ctx.quadraticCurveTo(cx - bw * 0.3, top + H * 0.9, cx, top + H * 0.86); ctx.quadraticCurveTo(cx + bw * 0.3, top + H * 0.9, cx + bw * 1.25, bot);
+    ctx.quadraticCurveTo(cx + bw * 0.9, top + H * 0.88, cx + bw * 0.16, top + H * 0.7); ctx.closePath(); };
+  const fins = (ctx) => { for (const sg of [-1, 1]) { ctx.beginPath(); ctx.moveTo(cx + sg * bw * 0.85, top + H * 0.24); ctx.quadraticCurveTo(cx + sg * bw * 1.9, top + H * 0.3, cx + sg * bw * 1.6, top + H * 0.42);
+    ctx.quadraticCurveTo(cx + sg * bw * 1.2, top + H * 0.36, cx + sg * bw * 0.8, top + H * 0.36); ctx.closePath(); ctx.fill(); } };
+  K.s.fillStyle = '#fff'; body(K.s); K.s.fill(); tail(K.s); K.s.fill(); fins(K.s);
+  vgrad(K.b, w, h, [[0, 0.46], [0.6, 0.52], [0.75, 0.62], [1, 0.66]]);
+  K.b.fillStyle = gray(0.33); fins(K.b);
+  K.b.fillStyle = gray(0.98); for (const sg of [-1, 1]) { K.b.beginPath(); K.b.arc(cx + sg * bw * 0.55, top + H * 0.1, 3.2, 0, Math.PI * 2); K.b.fill(); }
+  K.g.strokeStyle = gray(0.55); K.g.lineWidth = 3; K.g.beginPath(); K.g.moveTo(cx, top + H * 0.14); K.g.lineTo(cx, top + H * 0.7); K.g.stroke();
+  K.g.strokeStyle = gray(0.75); K.g.lineWidth = 1.2; for (let i = 1; i < 6; i++) { const y = top + H * (0.15 + i * 0.09); K.g.beginPath(); K.g.moveTo(cx - bw * 0.8, y); K.g.quadraticCurveTo(cx, y - 7, cx + bw * 0.8, y); K.g.stroke(); }
+  fillAll(K.a, 0.5, w, h); K.a.fillStyle = gray(0.95); tail(K.a); K.a.fill(); fins(K.a);
+};
+// manta (Terumbu, siluet pahlawan): pari manta tampak atas, KEPALA DI ATAS sel; sayap lebar menyapu ke belakang, sepasang sirip
+// kepala, ekor cambuk tipis di bawah; punggung nila gelap dengan bercak bahu putih (chevron), tepi toska berpendar (siluet terbaca
+// di depan langit maupun tanah)
+DRAW.manta = function (K, w, h) {
+  const cx = w / 2, m = SPREAD + 4;
+  const shape = (ctx) => { ctx.beginPath(); ctx.moveTo(cx - 20, m + 30);
+    ctx.quadraticCurveTo(cx - 26, m + 12, cx - 15, m + 6); ctx.quadraticCurveTo(cx - 9, m + 16, cx - 8, m + 26);   // sirip kepala kiri
+    ctx.quadraticCurveTo(cx, m + 22, cx + 8, m + 26);                                                              // tepi mulut
+    ctx.quadraticCurveTo(cx + 9, m + 16, cx + 15, m + 6); ctx.quadraticCurveTo(cx + 26, m + 12, cx + 20, m + 30);  // sirip kepala kanan
+    ctx.bezierCurveTo(cx + 60, m + 40, cx + 100, m + 70, w - m, m + 108);                                          // tepi depan sayap kanan
+    ctx.bezierCurveTo(w - m - 30, m + 112, cx + 50, m + 120, cx + 22, m + 160);                                    // tepi belakang sayap kanan
+    ctx.quadraticCurveTo(cx + 10, m + 172, cx + 4, m + 176); ctx.lineTo(cx - 4, m + 176); ctx.quadraticCurveTo(cx - 10, m + 172, cx - 22, m + 160);
+    ctx.bezierCurveTo(cx - 50, m + 120, m + 30, m + 112, m, m + 108); ctx.bezierCurveTo(cx - 100, m + 70, cx - 60, m + 40, cx - 20, m + 30); ctx.closePath(); };
+  K.s.fillStyle = '#fff'; shape(K.s); K.s.fill();
+  K.s.strokeStyle = '#fff'; K.s.lineWidth = 3; K.s.lineCap = 'round'; K.s.beginPath(); K.s.moveTo(cx, m + 174); K.s.quadraticCurveTo(cx + 3, m + 205, cx - 2, h - m); K.s.stroke(); // ekor cambuk
+  fillAll(K.b, 0.95, w, h);
+  K.b.strokeStyle = gray(0.33); K.b.lineWidth = 6; K.b.lineJoin = 'round'; shape(K.b); K.b.stroke();                  // tepi toska
+  K.b.fillStyle = gray(0.03); for (const sg of [-1, 1]) { K.b.beginPath(); K.b.moveTo(cx + sg * 14, m + 44); K.b.quadraticCurveTo(cx + sg * 46, m + 52, cx + sg * 64, m + 84); K.b.quadraticCurveTo(cx + sg * 40, m + 66, cx + sg * 12, m + 60); K.b.closePath(); K.b.fill(); } // bercak bahu putih
+  K.g.strokeStyle = gray(0.5); K.g.lineWidth = 2; K.g.beginPath(); K.g.moveTo(cx - 9, m + 30); K.g.quadraticCurveTo(cx, m + 27, cx + 9, m + 30); K.g.stroke();  // mulut
+  for (let i = 0; i < 4; i++) for (const sg of [-1, 1]) { K.g.beginPath(); K.g.moveTo(cx + sg * (16 + i * 4), m + 100 + i * 6); K.g.lineTo(cx + sg * (22 + i * 4), m + 104 + i * 6); K.g.stroke(); } // celah insang
+  K.g.strokeStyle = gray(0.7); K.g.lineWidth = 3; K.g.beginPath(); K.g.moveTo(cx, m + 40); K.g.lineTo(cx, m + 170); K.g.stroke();  // punggung
+  fillAll(K.a, 0.1, w, h); K.a.strokeStyle = gray(0.85); K.a.lineWidth = 6; K.a.lineJoin = 'round'; shape(K.a); K.a.stroke();
+  K.a.fillStyle = gray(0.35); for (const sg of [-1, 1]) { K.a.beginPath(); K.a.moveTo(cx + sg * 14, m + 44); K.a.quadraticCurveTo(cx + sg * 46, m + 52, cx + sg * 64, m + 84); K.a.quadraticCurveTo(cx + sg * 40, m + 66, cx + sg * 12, m + 60); K.a.closePath(); K.a.fill(); }
 };
 
 export function createFxAtlas() {

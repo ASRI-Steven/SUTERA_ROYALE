@@ -128,6 +128,14 @@ export const GUN_SKINS = [
     { tracer: [8, 4.6, 1.2], flash: [8, 4.8, 1.6], flame: { style: 'fire', c1: '#ff8a1a', c2: '#ffe7a0', size: 0.045 }, glow: true, voice: 'wayang', emblem: 'kayon', color: '#e8a33a', color2: '#1a1410', fx: { id: 'kayon' } }),
   G('gun_maung', 'Loreng Maung', 'epik', 'satwa', 'Loreng bulu jingga-hitam dengan sisi bawah krem, doff tanpa cahaya. Tembakan menggeram rendah; kill disambut sabetan cakar.', GUN_FX.maung,
     { tracer: [8, 3.6, 1.0], flash: [7.5, 3.8, 1.4], flame: { style: 'glint', c1: '#ff8a1a', c2: '#fff1d0' }, glow: true, voice: 'auman', emblem: 'maung', color: '#ec8a2a', color2: '#141008', fx: { id: 'maung' } }),
+  // ---- Skin v2 M3b ----
+  G('gun_lurik', 'Lurik', 'biasa', 'wastra', 'Tenun lurik bergaris lurus halus sogan, nila, dan krem searah laras, doff seperti kain. Baja gelap tanpa kilap, aksen kuningan pudar.', GUN_FX.lurik, { color: '#8a5a3a' }),
+  G('gun_komodo', 'Sisik Komodo', 'langka', 'satwa', 'Sisik manik komodo abu-zaitun yang kasar dan doff, sesekali manik kuning pudar. Peluru yang mengenai sasaran memercikkan gugus sisik.', GUN_FX.komodo,
+    { tracer: [5.2, 5.4, 2.2], color: '#8f9470', color2: '#d8c23a', fx: { id: 'dampak', shape: 'sisik', pal: 'komodo', lite: true } }),
+  G('gun_angklung', 'Bambu Angklung', 'epik', 'panggung', 'Ruas bambu kuning-hijau berbuku dengan ikatan rotan beranyam, satin tanpa cahaya. Tembakan berbunyi angklung; kill menumbuhkan rumpun bambu.', GUN_FX.angklung,
+    { tracer: [6.4, 6.2, 1.8], flash: [6.2, 5.8, 2.0], flame: { style: 'glint', c1: '#d9c24a', c2: '#fff6c8' }, glow: true, voice: 'angklung', emblem: 'angklung', color: '#d9c24a', color2: '#4a7a2a', fx: { id: 'angklung' } }),
+  G('gun_terumbu', 'Terumbu Raja', 'legendaris', 'bahari', 'Air toska berkaustik dengan karang merah muda dan kawanan ikan kecil yang berenang ke moncong, berpernis. Tembakan berbunyi gelembung; kill ditutup pusaran ikan dan manta.', GUN_FX.terumbu,
+    { coat: true, tracer: [1.8, 6.5, 6.0], flash: [2.2, 6.0, 5.6], flame: { style: 'glow', c1: '#19c9c0', c2: '#e8fffa' }, glow: true, voice: 'gelembung', emblem: 'terumbu', color: '#19c9c0', color2: '#ff8a7a', fx: { id: 'terumbu' } }),
 ];
 const BY = new Map([...CHAR_SKINS, ...GUN_SKINS].map((s) => [s.id, s]));
 export const skinById = (id) => BY.get(id) || null;
@@ -135,7 +143,8 @@ export const skinById = (id) => BY.get(id) || null;
 // ---------- Bundel: set skin senjata + skin karakter ----------
 // Harga = jumlah harga barang yang BELUM dimiliki (tanpa diskon: tangga harga utuh). Bonus kosmetik bila keduanya dipakai:
 // finisher kill naik satu tingkat (game/fxlib.js kill → bonus). Baris yang salah satu id-nya belum ada di katalog dilewati
-// (bundel skin baru boleh didaftarkan lebih dulu; tampil setelah kostumnya ada).
+// (bundel skin baru boleh didaftarkan lebih dulu; tampil setelah kostumnya ada). kostum: true = baris baru Skin v2 M3b yang
+// baru tampil bila skin karakternya sudah berkostum bermodel (C(...) dengan costume: true; tanpa itu toko menjual ganti-palet).
 export const BUNDLES = [
   { id: 'set_merak', name: 'Set Dadak Merak', gun: 'gun_reog', char: 'char_warok' },
   { id: 'set_garuda', name: 'Set Garuda Emas', gun: 'gun_garuda', char: 'char_garuda' },
@@ -146,8 +155,14 @@ export const BUNDLES = [
   { id: 'set_empu', name: 'Set Pusaka Empu', gun: 'gun_keris', char: 'char_empu' },
   { id: 'set_wastra', name: 'Set Wastra', gun: 'gun_songket', char: 'char_batik' },
   { id: 'set_kencana', name: 'Set Kencana', gun: 'gun_mutiara', char: 'char_kencana' },
+  // Skin v2 M3b (rancangan §4.4): kostum pasangannya diantrekan ke alur Kostum
+  { id: 'set_kayon', name: 'Set Kayon', gun: 'gun_kayon', char: 'char_punggawa', kostum: true },
+  { id: 'set_maung', name: 'Set Maung', gun: 'gun_maung', char: 'char_maung', kostum: true },
+  { id: 'set_samudra', name: 'Set Samudra Raja', gun: 'gun_terumbu', char: 'char_manta', kostum: true },
+  { id: 'set_angklung', name: 'Set Angklung', gun: 'gun_angklung', char: 'char_angklung', kostum: true },
+  { id: 'set_komodo', name: 'Set Komodo', gun: 'gun_komodo', char: 'char_ranger', kostum: true },
 ];
-export const bundles = () => BUNDLES.filter((b) => BY.has(b.gun) && BY.has(b.char));
+export const bundles = () => BUNDLES.filter((b) => BY.has(b.gun) && BY.has(b.char) && (!b.kostum || BY.get(b.char).costume));
 export const bundleById = (id) => bundles().find((b) => b.id === id) || null;
 export const bundleOf = (id) => bundles().find((b) => b.gun === id || b.char === id) || null;
 export const bundlePrice = (b) => (owns(b.gun) ? 0 : BY.get(b.gun).price) + (owns(b.char) ? 0 : BY.get(b.char).price);
