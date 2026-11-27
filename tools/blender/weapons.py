@@ -2094,6 +2094,8 @@ FIT_ONLY = {'shotgun'}  # hanya bagian bergerak itu (pompa, bukan laras di atasn
 FINGER_GAP = {'pdw': 0.0016, 'shotgun': 0.0016}  # M4c C4: jarak jari kiri ke kulit per jenis (bawaan wrap_chain 0,8 mm)
 PUMP_BACK = 0.085  # langkah pompa Badai di runtime (weapons.js: pz 0,085), tangan kiri ikut pompa
 HAND_NV = {}
+THUMB_CLEAR = ('burst', 'pdw', 'dmr', 'smg')  # M4d: ibu jari kiri dilonggarkan dari rakitan (thumb_clear); jenis lain tidak berubah
+THUMB_MARGIN = 0.0006  # celah minimum ibu jari (pangkal, ruas, sendi, tenar) ke kulit rakitan
 
 
 def hand_pen(hb, objs, kind):
@@ -2160,6 +2162,119 @@ def hold_bvh(objs):
         V_ += [M @ v.co for v in ob.data.vertices]
         P_ += [tuple(i + o0 for i in p.vertices) for p in ob.data.polygons]
     return BVHTree.FromPolygons(V_, P_, all_triangles=False, epsilon=0.0)
+
+
+_SD_DIRS = (Vector((1, 0, 0)), Vector((0, 0, 1)), Vector((-0.577, 0.577, -0.577)))
+
+
+def signed_dist(bvh, p, rmax=0.05):
+    """M4d: jarak bertanda titik p ke rakitan (find_nearest + paritas sinar seperti hand_pen): < 0 = di dalam."""
+    loc, _n, _i, d = bvh.find_nearest(p, rmax)
+    if loc is None:
+        return rmax
+    k = 0
+    for dd in _SD_DIRS:
+        n, q = 0, p.copy()
+        for _ in range(64):
+            hit = bvh.ray_cast(q, dd, 1.0)
+            if hit[0] is None:
+                break
+            n += 1
+            q = hit[0] + dd * 1e-6
+        k += n % 2
+    return -d if k >= 2 else d
+
+
+_UNIT_SPHERE = []
+
+
+def thumb_clear(kind, bvh, c, ez, pts, rads, jr):
+    """M4d: ibu jari kiri dilonggarkan dari seluruh rakitan senjata (bvh, sama dengan hand_pen). pts = [cmc, mcp, ip, ujung],
+    rads = jari-jari ruas di tiap titik, jr = jari-jari bola sendi (jr[0] = bola pangkal cmc). Contoh: bola cmc, sendi 1–3, dan
+    t = 0,25/0,5/0,75 tiap ruas; kekurangan = r + THUMB_MARGIN − sd. Sendi ujung ruas (bukan cmc) digeser radial keluar dari
+    sumbu penampang c sejauh kekurangannya (≤ 12 putaran, ≤ 6 mm per sendi); ruas pertama yang masih kurang sesudah 3 putaran
+    diberi sendi sisipan di contoh terburuk; bola cmc yang masuk diturunkan sepanjang −ez (≤ 4 mm). Tenar di tengah cmc → sendi
+    berikutnya, lalu dikecilkan (rx, rz × 0,9; min 0,75) dan bila perlu digeser radial keluar (≤ 6 mm) sampai bebas.
+    Kembali (pts, rads, jr, tenar (pusat, sumbu, rx, ry, rz))."""
+    if not _UNIT_SPHERE:
+        bs = p_sphere(1.0, 12, 7)
+        _UNIT_SPHERE.extend(v.co.copy() for v in bs.verts)
+        bs.free()
+    pts, rads, jr = [Vector(p) for p in pts], list(rads), list(jr)
+    TS = (0.25, 0.5, 0.75)
+    sd = lambda p: signed_dist(bvh, p)
+
+    def radial(p):
+        u = Vector((p.x - c[0], 0.0, p.z - c[1]))
+        return u.normalized() if u.length > 1e-9 else Vector((-1.0, 0.0, 0.0))
+
+    def ten_verts(center, ax, rx, ry, rz):
+        ay = Vector(ax).normalized()
+        ax_ = ay.orthogonal().normalized()
+        M = T(*center) @ frame_m(ax_, ay, ax_.cross(ay)) @ Matrix.Diagonal((rx, ry, rz, 1.0))
+        return [M @ v for v in _UNIT_SPHERE]
+
+    def elements(ten):  # kedalaman maks per elemen (mm, > 0 = masuk; tanpa celah)
+        e = {'cmc': jr[0] - sd(pts[0])}
+        for k in range(len(pts) - 1):
+            e['ruas%d' % (k + 1)] = max(rads[k] + (rads[k + 1] - rads[k]) * t - sd(pts[k].lerp(pts[k + 1], t)) for t in TS)
+        for k in range(1, len(pts)):
+            e['sendi%d' % k] = jr[k] - sd(pts[k])
+        e['tenar'] = max(-sd(v) for v in ten_verts(*ten))
+        return ' '.join('%s %+.2f' % (k, v * 1000) for k, v in e.items())
+    ten0 = (pts[0].lerp(pts[1], 0.42) - ez * 0.002, pts[1] - pts[0], 0.0125, 0.024, 0.0135)  # tenar lama (pembanding)
+    log('ibu jari', kind, 'sebelum (mm)', elements(ten0))
+    moved, drop, ins, rounds = [0.0] * len(pts), 0.0, None, 0
+    for it in range(12):
+        need, w1 = [0.0] * len(pts), (0.0, None)
+        dc = jr[0] + THUMB_MARGIN - sd(pts[0])
+        for k in range(len(pts) - 1):
+            for t in TS:
+                dfc = rads[k] + (rads[k + 1] - rads[k]) * t + THUMB_MARGIN - sd(pts[k].lerp(pts[k + 1], t))
+                if dfc > 0.0:
+                    need[k + 1] = max(need[k + 1], dfc)
+                    if k == 0 and dfc > w1[0]:
+                        w1 = (dfc, t)
+        for k in range(1, len(pts)):
+            need[k] = max(need[k], jr[k] + THUMB_MARGIN - sd(pts[k]))
+        if dc <= 0.0 and max(need) <= 0.0:
+            break
+        if it == 3 and ins is None and w1[1] is not None:  # sendi sisipan di contoh terburuk ruas pertama
+            t = w1[1]
+            r = rads[0] + (rads[1] - rads[0]) * t
+            pts.insert(1, pts[0].lerp(pts[1], t))
+            rads.insert(1, r)
+            jr.insert(1, r * 1.06)
+            moved.insert(1, 0.0)
+            need.insert(1, w1[0])
+            ins = t
+        rounds += 1
+        if dc > 0.0 and drop < 0.004:
+            s_ = min(dc, 0.004 - drop)
+            pts[0] = pts[0] - ez * s_
+            drop += s_
+        for k in range(1, len(pts)):
+            if need[k] > 0.0 and moved[k] < 0.006:
+                s_ = min(need[k], 0.006 - moved[k])
+                pts[k] = pts[k] + radial(pts[k]) * s_
+                moved[k] += s_
+    center, ax, sc, sh = pts[0].lerp(pts[1], 0.5), pts[1] - pts[0], 1.0, 0.0
+    for _ in range(12):
+        pen = max(THUMB_MARGIN - sd(v) for v in ten_verts(center, ax, 0.0125 * sc, 0.024, 0.0135 * sc))
+        if pen <= 0.0:
+            break
+        if sc > 0.75 + 1e-9:
+            sc = max(0.75, sc * 0.9)
+        elif sh < 0.006:
+            s_ = min(pen, 0.006 - sh)
+            center = center + radial(center) * s_
+            sh += s_
+        else:
+            break
+    ten = (center, ax, 0.0125 * sc, 0.024, 0.0135 * sc)
+    log('ibu jari', kind, 'sesudah (mm)', elements(ten), '| putaran %d, geser sendi (mm) %s, cmc turun %.1f mm, sisipan %s, tenar x%.2f geser %.1f mm' % (
+        rounds, ' '.join('%.1f' % (m * 1000) for m in moved[1:]), drop * 1000, ('t=%.2f' % ins) if ins is not None else '-', sc, sh * 1000))
+    return pts, rads, jr, ten
 
 
 class Hull:
@@ -2256,7 +2371,7 @@ def ellipsoid(B, center, ax, rx, ry, rz, mat='glove'):
     put(B, p_sphere(1.0, 12, 7), mat, M)
 
 
-def build_hand_l_fit(kind, bvh, guard):
+def build_hand_l_fit(kind, bvh, guard, bvh_all=None):
     """Tangan kiri yang dipaskan ke pelindung tangan/pompa senjata kind (koordinat senjata). Kembali: (bmesh di koordinat
     senjata, pusat telapak). Telapak dimiringkan beta (normal menghadap kanan-atas) lalu ditempel ke kulit penampang;
     beta disetel sampai ujung jari tengah berhenti di sisi kanan atas (± 30–55°), tidak melewati punggung pelindung."""
@@ -2377,10 +2492,17 @@ def build_hand_l_fit(kind, bvh, guard):
     mcp_t = side(gy - 0.004, am, rt[1] + 0.0015)
     ip_t = side(gy + 0.027, am - 6.0, rt[2] + 0.0012)
     tip_t = side(gy + 0.051, am - 10.0, rt[3] + 0.0008)
-    put(B, p_chain([cmc, mcp_t, ip_t, tip_t], list(rt), 9, False, False), 'glove')
-    for p_, r_ in ((mcp_t, rt[1] * 1.06), (ip_t, rt[2] * 1.06), (tip_t, rt[3])):
-        put(B, p_sphere(r_, 9, 5), 'glove', T(*p_))
-    ellipsoid(B, cmc.lerp(mcp_t, 0.42) - ez * 0.002, mcp_t - cmc, 0.0125, 0.024, 0.0135)  # pangkal ibu jari (tenar)
+    if kind in THUMB_CLEAR and bvh_all is not None:  # M4d: ibu jari dilonggarkan dari seluruh rakitan (Petir, Lebah, Elang, Kilat)
+        tp, tr, tj, ten = thumb_clear(kind, bvh_all, c, ez, [cmc, mcp_t, ip_t, tip_t], rt, (rt[0], rt[1] * 1.06, rt[2] * 1.06, rt[3]))
+        put(B, p_chain(tp, tr, 9, False, False), 'glove')
+        for p_, r_ in zip(tp[1:], tj[1:]):
+            put(B, p_sphere(r_, 9, 5), 'glove', T(*p_))
+        ellipsoid(B, *ten)  # pangkal ibu jari (tenar)
+    else:
+        put(B, p_chain([cmc, mcp_t, ip_t, tip_t], list(rt), 9, False, False), 'glove')
+        for p_, r_ in ((mcp_t, rt[1] * 1.06), (ip_t, rt[2] * 1.06), (tip_t, rt[3])):
+            put(B, p_sphere(r_, 9, 5), 'glove', T(*p_))
+        ellipsoid(B, cmc.lerp(mcp_t, 0.42) - ez * 0.002, mcp_t - cmc, 0.0125, 0.024, 0.0135)  # pangkal ibu jari (tenar)
     wrist = P + ex * (-0.019) + ey * (-0.047) + ez * (-0.007)
     HAND_NV[kind] = (n_palm, n_fing, len(B.verts))  # batas verteks telapak | jari | ibu jari (lengan sesudahnya), untuk hand_pen
     arm_parts(B, wrist, ARM_L, seed=2.3, length=SLEEVE_FIT)
@@ -3043,7 +3165,8 @@ def build_all():
         if kind in HAND_L_OF:  # revolver: gagang sama dengan pistol → tangan penyangga yang sama
             d['guard'] = tuple(pistol_palm())
         else:
-            hb, hc = build_hand_l_pistol() if kind == 'pistol' else build_hand_l_fit(kind, hold_bvh(hold), Vector(d['guard']))
+            hb, hc = build_hand_l_pistol() if kind == 'pistol' else build_hand_l_fit(kind, hold_bvh(hold), Vector(d['guard']),
+                                                                                       hold_bvh(objs[n0:]) if kind in THUMB_CLEAR else None)
             d['guard'] = tuple(hc)
             if kind != 'pistol':
                 log('tangan kiri', kind, 'tembus maks (mm, >0 masuk; pompa depan/belakang)', hand_pen(hb, objs[n0:], kind))
