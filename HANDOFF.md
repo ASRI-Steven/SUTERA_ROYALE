@@ -1795,3 +1795,85 @@ Polesan yang terputus 25 Nov (`720936e` seams + WIP 3 skrip Blender) dilanjutkan
 - **Alat baru** (lokal): `.wt/_tools/tas_cek2.js` (jarak bertanda ke segitiga dada). `tas_cek.js` lama salah memasangkan titik pada
   tas baru.
 - **Belum dikerjakan**: M3b-2 (lima kostum), M3c, M4–M6. `rig.js`/`skins.js` tidak disentuh.
+
+## 50. Hotfix pintu — daun terbuka ber-collider (26–27 Nov) — SUDAH di main lokal (`1489ea3`, digabung bersama §51), `?v=202611271655`; BELUM push
+
+Rancangan Fable `docs/rancangan/2026-11-26/pintu.md`, eksekutor Opus di `.wt/pintu`. Commit di `wip/pintu`: `5403a7d` daun ber-collider
++ nav, `f72c033` `fitDoor`, `69f4c64` bot menutup/melewati daun, `14856da` kinerja (satu poligon per daun).
+
+- **Laporan Steven**: pintu terbuka masih bisa ditembus. Akar: `setDoor` hanya mematikan poligon celah; daun terbuka tidak punya collider.
+- **Perbaikan**: tiap daun punya satu poligon 0,07 m (`collide.js leafFlat/leafPolys/leafPlace`, `D.lp`, tag `leaf`; +23.001 poligon,
+  total 325.240 di browser), ditulis ulang menurut arah saat dibuka dan dinyalakan/dimatikan lewat `h`, sehingga gerak pemain/bot,
+  peluru, `los`, dan kamera ikut. Daun memadat setelah animasi 0,3 dtk dan bila tempatnya kosong (`pending`, `col.doorTick` di
+  `main.js`). `fitDoor` (malas, sekali per pintu; kandidat sekali per daun). Nav melewati `P.leaf`.
+- **Diuji**: audit 13.766 pintu (daun tembus 1/324.054 — kasus batas D8505, ditutup di §51; celah lolos 13.755/13.755 sama dengan main;
+  tertutup tembus 0); bot 99 Sulit 300 dtk; kinerja (`resolve` ≈ +8 % kasar, `resetDoors` ±45–83 ms); uji asap 0 galat.
+- **Belum diuji**: ponsel/Hemat, pertandingan penuh, kendaraan menabrak daun, daun bersudut < 90° (tidak ada di peta).
+- **Kekurangan** (sebagian ditangani §51): bot membuat daun mengalah (`leafYield`) dan `unstick` naik; daun yang berayun ke luar
+  menahan kendaraan; daun terbuka menghalangi 6 celah sekat; offset collider 3,5 cm.
+
+## 51. Pintu-2 — bot dan daun pintu terbuka (27 Nov) — SUDAH di main lokal (`1489ea3`), `?v=202611271655`; BELUM push
+
+Lanjutan §50. Rancangan Fable `docs/rancangan/2026-11-27/pintu2.md`, eksekutor Opus di `.wt/pintu2` (dari `14856da`). Commit:
+`dbcdce4` garis tengah, `f28e64d` `resolve` normal sisi, `0ab5667` `fitDoor` S1, `dff52f0` `doorClear` sektor + tutup dari belakang
+daun, `ebd1e2c` bot mengitari ujung daun, `73b2571` arah ayun (di-revert `0f6ac68`). Hanya `collide.js` dan `bots.js`.
+
+- **Akar**: `doorClear` menolak bot di belakang daun (kontak 0,42 m, batas 0,45 m), sehingga bot yang tertahan selalu memakai
+  `leafYield` dan terlihat menembus daun.
+- **Perbaikan**: `doorClear` memakai sektor ayun yang tepat (`sectorHit`); bot menutup pintu dari belakang daun, atau mengitari ujung
+  daun (`bots.js leafBlock`, `ai.leafGo`). Arah ayun menurut jalur pembuka dicoba lalu di-revert (kitar oleh pembuka naik). `fitDoor`
+  punya aturan lunak S1 lorong ambang (`corr`); S2 ujung buntu dibuang (mencoret arah ke dalam di > 3 % pintu). Hasil `fitDoor`: arah
+  dicoret 17, sudut dikurangi 8 (kamar mandi 75°), engsel dibalik 0, aturan lunak dilanggar 2, `ghost` 0. `crossed()` melarang garis
+  tengah daun terseberangi; `resolve` mendorong pusat yang tepat di tepi menurut normal sisi (D8505: toleransi t + cabang `d < 1e-7`).
+- **Diuji**: bot 99 Sulit 300 dtk × 3 benih vs main: `yield` 1/3/0 (hotfix 86/81); `unstick` per 1 juta botFrame 89,2 vs 97,4;
+  `tindihDaun` 21 (hotfix 115,5); `lintas.daun` 0. Audit 13.766 pintu: daun tembus 0/323.948, `regresiSekat` 0, celah lolos
+  13.755/13.755. Uji asap 0 galat (cabang dan gabung).
+- **Diterima sebagai derau** (diukur saat mesin sibuk 4 agen; ukur ulang saat mesin sepi): `macetDaun` 57,6 vs main 28,8 per 1 juta;
+  `unstickDaun` 13 di satu benih; kinerja vs hotfix `resolve` 1,03×, `bots.update` 1,07× (kasar); `resetDoors` 49 ms.
+- **Belum diuji**: ponsel/Hemat, pertandingan penuh, gerak mengitari dilihat mata, pemain vs bot di pintu.
+- **Kekurangan**: daun ke luar menahan kendaraan; F tutup ditolak saat pemain di busur; bit 16: D6845, D13432; #4418 (`audit-bangunan`)
+  tetap.
+
+## 52. Skin v2 M3b — Terumbu Raja, Bambu Angklung, Sisik Komodo, Lurik (27 Nov) — SUDAH di main lokal (`1046a6e`), `?v=202611271658`; BELUM push
+
+Rancangan Fable `docs/rancangan/2026-11-26/skinv2-m3b.md`, eksekutor Opus di `.wt/skinv2-m3`. Commit: `beaf11b`, `e3df916`, `86ae532`,
+`7aec868`, `67eb417`, `2cd10ed`. File: `audio.js`, `fxlib.js`, `fxshapes.js`, `skinfx.js`, `skins.js`.
+
+- **Skin baru**: `gun_terumbu` (legendaris, SF_GUN 23), `gun_angklung` (epik, 27), `gun_komodo` (langka, lite, 34), `gun_lurik`
+  (biasa, shader saja, 37).
+- **Atlas**: sel `ikan`, `manta`, `daun_bambu`, `batang_bambu`, `sisik` (tanpa `busur`); palet `terumbu`, `angklung`, `komodo`;
+  terpakai 85,16 %; sisa praktis 13 sel 128² atau 1 sel 256².
+- **Suara**: `gelembung` (keluarga baru `water`), `angklung` (`wood`); keduanya lulus uji 13 luring.
+- **Bundel**: 5 baris terdaftar (`set_kayon`, `set_maung`, `set_samudra`, `set_angklung`, `set_komodo`); tampil setelah kostum
+  ber-`costume: true` ada. Tampil sekarang: 9 bundel lama.
+- **Biaya**: Penuh vs Mati tak terbedakan dari derau ±0,3–0,5 ms (kasar); puncak finisher Terumbu +0,40 ms median (kasar); puncak 21 VM
+  / 41 dunia; program shapefx tetap, bahan senjata +8 per skin (= Maung); JS +37,6 KB (gzip +10,1 KB).
+- **Diuji**: uji 1–6, 9, 10, 11 (kasar), 13 (luring), 14, 15; orang ketiga, bot, Hemat, efek Mati; asap gabung 0 galat.
+  **Belum diuji**: telinga Steven untuk suara; mesin diam untuk GPU; kendaraan; kedip saat bergerak; perangkat nyata.
+- **Lembar tinjauan**: `.wt/_shots/2026-11-26/skinv2/tinjau-*.jpg` + `penilaian.txt` (belum dilihat Steven).
+- **Menyimpang dari rancangan**: `ikan` [128,256] kepala di atas; busur bunyi = cincin utuh; Komodo tanpa debu; `FINISH.terumbu`
+  (bukan `FINISH.gelembung`); manta memakai dk = d/42; emisi palet komodo rendah, bukan nol; commit susulan 6.
+- **Kekurangan**: cangkang `killPulse` kill ≥ 3 ikut pada Angklung/Terumbu (warisan M3a, `weapons.js`); manta tanpa kepak; garis Lurik
+  tak terbaca dari 5 m; ikan pusaran berupa garis kecil dari ≥ 15 m; dampak Komodo redup. Teks bundel `lobby.js:451` menampilkan bonus
+  finisher juga untuk `set_komodo` (lite).
+- **Keputusan sebelum M4 (§5 rancangan)**: **B** — halaman 2 statis 2048×512 untuk semua tema M4–M5, total 12 MB (diputuskan integrator
+  27 Nov atas mandat Steven "lu atur aja"). Alasan: A gagal syarat ≤ 8 ms per irisan (sel [256,512] 12,5 ms; `need()` terumbu 19,6 ms /
+  kayon 27,7 ms; p95 lobi 27,6 ms saat atlas dibangun) dan menambah bangun ulang per tema; C mengaburkan pahlawan (gunungan/manta) pada 3 m.
+- **Antrean ke Kostum**: `char_manta`, `char_angklung`, `char_ranger`, `char_punggawa`, `char_maung`. **Ke Senjata**: C7 (shader VM skin)
+  sekarang boleh jalan; ulangi panel (g) setelah LOD1/shader VM.
+- **Berikutnya**: M4 (Phinisi, Cendrawasih, Api Biru, Tari Piring, Rotan) dengan atlas B.
+
+## 53. Status 27 Nov sore — keputusan dan alur yang BELUM di main
+
+- **Gerbang 26 Nov** (Steven: "oke lanjutin sisanya"): gerbang §48/§49 diterima apa adanya — kostum ondel/kabut (tas kaku, tepi emas,
+  bercak tengkuk), Senjata G2, skin Kayon/Maung.
+- **Keputusan 27 Nov** (Steven: "lu atur aja"): gabung pintu + skin (§50–52); atlas Skin M4 = B (§52); fitur berikutnya = **zona banjir
+  + Alam Sutera live** (air naik dari kanal sehingga tanah rendah tenggelam lebih dulu; hujan BMKG mempercepat banjir; keluhan terbuka
+  menjadi kejadian di peta). Rancangan Fable menyusul di `docs/rancangan/`.
+- **Senjata M4b/M4c/M4d**: `wip/senjata-m4d` (`51be572`, 19 commit di atas `b6b7f36`), BELUM digabung (menunggu Steven). Ringkas:
+  Rajawali tetap 1,22/2,14 cm (`rig.js` tidak diubah; yang masuk ujung bawah popor ke lengan atas kanan); P9 0,78/0,90; Gada ADS 26,0 %;
+  ikon 11/11; ibu jari Petir/Lebah/Kilat belum ≤ 0; tas dada kabut vs Kobra 0,77 / Gada 0,74 cm → alur Kostum. Lembar
+  `.wt/_shots/2026-11-27/senjata/T/`.
+- **Kostum M3b-2** (Gurun, Merah Putih, Samudra, Rimba, Tenun): sedang dikerjakan di `.wt/kostum-m3b` (belum commit).
+- **Pratinjau lokal tanpa DB**: `cd bff && DB_HOST= LISTEN_ADDR=127.0.0.1:876x WEB_DIR=../.wt/<worktree>/web ./bin/alsut3d-bff`
+  (8765 main, 8767 senjata, 8768 kostum). Koin uji tetap lewat snippet konsol, per origin (port).
