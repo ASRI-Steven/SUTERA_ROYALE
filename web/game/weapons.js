@@ -501,7 +501,7 @@ const LENS_ILL = { rds: [6, 0.25, 0.12], holo: [5, 0.5, 0.15], s2: [3.2, 0.25, 0
 // material lensa okuler satu optik (dibuat per pemasangan; uniform diisi update())
 function lensMaterial(id, lensR, win) {
   const mag = id === 's2' || id === 's4' || id === 's8';
-  const U = { uRes: { value: new THREE.Vector2(1280, 720) }, uFovT: { value: 0.5 }, uAds: { value: 0 }, uK: { value: id === 's2' ? 1.2 : id === 's4' ? 1.5 : 2.2 }, uMag: { value: mag ? 1 : 0 }, uRs: { value: LENS_RS[id] || 1 },
+  const U = { uRes: { value: new THREE.Vector2(1280, 720) }, uFovT: { value: 0.5 }, uAds: { value: 0 }, uK: { value: id === 's2' ? 0.8 : id === 's4' ? 1.5 : 2.2 }, uMag: { value: mag ? 1 : 0 }, uRs: { value: LENS_RS[id] || 1 },
     uSun: { value: 0 }, uLensR: { value: lensR }, uRet: { value: LENS_RET[id] | 0 }, uIll: { value: new THREE.Vector3(...(LENS_ILL[id] || LENS_ILL.rds)) }, uWin: { value: new THREE.Vector2(...(win || [0, 0])) } };
   const m = new THREE.ShaderMaterial({ uniforms: U, vertexShader: LENS_VS, fragmentShader: LENS_FS, transparent: !mag, depthWrite: false });
   if (mag) { // digambar paling awal (bukan antrian transparan) dengan campuran alfa manual, menulis stensil 1
