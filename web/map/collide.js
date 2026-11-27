@@ -431,7 +431,23 @@ export function createCollider(D, inArea, homes) {
     }
   });
   let stamp = 0, touched = false; // touched: resolve terakhir mendorong badan (dipakai step untuk memanggil guard)
-  const q = { x: 0, y: 0 };
+  const q = { x: 0, y: 0 }, qn = { x: 0, y: 0 };
+  // normal keluar (satuan) sisi poligon a yang memuat titik tepi (px, py) — resolve, cabang pusat tepat di tepi. false = sisi merosot
+  function edgeOut(a, px, py, out) {
+    let best = Infinity, bi = -1;
+    for (let i = 0, n = a.length >> 1, j = n - 1; i < n; j = i++) {
+      const ax = a[2 * j], ay = a[2 * j + 1], dx = a[2 * i] - ax, dy = a[2 * i + 1] - ay, L = dx * dx + dy * dy;
+      if (L < 1e-18) continue;
+      const t = clamp(((px - ax) * dx + (py - ay) * dy) / L, 0, 1), ex = px - ax - dx * t, ey = py - ay - dy * t, d = ex * ex + ey * ey;
+      if (d < best) { best = d; bi = i; }
+    }
+    if (bi < 0) return false;
+    const n = a.length >> 1, j = (bi + n - 1) % n, dx = a[2 * bi] - a[2 * j], dy = a[2 * bi + 1] - a[2 * j + 1], L = Math.hypot(dx, dy);
+    let nx = dy / L, ny = -dx / L;
+    if (pipF((a[2 * bi] + a[2 * j]) / 2 + nx * 1e-4, (a[2 * bi + 1] + a[2 * j + 1]) / 2 + ny * 1e-4, a)) { nx = -nx; ny = -ny; }
+    out.x = nx; out.y = ny;
+    return true;
+  }
   // sungai & kanal (garis + lebar ≥ 3 m): potongan ≤ 4 m menjadi poligon air (bisa direnangi; padat untuk pejalan, bot,
   // kendaraan), kecuali di persilangan jalan (jembatan, sama dengan bridges() di world.js)
   const nearRoadAt = (x, y, extra) => {
@@ -541,7 +557,10 @@ export function createCollider(D, inArea, homes) {
           if (inside && G.stair) continue; // di dalam tapak tangga (jatuh lewat lubang, lompat): jangan dilempar ke tepi terdekat (sering ke luar rumah); step() & guard() menahan masuknya
           const d = closest(x, y, G.pts, q);
           if (!inside && d >= r) continue;
-          if (d < 1e-7) { x += 1e-3; moved = true; continue; }
+          if (d < 1e-7) { // pusat tepat di tepi: dorong menurut normal keluar sisi terdekat (dulu x += 1e-3 dunia: sejajar sisi yang membujur sepanjang x, tidak pernah terpisah — D8505)
+            if (edgeOut(G.pts, q.x, q.y, qn)) { x = q.x + qn.x * r; y = q.y + qn.y * r; touched = true; if (G.b >= 0) { lastTouch.b = G.b; lastTouch.t = performance.now(); } if (G.leaf) leafHit = G.leaf; } else x += 1e-3;
+            moved = true; continue;
+          }
           const s = inside ? -1 : 1;
           x = q.x + (x - q.x) / d * s * r;
           y = q.y + (y - q.y) / d * s * r;
