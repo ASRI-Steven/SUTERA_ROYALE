@@ -2085,6 +2085,54 @@ def build_hand_nade():
 ARM_L = (-0.33, -0.84, -0.43)
 FIT_HOLD = {'shotgun': ('shotgun_pump',), 'dbs': ('dbs_brk',)}  # bagian bergerak yang ikut digenggam
 FIT_ONLY = {'shotgun'}  # hanya bagian bergerak itu (pompa, bukan laras di atasnya)
+FINGER_GAP = {'pdw': 0.0016, 'shotgun': 0.0016}  # M4c C4: jarak jari kiri ke kulit per jenis (bawaan wrap_chain 0,8 mm)
+PUMP_BACK = 0.085  # langkah pompa Badai di runtime (weapons.js: pz 0,085), tangan kiri ikut pompa
+HAND_NV = {}
+
+
+def hand_pen(hb, objs, kind):
+    """Penetrasi maks (mm, > 0 = masuk) per bagian (telapak, jari, ibu jari) tangan kiri ke rakitan senjata. Di dalam = paritas
+    sinar (≥ 2 dari 3 sumbu ganjil; normal face rakitan tidak selalu konsisten), kedalaman = jarak ke face terdekat.
+    Bagian yang digenggam (FIT_HOLD, mis. pompa) ikut bergeser bersama tangan; dicek di kedua ujung langkahnya."""
+    from mathutils.bvhtree import BVHTree
+    bpy.context.view_layer.update()
+    held = set(FIT_HOLD.get(kind, ()))
+    out = []
+
+    def odd(bvh, p, d):
+        n, q = 0, p.copy()
+        for _ in range(64):
+            hit = bvh.ray_cast(q, d, 1.0)
+            if hit[0] is None:
+                break
+            n += 1
+            q = hit[0] + d * 1e-6
+        return n % 2 == 1
+    dirs = (Vector((1, 0, 0)), Vector((0, 0, 1)), Vector((-0.577, 0.577, -0.577)))
+    for t in ((0.0, PUMP_BACK) if held else (0.0,)):
+        V_, P_ = [], []
+        for ob in objs:
+            M = ob.matrix_world
+            sh = Vector((0, -t, 0)) if ob.name in held else Vector()
+            o0 = len(V_)
+            V_ += [M @ v.co + sh for v in ob.data.vertices]
+            P_ += [tuple(i + o0 for i in p.vertices) for p in ob.data.polygons]
+        bvh = BVHTree.FromPolygons(V_, P_, all_triangles=False, epsilon=0.0)
+        hb.verts.ensure_lookup_table()
+        a, b, c = HAND_NV.get(kind, (0, 0, len(hb.verts)))
+        row = {}
+        for nm, lo, hi in (('telapak', 0, a), ('jari', a, b), ('ibu jari', b, c)):
+            worst = -1e9
+            for v in hb.verts[lo:hi]:
+                q = v.co + Vector((0, -t, 0))
+                loc, _n, _i, d = bvh.find_nearest(q, 0.02)
+                if loc is None:
+                    continue
+                inside = sum(odd(bvh, q, dd) for dd in dirs) >= 2
+                worst = max(worst, d if inside else -d)
+            row[nm] = round(worst * 1000, 2)
+        out.append(row)
+    return out
 HAND_L_OF = {'revolver': 'pistol'}  # senjata yang memakai tangan kiri senjata lain (gagang sama)
 FINGERS_L = (  # (y relatif pusat telapak, ruas [proksimal, tengah, distal], jari-jari pangkal); telunjuk paling depan
     (0.0265, (0.040, 0.023, 0.019), 0.0094),
@@ -2252,7 +2300,7 @@ def build_hand_l_fit(kind, bvh, guard):
             radii = [r0, r0 * 0.94, r0 * 0.87, r0 * 0.8]
             mcp = P + ex * (W / 2 - 0.007) + ey * oy + ez * 0.001
             H = hull(gy + oy)
-            pts, a_tip = wrap_chain(H, mcp, H.ang(mcp), lens, radii)
+            pts, a_tip = wrap_chain(H, mcp, H.ang(mcp), lens, radii, gap=FINGER_GAP.get(kind, 0.0008))
             out.append((pts, radii, a_tip))
         return out
 
@@ -2295,6 +2343,7 @@ def build_hand_l_fit(kind, bvh, guard):
     B = bmesh.new()
     put(B, p_box(W, Lp, Tp, 0.0095, 2), 'glove', T(*P) @ R)
     put(B, p_box(0.044, 0.046, 0.004, 0.0015, 1), 'grip', T(*(P - ez * (Tp / 2 + 0.0005) - ex * 0.004)) @ R)  # punggung
+    n_palm = len(B.verts)
     for (pts, radii, a_tip), (oy, lens, r0) in zip(fingers, FINGERS_L):
         put(B, p_chain(pts, radii, 8, False, False), 'glove')
         for k in range(1, 4):
@@ -2302,6 +2351,7 @@ def build_hand_l_fit(kind, bvh, guard):
         kn = P + ex * (W / 2 - 0.009) + ey * oy - ez * (Tp / 2 - 0.0015)  # pelindung buku jari (punggung, pangkal jari)
         put(B, p_box(0.016, 0.016, 0.007, 0.003, 2), 'poly', T(*kn) @ R @ Ry(-24))
     # ibu jari: pangkal di sisi kiri-belakang telapak, ruas rebah di sisi kiri pelindung tangan menghadap depan
+    n_fing = len(B.verts)
     cmc = P + ex * (-W / 2 + 0.012) + ey * (-0.017) + ez * 0.002
     # ibu jari: sinar radial dari pusat penampang (stabil di sisi tegak, tidak melompat ke bagian lain), sudut mulai sedikit
     # di atas pangkal ibu jari lalu naik pelan ke depan; 180° = sisi kiri setinggi pusat
@@ -2326,6 +2376,7 @@ def build_hand_l_fit(kind, bvh, guard):
         put(B, p_sphere(r_, 9, 5), 'glove', T(*p_))
     ellipsoid(B, cmc.lerp(mcp_t, 0.42) - ez * 0.002, mcp_t - cmc, 0.0125, 0.024, 0.0135)  # pangkal ibu jari (tenar)
     wrist = P + ex * (-0.019) + ey * (-0.047) + ez * (-0.007)
+    HAND_NV[kind] = (n_palm, n_fing, len(B.verts))  # batas verteks telapak | jari | ibu jari (lengan sesudahnya), untuk hand_pen
     arm_parts(B, wrist, ARM_L, seed=2.3, length=SLEEVE_FIT)
     log('tangan kiri', kind, 'beta %.0f uc %.3f' % (beta, uc), 'ujung jari tengah %.0f°' % fingers[1][2],
         'lewat punggung %.1f mm' % (1000 * over_top(fingers[:2])), 'ibu jari %.0f°' % am, 'telapak', tuple(round(v, 4) for v in P))
@@ -2988,6 +3039,8 @@ def build_all():
         else:
             hb, hc = build_hand_l_pistol() if kind == 'pistol' else build_hand_l_fit(kind, hold_bvh(hold), Vector(d['guard']))
             d['guard'] = tuple(hc)
+            if kind != 'pistol':
+                log('tangan kiri', kind, 'tembus maks (mm, >0 masuk; pompa depan/belakang)', hand_pen(hb, objs[n0:], kind))
             hlo, hlt = make_obj(hl_name, hb, origin=hc, ang=50, fin=False)
             bake_vwx([hlo], maxd=0.02, rays=10, occ=hold)
             fit_hands.append(hlo)
