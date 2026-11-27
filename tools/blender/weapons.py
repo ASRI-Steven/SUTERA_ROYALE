@@ -640,8 +640,8 @@ def box_mag(M, pts, w, mat='dark', floor='poly', ribs=(), ch=0.0028, fl=0.0045, 
                      (y3 - uy * e + ny * fl, z3 - uz * e + nz * fl)], w + 0.0050, 0.0012, 0.0022, segs=2), floor)
 
 
-def stock_knob(B, x, y, z, r=0.0070, h=0.0058, mat='dark'):
-    put(B, zturret(gk.knurl(r, h, 26, 0.0006), (x, y, z), '+x'), mat)
+def stock_knob(B, x, y, z, r=0.0070, h=0.0058, mat='dark', n=26):
+    put(B, zturret(gk.knurl(r, h, n, 0.0006), (x, y, z), '+x'), mat)
 
 
 # ---------------------------------------------------------------- Kilat: SMG ringkas, popor lipat di kiri
@@ -969,7 +969,7 @@ def build_dmr():
     put(B, zturret(gk.knurl(0.0050, 0.0130, 20, 0.0005), (hw + 0.0030, 0.1200, 0.1020), '+x'), 'steel')
     R6 = {}
     D = 0.317  # jarak mata pisir besi (ironD)
-    add_rail_and_buis(R6, B, 0.1294, -0.1255, 0.5495, base=-0.0115, mount=0.03, iron=('dmr', D), post=0.0030)
+    add_rail_and_buis(R6, B, 0.1294, -0.1255, 0.5495, base=-0.0115, mount=0.03, iron=('dmr', D), post=0.0030, hollow=True)   # M4c: rel tanpa tutup internal
     # ---- lower + liang magasin
     put(B, gk.plate([(-0.1220, 0.0680), (-0.1220, 0.0520), (-0.1080, 0.0440), (-0.0420, 0.0440), (-0.0320, 0.0500), (0.0580, 0.0500), (0.0600, 0.0680)],
                     0.0390, [0.0, 0.004, 0.004, 0.003, 0.003, 0.0, 0.0], 0.0028, segs=2), 'dark')
@@ -977,11 +977,11 @@ def build_dmr():
                     0.0032, segs=2), 'dark')
     put(B, gk.plate([(0.0535, 0.0080), (0.1495, 0.0145), (0.1505, 0.0215), (0.0540, 0.0155)], 0.0460, 0.0015, 0.0022, segs=2), 'dark')   # bibir liang
     for i in range(4):
-        put(B, p_box(0.0310, 0.0012, 0.0030, 0.0004), 'dark', T(0, 0.1494, 0.0300 + i * 0.0085))
-    side_disc(B, -0.0900, 0.0590, 0.0195, 0.0080)                                                   # pin takedown
-    side_disc(B, 0.1400, 0.0590, 0.0210, 0.0080)                                                    # pin pivot
-    side_disc(B, 0.0120, 0.0570, 0.0195, 0.0042)
-    side_disc(B, -0.0130, 0.0610, 0.0195, 0.0042)
+        put(B, p_box(0.0310, 0.0012, 0.0030), 'dark', T(0, 0.1494, 0.0300 + i * 0.0085))   # M4c: tanpa bevel bentuk (bevel mikro cukup)
+    side_disc(B, -0.0900, 0.0590, 0.0195, 0.0080, n=12)                                             # pin takedown
+    side_disc(B, 0.1400, 0.0590, 0.0210, 0.0080, n=12)                                              # pin pivot
+    side_disc(B, 0.0120, 0.0570, 0.0195, 0.0042, n=10)
+    side_disc(B, -0.0130, 0.0610, 0.0195, 0.0042, n=10)
     side_disc(B, -0.0340, 0.0570, 0.0195, 0.0110, 'dark', 0.0016, 20)                               # poros pemilih
     put(B, gk.plate([(-0.0360, 0.0550), (-0.0140, 0.0590), (-0.0145, 0.0625), (-0.0370, 0.0595)], 0.0030, 0.001, 0.0008, x0=-0.0222), 'dark')
     put(B, p_box(0.0008, 0.0030, 0.0008), 'gold', T(-0.0197, -0.0420, 0.0640))
@@ -993,23 +993,23 @@ def build_dmr():
     engrave(B, 'ELANG', -0.0198, 0.0200, 0.0590, 0.0055)
     # ---- pelindung tangan panjang berslot + mur laras + cincin identitas
     HX, HT, HB = 0.0245, 0.0282, 0.0260
-    put(B, slotted_hg(0.2140, 0.5490, zb, HX, HT, HB, 5.0, 5, 0.0420), 'poly')
-    put(B, gk.loft_shell([(0.5492, zb, HT + 0.0004, HB + 0.0004, HX + 0.0004, 5.0), (0.5518, zb, HT + 0.0004, HB + 0.0004, HX + 0.0004, 5.0)], 32, 0.0040), 'gold')
-    put(B, ylathe([(0.0110, 0.2080), (0.0236, 0.2080), (0.0236, 0.2170), (0.0110, 0.2170), (0.0110, 0.2080)], 28, zb), 'dark')
+    put(B, slotted_hg(0.2140, 0.5490, zb, HX, HT, HB, 5.0, 5, 0.0420, segs=16), 'poly')   # M4c: 32 → 16 segmen (Elang ≤ 30k tris)
+    put(B, gk.loft_shell([(0.5492, zb, HT + 0.0004, HB + 0.0004, HX + 0.0004, 5.0), (0.5518, zb, HT + 0.0004, HB + 0.0004, HX + 0.0004, 5.0)], 16, 0.0040), 'gold')
+    put(B, ylathe([(0.0110, 0.2080), (0.0236, 0.2080), (0.0236, 0.2170), (0.0110, 0.2170), (0.0110, 0.2080)], 20, zb), 'dark')
     for y in (0.2260, 0.2380):
         put(B, zturret(gk.screw('torx', 0.0046, 0.0014), (-HX - 0.0002, y, zb - 0.0180), '-x'), 'steel')
-    put(B, gk.picatinny(0.0500, 0.4800, 0.0, -0.0075, 0.0150), 'dark', T(0, 0, zb - HB - 0.0050) @ Ry(180))   # rel pendek bawah (stud bipod)
+    put(B, gk.picatinny(0.0500, 0.4800, 0.0, -0.0075, 0.0150, hollow=True), 'dark', T(0, 0, zb - HB - 0.0050) @ Ry(180))   # rel pendek bawah (stud bipod)
     put(B, p_cylx(0.0030, 0.0200, 10), 'steel', T(0, 0.4700, zb - HB - 0.0070))
     # ---- laras medium, blok gas + tabung, rem moncong 2 port
     put(B, ylathe([(0.0, 0.2000), (0.0115, 0.2000), (0.0115, 0.3300), (0.0100, 0.3350), (0.0100, 0.5600), (0.0092, 0.5650), (0.0092, 0.7720),
                    (0.0080, 0.7750), (0.0080, 0.7900), (0.0, 0.7900)], 22, zb), 'dark')
     put(B, gk.plate([(0.4200, zb - 0.0130), (0.4520, zb - 0.0130), (0.4520, zb + 0.0225), (0.4200, zb + 0.0225)], 0.0230, 0.003, 0.0030), 'dark')
     put(B, p_cyly(0.0046, 0.2160, 12), 'steel', T(0, 0.3200, zb + 0.0170))
-    put(B, brake(0.7760, 0.0698, 0.0056, 0.0135, 2, zb), 'dark')
+    put(B, brake(0.7760, 0.0698, 0.0056, 0.0135, 2, zb, segs=16), 'dark')   # M4c: 24 → 16 segmen
     put(B, ylathe([(0.0080, 0.7690), (0.0112, 0.7690), (0.0112, 0.7730), (0.0080, 0.7730), (0.0080, 0.7690)], 24, zb), 'gold')
     # ---- popor presisi: tabung + badan dengan jendela, penyangga pipi di tiang, bantalan bersetelan
     put(B, ylathe([(0.0, -0.2000), (0.0148, -0.2000), (0.0148, -0.1180), (0.0, -0.1180)], 24, zb), 'dark')
-    put(B, yknurl(0.0190, -0.1330, -0.1235, zb, 28, 0.0014), 'dark')                                # mur kastil
+    put(B, yknurl(0.0190, -0.1330, -0.1235, zb, 20, 0.0014), 'dark')                                # mur kastil
     put(B, p_box(0.0350, 0.0026, 0.0460, 0.0040), 'dark', T(0, -0.1232, zb - 0.0040))
     st = gk.plate([(-0.1760, 0.0600), (-0.1760, 0.0890), (-0.4000, 0.0890), (-0.4000, -0.0120), (-0.3720, -0.0180), (-0.3000, 0.0300), (-0.2300, 0.0560)],
                   0.0360, [0.004, 0.006, 0.004, 0.004, 0.006, 0.014, 0.010], 0.0046, segs=3, tri=False)
@@ -1020,14 +1020,14 @@ def build_dmr():
     put(B, gk.plate([(-0.2280, 0.0915), (-0.2360, 0.1000), (-0.3620, 0.0985), (-0.3700, 0.0915)], 0.0330, [0.001, 0.005, 0.005, 0.001], 0.0085, segs=4), 'poly')   # penyangga pipi
     for yy in (-0.2600, -0.3400):
         put(B, p_cyl(0.0040, 0.0040, 0.0080, 12), 'steel', T(0, yy, 0.0900))
-    stock_knob(B, 0.0178, -0.3000, 0.0740)
-    stock_knob(B, 0.0178, -0.3860, 0.0640, 0.0062, 0.0050)
+    stock_knob(B, 0.0178, -0.3000, 0.0740, n=18)                                                   # M4c: gerigi 26 → 18
+    stock_knob(B, 0.0178, -0.3860, 0.0640, 0.0062, 0.0050, n=18)
     put(B, p_box(0.0340, 0.0080, 0.0980, 0.0020), 'dark', T(0, -0.4040, 0.0370))
     for zz in (0.0100, 0.0620):
         put(B, p_cyly(0.0034, 0.0120, 12), 'steel', T(0, -0.4130, zz))
     butt_pad(B, -0.4180, -0.0160, 0.0900, 0.0370, 0.0150)
-    side_disc(B, -0.2000, 0.0720, 0.0180, 0.0110, 'steel', 0.0008, 20)                              # soket tali QD
-    side_disc(B, -0.2000, 0.0720, 0.0180, 0.0064, 'rubber', 0.0011, 16)
+    side_disc(B, -0.2000, 0.0720, 0.0180, 0.0110, 'steel', 0.0008, 14)                              # soket tali QD
+    side_disc(B, -0.2000, 0.0720, 0.0180, 0.0064, 'rubber', 0.0011, 12)
     put(B, grip_bm(), 'grip')
     trigger_group(B, -0.025, 'steel')
     # ---- magasin lurus 10 butir
@@ -1910,12 +1910,12 @@ def buis_base(B, y, top):
 BUIS_HS = 0.0160  # tinggi garis bidik pisir lipat di atas puncak rel
 
 
-def add_rail_and_buis(d, B, top, y0, y1, rear=None, front=None, merged=False, base=-0.007, mount=None, iron=None, post=0.0016):
+def add_rail_and_buis(d, B, top, y0, y1, rear=None, front=None, merged=False, base=-0.007, mount=None, iron=None, post=0.0016, hollow=False):
     """Rel aksesori + BUIS (dasar di badan, daun di node <kind>_buis_up/_dn kecuali merged: daun rebah ikut badan).
     iron = (jenis, ironD): cincin belakang selebar ring_r(jenis, ironD) + gaya REAR_STYLE; None = RING_R0 (daun rebah
     senapan beroptik bawaan). post = lebar tiang pejera depan."""
     ring, style = (ring_r(*iron), REAR_STYLE.get(iron[0], 'ring')) if iron else (RING_R0, 'ring')
-    put(B, gk.picatinny(y1 - y0, y0, top, base), 'dark')
+    put(B, gk.picatinny(y1 - y0, y0, top, base, hollow=hollow), 'dark')
     rear = y0 + 0.012 if rear is None else rear
     front = y1 - 0.012 if front is None else front  # False = tanpa pejera depan di rel
     sights = [('rear', rear)] + ([('front', front)] if front is not False else [])

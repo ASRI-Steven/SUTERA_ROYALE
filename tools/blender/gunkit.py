@@ -253,9 +253,14 @@ def rail_section(top=0.0, slot=False, base=-0.007, base_w=0.0165):
             (-h, t - 0.0026), (-0.0082, t - 0.0052)]
 
 
-def picatinny(L, y0=0.0, top=0.0, base=-0.007, base_w=0.0165, pitch=0.010, slot_w=0.00535, end=0.004):
+def picatinny(L, y0=0.0, top=0.0, base=-0.007, base_w=0.0165, pitch=0.010, slot_w=0.00535, end=0.004, hollow=False):
     """Rel aksesori dari y0 sepanjang L (puncak di z = top): gigi & alur bergantian (alur dalam 3 mm), ujung tanpa alur.
-    base = kedalaman tulang rel di bawah puncak (perpanjang untuk menutup celah ke badan)."""
+    base = kedalaman tulang rel di bawah puncak (perpanjang untuk menutup celah ke badan).
+    hollow (M4c, Elang): tanpa tutup internal tiap potongan (tersembunyi, tetapi ikut dibevel mikro): tabung terbuka per
+    potongan + dinding undakan gigi↔alur + tutup di kedua ujung (tetap tertutup: remesh LOD butuh kulit rapat). Rupa sama,
+    segitiga jauh lebih sedikit."""
+    if hollow:
+        return _picatinny_hollow(L, y0, top, base, base_w, pitch, slot_w, end)
     bm = bmesh.new()
     segs = []
     y = y0
@@ -278,6 +283,47 @@ def picatinny(L, y0=0.0, top=0.0, base=-0.007, base_w=0.0165, pitch=0.010, slot_
             out.append((a, b, s))
     for a, b, s in out:
         merge_into(bm, prof_y(rail_section(top, s, base, base_w), a, b, caps=True))
+    return bm
+
+
+def _picatinny_hollow(L, y0, top, base, base_w, pitch, slot_w, end):
+    y1 = y0 + L
+    segs, y = [(y0, y0 + end, False)], y0 + end
+    while y + pitch <= y1 - end + 1e-9:
+        tooth = pitch - slot_w
+        segs += [(y, y + tooth / 2, False), (y + tooth / 2, y + tooth / 2 + slot_w, True), (y + tooth / 2 + slot_w, y + pitch, False)]
+        y += pitch
+    segs.append((y, y1, False))
+    out = []
+    for a, b, s in segs:
+        if out and out[-1][2] == s and abs(out[-1][1] - a) < 1e-9:
+            out[-1] = (out[-1][0], b, s)
+        elif b - a > 1e-6:
+            out.append((a, b, s))
+    bm = bmesh.new()
+    for a, b, s in out:
+        merge_into(bm, prof_y(rail_section(top, s, base, base_w), a, b, caps=False))
+    T_, S_ = rail_section(top, False, base, base_w), rail_section(top, True, base, base_w)
+    # dinding undakan = bagian penampang gigi di atas penampang alur: dari sudut alur kanan atas, naik ke puncak gigi, turun ke kiri
+    step = [S_[3]] + T_[3:11] + [S_[4]]
+    for k in range(1, len(out)):
+        if out[k][2] != out[k - 1][2]:
+            yb = out[k][0]
+            f = bm.faces.new([bm.verts.new((x, yb, z)) for x, z in step])
+            f.normal_update()
+            # menghadap ke potongan alur
+            want = 1.0 if out[k][2] else -1.0
+            if f.normal.y * want < 0:
+                f.normal_flip()
+    for yb, sgn in ((y0, -1.0), (y1, 1.0)):
+        f = bm.faces.new([bm.verts.new((x, yb, z)) for x, z in T_])
+        f.normal_update()
+        if f.normal.y * sgn < 0:
+            f.normal_flip()
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-7)
+    tri = [f for f in bm.faces if len(f.verts) > 4]
+    if tri:
+        bmesh.ops.triangulate(bm, faces=tri, quad_method='BEAUTY', ngon_method='EAR_CLIP')
     return bm
 
 
