@@ -128,6 +128,8 @@ export const GUN_SKINS = [
     { tracer: [8, 4.6, 1.2], flash: [8, 4.8, 1.6], flame: { style: 'fire', c1: '#ff8a1a', c2: '#ffe7a0', size: 0.045 }, glow: true, voice: 'wayang', emblem: 'kayon', color: '#e8a33a', color2: '#1a1410', fx: { id: 'kayon' } }),
   G('gun_maung', 'Loreng Maung', 'epik', 'satwa', 'Loreng bulu jingga-hitam dengan sisi bawah krem, doff tanpa cahaya. Tembakan menggeram rendah; kill disambut sabetan cakar.', GUN_FX.maung,
     { tracer: [8, 3.6, 1.0], flash: [7.5, 3.8, 1.4], flame: { style: 'glint', c1: '#ff8a1a', c2: '#fff1d0' }, glow: true, voice: 'auman', emblem: 'maung', color: '#ec8a2a', color2: '#141008', fx: { id: 'maung' } }),
+  // ---- Skin v2 M3b ----
+  G('gun_lurik', 'Lurik', 'biasa', 'wastra', 'Tenun lurik bergaris lurus halus sogan, nila, dan krem searah laras, doff seperti kain. Baja gelap tanpa kilap, aksen kuningan pudar.', GUN_FX.lurik, { color: '#8a5a3a' }),
 ];
 const BY = new Map([...CHAR_SKINS, ...GUN_SKINS].map((s) => [s.id, s]));
 export const skinById = (id) => BY.get(id) || null;

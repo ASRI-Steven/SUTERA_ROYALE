@@ -435,8 +435,8 @@ vec3 sfSleeve(int fx, vec3 p, vec3 n, vec3 base, inout vec3 emis) {
 // ---------- Senjata ----------
 // nomor skin senjata (define SF_GUN): 1 karbon · 2 rimba · 3 debu merapi · 4 senja · 5 naga · 6 mega mendung · 7 kawung ·
 // 8 wayang · 9 ondel-ondel · 10 marmer · 11 kristal es · 12 neon · 13 songket · 14 pamor keris · 15 petir · 16 holografik ·
-// 17 mutiara · 18 garuda · 19 dadak merak · 20 magma · 21 plasma · 22 kayon blencong · 26 loreng maung
-export const GUN_FX = { none: 0, karbon: 1, rimba: 2, gurun: 3, senja: 4, naga: 5, mendung: 6, kawung: 7, wayang: 8, ondel: 9, marmer: 10, es: 11, neon: 12, songket: 13, keris: 14, petir: 15, holo: 16, mutiara: 17, garuda: 18, reog: 19, magma: 20, plasma: 21, kayon: 22, maung: 26 }; // 22–37 dipesan untuk 16 skin Skin v2 M3–M5 (urutan rancangan §4.2)
+// 17 mutiara · 18 garuda · 19 dadak merak · 20 magma · 21 plasma · 22 kayon blencong · 26 loreng maung · 37 lurik
+export const GUN_FX = { none: 0, karbon: 1, rimba: 2, gurun: 3, senja: 4, naga: 5, mendung: 6, kawung: 7, wayang: 8, ondel: 9, marmer: 10, es: 11, neon: 12, songket: 13, keris: 14, petir: 15, holo: 16, mutiara: 17, garuda: 18, reog: 19, magma: 20, plasma: 21, kayon: 22, maung: 26, lurik: 37 }; // 22–37 dipesan untuk 16 skin Skin v2 M3–M5 (urutan rancangan §4.2)
 // cls = kelas bahan (dari nama material GLB): 1 logam telanjang (laras, bolt) · 4 logam berlapis (badan) · 2 polimer ·
 // 3 karet/gagang/magasin · 5 kayu · 9 aksen (bidikan emas dsb.)
 // p, n = posisi & normal ruang objek senjata (m; laras ke −Z). col masuk = warna asli. vdn = |N·V|.
@@ -740,8 +740,27 @@ void sfGun(int cls, vec3 p, vec3 n, float vdn, inout vec3 col, inout float metal
     kStripe = st; }
   else if (cls == 1) { col = ${L('#1c1612')}; metal = 0.9; rough = 0.45; emis = ${L('#ff8a2a')} * sw; }
   else if (cls == 9) { col = ${L('#e8dcc0')}; metal = 0.0; rough = 0.4; }
+#elif SF_GUN == 37 // lurik (biasa): tenun bergaris lurus halus searah laras — lebar garis dari hash indeks garis (3 kelas), pita dasar
+                   // sogan/nila, garis krem/nila/sogan/hitam; benang pakan halus melintang; doff, tanpa pendar. Dari jauh: garis luruh
+                   // ke warna rata-rata pitanya (fwidth > ½ sel), lalu pita ke rata-rata tenun (tanpa kedip/bintik)
+  if (body || cls == 3) {
+    float wy = smoothstep(-0.15, 0.15, abs(n.y) - max(abs(n.x), abs(n.z))); vec3 c = vec3(0.0); // 0 = sisi/depan (garis menurut y), 1 = atas/bawah (menurut x)
+    for (int k = 0; k < 2; k++) {
+      float u = (k == 0 ? p.y : p.x) / 0.0045 + float(k) * 31.0, ub = u / 7.0, f = fract(u);           // sel garis 4,5 mm, pita 7 sel
+      float hb = sfH2(vec2(floor(ub), 1.3)), h = sfH2(vec2(floor(u), 3.7)), h2 = sfH2(vec2(floor(u), 9.1));
+      vec3 g = hb < 0.55 ? ${L('#4e301a')} : ${L('#1e2846')};
+      vec3 s = h2 < 0.62 ? ${L('#d6c49c')} : h2 < 0.86 ? (hb < 0.55 ? ${L('#26325a')} : ${L('#7a4a26')}) : ${L('#140e0a')};
+      float on = sfAA(abs(f - 0.5), h < 0.5 ? 0.08 : h < 0.82 ? 0.16 : 0.28) * step(0.3, h2 + 0.25 * step(0.82, h)); // 3 kelas lebar, ±75 % sel bergaris
+      vec3 cf = mix(mix(g, s, on), mix(g, ${L('#d6c49c')}, 0.12), smoothstep(0.25, 0.5, fwidth(u)));   // garis → rata-rata pita
+      c += (k == 0 ? 1.0 - wy : wy) * mix(cf, ${L('#63554c')}, smoothstep(0.25, 0.5, fwidth(ub)));    // pita → rata-rata tenun
+    }
+    float wf = p.z / 0.0011, th = mix(0.5 + 0.5 * sin(wf * 6.2832), 0.5, smoothstep(0.25, 0.5, fwidth(wf))); // benang pakan 1,1 mm
+    col = c * (0.93 + 0.1 * th); if (cls == 3) col *= 0.75;
+    metal = 0.0; rough = 0.9; coat = 0.0; hgt = 0.15 * th; }
+  else if (cls == 1) { col = ${L('#26282b')}; metal = 0.8; rough = 0.62; }  // baja gelap doff
+  else if (cls == 9) { col = ${L('#9c8650')}; metal = 1.0; rough = 0.55; }  // kuningan pudar
 #endif
-#if SF_GUN >= 11 // animasi kill (skin epik/legendaris): gelombang dari pegangan ke moncong, lalu pola khas skin menyala & surut
+#if SF_GUN >= 11 && SF_GUN != 34 && SF_GUN != 37 // animasi kill (skin epik/legendaris; 34 komodo & 37 lurik tidak beranimasi): gelombang dari pegangan ke moncong, lalu pola khas skin menyala & surut
   if (uSfK.x > 0.001) {
     float ke = uSfK.x, zf = mix(0.24, -0.9, uSfK.y), lv = 1.0 + 0.6 * uSfK.z;
     float front = exp(-pow((p.z - zf) * 16.0, 2.0)) * (1.0 - step(0.999, uSfK.y)), done = smoothstep(zf - 0.03, zf + 0.08, p.z);
