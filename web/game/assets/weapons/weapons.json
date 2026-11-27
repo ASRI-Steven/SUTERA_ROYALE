@@ -27,7 +27,9 @@
    ],
    "handL": "fp_hand_l_pistol",
    "lod1": "pistol_lod1",
-   "lod1Tris": 72,
+   "lod1Tris": 1100,
+   "lod2": "pistol_lod2",
+   "lod2Tris": 204,
    "muzzle": [
     0,
     0.078,
@@ -93,7 +95,9 @@
    },
    "handL": "fp_hand_l_smg",
    "lod1": "smg_lod1",
-   "lod1Tris": 132,
+   "lod1Tris": 2564,
+   "lod2": "smg_lod2",
+   "lod2Tris": 418,
    "muzzle": [
     0,
     0.092,
@@ -162,7 +166,9 @@
    },
    "handL": "fp_hand_l_ar",
    "lod1": "ar_lod1",
-   "lod1Tris": 264,
+   "lod1Tris": 2564,
+   "lod2": "ar_lod2",
+   "lod2Tris": 418,
    "muzzle": [
     0,
     0.088,
@@ -231,7 +237,9 @@
    },
    "handL": "fp_hand_l_shotgun",
    "lod1": "shotgun_lod1",
-   "lod1Tris": 136,
+   "lod1Tris": 2564,
+   "lod2": "shotgun_lod2",
+   "lod2Tris": 418,
    "muzzle": [
     0,
     0.102,
@@ -298,7 +306,9 @@
    },
    "handL": "fp_hand_l_dmr",
    "lod1": "dmr_lod1",
-   "lod1Tris": 264,
+   "lod1Tris": 2564,
+   "lod2": "dmr_lod2",
+   "lod2Tris": 364,
    "muzzle": [
     0,
     0.092,
@@ -388,7 +398,9 @@
    },
    "handL": "fp_hand_l_sniper",
    "lod1": "sniper_lod1",
-   "lod1Tris": 244,
+   "lod1Tris": 2564,
+   "lod2": "sniper_lod2",
+   "lod2Tris": 418,
    "muzzle": [
     0,
     0.09,
@@ -540,7 +552,9 @@
    ],
    "handL": "fp_hand_l_pistol",
    "lod1": "revolver_lod1",
-   "lod1Tris": 96,
+   "lod1Tris": 1100,
+   "lod2": "revolver_lod2",
+   "lod2Tris": 204,
    "muzzle": [
     0,
     0.088,
@@ -749,7 +763,9 @@
    ],
    "handL": "fp_hand_l_dbs",
    "lod1": "dbs_lod1",
-   "lod1Tris": 88,
+   "lod1Tris": 2564,
+   "lod2": "dbs_lod2",
+   "lod2Tris": 418,
    "muzzle": [
     0,
     0.092,
@@ -996,6 +1012,6 @@
    "lod1Tris": 144
   }
  },
- "version": 8,
+ "version": 9,
  "axes": "glTF: +Y atas, laras \u2212Z, kanan +X; origin senjata = titik genggam gagang pistol (condong 18\u00b0)"
 }
