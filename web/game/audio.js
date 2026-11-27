@@ -229,20 +229,21 @@ export const VOICES = {
     vOsc(c, o, t, { f0: 520, f1: 1500, dur: 0.05, g: 0.25, glide: 0.04 });
     vNoise(c, N, o, t, { type: 'highpass', f: 6000, q: 0.7, dur: 0.06, g: 0.08 });
   } },
-  angklung: { base: [0.75, 0.95, 1.15], gain: 0.6, len: 0.7, layer(c, N, o, t) { // bambu angklung: 3 nada segitiga 784/1046/1568 Hz bergetar 12 Hz (tabung dikocok) + ketuk bambu
-    const am = c.createGain(), lfo = c.createOscillator(), lg = c.createGain();
-    am.gain.value = 0.55; lfo.frequency.value = 12; lg.gain.value = 0.45; lfo.connect(lg).connect(am.gain); am.connect(o); lfo.start(t); lfo.stop(t + 0.62);
-    vOsc(c, am, t, { type: 'triangle', f0: 784, dur: 0.55, g: 0.34, a: 0.004 });
-    vOsc(c, am, t + 0.012, { type: 'triangle', f0: 1046, dur: 0.48, g: 0.24, a: 0.004 });
-    vOsc(c, am, t + 0.024, { type: 'triangle', f0: 1568, dur: 0.4, g: 0.12, a: 0.004 });
-    vNoise(c, N, o, t, { f: 1400, q: 2.5, dur: 0.05, g: 0.35 }); // ketuk bambu
-    vNoise(c, N, am, t + 0.02, { f: 2600, q: 3, dur: 0.3, g: 0.08 }); // gemeresik tabung
+  angklung: { base: [0.75, 0.95, 1.15], gain: 0.6, len: 0.7, layer(c, N, o, t) { // bambu angklung: tabung dikocok = 6 ketukan bergetar 12 Hz, tiap ketukan 3 nada segitiga 784/1046/1568 Hz + ketuk bambu (noise bandpass)
+    for (let i = 0; i < 6; i++) {
+      const ti = t + i / 12, k = 1 - i * 0.13;
+      vOsc(c, o, ti, { type: 'triangle', f0: 784, dur: 0.12, g: 0.26 * k, a: 0.002 });
+      vOsc(c, o, ti + 0.004, { type: 'triangle', f0: 1046, dur: 0.1, g: 0.16 * k, a: 0.002 });
+      vOsc(c, o, ti + 0.008, { type: 'triangle', f0: 1568, dur: 0.08, g: 0.1 * k, a: 0.002 });
+      vNoise(c, N, o, ti, { f: 2400, q: 2.5, dur: 0.025, g: 0.22 * k, off: 0.1 + i * 0.07 }); // ketuk tabung di rangka
+    }
   } },
-  gelembung: { base: [0.45, 1.2, 0.55], gain: 0.65, len: 0.6, layer(c, N, o, t) { // terumbu raja: dua "bloop" gelembung (sinus 300 → 900 Hz) + dentum teredam di air
-    vOsc(c, o, t, { f0: 300, f1: 900, dur: 0.09, g: 0.38, glide: 0.07, a: 0.006 });
-    vOsc(c, o, t + 0.07, { f0: 360, f1: 1080, dur: 0.08, g: 0.26, glide: 0.06, a: 0.006 });
-    vOsc(c, o, t, { f0: 110, f1: 55, dur: 0.22, g: 0.5 });
-    vNoise(c, N, o, t, { type: 'lowpass', f: 380, q: 0.7, dur: 0.3, g: 0.3 });
+  gelembung: { base: [0.45, 1.2, 0.55], gain: 0.65, len: 0.6, layer(c, N, o, t) { // terumbu raja: "bloop" gelembung (sinus 300 → 900 Hz) ×2 + gelembung kecil + dentum teredam di air
+    vOsc(c, o, t, { f0: 300, f1: 900, dur: 0.09, g: 0.5, glide: 0.07, a: 0.006 });
+    vOsc(c, o, t + 0.09, { f0: 380, f1: 1150, dur: 0.08, g: 0.38, glide: 0.06, a: 0.006 });
+    vOsc(c, o, t + 0.17, { f0: 520, f1: 1500, dur: 0.06, g: 0.2, glide: 0.05, a: 0.004 });
+    vOsc(c, o, t, { f0: 110, f1: 55, dur: 0.2, g: 0.28 });
+    vNoise(c, N, o, t, { type: 'lowpass', f: 380, q: 0.7, dur: 0.25, g: 0.15 });
   } },
 };
 let VOICE = null;

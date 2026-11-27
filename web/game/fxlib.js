@@ -872,7 +872,9 @@ function make({ scene, camera }) {
     // putaran (helix r 1,6 m × dk) dan melintas di belakang korban (dilihat dari pembunuh) di tengah umurnya; beruntun ≥ 5: manta
     // kedua berlawanan arah, lebih tinggi. "Mengepak" hanya tekuk statis preset helix. LOD 2: manta + 1 riak saja
     finisher(p, F, tier) {
-      const dk = Math.max(1, Math.sqrt(dist2(p)) / 50), far = F.lod >= 2, am = Math.atan2(-F.bx, -F.bz), w = Math.PI / 1.8;
+      // dk manta = max(1, d/42), bukan d/50 (rumus Kayon): siluet manta mengisi ±85 % kartu di orientasi apa pun, jadi d/50 hanya
+      // memberi ±3,1–3,3 % tinggi layar di 60 m; d/42 → 3,6 % di frame puncak (aturan siluet pahlawan ≥ 3,5 % sampai 60 m)
+      const dk = Math.max(1, Math.sqrt(dist2(p)) / 42), far = F.lod >= 2, am = Math.atan2(-F.bx, -F.bz), w = Math.PI / 1.8;
       const manta = (y, size, ww, dl, off, r) => W.emit(p.x, p.y + y, p.z, 2.6, ww, 0, 0, 1, 0, am - ww * 0.9 + off, size, 1, P.helix, W.rand(), pal.terumbu, 1.4, 0, r * dk, cell.manta, 1.8, dl);
       manta(0.6 * dk, 3 * dk, w, 0.15, 0, 1.6);
       if (tier >= 2) manta(1.3 * dk, 2.5 * dk, -w, 0.3, -1.0, 2.0); // berlawanan arah, di tengah umur 1 rad ke samping (tidak menumpuk)
