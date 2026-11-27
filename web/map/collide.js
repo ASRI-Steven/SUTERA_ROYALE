@@ -309,47 +309,16 @@ export function createCollider(D, inArea, homes) {
     }
     return true;
   }
-  // jalur pembuka (x, y) → path (larik datar ≤ 3 titik), dipotong 5 m, < 0,42 m dari garis tengah daun yang berayun ke arah dir?
-  function leafCut(D, dir, x, y, path) {
-    if (!path || path.length < 2) return false;
-    for (let l = 0; l < D.leaves; l++) {
-      const f = leafFlat(D, l, dir, D.maxA), ax = (f[0] + f[6]) / 2, ay = (f[1] + f[7]) / 2, bx = (f[2] + f[4]) / 2, by = (f[3] + f[5]) / 2;
-      let px = x, py = y, left = 5;
-      for (let i = 0; i + 1 < path.length && left > 1e-6; i += 2) {
-        let qx = path[i], qy = path[i + 1];
-        const L = Math.hypot(qx - px, qy - py);
-        if (L > left) { qx = px + (qx - px) * left / L; qy = py + (qy - py) * left / L; }
-        if (segD(px, py, qx, qy, ax, ay, bx, by) < 0.42) return true;
-        left -= L; px = qx; py = qy;
-      }
-    }
-    return false;
-  }
-  function swingFree(D, dir, agents) { // tidak ada agen hidup di darat yang tersapu daun arah dir (sectorHit)
-    if (!agents) return true;
-    for (const a of agents) {
-      if (!a.alive || a.state !== 'ground' || Math.abs(a.pos.y - D.z) > 1.5) continue;
-      const x = a.pos.x - D.x, y = -a.pos.z - D.y;
-      if (sectorHit(D, dir, x * D.ux + y * D.uy, x * D.nx + y * D.ny)) return false;
-    }
-    return true;
-  }
   // buka/tutup. Menutup ditolak (false) bila ada agen di ambang / di busur ayun. Membuka: daun berayun menjauhi pembuka
-  // (opener = agen, opsional) bila arah itu diizinkan (D.swing); pintu dua arah: dibalik bila arah bawaan memotong jalur pembuka
-  // (path = larik datar ≤ 3 titik berikutnya, dari bot) atau busurnya berisi agen, dan arah lawannya bersih.
-  function setDoor(D, open, agents = null, now = 0, opener = null, path = null) {
+  // (opener = agen, opsional) bila arah itu diizinkan (D.swing).
+  function setDoor(D, open, agents = null, now = 0, opener = null) {
     open = open ? 1 : 0;
     if (D.open === open) return true;
     if (!open && !doorClear(D, agents)) return false;
     if (open) {
       fitDoor(D); // sekali per pintu: arah/sudut/engsel daun yang menimpa benda padat
       let want = D.swing & 1 ? 1 : -1;
-      if (opener && D.swing === 3) {
-        const ox = opener.pos.x, oy = -opener.pos.z, v = (ox - D.x) * D.nx + (oy - D.y) * D.ny;
-        want = v > D.T / 2 ? -1 : 1; // dari dalam → ke luar
-        const bad = (d) => leafCut(D, d, ox, oy, path) || !swingFree(D, d, agents);
-        if (bad(want) && !bad(-want)) want = -want;
-      }
+      if (opener && D.swing === 3) { const v = (opener.pos.x - D.x) * D.nx + (-opener.pos.z - D.y) * D.ny; want = v > D.T / 2 ? -1 : 1; } // dari dalam → ke luar
       D.dir = want;
       leafPlace(D);
     }
