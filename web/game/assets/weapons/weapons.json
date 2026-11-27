@@ -247,12 +247,12 @@
    ],
    "sight": [
     0,
-    0.1222,
+    0.1252,
     0.045
    ],
    "guard": [
-    -0.03071,
-    0.03903,
+    -0.02661,
+    0.03363,
     -0.335
    ],
    "handR": [
@@ -262,7 +262,7 @@
    ],
    "sightIron": [
     0,
-    0.1222,
+    0.1252,
     0.045
    ],
    "ironD": 0.325,
@@ -273,8 +273,8 @@
      0.01
     ],
     "l": [
-     -0.03071,
-     0.03903,
+     -0.02661,
+     0.03363,
      -0.335
     ],
     "lNode": "fp_hand_l_shotgun"
@@ -284,7 +284,7 @@
    "kind": "dmr",
    "name": "Elang",
    "node": "dmr",
-   "tris": 35279,
+   "tris": 29998,
    "mag": {
     "node": "dmr_mag",
     "pos": [
@@ -320,8 +320,8 @@
     0.1135
    ],
    "guard": [
-    -0.03269,
-    0.06165,
+    -0.02657,
+    0.05743,
     -0.39
    ],
    "handR": [
@@ -342,8 +342,8 @@
      0.01
     ],
     "l": [
-     -0.03269,
-     0.06165,
+     -0.02657,
+     0.05743,
      -0.39
     ],
     "lNode": "fp_hand_l_dmr"
@@ -538,7 +538,7 @@
    "kind": "revolver",
    "name": "Kobra",
    "node": "revolver",
-   "tris": 9388,
+   "tris": 10836,
    "parts": [
     {
      "node": "revolver_cyl",
@@ -668,7 +668,7 @@
    "kind": "pdw",
    "name": "Lebah",
    "node": "pdw",
-   "tris": 15824,
+   "tris": 15732,
    "mag": {
     "node": "pdw_mag",
     "pos": [
@@ -773,7 +773,7 @@
    ],
    "sight": [
     0,
-    0.1118,
+    0.1148,
     0.02
    ],
    "guard": [
@@ -788,7 +788,7 @@
    ],
    "sightIron": [
     0,
-    0.1118,
+    0.1148,
     0.02
    ],
    "ironD": 0.34,
@@ -1012,6 +1012,6 @@
    "lod1Tris": 144
   }
  },
- "version": 9,
+ "version": 10,
  "axes": "glTF: +Y atas, laras \u2212Z, kanan +X; origin senjata = titik genggam gagang pistol (condong 18\u00b0)"
 }
