@@ -130,6 +130,8 @@ export const GUN_SKINS = [
     { tracer: [8, 3.6, 1.0], flash: [7.5, 3.8, 1.4], flame: { style: 'glint', c1: '#ff8a1a', c2: '#fff1d0' }, glow: true, voice: 'auman', emblem: 'maung', color: '#ec8a2a', color2: '#141008', fx: { id: 'maung' } }),
   // ---- Skin v2 M3b ----
   G('gun_lurik', 'Lurik', 'biasa', 'wastra', 'Tenun lurik bergaris lurus halus sogan, nila, dan krem searah laras, doff seperti kain. Baja gelap tanpa kilap, aksen kuningan pudar.', GUN_FX.lurik, { color: '#8a5a3a' }),
+  G('gun_komodo', 'Sisik Komodo', 'langka', 'satwa', 'Sisik manik komodo abu-zaitun yang kasar dan doff, sesekali manik kuning pudar. Peluru yang mengenai sasaran memercikkan gugus sisik.', GUN_FX.komodo,
+    { tracer: [5.2, 5.4, 2.2], color: '#8f9470', color2: '#d8c23a', fx: { id: 'dampak', shape: 'sisik', pal: 'komodo', lite: true } }),
 ];
 const BY = new Map([...CHAR_SKINS, ...GUN_SKINS].map((s) => [s.id, s]));
 export const skinById = (id) => BY.get(id) || null;

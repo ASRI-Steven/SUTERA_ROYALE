@@ -18,6 +18,8 @@ const CELLS = {
   awan: [256, 256], ombak: [256, 128], // awan: gumpal kumulus persegi (M2s; dulu 256×128 berdasar lebar → gugus pipih)
   // M3a: Kayon (daun kerawang, gunungan = siluet pahlawan) · Maung (cakar tiga sabetan, jumbai bulu)
   tatah: [128, 256], gunungan: [256, 512], cakar: [256, 256], jumbai: [64, 256],
+  // M3b: Komodo (gugus 3 sisik manik, dampak lite)
+  sisik: [128, 128],
 };
 // palet: [ramp albedo, ramp emisi] (hex, merata 0..1)
 const PALETTES = {
@@ -51,6 +53,8 @@ const PALETTES = {
   // M3a. kayon: emas sungging → ambar → kulit hitam; emisi = cahaya blencong ambar. maung: putih → krem → jingga → hitam loreng
   kayon: [['#fff0c0', '#e0a83a', '#b8741e', '#3a2414', '#0d0a08'], ['#fff2c8', '#ffc45a', '#ff9a2a', '#7a3a0a', '#1a0a02']],
   maung: [['#fff8ec', '#f4d6a6', '#ec8a2a', '#c45a12', '#141008'], ['#fff6e6', '#ffd08a', '#ff8a2a', '#b8460a', '#100400']],
+  // M3b. komodo: krem → zaitun → abu gelap; emisi rendah (cap dampak lite aditif: emisi nol = tak terlihat, jadi redup, tidak menyala)
+  komodo: [['#efe8c8', '#c9c49a', '#9a9c74', '#6a6c52', '#383a2c'], ['#8c8668', '#6c6a52', '#4a4a38', '#26261c', '#0e0e0a']],
 };
 
 // ---------- jarak Euclid kuadrat (Felzenszwalb & Huttenlocher), per baris lalu per kolom ----------
@@ -618,6 +622,30 @@ DRAW.jumbai = function (K, w, h) {
     let px = x0, py = bot;
     for (let s = 1; s <= 12; s++) { const t = s / 12, x = x0 + (tipX - x0) * t + Math.sin(t * 3.2 + i * 1.7) * 2.2, y = bot - H * len * t; K.s.lineWidth = Math.max(1.3, lw0 * (1 - t * 0.85)); K.s.beginPath(); K.s.moveTo(px, py); K.s.lineTo(x, y); K.s.stroke(); px = x; py = y; }
   }
+};
+// ---------- M3b ----------
+// gugus tiga sisik manik (Komodo, dampak lite): kubah tumpul bersegi membulat, satu di atas dua di bawah; pusat krem-zaitun
+// → tepi abu gelap, pori & tepi kubah di kanal detail; emisi rendah di tengah (cap aditif tetap terbaca, tidak menyala)
+DRAW.sisik = function (K, w, h) {
+  SEED = 53;
+  const blob = (ctx, x, y, r, rot) => { // segi tujuh membulat (osteoderm), jari-jari sedikit berbeda tiap sudut
+    const P = []; for (let i = 0; i < 7; i++) { const a = rot + i / 7 * Math.PI * 2, k = 1 - 0.08 * Math.cos(i * 2.3 + rot); P.push([x + Math.cos(a) * r * k, y + Math.sin(a) * r * k]); }
+    const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], s0 = mid(P[6], P[0]);
+    ctx.beginPath(); ctx.moveTo(s0[0], s0[1]);
+    for (let i = 0; i < 7; i++) { const m = mid(P[i], P[(i + 1) % 7]); ctx.quadraticCurveTo(P[i][0], P[i][1], m[0], m[1]); }
+    ctx.closePath();
+  };
+  fillAll(K.b, 0.9, w, h);
+  [[w / 2, 40, 22], [w / 2 - 25, 86, 22], [w / 2 + 25, 86, 21]].forEach(([x, y, r], j) => {
+    const rot = 0.4 + j * 1.1;
+    K.s.fillStyle = '#fff'; blob(K.s, x, y, r, rot); K.s.fill();
+    const g = K.b.createRadialGradient(x - r * 0.25, y - r * 0.3, 0, x, y, r); g.addColorStop(0, gray(0.06)); g.addColorStop(0.55, gray(0.4)); g.addColorStop(1, gray(0.8));
+    K.b.fillStyle = g; blob(K.b, x, y, r, rot); K.b.fill();
+    const ga = K.a.createRadialGradient(x, y, 0, x, y, r); ga.addColorStop(0, gray(0.6)); ga.addColorStop(1, gray(0.15));
+    K.a.fillStyle = ga; blob(K.a, x, y, r, rot); K.a.fill();
+    K.g.strokeStyle = gray(0.5); K.g.lineWidth = 2.5; blob(K.g, x, y, r * 0.9, rot); K.g.stroke(); // tepi kubah
+    K.g.fillStyle = gray(0.6); for (let i = 0; i < 6; i++) { const a = rnd() * Math.PI * 2, d = r * (0.15 + 0.5 * rnd()); K.g.beginPath(); K.g.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, 1.5 + rnd(), 0, Math.PI * 2); K.g.fill(); } // pori
+  });
 };
 
 export function createFxAtlas() {

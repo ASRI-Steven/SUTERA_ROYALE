@@ -435,8 +435,8 @@ vec3 sfSleeve(int fx, vec3 p, vec3 n, vec3 base, inout vec3 emis) {
 // ---------- Senjata ----------
 // nomor skin senjata (define SF_GUN): 1 karbon · 2 rimba · 3 debu merapi · 4 senja · 5 naga · 6 mega mendung · 7 kawung ·
 // 8 wayang · 9 ondel-ondel · 10 marmer · 11 kristal es · 12 neon · 13 songket · 14 pamor keris · 15 petir · 16 holografik ·
-// 17 mutiara · 18 garuda · 19 dadak merak · 20 magma · 21 plasma · 22 kayon blencong · 26 loreng maung · 37 lurik
-export const GUN_FX = { none: 0, karbon: 1, rimba: 2, gurun: 3, senja: 4, naga: 5, mendung: 6, kawung: 7, wayang: 8, ondel: 9, marmer: 10, es: 11, neon: 12, songket: 13, keris: 14, petir: 15, holo: 16, mutiara: 17, garuda: 18, reog: 19, magma: 20, plasma: 21, kayon: 22, maung: 26, lurik: 37 }; // 22–37 dipesan untuk 16 skin Skin v2 M3–M5 (urutan rancangan §4.2)
+// 17 mutiara · 18 garuda · 19 dadak merak · 20 magma · 21 plasma · 22 kayon blencong · 26 loreng maung · 34 sisik komodo · 37 lurik
+export const GUN_FX = { none: 0, karbon: 1, rimba: 2, gurun: 3, senja: 4, naga: 5, mendung: 6, kawung: 7, wayang: 8, ondel: 9, marmer: 10, es: 11, neon: 12, songket: 13, keris: 14, petir: 15, holo: 16, mutiara: 17, garuda: 18, reog: 19, magma: 20, plasma: 21, kayon: 22, maung: 26, komodo: 34, lurik: 37 }; // 22–37 dipesan untuk 16 skin Skin v2 M3–M5 (urutan rancangan §4.2)
 // cls = kelas bahan (dari nama material GLB): 1 logam telanjang (laras, bolt) · 4 logam berlapis (badan) · 2 polimer ·
 // 3 karet/gagang/magasin · 5 kayu · 9 aksen (bidikan emas dsb.)
 // p, n = posisi & normal ruang objek senjata (m; laras ke −Z). col masuk = warna asli. vdn = |N·V|.
@@ -740,6 +740,20 @@ void sfGun(int cls, vec3 p, vec3 n, float vdn, inout vec3 col, inout float metal
     kStripe = st; }
   else if (cls == 1) { col = ${L('#1c1612')}; metal = 0.9; rough = 0.45; emis = ${L('#ff8a2a')} * sw; }
   else if (cls == 9) { col = ${L('#e8dcc0')}; metal = 0.0; rough = 0.4; }
+#elif SF_GUN == 34 // sisik komodo (langka): manik kecil berkubah tumpul abu-zaitun (sfScale4 uv·60, ±1,7 cm), variasi per manik, ±7 %
+                   // manik kuning pudar, celah gelap; kasar, tanpa emas, tanpa pendar (pembeda Naga: sisik uv·46 merah bertepi emas).
+                   // Dari jauh (fwidth > ½ manik) manik luruh ke warna rata-rata (tanpa bintik)
+  if (body || cls == 3) {
+    vec2 q = uv * 60.0; vec4 sc = sfScale4(q);
+    float dome = 1.0 - pow(sc.z, 4.0), gap = smoothstep(0.8, 0.97, sc.z);
+    vec3 b = mix(${L('#4e5040')}, ${L('#8f9470')}, clamp(0.2 + 0.5 * fract(sc.w * 7.31) + 0.3 * dome, 0.0, 1.0));
+    b = mix(b, ${L('#b6a64c')}, step(0.93, fract(sc.w * 13.7)) * 0.8);                                // ±7 % manik kuning pudar
+    b = mix(b, ${L('#1c1c15')}, gap) * (0.8 + 0.25 * dome);
+    float far = smoothstep(0.2, 0.45, max(fwidth(q.x), fwidth(q.y)));
+    col = mix(b, ${L('#787b5b')}, far); if (cls == 3) col *= 0.8;
+    metal = 0.0; rough = 0.85; coat = 0.0; hgt = dome * (1.0 - gap) * (1.0 - far); }
+  else if (cls == 1) { col = ${L('#2a2b26')}; metal = 0.8; rough = 0.55; }
+  else if (cls == 9) { col = ${L('#6e6a48')}; metal = 0.4; rough = 0.62; }  // perunggu zaitun kusam (tanpa emas)
 #elif SF_GUN == 37 // lurik (biasa): tenun bergaris lurus halus searah laras — lebar garis dari hash indeks garis (3 kelas), pita dasar
                    // sogan/nila, garis krem/nila/sogan/hitam; benang pakan halus melintang; doff, tanpa pendar. Dari jauh: garis luruh
                    // ke warna rata-rata pitanya (fwidth > ½ sel), lalu pita ke rata-rata tenun (tanpa kedip/bintik)
