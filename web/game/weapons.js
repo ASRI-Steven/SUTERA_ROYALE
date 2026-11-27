@@ -16,10 +16,10 @@ import { SKIN_COMMON, GUN_SKIN_GLSL, CHAR_SLEEVE_GLSL, SF_U, tickSkins, FLAME_VS
 // pisir lipat <jenis>_buis_up/_dn; weapons.json (data titik, optik, genggaman) dimuat paralel & opsional.
 let GLB = null, META = null;
 export async function loadWeaponModels(base = 'game/assets/weapons/') {
-  const meta = fetch(base + 'weapons.json?v=10').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const meta = fetch(base + 'weapons.json?v=11').then((r) => (r.ok ? r.json() : null)).catch(() => null);
   // weapons.glb terkompresi Draco; dekoder dari CDN yang sama dengan three (gagal → model prosedural lama)
   const draco = new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/');
-  const gltf = await new GLTFLoader().setDRACOLoader(draco).loadAsync(base + 'weapons.glb?v=10');
+  const gltf = await new GLTFLoader().setDRACOLoader(draco).loadAsync(base + 'weapons.glb?v=11');
   draco.dispose();
   gltf.scene.updateMatrixWorld(true);
   GLB = { root: gltf.scene };
