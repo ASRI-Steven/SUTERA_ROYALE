@@ -1502,7 +1502,10 @@ def build_dbs():
     hw = 0.0215
     ac = gk.plate([(-0.0420, 0.0520), (-0.0460, 0.0860), (-0.0340, 0.1030), (-0.0100, 0.1070), (0.0600, 0.1070), (0.0600, 0.0665), (0.1120, 0.0665),
                    (0.1180, 0.0600), (0.1120, 0.0520)], 2 * hw, [0.003, 0.008, 0.008, 0.004, 0.0, 0.0, 0.002, 0.003, 0.003], 0.0050, segs=3, tri=False)
-    ac = gk.cut(ac, [panel_cut([(-0.0340, 0.0600), (0.0520, 0.0600), (0.0520, 0.0980), (-0.0280, 0.0980)], sx * hw, 0.006, 0.0016) for sx in (-1, 1)])
+    # M4d: puncak rangka beratap miring 40° (bidang lewat |x| 8 mm, z 0,107 dan |x| 21,5 mm, z 0,0957): datar tinggal |x| ≤ 8 mm
+    # supaya puncak selebar 43 mm tidak menutup lingkaran bidik ADS (penutup terbesar, bukan manik)
+    roof = [gk.xf(gk.box(0.040, 0.120, 0.030, sx * 0.016, 0.0, 0.015), T(sx * 0.0080, 0.0100, 0.1070) @ Ry(sx * 40)) for sx in (-1, 1)]
+    ac = gk.cut(ac, [panel_cut([(-0.0340, 0.0600), (0.0520, 0.0600), (0.0520, 0.0980), (-0.0280, 0.0980)], sx * hw, 0.006, 0.0016) for sx in (-1, 1)] + roof)
     put(B, ac, 'metal')
     for sx in (-1, 1):   # pelat kunci samping + baut
         put(B, gk.plate([(-0.0270, 0.0640), (0.0420, 0.0640), (0.0460, 0.0800), (0.0360, 0.0940), (-0.0230, 0.0940)], 0.0012, 0.005, 0.0004,
@@ -1513,7 +1516,7 @@ def build_dbs():
     side_disc(B, 0.1000, 0.0600, hw - 0.0030, 0.0120, 'steel', 0.0010, 20)                          # pin engsel
     put(B, zturret(gk.cyl(0.0060, 0.0026, 18), (0, -0.0040, 0.1066), '+z'), 'dark')                 # poros tuas atas
     put(B, p_box(0.0070, 0.0340, 0.0034, 0.0012), 'dark', T(0.0030, -0.0200, 0.1078) @ Rz(-9))     # tuas atas
-    put(B, p_box(0.0100, 0.0100, 0.0040, 0.0015), 'dark', T(0.0060, -0.0370, 0.1050) @ Rz(-9))
+    put(B, p_box(0.0100, 0.0100, 0.0040, 0.0015), 'dark', T(0.0035, -0.0370, 0.1040) @ Rz(-9))   # bantalan tuas (M4d: di atap datar)
     put(B, p_box(0.0060, 0.0100, 0.0026, 0.0008), 'steel', T(0, -0.0440, 0.0900) @ Rx(-48))        # pengaman di ekor rangka
     engrave(B, 'GADA', -(hw + 0.0004), 0.0020, 0.0850, 0.0050)
     # ---- popor kayu: sisir turun (mata di atas sisir), pelat pangkal
@@ -1525,6 +1528,7 @@ def build_dbs():
     put(B, p_chain([(0.0045, 0.0400, 0.0540), (0.0045, 0.0370, 0.0440), (0.0045, 0.0310, 0.0370)], [0.0030, 0.0026, 0.0022], 6), 'steel')   # pelatuk kedua
     # ---- laras ganda + rusuk + manik + blok kait + forend kayu (node patah-buka, asal di engsel)
     ho = (0, 0.058, 0.06)
+    SL = 0.1198  # garis bidik (puncak manik 0,2 mm di bawahnya); M4c 0,1148, M4d +5 mm di atas ramp manik (ADS r<4° 26,0 %)
     BR = bmesh.new()
     for sx in (-1, 1):
         put(BR, gk.xf(gk.lathe([(0.0, 0.0600), (0.0128, 0.0600), (0.0128, 0.6120), (0.0122, 0.6205), (0.0096, 0.6205), (0.0096, 0.5900), (0.0, 0.5900)], 20),
@@ -1533,7 +1537,8 @@ def build_dbs():
         put(BR, ylathe([(0.0128, 0.0600), (0.0136, 0.0600), (0.0136, 0.0640), (0.0128, 0.0640), (0.0128, 0.0600)], 20, zb), 'steel', T(sx * 0.0128, 0, 0))
     put(BR, gk.plate([(0.0620, 0.0960), (0.6180, 0.0960), (0.6180, 0.1085), (0.0620, 0.1090)], 0.0070, 0.0, 0.0006), 'dark')      # rusuk atas
     put(BR, gk.plate([(0.1200, 0.0760), (0.6100, 0.0760), (0.6100, 0.0880), (0.1200, 0.0880)], 0.0060, 0.0, 0.0006), 'dark')      # rusuk bawah
-    put(BR, p_sphere(0.0022, 10, 6), 'gold', T(0, 0.6100, 0.1148 - 0.0002 - 0.0022))  # puncak manik 0,2 mm di bawah garis bidik (M4c: +3 mm)
+    put(BR, gk.plate([(0.5900, 0.1085), (0.6160, 0.1085), (0.6140, SL - 0.0026), (0.6060, SL - 0.0026)], 0.0040, 0.0, 0.0006), 'dark')  # ramp manik (M4d)
+    put(BR, p_sphere(0.0022, 10, 6), 'gold', T(0, 0.6100, SL - 0.0002 - 0.0022))  # puncak manik 0,2 mm di bawah garis bidik, duduk di ramp
     put(BR, p_box(0.0240, 0.0560, 0.0150, 0.0020), 'metal', T(0, 0.0880, 0.0735))                  # blok kait (monoblok)
     put(BR, gk.loft_se([(0.1180, zb - 0.0220, 0.0120, 0.0220, 0.0230, 2.6), (0.1600, zb - 0.0240, 0.0140, 0.0260, 0.0255, 2.6),
                         (0.3000, zb - 0.0240, 0.0140, 0.0260, 0.0255, 2.6), (0.3350, zb - 0.0200, 0.0120, 0.0180, 0.0220, 2.6)], 20), 'wood')
@@ -1544,7 +1549,7 @@ def build_dbs():
     shift(BR, ho)
     wear = [((0, 0.615, zb), 0.06), ((0, 0.060, 0.092), 0.06), ((0, -0.020, 0.108), 0.05), ((0.020, 0.010, 0.080), 0.07), ((0, 0.230, 0.045), 0.10),
             ((0, -0.360, 0.010), 0.08), ((0, 0.100, 0.060), 0.05)]
-    return dict(body=B, parts=[('dbs_brk', BR, ho)], muzzle=(0, 0.6205, zb), sight=(0, -0.02, 0.1148), guard=(0, 0.23, 0.042 - 0.017), wear=wear, ironD=0.34)
+    return dict(body=B, parts=[('dbs_brk', BR, ho)], muzzle=(0, 0.6205, zb), sight=(0, -0.02, SL), guard=(0, 0.23, 0.042 - 0.017), wear=wear, ironD=0.34)
 
 
 
