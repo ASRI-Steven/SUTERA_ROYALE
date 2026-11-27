@@ -4,7 +4,7 @@
    "kind": "pistol",
    "name": "P9",
    "node": "pistol",
-   "tris": 8422,
+   "tris": 8394,
    "mag": {
     "node": "pistol_mag",
     "pos": [
@@ -12,7 +12,7 @@
      0.045,
      -0.01462
     ],
-    "tris": 516
+    "tris": 488
    },
    "parts": [
     {
@@ -749,7 +749,7 @@
    "kind": "dbs",
    "name": "Gada",
    "node": "dbs",
-   "tris": 8966,
+   "tris": 8990,
    "parts": [
     {
      "node": "dbs_brk",
@@ -758,7 +758,7 @@
       0.06,
       -0.058
      ],
-     "tris": 3036
+     "tris": 3128
     }
    ],
    "handL": "fp_hand_l_dbs",
@@ -773,7 +773,7 @@
    ],
    "sight": [
     0,
-    0.1148,
+    0.1198,
     0.02
    ],
    "guard": [
@@ -788,7 +788,7 @@
    ],
    "sightIron": [
     0,
-    0.1148,
+    0.1198,
     0.02
    ],
    "ironD": 0.34,
@@ -837,7 +837,7 @@
    "note": "tangan kiri menggenggam pelindung tangan; letakkan di <kind>_guard"
   },
   "fp_hand_l_burst": {
-   "tris": 2834,
+   "tris": 2924,
    "note": "tangan kiri menggenggam pelindung tangan; letakkan di <kind>_guard"
   },
   "fp_hand_l_pdw": {
@@ -1012,6 +1012,6 @@
    "lod1Tris": 144
   }
  },
- "version": 10,
+ "version": 11,
  "axes": "glTF: +Y atas, laras \u2212Z, kanan +X; origin senjata = titik genggam gagang pistol (condong 18\u00b0)"
 }
