@@ -1894,7 +1894,7 @@ export function createViewModel(props = {}) { // props: { kit, band } geometri b
     actQ();
     if (!G.handL) return;
     // tangan kiri menepuk magasin di tengah (senjata bermagasin), lainnya tetap di penyangga
-    const k = G.mag && G.mag0 && kind !== 'shotgun' ? ease(seg(u, 0.52, 0.6)) * (1 - ease(seg(u, 0.7, 0.8))) * w : 0;
+    const k = G.rp && G.mag && G.mag0 && kind !== 'shotgun' ? ease(seg(u, 0.52, 0.6)) * (1 - ease(seg(u, 0.7, 0.8))) * w : 0;
     if (k <= 0) { G.handL.position.copy(G.handL0); G.handL.quaternion.identity(); return; }
     const tap = Math.sin(seg(u, 0.61, 0.67) * Math.PI) * 0.012;
     hp.copy(G.handRest).lerp(tmp.set(G.rp.mg[0], G.rp.mg[1] - tap, G.rp.mg[2]), k);
@@ -1977,7 +1977,7 @@ export function createViewModel(props = {}) { // props: { kit, band } geometri b
     reload(sec, missing) {
       if (!st.kind) return;
       const G = guns[st.kind];
-      if (!G) return;
+      if (!G || !G.rp) return; // model prosedural (weapons.glb gagal dimuat): tanpa animasi isi ulang (rigGun butuh GLB)
       if (st.act) { if (st.act.type === 'reload' && st.act.kind === st.kind) endReload(st.act.kind); else fadeAct(); }
       if (st.fade && st.fade.type === 'reload' && st.fade.kind === st.kind) { endReload(st.fade.kind); st.fade = null; }
       heldPose(G);
