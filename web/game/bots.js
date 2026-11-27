@@ -1653,6 +1653,15 @@ export function createBots(ctx, n = 50) {
     r.x += (f.x - r.x) * k; r.y += (f.y - r.y) * k;
     return r;
   }
+  // tertahan daun pintu terbuka (collide.js leafHit): tutup pintunya setelah 0,25 dtk (doorClear tetap berlaku: tidak menutup
+  // pintu ke dirinya sendiri); ditolak sampai 0,7 dtk → daun mengalah sebentar (leafYield), di bawah ambang macet 1,2 dtk
+  function leafBlock(b, LD, mx, my, moved, dt, now) {
+    const a = b.ai;
+    if (!LD || Math.hypot(mx, my) <= 1 || moved >= 0.5 * Math.hypot(mx, my) * dt) { a.leafT = 0; return; }
+    a.leafT = (a.leafT || 0) + dt;
+    if (a.leafT > 0.25 && shut(b, LD, now)) { a.doorAt = now; a.leafT = 0; }
+    else if (a.leafT > 0.7) { col.leafYield(LD, now); a.leafT = 0; }
+  }
   function steer(b, dt, now) {
     const a = b.ai;
     if (a.mode === 'drive') { driveStep(b, dt, now); return; }
@@ -1771,6 +1780,7 @@ export function createBots(ctx, n = 50) {
       }
     }
     let r = col.step(x, y, x + sp.x * dt, y + sp.y * dt, 0.35, false, ay);
+    leafBlock(b, col.leafHit, mx, my, Math.hypot(r.x - x, r.y - y), dt, now);
     if (V) { const q2 = V.pushOut(r.x, r.y, 0.35); if (q2.x !== r.x || q2.y !== r.y) r = col.guard(r.x, r.y, col.resolve(q2.x, q2.y, 0.35, false, ay), ay, 0.35); } // tidak menembus kendaraan (dorongan yang menyeberang dinding ditolak)
     const moved = Math.hypot(r.x - x, r.y - y);
     b.moveSpeed = moved / Math.max(dt, 1e-4);
