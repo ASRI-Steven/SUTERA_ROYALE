@@ -283,18 +283,29 @@ export function createCollider(D, inArea, homes) {
     });
     return best;
   }
-  // agen menghalangi pintu ditutup: lingkaran badan (r 0,45) memotong persegi celah atau cakram ayun di sisi terbuka
+  // Agen di (u, v) kerangka pintu tersapu daun (arah ayun dir, sudut D.maxA) saat pintu menutup? Per daun: p dari engsel ke arah
+  // celah, sh dari garis engsel ke sisi ayun; sh·cos − p·sin = jarak dari garis daun ke sisi belakang (kusen). ≥ 0,40 m: agen di
+  // belakang daun (badan yang menempel muka belakang = 0,42 m), daun menjauhinya saat menutup → dilewati. Selain itu seperempat
+  // cakram lama: daun hanya menyapu dari engsel ke arah celah.
+  function sectorHit(D, dir, u, v) {
+    const hw = D.w / 2, lw = D.w / D.leaves, sv = dir > 0 ? v - D.T : -v, sh = sv + D.T / 2, ca = Math.cos(D.maxA), sa = Math.sin(D.maxA), R0 = lw + 0.15 + (D.bath ? 0.1 : 0.45);
+    for (let l = 0; l < D.leaves; l++) {
+      const p = l === 0 ? u + hw : hw - u;
+      if (sh * ca - p * sa >= 0.40) continue;
+      if (sv > -0.45 && p > -0.45 && Math.hypot(p, sv > 0 ? sv : 0) < R0) return true;
+    }
+    return false;
+  }
+  // agen menghalangi pintu ditutup: pusat badan < 0,45 m dari persegi celah (jarak Euclid; dulu kotak, yang juga memuat bot yang
+  // menyusur dinding di samping kusen), atau tersapu daun yang terbuka (sectorHit)
   function doorClear(D, agents) {
     if (!agents) return true;
-    const hw = D.w / 2, lw = D.w / D.leaves;
+    const hw = D.w / 2;
     for (const a of agents) {
       if (!a.alive || a.state === 'plane' || a.state === 'dead' || Math.abs(a.pos.y - D.z) > 1.5) continue;
       const x = a.pos.x - D.x, y = -a.pos.z - D.y, u = x * D.ux + y * D.uy, v = x * D.nx + y * D.ny;
-      if (Math.abs(u) < hw + 0.45 && v > -0.45 && v < D.T + 0.45) return false;
-      if (D.open) for (let l = 0; l < D.leaves; l++) { // cakram ayun di sisi daun terbuka
-        const hu = l === 0 ? -hw : hw, sv = D.dir > 0 ? v - D.T : -v;
-        if (sv > -0.45 && (l === 0 ? u - hu : hu - u) > -0.45 && Math.hypot(u - hu, sv > 0 ? sv : 0) < lw + 0.15 + (D.bath ? 0.1 : 0.45)) return false; // seperempat cakram: daun hanya menyapu dari engsel ke arah celah
-      }
+      if (Math.hypot(Math.max(Math.abs(u) - hw, 0), Math.max(-v, v - D.T, 0)) < 0.45) return false;
+      if (D.open && sectorHit(D, D.dir, u, v)) return false;
     }
     return true;
   }
@@ -348,7 +359,7 @@ export function createCollider(D, inArea, homes) {
   }
   // daun mengalah sebentar (bot yang tertahan daun dan gagal menutup pintunya, bots.js steer)
   function leafYield(D, now) { if (!D.open) return; leafSolid(D, false); D.at = now; pending.add(D); }
-  let leafHit = null; // daun yang terakhir mendorong badan dalam step() (null = tidak ada)
+  let leafHit = null, leafPoly = null; // daun (pintu) & poligonnya yang terakhir mendorong badan dalam step() (null = tidak ada)
   function addHome(H) {
     const T = 0.2, b = H.i;
     for (const e of H.edges) { // dinding luar (tebal T ke dalam), celah pintu, ambang di atas pintu
@@ -590,7 +601,7 @@ export function createCollider(D, inArea, homes) {
           const d = closest(x, y, G.pts, q);
           if (!inside && d >= r) continue;
           if (d < 1e-7) { // pusat tepat di tepi: dorong menurut normal keluar sisi terdekat (dulu x += 1e-3 dunia: sejajar sisi yang membujur sepanjang x, tidak pernah terpisah — D8505)
-            if (edgeOut(G.pts, q.x, q.y, qn)) { x = q.x + qn.x * r; y = q.y + qn.y * r; touched = true; if (G.b >= 0) { lastTouch.b = G.b; lastTouch.t = performance.now(); } if (G.leaf) leafHit = G.leaf; } else x += 1e-3;
+            if (edgeOut(G.pts, q.x, q.y, qn)) { x = q.x + qn.x * r; y = q.y + qn.y * r; touched = true; if (G.b >= 0) { lastTouch.b = G.b; lastTouch.t = performance.now(); } if (G.leaf) { leafHit = G.leaf; leafPoly = G; } } else x += 1e-3;
             moved = true; continue;
           }
           const s = inside ? -1 : 1;
@@ -598,7 +609,7 @@ export function createCollider(D, inArea, homes) {
           y = q.y + (y - q.y) / d * s * r;
           moved = true; touched = true;
           if (G.b >= 0) { lastTouch.b = G.b; lastTouch.t = performance.now(); }
-          if (G.leaf) leafHit = G.leaf;
+          if (G.leaf) { leafHit = G.leaf; leafPoly = G; }
         }
         for (let k = 0; k < ct.length; k++) {
           const t = trees[ct[k]], dx = x - t.x, dy = y - t.y, d = Math.sqrt(dx * dx + dy * dy), m = r + t.r;
@@ -666,7 +677,7 @@ export function createCollider(D, inArea, homes) {
   function step(x0, y0, x1, y1, r = 0.32, swim = false, ay = 0) {
     const L = Math.hypot(x1 - x0, y1 - y0), n = L > 0.15 ? Math.min(4, Math.ceil(L / 0.15)) : 1;
     let px = x0, py = y0, p = null;
-    leafHit = null;
+    leafHit = null; leafPoly = null;
     for (let k = 1; k <= n; k++) {
       touched = false;
       p = resolve(x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n, r, swim, ay);
@@ -946,5 +957,5 @@ export function createCollider(D, inArea, homes) {
     }
     return -1;
   }
-  return { polys, trees, segs, lifts, near, resolve, step, blocked, findFree, viewSpot, roadSpot, arrival, solidAt, roadAt, ray, los, inBuilding, waterAt, waterDepth, floorAt, roofAt, liftAt, liftSpot, addLayer, addFurnLayer, removeLayer, lastTouch, inArea, addObstacles, fitProne, crossed, guard, doors, doorNear, doorAhead, setDoor, resetDoors, doorTick, leafYield, get doorStamp() { return doorStamp; }, get leafHit() { return leafHit; } };
+  return { polys, trees, segs, lifts, near, resolve, step, blocked, findFree, viewSpot, roadSpot, arrival, solidAt, roadAt, ray, los, inBuilding, waterAt, waterDepth, floorAt, roofAt, liftAt, liftSpot, addLayer, addFurnLayer, removeLayer, lastTouch, inArea, addObstacles, fitProne, crossed, guard, doors, doorNear, doorAhead, setDoor, resetDoors, doorTick, leafYield, get doorStamp() { return doorStamp; }, get leafHit() { return leafHit; }, get leafPoly() { return leafPoly; } };
 }

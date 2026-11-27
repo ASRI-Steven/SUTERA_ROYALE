@@ -1389,7 +1389,7 @@ export function createBots(ctx, n = 50) {
     const t = v0 / (v0 - v1), u = (x + (tx - x) * t - dm[0]) * D.ux + (y + (ty - y) * t - dm[1]) * D.uy;
     return Math.abs(u) < D.w / 2 + 0.1;
   }
-  function doorBusy(b, D, now, cover = false) { // alasan untuk TIDAK menutup pintu D sekarang
+  function doorBusy(b, D, now, cover = false, leaf = false) { // alasan untuk TIDAK menutup pintu D sekarang (leaf: ditutup karena daunnya menghalangi)
     if (now - D.at < 1.2) return true;
     const a = b.ai, x = b.pos.x, y = -b.pos.z, sb = doorSideOf(D, x, y);
     doorMid(D, dm);
@@ -1402,7 +1402,7 @@ export function createBots(ctx, n = 50) {
       if (d < 7 ? Math.sign(ox * D.nx + oy * D.ny) !== sb || to > 1 : to > 2.5) return true; // rekan di seberang / sedang menuju pintu ini
     }
     if (cover) return false;
-    { const dx = mx - x, dy = my - y, d = Math.hypot(dx, dy); if (d > 0.01 && (b.vel.x * dx + b.vel.y * dy) / d > 0.8) return true; } // ia sendiri sedang berjalan kembali ke pintu
+    if (!leaf) { const dx = mx - x, dy = my - y, d = Math.hypot(dx, dy); if (d > 0.01 && (b.vel.x * dx + b.vel.y * dy) / d > 0.8) return true; } // ia sendiri sedang berjalan kembali ke pintu (bukan bila tertahan daunnya: ia memang bergerak ke arah daun)
     if (a.goal && (a.nav || a.route) && throughDoor(D, x, y, a.goal[0], a.goal[1])) return true; // tujuannya di seberang pintu ini
     { const N = a.nav; if (N && N.kind === 'local' && N.pts) { if (N.i < N.pts.length && throughDoor(D, x, y, N.pts[N.i][0], N.pts[N.i][1])) return true; for (let i = Math.max(1, N.i), n = Math.min(N.pts.length, i + 8); i < n; i++) if (throughDoor(D, N.pts[i - 1][0], N.pts[i - 1][1], N.pts[i][0], N.pts[i][1])) return true; } } // jalurnya lewat pintu ini lagi
     if (a.mode === 'follow') { const Lf = leaderOf(b); if (Lf && Math.abs(Lf.pos.y - D.z) < 1.5 && Math.hypot(Lf.pos.x - mx, -Lf.pos.z - my) < 25 && Math.sign((Lf.pos.x - mx) * D.nx + (-Lf.pos.z - my) * D.ny) !== sb) return true; } // pemimpin yang diikutinya di seberang
@@ -1653,13 +1653,14 @@ export function createBots(ctx, n = 50) {
     r.x += (f.x - r.x) * k; r.y += (f.y - r.y) * k;
     return r;
   }
-  // tertahan daun pintu terbuka (collide.js leafHit): tutup pintunya setelah 0,25 dtk (doorClear tetap berlaku: tidak menutup
-  // pintu ke dirinya sendiri); ditolak sampai 0,7 dtk → daun mengalah sebentar (leafYield), di bawah ambang macet 1,2 dtk
+  // tertahan daun pintu terbuka (collide.js leafHit): tutup pintunya setelah 0,25 dtk bila tidak ada alasan menahannya (doorBusy;
+  // doorClear tetap berlaku: tidak menutup pintu ke dirinya sendiri); ditolak sampai 0,7 dtk → daun mengalah sebentar (leafYield),
+  // di bawah ambang macet 1,2 dtk
   function leafBlock(b, LD, mx, my, moved, dt, now) {
     const a = b.ai;
     if (!LD || Math.hypot(mx, my) <= 1 || moved >= 0.5 * Math.hypot(mx, my) * dt) { a.leafT = 0; return; }
     a.leafT = (a.leafT || 0) + dt;
-    if (a.leafT > 0.25 && shut(b, LD, now)) { a.doorAt = now; a.leafT = 0; }
+    if (a.leafT > 0.25 && !doorBusy(b, LD, now, false, true) && shut(b, LD, now)) { a.doorAt = now; a.leafT = 0; }
     else if (a.leafT > 0.7) { col.leafYield(LD, now); a.leafT = 0; }
   }
   function steer(b, dt, now) {
