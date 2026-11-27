@@ -265,6 +265,15 @@ const VM_FS_BUMP = `
 `;
 const VM_FS_LIGHT = `
   { float vmAo = vWx.x, vmD = mix(1.0, vmAo, 0.5);
+#if NUM_HEMI_LIGHTS > 0 && !defined(VM_GLASS)
+    { // bahan gelap (luminans albedo < 0,12) tidak jadi siluet di tempat teduh: isi belahan langit/tanah + tepi fresnel berwarna
+      // langit. Warna dari cahaya belahan adegan (setLight), dinormalkan ke luminans langit 1 → kuatnya tetap; albedo terang tetap
+      float vmDk = 1.0 - smoothstep(0.03, 0.12, dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)));
+      float vmSl = max(dot(hemisphereLights[0].skyColor, vec3(0.2126, 0.7152, 0.0722)), 1e-3);
+      vec3 vmSky = hemisphereLights[0].skyColor / vmSl, vmGnd = hemisphereLights[0].groundColor / vmSl;
+      reflectedLight.indirectDiffuse += vmDk * 0.048 * mix(vmGnd, vmSky, 0.5 + 0.5 * dot(geometryNormal, hemisphereLights[0].direction));
+      reflectedLight.indirectSpecular += vmDk * 0.1 * pow(1.0 - saturate(dot(geometryNormal, geometryViewDir)), 4.0) * vmSky; }
+#endif
     reflectedLight.indirectDiffuse *= vmAo; reflectedLight.indirectSpecular *= mix(1.0, vmAo, 0.85);
     reflectedLight.directDiffuse *= vmD; reflectedLight.directSpecular *= vmD; }
 `;
@@ -350,7 +359,7 @@ function vmPatch(m, L) {
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>' + VM_FS_LIGHT)
       .replace('#include <opaque_fragment>', VM_FS_GLASS + '#include <opaque_fragment>');
   };
-  m.customProgramCacheKey = () => 'vm6';
+  m.customProgramCacheKey = () => 'vm7';
   return m;
 }
 // material orang pertama untuk satu nama material GLB (dipakai bersama semua senjata & tangan)
