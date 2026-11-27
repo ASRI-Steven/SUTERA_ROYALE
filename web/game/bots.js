@@ -1806,7 +1806,9 @@ export function createBots(ctx, n = 50) {
       const mv = Math.hypot(mx, my), vx = mv > 0.5 ? mx / mv : sp.x, vy = mv > 0.5 ? my / mv : sp.y, vl = Math.hypot(vx, vy);
       if (col.doorAhead && mv > 0.5 && vl > 0.1) {
         const D = col.doorAhead(x, y, ay, vx / vl, vy / vl, a.stuckT > 0.4 ? 2.0 : 1.3);
-        if (D && col.setDoor(D, true, null, now, b)) { a.doorAt = now; a.doorLast = D; a.doorSide = Math.sign((x - D.x) * D.nx + (y - D.y) * D.ny - D.T / 2); doorSound(D, true); }
+        let path = null; // jalur pembuka: sasaran frame + dua titik jalur lokal berikutnya (collide.js setDoor memilih arah ayun)
+        if (D) { path = [tx, ty]; const N = a.nav; if (N && N.kind === 'local' && N.pts) for (let i = N.i + 1; i < Math.min(N.pts.length, N.i + 3); i++) path.push(N.pts[i][0], N.pts[i][1]); }
+        if (D && col.setDoor(D, true, agents, now, b, path)) { a.doorAt = now; a.doorLast = D; a.doorSide = Math.sign((x - D.x) * D.nx + (y - D.y) * D.ny - D.T / 2); doorSound(D, true); }
       }
     }
     let r = col.step(x, y, x + sp.x * dt, y + sp.y * dt, 0.35, false, ay);
