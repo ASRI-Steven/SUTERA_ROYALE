@@ -1473,9 +1473,10 @@ def build_pdw():
     for sx in (-1, 1):
         x = sx * 0.0175
         put(B, p_box(0.0090, 0.0500, 0.0110, 0.0020), 'dark', T(sx * 0.0215, -0.0450, 0.0960))     # rumah pemandu
-        put(B, p_tube((x, -0.0200, 0.0960), (x, -0.2500, 0.0960), 0.0036, 0.0036, 12), 'steel')
-    put(B, gk.plate([(-0.2480, 0.0380), (-0.2480, 0.1040), (-0.2600, 0.1040), (-0.2600, 0.0380)], 0.0460, 0.003, 0.0030, segs=2), 'dark')
-    butt_pad(B, -0.2600, 0.0360, 0.1060, 0.0470, 0.0090)
+        put(B, p_tube((x, -0.0200, 0.0960), (x, -0.2500, 0.0960), 0.0028, 0.0028, 12), 'steel')   # M4c: batang 7,2 → 5,6 mm
+    # M4c: pelat bahu rangka berlubang (dulu pelat penuh + bantalan = blok gelap di pinggul): bingkai + bantalan karet bingkai
+    put(B, gk.frame_y(gk.rrect(0.0225, 0.0330, 0.0060, 4, 0, 0.0710), gk.rrect(0.0185, 0.0290, 0.0035, 4, 0, 0.0710), -0.2600, -0.2500), 'dark')
+    put(B, gk.frame_y(gk.rrect(0.0230, 0.0345, 0.0070, 4, 0, 0.0710), gk.rrect(0.0185, 0.0290, 0.0035, 4, 0, 0.0710), -0.2660, -0.2600), 'rubber')
     put(B, grip_bm(), 'grip')
     trigger_group(B, 0.0, 'steel')
     # ---- magasin lurus, alas kuning
