@@ -921,6 +921,7 @@ function start(D, realAssets, envAssets, furnAssets) {
       if (ev === 'final') { hud.message('Zona habis', 'Bertahan sampai jadi yang terakhir', 'warn'); audio.beep(true); }
       if (me.alive && (me.state === 'ground' || me.state === 'chute' || me.state === 'drive') && zone.outside(me.pos.x, -me.pos.z) > 0) damage(me, zone.def.dps * dt, 'zone', null, null);
       if (flight) flightView.t = flight.t;
+      col.doorTick(agents, now); // daun pintu yang baru dibuka memadat bila tempatnya kosong (map/collide.js)
       bots.update(dt, now, flight ? flightView : null, camera.position);
       vehicles.update(dt, now, me, player.input); // setelah bot (setir bot) & sebelum kamera pemain
       squadTick(dt); // yang tumbang: darah berkurang / kemajuan pemulihan
