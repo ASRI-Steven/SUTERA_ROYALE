@@ -579,6 +579,13 @@ export function createCollider(D, inArea, homes) {
         if (G.b === -1 || hx < G.x0 || lx > G.x1 || hy < G.y0 || ly > G.y1) continue;
         if (!blocksAgent(G, x0, y0, ay, false) || !blocksAgent(G, x1, y1, ay, false)) continue;
         const a = G.pts, n = a.length >> 1, dx = x1 - x0, dy = y1 - y0;
+        // daun pintu: ruas yang memotong garis tengah persegi (0,035 m dari muka) selalu ditolak, tanpa pengecualian titik awal.
+        // D8505: pusat tertinggal TEPAT di muka daun (dorongan cabang d < 1e-7 di resolve sejajar muka), potongan berikutnya
+        // masuk persegi (terjepit sekat 0,33 m di belakang daun) dan lolos uji sisi di bawah karena perpotongannya di t ≤ 1e-6
+        if (G.leaf) {
+          const cx = (a[0] + a[6]) / 2, cy = (a[1] + a[7]) / 2, ex = (a[2] + a[4]) / 2 - cx, ey = (a[3] + a[5]) / 2 - cy, den = dx * ey - dy * ex;
+          if (Math.abs(den) > 1e-12) { const t = ((cx - x0) * ey - (cy - y0) * ex) / den, u = ((cx - x0) * dy - (cy - y0) * dx) / den; if (t > 0 && t <= 1 && u >= 0 && u <= 1) return true; }
+        }
         let hit = false;
         for (let i = 0, j = n - 1; i < n && !hit; j = i++) {
           const ax = a[2 * j], ayy = a[2 * j + 1], ex = a[2 * i] - ax, ey = a[2 * i + 1] - ayy, den = dx * ey - dy * ex;
