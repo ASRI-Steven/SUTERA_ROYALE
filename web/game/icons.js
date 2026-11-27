@@ -45,7 +45,7 @@ function renderHD(kind) {
   if (!parts) return null;
   if (!rdr) init();
   const grp = new THREE.Group(), back = [];
-  for (const o of parts) { back.push([o, o.parent]); grp.add(o); }
+  for (const o of parts) { if (o.parent) back.push([o, o.parent]); grp.add(o); } // salinan optik bawaan tidak berinduk (lihat renderSil)
   grp.updateMatrixWorld(true);
   const bb = new THREE.Box3().setFromObject(grp), c = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3());
   let url = null;
