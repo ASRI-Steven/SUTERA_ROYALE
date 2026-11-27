@@ -3121,7 +3121,7 @@ def build_all():
                           'fp_forearm': dict(tris=tf, note='lengan bawah 1 m sepanjang +Y glTF (pergelangan di +0,5), diskala ke panjang lengan'),
                           'fp_hand_open': dict(tris=to_, note='tangan terbuka: jari ke −Z glTF, ibu jari +X; origin = pusat telapak')})
     log('tangan', 'kanan', tr, 'kiri', tl, 'kiri per senjata', sum(meta['hands'][o.name]['tris'] for o in fit_hands))
-    meta['version'] = 9  # v7: hotfix pisir (optik tembus pandang, cincin BUIS, ironD Kilat 0,30); v8: M4a <jenis>_lod2 (+ LOD1 baru) tiga perintis; v9: M4b make_lod 11 senjata, LOD dilas
+    meta['version'] = 10  # v7: hotfix pisir (optik tembus pandang, cincin BUIS, ironD Kilat 0,30); v8: M4a <jenis>_lod2 (+ LOD1 baru) tiga perintis; v9: M4b make_lod 11 senjata, LOD dilas; v10: M4c Kobra, Elang, popor Lebah, jari kiri, ADS besi Badai/Gada
     meta['axes'] = 'glTF: +Y atas, laras −Z, kanan +X; origin senjata = titik genggam gagang pistol (condong 18°)'
     return objs, meta
 
