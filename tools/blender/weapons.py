@@ -887,7 +887,8 @@ def build_shotgun():
     put(B, zturret(gk.cyl(0.0040, 0.0020, 14), (hw, -0.0200, 0.0640), '+x'), 'red')                # pengaman tombol silang
     engrave(B, 'BADAI', -(hw + 0.0002), 0.1000, 0.0820, 0.0065)
     put(B, p_box(0.0008, 0.0800, 0.0008), 'gold', T(hw, 0.1500, 0.0560), mirror=True)              # garis identitas
-    # rusuk bidik beralur di atas penerima + manik depan (garis bidik z = 0,1222)
+    # rusuk bidik beralur di atas penerima + manik depan (garis bidik z = 0,1252; M4c: naik 3 mm di atas rusuk = talang bidik,
+    # rusuk tetap)
     put(B, gk.plate([(-0.0500, 0.1170), (0.2100, 0.1170), (0.2100, 0.1202), (-0.0500, 0.1202)], 0.0090, 0.0, 0.0006), 'dark')
     for i in range(12):
         put(B, p_box(0.0086, 0.0020, 0.0006), 'dark', T(0, -0.0400 + i * 0.0210, 0.1204))
@@ -905,8 +906,8 @@ def build_shotgun():
     put(B, gk.xf(gk.cut(hs, cs), T(0, 0, zl)), 'dark')
     for y in (0.2420, 0.4980):
         put(B, gk.prof_y(gk.rrect(0.0172, 0.0030, 0.0012, 3, 0.0, zl - 0.0030), y - 0.0030, y + 0.0030), 'dark')   # klem pelindung panas
-    put(B, gk.plate([(0.6380, zl + 0.0128), (0.6560, zl + 0.0128), (0.6520, 0.1200), (0.6420, 0.1200)], 0.0050, 0.0, 0.0008), 'dark')
-    put(B, p_sphere(0.0023, 10, 6), 'gold', T(0, 0.6460, 0.1222 - 0.0002 - 0.0023))  # puncak manik 0,2 mm di bawah garis bidik
+    put(B, gk.plate([(0.6380, zl + 0.0128), (0.6560, zl + 0.0128), (0.6520, 0.1230), (0.6420, 0.1230)], 0.0050, 0.0, 0.0008), 'dark')
+    put(B, p_sphere(0.0023, 10, 6), 'gold', T(0, 0.6460, 0.1252 - 0.0002 - 0.0023))  # puncak manik 0,2 mm di bawah garis bidik
     # ---- tabung magasin + klem laras + tutup bergerigi
     put(B, ylathe([(0.0, 0.2100), (0.0112, 0.2100), (0.0112, 0.6000), (0.0, 0.6000)], 20, 0.068), 'dark')
     put(B, gk.xf(gk.knurl(0.0124, 0.0160, 26, 0.0007), T(0, 0.5990, 0.068) @ Rx(-90)), 'dark')
@@ -938,7 +939,7 @@ def build_shotgun():
         put(P, p_box(0.0030, 0.1200, 0.0080, 0.0008), 'steel', T(sx * 0.0150, -0.1400, 0.0040))    # batang aksi ke penerima
     wear = [((0, 0.660, zl), 0.06), ((0.020, 0.070, 0.092), 0.07), ((0, 0.100, 0.050), 0.07), ((0, 0.335, 0.040), 0.10), ((0, 0.585, 0.080), 0.05),
             ((0, -0.390, 0.020), 0.08), ((0, 0.370, 0.118), 0.10)]
-    return dict(body=B, pump=(P, pc), muzzle=(0, 0.6672, zl), sight=(0, -0.045, 0.1222), guard=(0, 0.335, 0.068 - 0.029 - 0.016), wear=wear, ironD=0.325)
+    return dict(body=B, pump=(P, pc), muzzle=(0, 0.6672, zl), sight=(0, -0.045, 0.1252), guard=(0, 0.335, 0.068 - 0.029 - 0.016), wear=wear, ironD=0.325)
 
 
 
@@ -1532,7 +1533,7 @@ def build_dbs():
         put(BR, ylathe([(0.0128, 0.0600), (0.0136, 0.0600), (0.0136, 0.0640), (0.0128, 0.0640), (0.0128, 0.0600)], 20, zb), 'steel', T(sx * 0.0128, 0, 0))
     put(BR, gk.plate([(0.0620, 0.0960), (0.6180, 0.0960), (0.6180, 0.1085), (0.0620, 0.1090)], 0.0070, 0.0, 0.0006), 'dark')      # rusuk atas
     put(BR, gk.plate([(0.1200, 0.0760), (0.6100, 0.0760), (0.6100, 0.0880), (0.1200, 0.0880)], 0.0060, 0.0, 0.0006), 'dark')      # rusuk bawah
-    put(BR, p_sphere(0.0022, 10, 6), 'gold', T(0, 0.6100, 0.1118 - 0.0002 - 0.0022))  # puncak manik 0,2 mm di bawah garis bidik
+    put(BR, p_sphere(0.0022, 10, 6), 'gold', T(0, 0.6100, 0.1148 - 0.0002 - 0.0022))  # puncak manik 0,2 mm di bawah garis bidik (M4c: +3 mm)
     put(BR, p_box(0.0240, 0.0560, 0.0150, 0.0020), 'metal', T(0, 0.0880, 0.0735))                  # blok kait (monoblok)
     put(BR, gk.loft_se([(0.1180, zb - 0.0220, 0.0120, 0.0220, 0.0230, 2.6), (0.1600, zb - 0.0240, 0.0140, 0.0260, 0.0255, 2.6),
                         (0.3000, zb - 0.0240, 0.0140, 0.0260, 0.0255, 2.6), (0.3350, zb - 0.0200, 0.0120, 0.0180, 0.0220, 2.6)], 20), 'wood')
@@ -1543,7 +1544,7 @@ def build_dbs():
     shift(BR, ho)
     wear = [((0, 0.615, zb), 0.06), ((0, 0.060, 0.092), 0.06), ((0, -0.020, 0.108), 0.05), ((0.020, 0.010, 0.080), 0.07), ((0, 0.230, 0.045), 0.10),
             ((0, -0.360, 0.010), 0.08), ((0, 0.100, 0.060), 0.05)]
-    return dict(body=B, parts=[('dbs_brk', BR, ho)], muzzle=(0, 0.6205, zb), sight=(0, -0.02, 0.1118), guard=(0, 0.23, 0.042 - 0.017), wear=wear, ironD=0.34)
+    return dict(body=B, parts=[('dbs_brk', BR, ho)], muzzle=(0, 0.6205, zb), sight=(0, -0.02, 0.1148), guard=(0, 0.23, 0.042 - 0.017), wear=wear, ironD=0.34)
 
 
 
