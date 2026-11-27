@@ -99,6 +99,10 @@ export function createCollider(D, inArea, homes) {
   // dir (+1 ke dalam / −1 ke luar saat terbuka), swing (bit 1 boleh ke dalam, bit 2 boleh ke luar), leaves, maxA, at }
   const doors = [], doorCells = new Map();
   let doorStamp = 0;
+  // lorong ambang per gedung (fitDoor S1): [cx, cy, nx, ny, half, z, …] = tengah celah pintu rumah / sekat berambang, normalnya,
+  // setengah panjang lorong yang dilalui badan saat melintas (pintu T/2 + 1,2; sekat 0,06 + 1,0), tinggi lantai
+  const corr = new Map();
+  const addCorr = (b, cx, cy, nx, ny, half, z) => { let L = corr.get(b); if (!L) corr.set(b, (L = [])); L.push(cx, cy, nx, ny, half, z); };
   function addDoor(H, d, T) {
     const e = d.e, sm = (d.s0 + d.s1) / 2, H2 = 2.2;
     const pi = addPoly(strip(e.a[0], e.a[1], e.ux, e.uy, e.nx, e.ny, d.s0, d.s1, 0, T), H2, H.i, 1, 0, null);
@@ -106,6 +110,7 @@ export function createCollider(D, inArea, homes) {
       swing: d.swing || 1, leaves: d.leaves || (d.s1 - d.s0 >= 1.3 ? 2 : 1), maxA: d.maxA || Math.PI / 2, at: -99, H2 };
     polys[pi].door = D;
     doors.push(D);
+    addCorr(H.i, D.x + D.nx * T / 2, D.y + D.ny * T / 2, D.nx, D.ny, T / 2 + 1.2, 0);
     const k = key(Math.floor(D.x / CELL), Math.floor(D.y / CELL));
     (doorCells.get(k) || doorCells.set(k, []).get(k)).push(D);
     leafPolys(D);
@@ -148,11 +153,23 @@ export function createCollider(D, inArea, homes) {
   // Daun yang menimpa benda padat (#463 dll.): fitDoor malas, sekali per pintu (D.fit), dijalankan saat pertama dibuka
   // (benda lingkungan dari addObstacles sudah masuk). Urutan: arah yang tidak muat dicoret → sudut 1,31 / 1,05 rad (ke dalam;
   // kamar mandi ke luar) bila celah bebas ≥ 0,80 m → (pintu satu daun) engsel dibalik → sisanya ghost (tanpa collider daun,
-  // perilaku lama). D.fit: 1 sudah, +2 arah dicoret, +4 sudut dikurangi, +8 engsel dibalik.
+  // perilaku lama). Dua lintasan: A menuntut aturan keras + lunak S1 (leafFree 2), B = aturan keras saja (leafFree ≥ 1, hotfix) bila
+  // A tidak menemukan susunan. D.fit: 1 sudah, +2 arah dicoret, +4 sudut dikurangi, +8 engsel dibalik, +16 aturan lunak dilanggar.
   const swingBit = (dir) => (dir > 0 ? 1 : 2);
   const lfP = [], lfT = []; // kandidat leafFree (dipakai ulang)
-  function leafFree(D, dir, a) { // titik tiap 0,15 m di garis tengah persegi daun: tidak di dalam benda padat, tidak dekat ambang lain
-    const mid = [D.x + D.nx * D.T / 2, D.y + D.ny * D.T / 2];
+  const ptSegD = (px, py, ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy, t = L > 0 ? clamp(((px - ax) * dx + (py - ay) * dy) / L, 0, 1) : 0; return Math.hypot(px - ax - dx * t, py - ay - dy * t); };
+  function segD(ax, ay, bx, by, cx, cy, dx, dy) { // jarak terdekat dua ruas (0 bila berpotongan)
+    const d1x = bx - ax, d1y = by - ay, d2x = dx - cx, d2y = dy - cy, den = d1x * d2y - d1y * d2x;
+    if (Math.abs(den) > 1e-12) { const t = ((cx - ax) * d2y - (cy - ay) * d2x) / den, u = ((cx - ax) * d1y - (cy - ay) * d1x) / den; if (t >= 0 && t <= 1 && u >= 0 && u <= 1) return 0; }
+    return Math.min(ptSegD(ax, ay, cx, cy, dx, dy), ptSegD(bx, by, cx, cy, dx, dy), ptSegD(cx, cy, ax, ay, bx, by), ptSegD(dx, dy, ax, ay, bx, by));
+  }
+  // 0 = aturan keras gagal (titik tiap 0,15 m di garis tengah persegi daun di dalam benda padat / dekat ambang lain); 1 = keras lulus,
+  // aturan lunak gagal; 2 = lulus semua. Aturan lunak (S1 lorong ambang): garis tengah daun c0 → c1 < 0,45 m dari lorong celah lain di
+  // gedung ini (corr, |z| < 1, tengahnya > 0,3 m dari celah D). Aturan S2 (ujung buntu) rancangan dibuang: arah ke dalam dicoret di
+  // > 3 % pintu rumah, juga setelah dipersempit (9,7 % → 3,45 %)
+  function leafFree(D, dir, a) {
+    const mid = [D.x + D.nx * D.T / 2, D.y + D.ny * D.T / 2], CR = corr.get(D.b);
+    let soft = true;
     for (let l = 0; l < D.leaves; l++) {
       const f = leafFlat(D, l, dir, a), ax = (f[0] + f[6]) / 2, ay = (f[1] + f[7]) / 2, bx = (f[2] + f[4]) / 2, by = (f[3] + f[5]) / 2, L = Math.hypot(bx - ax, by - ay), n = Math.max(1, Math.ceil(L / 0.15));
       // kandidat sekali per daun (kotak ruas ± 0,4 m), bukan per titik: resetDoors menjalankan ini untuk 4.550 pintu kamar mandi
@@ -168,16 +185,25 @@ export function createCollider(D, inArea, homes) {
         for (const G of lfP) {
           if (x < G.x0 - 0.36 || x > G.x1 + 0.36 || y < G.y0 - 0.36 || y > G.y1 + 0.36) continue;
           if (G.b === D.b && G.z0 >= D.z + 2.0 && G.z0 <= D.z + 2.3) { // ambang pintu / sekat lain di gedung ini
-            if (!pipF(mid[0], mid[1], G.pts) && (pipF(x, y, G.pts) || closest(x, y, G.pts, q) < 0.35)) return false;
+            if (!pipF(mid[0], mid[1], G.pts) && (pipF(x, y, G.pts) || closest(x, y, G.pts, q) < 0.35)) return 0;
             continue;
           }
           if (x < G.x0 || x > G.x1 || y < G.y0 || y > G.y1 || !blocksAgent(G, x, y, D.z, false)) continue;
-          if (pipF(x, y, G.pts)) return false;
+          if (pipF(x, y, G.pts)) return 0;
         }
-        for (const tr of lfT) if (Math.hypot(x - tr.x, y - tr.y) < tr.r) return false;
+        for (const tr of lfT) if (Math.hypot(x - tr.x, y - tr.y) < tr.r) return 0;
+      }
+      if (soft && CR) { // S1
+        const lx0 = Math.min(ax, bx) - 0.45, lx1 = Math.max(ax, bx) + 0.45, ly0 = Math.min(ay, by) - 0.45, ly1 = Math.max(ay, by) + 0.45;
+        for (let i = 0; i < CR.length; i += 6) {
+          const cx = CR[i], cy = CR[i + 1], hx = CR[i + 2] * CR[i + 4], hy = CR[i + 3] * CR[i + 4], ex = Math.abs(hx), ey = Math.abs(hy);
+          if (cx - ex > lx1 || cx + ex < lx0 || cy - ey > ly1 || cy + ey < ly0) continue; // kotak lorong > 0,45 m dari kotak daun
+          if (Math.abs(CR[i + 5] - D.z) >= 1 || Math.hypot(cx - mid[0], cy - mid[1]) <= 0.3) continue;
+          if (segD(ax, ay, bx, by, cx - hx, cy - hy, cx + hx, cy + hy) < 0.45) { soft = false; break; }
+        }
       }
     }
-    return true;
+    return soft ? 2 : 1;
   }
   function wideOk(D, a) { // lebar bebas celah pada sudut a (90° selalu lolos: daun di sisi kusen)
     if (a >= Math.PI / 2 - 1e-6) return true;
@@ -185,25 +211,30 @@ export function createCollider(D, inArea, homes) {
     if (D.leaves === 2) return D.w - 2 * Math.cos(a) * lw >= 0.8;
     return D.w * Math.sin(a) >= 0.8; // satu daun: jarak terdekat kusen seberang → daun (kaki tegak lurusnya jatuh di daun)
   }
-  function fitTry(D, sw0) {
-    for (const dir of [1, -1]) if (D.swing & swingBit(dir) && !(leafFree(D, dir, D.maxA) && wideOk(D, D.maxA))) { D.swing &= ~swingBit(dir); D.fit |= 2; }
+  function fitTry(D, sw0, need) { // need: nilai leafFree minimum (2 lintasan A, 1 lintasan B)
+    for (const dir of [1, -1]) if (D.swing & swingBit(dir) && !(leafFree(D, dir, D.maxA) >= need && wideOk(D, D.maxA))) { D.swing &= ~swingBit(dir); D.fit |= 2; }
     if (D.swing) return true;
     const dir = D.bath ? -1 : 1;
     if (!(sw0 & swingBit(dir))) return false;
-    for (const a of [1.31, 1.05]) if (a < D.maxA && leafFree(D, dir, a) && wideOk(D, a)) { D.swing = swingBit(dir); D.maxA = a; D.fit |= 4; return true; }
+    for (const a of [1.31, 1.05]) if (a < D.maxA && leafFree(D, dir, a) >= need && wideOk(D, a)) { D.swing = swingBit(dir); D.maxA = a; D.fit |= 4; return true; }
     return false;
   }
   const flipHinge = (D) => { D.ax += D.ux * D.w; D.ay += D.uy * D.w; D.ux = -D.ux; D.uy = -D.uy; };
-  function fitDoor(D) {
-    if (D.fit) return;
-    D.fit = 1;
-    const sw0 = D.swing, a0 = D.maxA;
-    if (fitTry(D, sw0)) return;
+  function fitPass(D, sw0, a0, need) { // urutan lama: arah pada maxA → sudut 1,31 / 1,05 → (satu daun) engsel dibalik
+    D.swing = sw0; D.maxA = a0; D.fit = 1;
+    if (fitTry(D, sw0, need)) return true;
     if (D.leaves === 1) {
       flipHinge(D); D.swing = sw0; D.maxA = a0; D.fit = 1;
-      if (fitTry(D, sw0)) { D.fit |= 8; return; }
+      if (fitTry(D, sw0, need)) { D.fit |= 8; return true; }
       flipHinge(D);
     }
+    return false;
+  }
+  function fitDoor(D) {
+    if (D.fit) return;
+    const sw0 = D.swing, a0 = D.maxA;
+    if (fitPass(D, sw0, a0, 2)) return; // lintasan A: aturan keras + lunak
+    if (fitPass(D, sw0, a0, 1)) { D.fit |= 16; return; } // lintasan B (= hotfix): aturan lunak tidak terpenuhi di susunan mana pun
     D.swing = sw0; D.maxA = a0; D.ghost = 1; D.fit = 1; // tanpa collider daun (perilaku lama), dicatat audit
   }
   // Pintu kamar mandi (interiors.js planBath, sekat ber-`bd`): satu daun di ambang sekat, mekanisme sama dengan pintu rumah,
@@ -379,6 +410,7 @@ export function createCollider(D, inArea, homes) {
       for (const p of list) { // sekat dengan ambang pintu (toko: tanpa ambang → g0 = g1)
         const ux = (p.b[0] - p.a[0]) / p.len, uy = (p.b[1] - p.a[1]) / p.len, nx = -uy, ny = ux;
         if (p.g1 > p.g0) {
+          addCorr(b, p.a[0] + ux * (p.g0 + p.g1) / 2, p.a[1] + uy * (p.g0 + p.g1) / 2, nx, ny, 0.06 + 1.0, z0);
           addPoly(strip(p.a[0], p.a[1], ux, uy, nx, ny, 0, p.g0, -0.06, 0.06), ceil, b, 1, z0);
           addPoly(strip(p.a[0], p.a[1], ux, uy, nx, ny, p.g1, p.len, -0.06, 0.06), ceil, b, 1, z0);
           addPoly(strip(p.a[0], p.a[1], ux, uy, nx, ny, p.g0, p.g1, -0.06, 0.06), ceil, b, 1, z0 + 2.1);
