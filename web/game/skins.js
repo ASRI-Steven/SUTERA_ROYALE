@@ -143,7 +143,8 @@ export const skinById = (id) => BY.get(id) || null;
 // ---------- Bundel: set skin senjata + skin karakter ----------
 // Harga = jumlah harga barang yang BELUM dimiliki (tanpa diskon: tangga harga utuh). Bonus kosmetik bila keduanya dipakai:
 // finisher kill naik satu tingkat (game/fxlib.js kill → bonus). Baris yang salah satu id-nya belum ada di katalog dilewati
-// (bundel skin baru boleh didaftarkan lebih dulu; tampil setelah kostumnya ada).
+// (bundel skin baru boleh didaftarkan lebih dulu; tampil setelah kostumnya ada). kostum: true = baris baru Skin v2 M3b yang
+// baru tampil bila skin karakternya sudah berkostum bermodel (C(...) dengan costume: true; tanpa itu toko menjual ganti-palet).
 export const BUNDLES = [
   { id: 'set_merak', name: 'Set Dadak Merak', gun: 'gun_reog', char: 'char_warok' },
   { id: 'set_garuda', name: 'Set Garuda Emas', gun: 'gun_garuda', char: 'char_garuda' },
@@ -154,8 +155,14 @@ export const BUNDLES = [
   { id: 'set_empu', name: 'Set Pusaka Empu', gun: 'gun_keris', char: 'char_empu' },
   { id: 'set_wastra', name: 'Set Wastra', gun: 'gun_songket', char: 'char_batik' },
   { id: 'set_kencana', name: 'Set Kencana', gun: 'gun_mutiara', char: 'char_kencana' },
+  // Skin v2 M3b (rancangan §4.4): kostum pasangannya diantrekan ke alur Kostum
+  { id: 'set_kayon', name: 'Set Kayon', gun: 'gun_kayon', char: 'char_punggawa', kostum: true },
+  { id: 'set_maung', name: 'Set Maung', gun: 'gun_maung', char: 'char_maung', kostum: true },
+  { id: 'set_samudra', name: 'Set Samudra Raja', gun: 'gun_terumbu', char: 'char_manta', kostum: true },
+  { id: 'set_angklung', name: 'Set Angklung', gun: 'gun_angklung', char: 'char_angklung', kostum: true },
+  { id: 'set_komodo', name: 'Set Komodo', gun: 'gun_komodo', char: 'char_ranger', kostum: true },
 ];
-export const bundles = () => BUNDLES.filter((b) => BY.has(b.gun) && BY.has(b.char));
+export const bundles = () => BUNDLES.filter((b) => BY.has(b.gun) && BY.has(b.char) && (!b.kostum || BY.get(b.char).costume));
 export const bundleById = (id) => bundles().find((b) => b.id === id) || null;
 export const bundleOf = (id) => bundles().find((b) => b.gun === id || b.char === id) || null;
 export const bundlePrice = (b) => (owns(b.gun) ? 0 : BY.get(b.gun).price) + (owns(b.char) ? 0 : BY.get(b.char).price);
