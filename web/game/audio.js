@@ -229,6 +229,15 @@ export const VOICES = {
     vOsc(c, o, t, { f0: 520, f1: 1500, dur: 0.05, g: 0.25, glide: 0.04 });
     vNoise(c, N, o, t, { type: 'highpass', f: 6000, q: 0.7, dur: 0.06, g: 0.08 });
   } },
+  angklung: { base: [0.75, 0.95, 1.15], gain: 0.6, len: 0.7, layer(c, N, o, t) { // bambu angklung: 3 nada segitiga 784/1046/1568 Hz bergetar 12 Hz (tabung dikocok) + ketuk bambu
+    const am = c.createGain(), lfo = c.createOscillator(), lg = c.createGain();
+    am.gain.value = 0.55; lfo.frequency.value = 12; lg.gain.value = 0.45; lfo.connect(lg).connect(am.gain); am.connect(o); lfo.start(t); lfo.stop(t + 0.62);
+    vOsc(c, am, t, { type: 'triangle', f0: 784, dur: 0.55, g: 0.34, a: 0.004 });
+    vOsc(c, am, t + 0.012, { type: 'triangle', f0: 1046, dur: 0.48, g: 0.24, a: 0.004 });
+    vOsc(c, am, t + 0.024, { type: 'triangle', f0: 1568, dur: 0.4, g: 0.12, a: 0.004 });
+    vNoise(c, N, o, t, { f: 1400, q: 2.5, dur: 0.05, g: 0.35 }); // ketuk bambu
+    vNoise(c, N, am, t + 0.02, { f: 2600, q: 3, dur: 0.3, g: 0.08 }); // gemeresik tabung
+  } },
 };
 let VOICE = null;
 const VBUF = new Map(); // nama suara → AudioBuffer (pra-render) | Promise (sedang dibuat)
@@ -361,12 +370,21 @@ const FINISH = {
     burst({ t: t + 0.1, dur: 0.9, freq: 700, q: 0.8, gain: 0.2 * g, type: 'lowpass', p });
     for (const [dt, f] of [[0.7, 1318], [0.85, 1976], [1.0, 2637]]) tone({ t: t + dt, f0: f, f1: f * 0.998, dur: 0.7, gain: 0.08 * g, type: 'sine', p });
   },
+  angklung(t, g, p, n) { // rumpun bambu: angklung dikocok tiga nada naik (getar 12 Hz) + ketuk bambu tiap nada + dengung rendah
+    const N = [784, 1046, 1568];
+    for (let i = 0; i < 3; i++) {
+      for (let j = 0; j < 5; j++) tone({ t: t + i * 0.24 + j * 0.083, f0: N[i], f1: N[i] * 0.996, dur: 0.07, gain: 0.08 * g * (1 - j * 0.12), type: 'triangle', p });
+      burst({ t: t + i * 0.24, dur: 0.04, freq: 1500, q: 2.5, gain: 0.2 * g, type: 'bandpass', p });
+    }
+    tone({ t: t + 0.72, f0: 392, f1: 390, dur: 0.9, gain: 0.1 * g, type: 'triangle', p });
+    if (n >= 5) tone({ t: t + 0.75, f0: 196, f1: 195, dur: 0.9, gain: 0.12 * g, type: 'sine', p });
+  },
 };
 
 // ---------- Kill: denting bertingkat (1 → 5+), bertema suara skin ----------
 // n = kill beruntun ke-n (nada naik tiap kill, kill ke-5+ jadi akor penuh); knock = melumpuhkan (versi pendek & redup)
 const KSTEP = [0, 3, 5, 7, 10, 12];
-const KFAM = { crystal: 'bell', chime: 'bell', pulse: 'synth', glitch: 'synth', plasma: 'synth', bonang: 'gamelan', gong: 'gamelan', garuda: 'gamelan', reog: 'gamelan', dragon: 'fire', thunder: 'storm', wayang: 'wood', auman: 'fire' };
+const KFAM = { crystal: 'bell', chime: 'bell', pulse: 'synth', glitch: 'synth', plasma: 'synth', bonang: 'gamelan', gong: 'gamelan', garuda: 'gamelan', reog: 'gamelan', dragon: 'fire', thunder: 'storm', wayang: 'wood', auman: 'fire', angklung: 'wood' };
 export function killSting(n = 1, voice = null, knock = false, c = ctx, out = null, N = noise, t = null) {
   if (c === ctx && !ok()) return;
   const k = Math.max(1, Math.min(6, n | 0)), up = Math.pow(2, KSTEP[k - 1] / 12), t0 = t ?? c.currentTime;

@@ -34,7 +34,7 @@ function make({ scene, camera }) {
   let V = null, vm = null, theme = null, level = 2, shots = 0, impacts = 0, casN = 0, LQ = 1, pendEquip = 0;
   try { const s = localStorage.getItem('royale.skinfx'), i = SKINFX_LEVELS.indexOf(s); if (i >= 0) level = i; } catch (e) { /* abaikan */ }
   const cell = {}; for (const n of atlas.names) cell[n] = atlas.cell(n);
-  const pal = {}; for (const n of ['merak', 'emas', 'garuda', 'magma', 'abu', 'plasma', 'es', 'neon', 'songket', 'keris', 'petir', 'holoC', 'holoM', 'holoY', 'spektrum', 'mutiara', 'laut', 'senja', 'naga', 'mendung', 'kawung', 'wayang', 'ondel', 'marmer', 'kayon', 'maung', 'komodo']) pal[n] = atlas.palRow(n);
+  const pal = {}; for (const n of ['merak', 'emas', 'garuda', 'magma', 'abu', 'plasma', 'es', 'neon', 'songket', 'keris', 'petir', 'holoC', 'holoM', 'holoY', 'spektrum', 'mutiara', 'laut', 'senja', 'naga', 'mendung', 'kawung', 'wayang', 'ondel', 'marmer', 'kayon', 'maung', 'komodo', 'angklung']) pal[n] = atlas.palRow(n);
   const HOLO = [pal.holoC, pal.holoM, pal.holoY];
   // jangkar senjata: A = orang pertama (diisi vm.anchors tiap frame), S = etalase lobi. a = "atas", b = "samping" di ruang
   // senjata, dipilih supaya bidang (a, b) menghadap kamera: A → sumbu layar (kipas selalu condong ke kanan-luar layar,
@@ -766,6 +766,58 @@ function make({ scene, camera }) {
       stamp(p, 0.05, cell.cincin, 3.0 + 0.4 * tier, pal.maung, 1.6, 1.0, P.ring, 0.15, 0.08);
       if (tier >= 2) stamp(p, 0.06, cell.cincin, 4.4, pal.maung, 1.4, 0.9, P.ring, 0.1, 0.3);
       if (F.lod < 2) burst(p, 1.1, cell.jumbai, 8 + 4 * (tier >> 1), 0.3, 0.42, 0.8, 2.4, 0.5, 2.2, pal.maung, P.drift, 1.3, 1.1, p.y, 0.25, 0.12, 0.01);
+    },
+  };
+
+  // ===== Bambu Angklung (epik, M3b): daun bambu, batang bambu berbuku, busur bunyi = cincin UTUH sebagai cap tegak lurus laras
+  // yang membesar (P.ring; tanpa mekanisme potong → "sebagian" ditiadakan; mati saat ADS, ≤ 22 % tinggi layar) =====
+  const bunyi = (L, p, size, gain, life, from, delay) => L.emit(p.x, p.y, p.z - 0.03, 1, 0, 0, 0, 1, 0, 0, size, 1, P.ring, 0, pal.angklung, gain, 1, from, cell.cincin, life, delay); // bidang (x, y) senjata ⟂ laras, 3 cm di depan moncong (tidak menyatu dengan nyala moncong)
+  THEMES.angklung = {
+    name: 'Bambu Angklung', finisher: 'Rumpun Bambu', brass: '#d9c24a',
+    cells: ['daun_bambu', 'batang_bambu', 'cincin'], cas: [cell.daun_bambu, pal.angklung, 0.05, P.dropVm, 3, 0.4], kn: [cell.cincin, cell.daun_bambu, pal.angklung, 1.6, P.drift, 0.4],
+    fire(L, R, n) { // busur bunyi di moncong (tiap tembakan; otomatis: selang satu) + satu daun terlempar
+      const ads = R.ads > 0.5;
+      if (!ads && (!R.auto || (n & 1) === 0)) bunyi(L, R.muzzle, R.show ? 0.18 : 0.1, 3.0, 0.6, 0.45, 0); // P.ring masuk 0,5 dtk: umur ≥ 0,6 supaya sempat membesar
+      if (ads ? L.rand() > 0.35 : R.auto && (n & 1)) return;
+      spray(L, R, R.muzzle, cell.daun_bambu, 1, R.show ? 0.14 : 0.1, 1.4, 2.2, pal.angklung, P.flip, 0.5, 1.1, 0.4, 0.4);
+    },
+    fireWorld(p, d, n, k, floorY, sp) { wShed(p, d, 1, cell.daun_bambu, 0.16, 0.22, pal.angklung, P.drift, 1.3, k, floorY, sp, 1, 0.4); },
+    impact(p, d, full) { hit(p, d, cell.cincin, 0.26, pal.angklung, 1.8, 0.35); if (full) ricochet(p, d, cell.daun_bambu, 2, 0.1, 0.14, pal.angklung, P.drop, 0.6, 1, 0.4); },
+    cue(L, R, ev, k) { // dua batang kecil beradu (kilas bersilang) lalu terpental berputar; kokang: daun dari lubang lontar
+      const p = ev === 'bolt' ? R.port : R.mag, s = vmL(L) ? 0.055 : 0.07, sp = vmL(L) ? 0.5 : 1;
+      pop(L, p, cell.batang_bambu, s, pal.angklung, 1.2, 0.28, P.bloomC, 0, ZERO, 0.35, 0.45);
+      pop(L, p, cell.batang_bambu, s, pal.angklung, 1.2, 0.28, P.bloomC, 0.02, ZERO, 0.35, -0.45);
+      if (ev !== 'bolt') gunShed(L, p, cell.batang_bambu, Math.max(1, cnt(L, 2 * k)), s * 0.8, 0, 0.15 * sp, 0, 0.25 * sp, P.flip, 0.5, 1.1, 0.12, pal.angklung, 0.35);
+      else spray(L, R, p, cell.daun_bambu, 1, s, 0.8, 1.4, pal.angklung, P.flip, 0.45, 1, 0.4, 0.1);
+    },
+    equip(L, R) { gunFan(L, R, R.top, cell.daun_bambu, qn(5, 3), 0.085, R.f0, R.f1, 0.42, P.fanFast, 0, 1.1, 0, 1, pal.angklung, 0.4); bunyi(L, R.muzzle, R.show ? 0.18 : 0.1, 2.8, 0.6, 0.45, 0.12); },
+    inspect(L, R) { // tabung bambu kecil naik-turun bergiliran sepanjang laras (angklung dikocok) + busur bunyi di moncong
+      gunRun(L, R, cell.batang_bambu, qn(5, 3), 0.06, pal.angklung, P.wave, 0.7, 0.12, 1.1, 0.3, 0, 0.1, 0);
+      bunyi(L, R.muzzle, R.show ? 0.16 : 0.09, 2.6, 0.6, 0.45, 0.8);
+    },
+    // kill di senjata: 3 batang bambu kecil tumbuh bergiliran di atas receiver (≥ 3: 4, ≥ 5: 5), lalu daun mekar (kipas cepat);
+    // beruntun ≥ 3 + busur bunyi. ADS: dua daun menyembur di samping moncong
+    killGun(L, R, tier, head) {
+      if (R.ads > 0.5) { spray(L, R, R.muzzle, cell.daun_bambu, 2, 0.06, 1.2, 1.8, pal.angklung, P.flip, 0.45, 1.1, 0.4); return; }
+      const k = R.show ? 1.35 : 1, N = 3 + tier + (head && tier < 2 ? 1 : 0), p = v3.copy(R.top).addScaledVector(R.b, R.show ? 0 : 0.025);
+      for (let i = 0; i < N; i++) {
+        const u = N > 1 ? i / (N - 1) - 0.5 : 0;
+        VZ.copy(p).addScaledVector(R.b, u * 0.05 * k); VZ.z += u * 0.06 * k;
+        gunUp(L, VZ, R.a.x, R.a.y, R.a.z, cell.batang_bambu, (0.075 + 0.02 * (1 - Math.abs(u)) + 0.01 * tier) * k, pal.angklung, P.grow, 0.95, 1.2, 0.3, 0.04 + i * 0.07);
+      }
+      gunFan(L, R, VZ.copy(p).addScaledVector(R.a, 0.07 * k), cell.daun_bambu, qn(4 + tier, 3), 0.06 * k, R.f0, R.f1, 0.6, P.fanFast, 0.3, 1.1, 0.3, 1, pal.angklung, 0.4);
+      if (tier >= 1) bunyi(L, R.muzzle, R.show ? 0.18 : 0.1, 2.8, 0.6, 0.45, 0.1);
+    },
+    // "Rumpun Bambu": 9 batang 1,8–3,2 m tumbuh melingkar r 0,9 m bergiliran (bergoyang), 18 daun berpilin turun, 3 busur bunyi
+    // mendatar di tanah. Batang tertinggi (di belakang korban) dikali dk: ≥ 3,5 % tinggi layar sampai 60 m. LOD 2: 3 batang + 1 cincin
+    finisher(p, F, tier) {
+      const dk = Math.max(1, Math.sqrt(dist2(p)) / 50), far = F.lod >= 2, NS = far ? 3 : 9, a0 = Math.atan2(F.bz, F.bx);
+      for (let i = 0; i < NS; i++) {
+        const a = a0 + i / NS * TAU, c = Math.cos(a), s = Math.sin(a), h = i === 0 ? 3.2 * dk : 1.8 + 1.3 * ((i * 0.618) % 1) + 0.1 * tier;
+        W.emit(p.x + c * 0.9, p.y, p.z + s * 0.9, 0, 0, 0, c * 0.08, 1, s * 0.08, 0, h, 0.16, P.grow, W.rand(), pal.angklung, 1.3, 0, 0, cell.batang_bambu, 2.0 - i * 0.03, 0.02 + i * 0.07);
+      }
+      if (!far) helix(p, 2.7, cell.daun_bambu, 18, 0.95, -1.1, 2.4, 0.3, pal.angklung, P.helix, 1.3, 1.1, 0.4, 0.15, 0.55, 0.025);
+      for (let i = 0; i < (far ? 1 : 3); i++) stamp(p, 0.05, cell.cincin, 2.4 + 0.9 * i + 0.4 * tier, pal.angklung, 1.6, 0.8, P.ring, 0.15, 0.25 + i * 0.25);
     },
   };
 

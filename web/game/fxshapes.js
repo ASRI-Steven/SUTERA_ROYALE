@@ -18,8 +18,8 @@ const CELLS = {
   awan: [256, 256], ombak: [256, 128], // awan: gumpal kumulus persegi (M2s; dulu 256×128 berdasar lebar → gugus pipih)
   // M3a: Kayon (daun kerawang, gunungan = siluet pahlawan) · Maung (cakar tiga sabetan, jumbai bulu)
   tatah: [128, 256], gunungan: [256, 512], cakar: [256, 256], jumbai: [64, 256],
-  // M3b: Komodo (gugus 3 sisik manik, dampak lite)
-  sisik: [128, 128],
+  // M3b: Komodo (gugus 3 sisik manik, dampak lite) · Angklung (daun bambu, batang bambu berbuku)
+  sisik: [128, 128], daun_bambu: [128, 256], batang_bambu: [64, 256],
 };
 // palet: [ramp albedo, ramp emisi] (hex, merata 0..1)
 const PALETTES = {
@@ -55,6 +55,8 @@ const PALETTES = {
   maung: [['#fff8ec', '#f4d6a6', '#ec8a2a', '#c45a12', '#141008'], ['#fff6e6', '#ffd08a', '#ff8a2a', '#b8460a', '#100400']],
   // M3b. komodo: krem → zaitun → abu gelap; emisi rendah (cap dampak lite aditif: emisi nol = tak terlihat, jadi redup, tidak menyala)
   komodo: [['#efe8c8', '#c9c49a', '#9a9c74', '#6a6c52', '#383a2c'], ['#8c8668', '#6c6a52', '#4a4a38', '#26261c', '#0e0e0a']],
+  // angklung: kuning bambu terang → kuning-hijau → hijau daun → hijau tua → cokelat rotan; emisi = kuning hangat (busur bunyi)
+  angklung: [['#f6eaa8', '#dcc456', '#a8b44a', '#6a922e', '#3a6420', '#7a5228'], ['#fff4c0', '#ffd860', '#d8e070', '#6a9a30', '#20400c', '#3a2410']],
 };
 
 // ---------- jarak Euclid kuadrat (Felzenszwalb & Huttenlocher), per baris lalu per kolom ----------
@@ -646,6 +648,34 @@ DRAW.sisik = function (K, w, h) {
     K.g.strokeStyle = gray(0.5); K.g.lineWidth = 2.5; blob(K.g, x, y, r * 0.9, rot); K.g.stroke(); // tepi kubah
     K.g.fillStyle = gray(0.6); for (let i = 0; i < 6; i++) { const a = rnd() * Math.PI * 2, d = r * (0.15 + 0.5 * rnd()); K.g.beginPath(); K.g.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, 1.5 + rnd(), 0, Math.PI * 2); K.g.fill(); } // pori
   });
+};
+// daun bambu (Angklung): helai lanset memanjang, terlebar di sepertiga bawah, meruncing panjang ke atas; tangkai pendek di
+// bawah; tulang daun kuning-hijau, urat sejajar (kanal detail)
+DRAW.daun_bambu = function (K, w, h) {
+  const cx = w / 2, m = SPREAD + 3, top = m, bot = h - m, H = bot - top, hw = w / 2 - m - 6;
+  const leaf = (ctx) => { ctx.beginPath(); ctx.moveTo(cx, bot - H * 0.06);
+    ctx.bezierCurveTo(cx - hw * 1.1, bot - H * 0.2, cx - hw * 0.9, top + H * 0.45, cx - 2, top); ctx.lineTo(cx + 2, top);
+    ctx.bezierCurveTo(cx + hw * 0.9, top + H * 0.45, cx + hw * 1.1, bot - H * 0.2, cx, bot - H * 0.06); ctx.closePath(); };
+  K.s.fillStyle = '#fff'; leaf(K.s); K.s.fill(); K.s.fillRect(cx - 2, bot - H * 0.08, 4, H * 0.08);
+  fillAll(K.b, 0.62, w, h);
+  K.b.strokeStyle = gray(0.8); K.b.lineWidth = 7; leaf(K.b); K.b.stroke();
+  K.b.strokeStyle = gray(0.38); K.b.lineWidth = 3.5; K.b.beginPath(); K.b.moveTo(cx, h - m); K.b.lineTo(cx, top + H * 0.06); K.b.stroke();
+  K.g.strokeStyle = gray(0.72); K.g.lineWidth = 1.2;
+  for (const f of [-0.6, -0.32, 0.32, 0.6]) { K.g.beginPath(); K.g.moveTo(cx + f * hw * 0.5, bot - H * 0.1); K.g.quadraticCurveTo(cx + f * hw * 0.95, top + H * 0.5, cx + f * 4, top + H * 0.08); K.g.stroke(); }
+  fillAll(K.a, 0.08, w, h);
+};
+// batang bambu (Angklung): tabung tegak empat ruas, pangkal di bawah, ujung atas dipotong miring seperti tabung angklung; bayangan
+// silinder di ramp (kuning terang di tengah → hijau di tepi), buku = cincin gelap sedikit menonjol (emisi: pendar buku)
+DRAW.batang_bambu = function (K, w, h) {
+  const cx = w / 2, m = SPREAD + 2, top = m + 4, bot = h - m, hw = 11;
+  K.s.fillStyle = '#fff'; K.s.beginPath(); K.s.moveTo(cx - hw, bot); K.s.lineTo(cx - hw, top + 14); K.s.lineTo(cx + hw, top); K.s.lineTo(cx + hw, bot); K.s.closePath(); K.s.fill();
+  const nodes = [0.22, 0.46, 0.7, 0.9].map((v) => bot - (bot - top) * v);
+  for (const y of nodes) K.s.fillRect(cx - hw - 2, y - 2, hw * 2 + 4, 4);
+  const g = K.b.createLinearGradient(cx - hw, 0, cx + hw, 0); g.addColorStop(0, gray(0.64)); g.addColorStop(0.4, gray(0.1)); g.addColorStop(0.6, gray(0.18)); g.addColorStop(1, gray(0.72));
+  K.b.fillStyle = g; K.b.fillRect(0, 0, w, h);
+  K.g.strokeStyle = gray(0.45); K.g.lineWidth = 3; for (const y of nodes) { K.g.beginPath(); K.g.moveTo(cx - hw - 2, y); K.g.lineTo(cx + hw + 2, y); K.g.stroke(); }
+  K.g.strokeStyle = gray(0.86); K.g.lineWidth = 1; for (const x of [-6, -2, 3, 7]) { K.g.beginPath(); K.g.moveTo(cx + x, bot); K.g.lineTo(cx + x, top + 16); K.g.stroke(); }
+  K.a.strokeStyle = gray(0.6); K.a.lineWidth = 4; for (const y of nodes) { K.a.beginPath(); K.a.moveTo(cx - hw, y); K.a.lineTo(cx + hw, y); K.a.stroke(); }
 };
 
 export function createFxAtlas() {
