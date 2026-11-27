@@ -34,7 +34,7 @@ function make({ scene, camera }) {
   let V = null, vm = null, theme = null, level = 2, shots = 0, impacts = 0, casN = 0, LQ = 1, pendEquip = 0;
   try { const s = localStorage.getItem('royale.skinfx'), i = SKINFX_LEVELS.indexOf(s); if (i >= 0) level = i; } catch (e) { /* abaikan */ }
   const cell = {}; for (const n of atlas.names) cell[n] = atlas.cell(n);
-  const pal = {}; for (const n of ['merak', 'emas', 'garuda', 'magma', 'abu', 'plasma', 'es', 'neon', 'songket', 'keris', 'petir', 'holoC', 'holoM', 'holoY', 'spektrum', 'mutiara', 'laut', 'senja', 'naga', 'mendung', 'kawung', 'wayang', 'ondel', 'marmer', 'kayon', 'maung', 'komodo', 'angklung']) pal[n] = atlas.palRow(n);
+  const pal = {}; for (const n of ['merak', 'emas', 'garuda', 'magma', 'abu', 'plasma', 'es', 'neon', 'songket', 'keris', 'petir', 'holoC', 'holoM', 'holoY', 'spektrum', 'mutiara', 'laut', 'senja', 'naga', 'mendung', 'kawung', 'wayang', 'ondel', 'marmer', 'kayon', 'maung', 'komodo', 'angklung', 'terumbu']) pal[n] = atlas.palRow(n);
   const HOLO = [pal.holoC, pal.holoM, pal.holoY];
   // jangkar senjata: A = orang pertama (diisi vm.anchors tiap frame), S = etalase lobi. a = "atas", b = "samping" di ruang
   // senjata, dipilih supaya bidang (a, b) menghadap kamera: A → sumbu layar (kipas selalu condong ke kanan-luar layar,
@@ -818,6 +818,68 @@ function make({ scene, camera }) {
       }
       if (!far) helix(p, 2.7, cell.daun_bambu, 18, 0.95, -1.1, 2.4, 0.3, pal.angklung, P.helix, 1.3, 1.1, 0.4, 0.15, 0.55, 0.025);
       for (let i = 0; i < (far ? 1 : 3); i++) stamp(p, 0.05, cell.cincin, 2.4 + 0.9 * i + 0.4 * tier, pal.angklung, 1.6, 0.8, P.ring, 0.15, 0.25 + i * 0.25);
+    },
+  };
+
+  // ===== Terumbu Raja (legendaris, M3b): ikan karang + manta (siluet pahlawan), riak cincin2, gelembung. Ikan & manta: KEPALA DI
+  // ATAS sel dan SEMUA geraknya mode 7 (`helix` / `orbit`: sumbu kartu = arah gerak, ujung atas memimpin). Jangan dart/streak/flip
+  // (mode 1: pangkal memimpin → ikan mundur) atau drift (mode 0: arah acak) untuk ikan. Tanpa preset baru (NP penuh) =====
+  const FD = new THREE.Vector3();
+  function fishDart(L, R, p, n, size, s0, s1, life, gain, delay = 0) { // ikan melesat dari p menjauhi pusat layar (helix r 0–2 cm)
+    for (let i = 0; i < n; i++) {
+      const ph = rr(L, -0.2, 1.15), lx = Math.cos(ph), ly = Math.sin(ph), f = 0.6 * R.fw * rr(L, 0.6, 1.2);
+      FD.set(R.b.x * lx + R.a.x * ly, R.b.y * lx + R.a.y * ly, R.b.z * lx + R.a.z * ly - f).normalize();
+      L.emit(p.x, p.y, p.z, rr(L, s0, s1) * R.sp, rr(L, 3, 6) * (i & 1 ? -1 : 1), 0, FD.x, FD.y, FD.z, L.rand() * TAU, size * rr(L, 0.85, 1.15) * R.sz, 0.5, P.helix, L.rand(), pal.terumbu, gain, 1, rr(L, 0, 0.02), cell.ikan, life, delay + i * 0.03);
+    }
+  }
+  // ikan mengitari titik p (ruang senjata) pada sumbu (ax, ay, az): orbit aditif, radius rad, laju sudut w (tanda = arah putar)
+  const fishRing = (L, p, ax, ay, az, n, size, rad, w, life, gain, vz = 0, d0 = 0, step = 0.02) => { for (let i = 0; i < n; i++) L.emit(p.x, p.y, p.z, vz, w, 0, ax, ay, az, i / n * TAU, size, 0.5, P.orbit, L.rand(), pal.terumbu, gain, 1, rad, cell.ikan, life, d0 + i * step); };
+  THEMES.terumbu = {
+    name: 'Terumbu Raja', finisher: 'Pusaran Samudra', brass: '#19c9c0',
+    cells: ['ikan', 'manta', 'cincin2', 'gelembung'], cas: [cell.gelembung, pal.terumbu, 0.035, P.dropVm, 3, 1], kn: [cell.cincin2, cell.gelembung, pal.terumbu, 1.8, P.rise, 1],
+    fire(L, R, n) { // riak cincin2 di moncong + 3 ikan melesat; ADS: riak kecil + 1 ikan
+      const ads = R.ads > 0.5;
+      pop(L, R.muzzle, cell.cincin2, (ads ? 0.05 : 0.1) * (R.show ? 1.5 : 1), pal.terumbu, 2.2, 0.22, P.bloom);
+      if (ads ? L.rand() > 0.35 : R.auto && (n & 1)) return;
+      fishDart(L, R, R.muzzle, ads ? 1 : 3, R.show ? 0.13 : 0.085, 1.6, 2.6, 0.55, 1.4);
+    },
+    fireWorld(p, d, n, k, floorY, sp) { // ikan lepas ke depan dari moncong dan berenang menjauh (helix r 3–8 cm)
+      for (let i = 0; i < n; i++) { FD.set(d.x + rr(W, -0.25, 0.25), d.y + rr(W, 0.05, 0.3), d.z + rr(W, -0.25, 0.25)).normalize(); W.emit(p.x, p.y, p.z, rr(W, 2.2, 3.4) * sp, rr(W, 3, 5) * (i & 1 ? -1 : 1), 0, FD.x, FD.y, FD.z, W.rand() * TAU, rr(W, 0.16, 0.22) * k, 0.5, P.helix, W.rand(), pal.terumbu, 1.3, 0, rr(W, 0.03, 0.08), cell.ikan, 1.1); }
+    },
+    impact(p, d, full) { hit(p, d, cell.cincin2, 0.3, pal.terumbu, 1.8, 0.4); if (full) ricochet(p, d, cell.gelembung, 3, 0.06, 0.1, pal.terumbu, P.rise, 0.7, 1.5, 1); },
+    cue(L, R, ev, k) { // isi ulang: ikan mengitari magasin (sumbu "atas" layar) + gelembung besar; kokang: gelembung + 1 ikan dari lubang lontar
+      const s = vmL(L) ? 0.04 : 0.06;
+      if (ev === 'bolt') { gunShed(L, R.port, cell.gelembung, 1, s, 0, 0.12, 0, 0.03, P.bloom, 0.6, 1.6, 0, pal.terumbu, 1); fishDart(L, R, R.port, 1, s * 1.4, 0.8, 1.2, 0.5, 1.3); return; }
+      fishRing(L, R.mag, R.a.x, R.a.y, R.a.z, Math.max(2, cnt(L, 3 * k)), s * 1.2, vmL(L) ? 0.045 : 0.07, ev === 'out' ? 7 : -7, 0.6, 1.5, 0, 0, 0.03);
+      if (ev === 'in') gunShed(L, R.mag, cell.gelembung, 1, s * 1.3, 0, 0.1, 0, 0.02, P.bloom, 0.8, 1.6, 0.08, pal.terumbu, 1);
+    },
+    equip(L, R) { const k = R.show ? 1.4 : 1; gunOrbit(L, R, R.muzzle.z * 0.5, cell.ikan, qn(4, 3), 0.05 * k, 0.05 * k, 6, pal.terumbu, P.orbit, 0.6, 1.4, 0.5, 0, 0, 0, 0.03); pop(L, R.top, cell.gelembung, 0.04 * k, pal.terumbu, 1.8, 0.5, P.bloom, 0.1); },
+    inspect(L, R) { // kawanan kecil mengitari laras pelan + gelembung naik dari receiver
+      const k = R.show ? 1.4 : 1;
+      gunOrbit(L, R, R.muzzle.z * 0.6, cell.ikan, qn(5, 3), 0.05 * k, 0.07 * k, 3.5, pal.terumbu, P.orbit, 1.6, 1.4, 0.5, 0, 0.1, 0, 0.05);
+      gunShed(L, R.top, cell.gelembung, qn(3, 2), 0.03 * k, 0, 0.1, 0, 0.03, P.bloom, 1.0, 1.6, 0.3, pal.terumbu, 1, 0.25);
+    },
+    // kill di senjata: kawanan ikan mengitari senjata (orbit); ≥ 3: kawanan kedua berlawanan arah; ≥ 5: + tiga riak di moncong
+    killGun(L, R, tier, head) {
+      if (R.ads > 0.5) { fishDart(L, R, R.muzzle, 2, 0.06, 1.2, 1.8, 0.5, 1.4); return; }
+      const k = R.show ? 1.35 : 1, z = R.muzzle.z * 0.55, N = qn([6, 9, 12][tier] + (head ? 2 : 0), 4);
+      gunOrbit(L, R, z, cell.ikan, N, 0.05 * k, 0.075 * k, 5.5, pal.terumbu, P.orbit, 1.0, 1.5, 0.5, -0.04, 0.02, 0.01, 0.02);
+      if (tier >= 1) gunOrbit(L, R, z + 0.08, cell.ikan, qn(5, 3), 0.04 * k, 0.05 * k, -6.5, pal.terumbu, P.orbit, 0.9, 1.5, 0.5, 0.04, 0.12, 0, 0.02);
+      if (tier >= 2) for (let i = 0; i < 3; i++) gunStamp(L, R, R.muzzle, cell.cincin2, (0.08 + 0.03 * i) * k, pal.terumbu, 2.0, 0.45, 0.2, 0.2 + i * 0.1, P.ring);
+      pop(L, R.top, cell.gelembung, 0.04 * k, pal.terumbu, 1.8, 0.5, P.bloom, 0.05);
+    },
+    // "Pusaran Samudra": 36 ikan naik berpilin dua putaran sampai ±3,2 m; 3 riak di tanah; manta 3 m × dk meluncur naik setengah
+    // putaran (helix r 1,6 m × dk) dan melintas di belakang korban (dilihat dari pembunuh) di tengah umurnya; beruntun ≥ 5: manta
+    // kedua berlawanan arah, lebih tinggi. "Mengepak" hanya tekuk statis preset helix. LOD 2: manta + 1 riak saja
+    finisher(p, F, tier) {
+      const dk = Math.max(1, Math.sqrt(dist2(p)) / 50), far = F.lod >= 2, am = Math.atan2(-F.bx, -F.bz), w = Math.PI / 1.8;
+      const manta = (y, size, ww, dl, off, r) => W.emit(p.x, p.y + y, p.z, 2.6, ww, 0, 0, 1, 0, am - ww * 0.9 + off, size, 1, P.helix, W.rand(), pal.terumbu, 1.4, 0, r * dk, cell.manta, 1.8, dl);
+      manta(0.6 * dk, 3 * dk, w, 0.15, 0, 1.6);
+      if (tier >= 2) manta(1.3 * dk, 2.5 * dk, -w, 0.3, -1.0, 2.0); // berlawanan arah, di tengah umur 1 rad ke samping (tidak menumpuk)
+      // 36 ikan: fase merata, laju naik berbeda (1,4–2,9 m/dtk → puncak 1,8–3,5 m) supaya pusaran bertingkat; tunda kecil (tunda ×
+      // laju sudut ≪ 2π/36) supaya kawanan tetap mengelilingi korban, bukan menumpuk di satu busur
+      if (!far) for (let i = 0, n = qn(36, 2); i < n; i++) W.emit(p.x, p.y + 0.3, p.z, 1.4 + 1.5 * ((i * 0.618) % 1), 7.85, 0.1, 0, 1, 0, i / n * TAU, 0.3, 0.5, P.helix, W.rand(), pal.terumbu, 1.4, 0, 1.1, cell.ikan, 1.6, 0.1 + i * 0.004);
+      for (let i = 0; i < (far ? 1 : 3); i++) stamp(p, 0.05, cell.cincin2, 3.2 + 0.8 * i + 0.4 * tier, pal.terumbu, 1.6, 0.9, P.ring, 0.1, i * 0.22);
     },
   };
 

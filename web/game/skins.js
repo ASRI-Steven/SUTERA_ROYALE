@@ -134,6 +134,8 @@ export const GUN_SKINS = [
     { tracer: [5.2, 5.4, 2.2], color: '#8f9470', color2: '#d8c23a', fx: { id: 'dampak', shape: 'sisik', pal: 'komodo', lite: true } }),
   G('gun_angklung', 'Bambu Angklung', 'epik', 'panggung', 'Ruas bambu kuning-hijau berbuku dengan ikatan rotan beranyam, satin tanpa cahaya. Tembakan berbunyi angklung; kill menumbuhkan rumpun bambu.', GUN_FX.angklung,
     { tracer: [6.4, 6.2, 1.8], flash: [6.2, 5.8, 2.0], flame: { style: 'glint', c1: '#d9c24a', c2: '#fff6c8' }, glow: true, voice: 'angklung', emblem: 'angklung', color: '#d9c24a', color2: '#4a7a2a', fx: { id: 'angklung' } }),
+  G('gun_terumbu', 'Terumbu Raja', 'legendaris', 'bahari', 'Air toska berkaustik dengan karang merah muda dan kawanan ikan kecil yang berenang ke moncong, berpernis. Tembakan berbunyi gelembung; kill ditutup pusaran ikan dan manta.', GUN_FX.terumbu,
+    { coat: true, tracer: [1.8, 6.5, 6.0], flash: [2.2, 6.0, 5.6], flame: { style: 'glow', c1: '#19c9c0', c2: '#e8fffa' }, glow: true, voice: 'gelembung', emblem: 'terumbu', color: '#19c9c0', color2: '#ff8a7a', fx: { id: 'terumbu' } }),
 ];
 const BY = new Map([...CHAR_SKINS, ...GUN_SKINS].map((s) => [s.id, s]));
 export const skinById = (id) => BY.get(id) || null;
