@@ -814,7 +814,7 @@ export function createBots(ctx, n = 50) {
       if (a.tac === 'hunt' || a.tac === 'flank') { if (n >= 2) endFight(b); else { a.huntFail = now; a.tac = null; } }
       else if (a.tac !== 'engage' && a.tac !== 'push') a.tac = null;
     }
-    a.nav = null; a.goal = null; a.route = null;
+    a.nav = null; a.goal = null; a.route = null; a.leafGo = null;
     a.next = Math.min(a.next, 0.05);
   }
   // unstick: macet (berniat jalan tapi tidak berpindah) → abandon + mundur selangkah ke titik bebas acak yang terjangkau lurus
@@ -1653,15 +1653,33 @@ export function createBots(ctx, n = 50) {
     r.x += (f.x - r.x) * k; r.y += (f.y - r.y) * k;
     return r;
   }
-  // tertahan daun pintu terbuka (collide.js leafHit): tutup pintunya setelah 0,25 dtk bila tidak ada alasan menahannya (doorBusy;
-  // doorClear tetap berlaku: tidak menutup pintu ke dirinya sendiri); ditolak sampai 0,7 dtk → daun mengalah sebentar (leafYield),
-  // di bawah ambang macet 1,2 dtk
-  function leafBlock(b, LD, mx, my, moved, dt, now) {
-    const a = b.ai;
-    if (!LD || Math.hypot(mx, my) <= 1 || moved >= 0.5 * Math.hypot(mx, my) * dt) { a.leafT = 0; return; }
+  // Tertahan daun pintu terbuka (collide.js leafPoly = poligon daun yang mendorong badan di step frame ini). leafT bertambah hanya
+  // selama daun memotong ruas bot → sasaran frame (k < panjang daun + 0,3 m), bukan lagi "gerak < 50 % niat": bot yang meluncur atau
+  // bergetar di daun ikut tertangani. Setelah 0,12 dtk: bertarung (engage, bukan jalan nav) → balik arah geser; berjalan: dari
+  // belakang daun → tutup pintunya bila tidak ada alasan menahannya (doorBusy); selain itu kitari ujung daun (leafGo W1 → W2, uji
+  // collider + nav); ujung buntu → setelah 0,7 dtk daun mengalah sebentar (leafYield, jalan terakhir seperti hotfix).
+  const leafSolid = (D) => !!(D.lp && D.lp.length && col.polys[D.lp[0]].h > -1e9);
+  function leafBlock(b, navMove, rx, ry, tx, ty, dt, now) {
+    const a = b.ai, G = col.leafPoly;
+    if (!G || !G.leaf || tx === null) { a.leafT = 0; return; }
+    const P = G.pts, ddx = P[2] - P[0], ddy = P[3] - P[1], L = Math.hypot(ddx, ddy), dx = ddx / L, dy = ddy / L, nnx = P[6] - P[0], nny = P[7] - P[1], nl = Math.hypot(nnx, nny), nx = nnx / nl, ny = nny / nl;
+    const ob = (rx - P[0]) * nx + (ry - P[1]) * ny - 0.035, ot = (tx - P[0]) * nx + (ty - P[1]) * ny - 0.035;
+    let cut = ob * ot < 0;
+    if (cut) { const t = ob / (ob - ot), k = (rx + (tx - rx) * t - P[0]) * dx + (ry + (ty - ry) * t - P[1]) * dy; cut = k < L + 0.3; }
+    if (!cut) { a.leafT = 0; return; }
     a.leafT = (a.leafT || 0) + dt;
-    if (a.leafT > 0.25 && !doorBusy(b, LD, now, false, true) && shut(b, LD, now)) { a.doorAt = now; a.leafT = 0; }
-    else if (a.leafT > 0.7) { col.leafYield(LD, now); a.leafT = 0; }
+    if (a.leafT <= 0.12) return;
+    const D = G.leaf;
+    if (!navMove) { if (a.mode === 'fight' && a.tac === 'engage') a.strafe = -a.strafe; a.leafT = 0; return; }
+    if (ob > 0 && !doorBusy(b, D, now, false, true) && shut(b, D, now)) { a.doorAt = now; a.leafT = 0; return; }
+    if (!(a.leafFail && a.leafFail.D === D && now - a.leafFail.t < 3)) {
+      const s = ob > 0 ? 1 : -1, c1x = (P[2] + P[4]) / 2, c1y = (P[3] + P[5]) / 2, z = b.pos.y, lv = lvOf(b);
+      const w1x = c1x + (dx + nx * s) * 0.42, w1y = c1y + (dy + ny * s) * 0.42, w2x = c1x + (dx - nx * s) * 0.42, w2y = c1y + (dy - ny * s) * 0.42;
+      if (!col.blocked(w1x, w1y, 0.3, z) && !col.blocked(w2x, w2y, 0.3, z) && nav.segFree(rx, ry, w1x, w1y, 0.2, lv) && nav.segFree(w1x, w1y, w2x, w2y, 0.25, lv)) {
+        a.leafGo = { D, pts: [[w1x, w1y], [w2x, w2y]], i: 0, until: now + 2.5 }; a.leafT = 0; return;
+      }
+    }
+    if (a.leafT > 0.7) { col.leafYield(D, now); a.leafT = 0; }
   }
   function steer(b, dt, now) {
     const a = b.ai;
@@ -1749,6 +1767,17 @@ export function createBots(ctx, n = 50) {
     } else if (b.reviving) b.reviving = null;
     if (b.healEnd || b.state !== 'ground') tx = null;
     if (b.prone && tx !== null && speed > 1.3) b.prone = false; // harus pindah cepat → bangun dulu
+    // mengitari ujung daun (leafBlock): sasaran frame = titik leafGo (tercapai < 0,3 m). Selesai, pintu tertutup, daun tidak padat,
+    // atau tidak ada sasaran → dibuang; lewat waktu atau macet > 0,5 dtk → dibuang + leafFail (3 dtk tidak dikitari lagi)
+    if (a.leafGo) {
+      const LG = a.leafGo, Dg = LG.D;
+      if (tx === null || !Dg.open || !leafSolid(Dg)) a.leafGo = null;
+      else if (now > LG.until || a.stuckT > 0.5) { a.leafFail = { D: Dg, t: now }; a.leafGo = null; }
+      else {
+        if (Math.hypot(LG.pts[LG.i][0] - x, LG.pts[LG.i][1] - y) < 0.3) LG.i++;
+        if (LG.i >= LG.pts.length) a.leafGo = null; else { tx = LG.pts[LG.i][0]; ty = LG.pts[LG.i][1]; }
+      }
+    }
     // menghindar dari kendaraan yang mengarah ke sini — hanya bila bot sadar: mobil di depannya (±70°) dan terlihat,
     // atau dari belakang/samping baru terdengar saat sudah ≤ 9 m; ada waktu reaksi, jadi bot yang lengah tetap bisa ditabrak
     if (V && SKILL.dodge && now > a.dodgeT) {
@@ -1781,7 +1810,7 @@ export function createBots(ctx, n = 50) {
       }
     }
     let r = col.step(x, y, x + sp.x * dt, y + sp.y * dt, 0.35, false, ay);
-    leafBlock(b, col.leafHit, mx, my, Math.hypot(r.x - x, r.y - y), dt, now);
+    leafBlock(b, navMove && tx !== null, r.x, r.y, tx, ty, dt, now);
     if (V) { const q2 = V.pushOut(r.x, r.y, 0.35); if (q2.x !== r.x || q2.y !== r.y) r = col.guard(r.x, r.y, col.resolve(q2.x, q2.y, 0.35, false, ay), ay, 0.35); } // tidak menembus kendaraan (dorongan yang menyeberang dinding ditolak)
     const moved = Math.hypot(r.x - x, r.y - y);
     b.moveSpeed = moved / Math.max(dt, 1e-4);
