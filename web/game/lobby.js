@@ -329,6 +329,7 @@ export function createLobby(o) {
   ensureSquad();
   saveProfile();
   const stage = createStage(o);
+  let mode = o.mode || 'br'; // mode permainan terpilih (game/modes/index.js); teks chip & tombol Mulai dari o.modeInfo
   let diff = o.diff, panel = '', shopTab = 'char', selSkin = '', selSet = '', lastSummary = null, lastDeltas = [], shownCoins = profile.coins, coinAnim = 0, lookI = -1;
   let sens = 1;
   try { const v = parseFloat(localStorage.getItem('royale.sens')); if (v) sens = clamp(v, 0.3, 2.5); } catch (e) { /* abaikan */ }
@@ -356,7 +357,7 @@ export function createLobby(o) {
     <aside class="lb-mini" data-mini></aside>
     <div class="lb-squad" data-squad></div>
     <div class="lb-go">
-      <div class="lb-mode"><span>Mode</span><b data-modeb>Solo</b><em data-modee>26 regu · 100 petarung</em></div>
+      <button type="button" class="lb-mode" data-act="mode" aria-haspopup="dialog" title="Pilih mode"><span>Mode</span><b data-modeb>Solo</b><em data-modee>26 regu · 100 petarung</em></button>
       <div class="lb-diff" data-level="${diff}">
         <div class="lb-diff-h"><span>Kesulitan bot</span><p data-diffnote></p></div>
         <div class="lb-seg" role="radiogroup" aria-label="Tingkat kesulitan bot">
@@ -549,9 +550,11 @@ export function createLobby(o) {
     const card = (i, name, s, bot) => `<span class="lb-mw"><button type="button" class="lb-m" data-look="${i}" style="--rc:${rar(s).color}"><span class="lb-ava">${i + 1}</span><span class="lb-m-t"><b>${esc(name)}</b><small>${esc(s.name)}</small></span><em>${bot ? 'Bot' : 'Kamu'}</em></button>${bot ? `<button type="button" class="lb-m-x" data-kick="${i}" aria-label="Keluarkan ${esc(name)} dari regu" title="Keluarkan dari regu">×</button>` : ''}</span>`;
     const empty = (i) => `<span class="lb-mw"><button type="button" class="lb-m lb-m-add" data-add="${i}" aria-label="Tambah anggota regu di slot ${i + 1}"><span class="lb-ava">+</span><span class="lb-m-t"><b>Tambah</b><small>Bot / online</small></span></button></span>`;
     $('[data-squad]').innerHTML = card(0, profile.name, me, false) + sq.map((m, i) => (on[i] ? card(i + 1, m.name, skinById(m.skin) || CHAR_SKINS[0], true) : empty(i + 1))).join('');
-    $('[data-modeb]').textContent = n === 1 ? 'Solo' : 'Regu · ' + n + ' orang';
-    $('[data-modee]').textContent = (n === 4 ? 25 : 26) + ' regu · 100 petarung';
-    $('[data-startsub]').textContent = n === 1 ? 'Terjun sendirian' : 'Terjun bersama regu';
+    const mi = o.modeInfo ? o.modeInfo(mode, n) : null; // mode arena: nama, keterangan, teks tombol; BR (null) = teks lama
+    $('[data-modeb]').textContent = mi ? mi.name : n === 1 ? 'Solo' : 'Regu · ' + n + ' orang';
+    $('[data-modee]').textContent = mi ? mi.sub : (n === 4 ? 25 : 26) + ' regu · 100 petarung';
+    $('[data-startsub]').textContent = mi ? mi.start : n === 1 ? 'Terjun sendirian' : 'Terjun bersama regu';
+    $('.lb-mode').dataset.mode = mode;
   }
   function drawDiff() {
     for (const b of $$('[data-diff]')) b.setAttribute('aria-checked', String(b.dataset.diff === diff));
@@ -754,6 +757,21 @@ export function createLobby(o) {
       case 'reset': modal(`<h3>Atur ulang profil?</h3><p>Koin, skin yang dibeli, misi, dan nama regu dihapus dari peramban ini. Tidak bisa dibatalkan.</p><div class="lb-dlg-a"><button type="button" class="lb-btn ghost" data-act="cancel" autofocus>Batal</button><button type="button" class="lb-btn danger" data-act="doreset">Hapus</button></div>`); break;
       case 'doreset': try { localStorage.removeItem('royale.profile.v1'); } catch (er) { /* abaikan */ } location.reload(); break;
       case 'addbot': { const i = +d.id; if (modalClose) modalClose(); if (setParty(i - 1, true)) { stage.build(i); if (panel === 'regu') stage.aim('member', i); else stage.refit(); toast(`${ic('check')}<b>${esc(ensureSquad()[i - 1].name)}</b> bergabung ke regu`); } refresh(); break; }
+      case 'mode': { // pemilih mode: kartu per mode; yang belum tersedia tampil "Segera hadir" dan tidak bisa dipilih
+        const L = o.modes || [];
+        modal(`<h3>Pilih mode</h3><p>Pilihan tersimpan untuk laga berikutnya.</p>
+          <div class="lb-opts lb-modes">${L.map((m) => `<button type="button" class="lb-opt lb-mopt${m.id === mode ? ' on' : ''}" data-act="pickmode" data-id="${m.id}"${m.soon ? ' disabled' : ''}${m.id === mode ? ' aria-pressed="true" autofocus' : ''}><b>${esc(m.label)}</b><small>${esc(m.tag)}</small><em>${m.soon ? 'Segera hadir' : m.id === mode ? ic('check') : ''}</em></button>`).join('')}</div>
+          <div class="lb-dlg-a"><button type="button" class="lb-btn ghost" data-act="cancel">Tutup</button></div>`);
+        break;
+      }
+      case 'pickmode': {
+        const m = (o.modes || []).find((x) => x.id === d.id);
+        if (modalClose) modalClose();
+        if (!m || m.soon) break;
+        if (m.id !== mode) { mode = m.id; o.onMode(mode); toast(`${ic('check')}Mode <b>${esc(m.label)}</b>`); }
+        drawSquad();
+        break;
+      }
       case 'cancel': if (modalClose) modalClose(); break;
       default:
     }
@@ -785,6 +803,7 @@ export function createLobby(o) {
   matchHooks.onEnd = (summary) => { lastSummary = summary || {}; try { lastDeltas = applyMatch(lastSummary); } catch (e) { lastDeltas = []; console.warn('Misi tidak diperbarui:', e); } };
   function showEnd() {
     const s = lastSummary || {}, win = !!s.win, rank = s.squadRank ?? s.rank, total = s.squads ?? s.total, squad = !!s.squadMode || (total > 0 && total <= 30);
+    const E = s.end; // mode arena: judul, keterangan & statistik dari mode (summary.end); tanpa E = layar akhir battle royale
     const mm = (sec) => Math.floor(sec / 60) + ':' + String(Math.floor(sec % 60)).padStart(2, '0');
     const stats = [['Kill', fmt(s.kills || 0)], ['Kerusakan', fmt(s.damage || 0)], ['Bertahan', mm(s.surviveSec || 0)]];
     if (s.headshots !== undefined) stats.push(['Tembakan kepala', fmt(s.headshots)]);
@@ -792,6 +811,9 @@ export function createLobby(o) {
     if (s.assists !== undefined) stats.push(['Assist', fmt(s.assists)]);
     if (s.revives !== undefined) stats.push(['Revive', fmt(s.revives)]);
     if (s.longestKillM) stats.push(['Kill terjauh', fmt(s.longestKillM) + ' m']);
+    const shown = E && Array.isArray(E.stats) ? E.stats.map(([k, v]) => [k, typeof v === 'number' ? fmt(v) : esc(String(v))]) : stats;
+    const bm = E && profile.stats.byMode ? profile.stats.byMode[s.mode] : null; // catatan per mode (quests.js applyMatch)
+    const car = bm ? [['Laga', fmt(bm.matches)], ['Menang', fmt(bm.wins)], ['Kill', fmt(bm.kills)]] : career().slice(0, 4);
     const q = questState(), dl = lastDeltas;
     const rows = dl.length ? dl.map((c) => {
       const a = c.after, from = c.before.p / Math.max(1, a.n), to = a.p / Math.max(1, a.n);
@@ -800,12 +822,12 @@ export function createLobby(o) {
     endEl.className = 'lb lb-end' + (win ? ' win' : '');
     endEl.innerHTML = `<div class="lb-end-card">
       <div class="lb-end-l">
-        <span class="lb-end-k">${squad ? 'Mode regu' : 'Pertandingan'} · bot ${esc((DIFF[s.diff] || DIFF[diff]).label.toLowerCase())}</span>
-        <h2>${win ? 'Juara #1' : 'Tersingkir'}</h2>
-        <p class="lb-end-sub">${win ? (squad ? 'Regumu yang terakhir bertahan di Alam Sutera.' : 'Kamu yang terakhir bertahan di Alam Sutera.') : rank ? `Peringkat <b>#${rank}</b>${total ? ' dari ' + total + (squad ? ' regu' : ' pemain') : ''}` : 'Pertandingan selesai.'}</p>
-        <div class="lb-end-stats">${stats.map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join('')}</div>
+        <span class="lb-end-k">${E ? esc(E.kicker || '') : `${squad ? 'Mode regu' : 'Pertandingan'} · bot ${esc((DIFF[s.diff] || DIFF[diff]).label.toLowerCase())}`}</span>
+        <h2>${E ? esc(E.title || '') : win ? 'Juara #1' : 'Tersingkir'}</h2>
+        <p class="lb-end-sub">${E ? esc(E.sub || '') : win ? (squad ? 'Regumu yang terakhir bertahan di Alam Sutera.' : 'Kamu yang terakhir bertahan di Alam Sutera.') : rank ? `Peringkat <b>#${rank}</b>${total ? ' dari ' + total + (squad ? ' regu' : ' pemain') : ''}` : 'Pertandingan selesai.'}</p>
+        <div class="lb-end-stats">${shown.map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join('')}</div>
         <div class="lb-end-a"><button type="button" class="lb-start small" data-act="again">${ic('play')}<b>Main lagi</b></button><button type="button" class="lb-btn ghost" data-act="lobby">Kembali ke lobi</button></div>
-        <p class="lb-end-car">${career().slice(0, 4).map(([k, v]) => `<span><b>${v}</b> ${k.toLowerCase()}</span>`).join('')}</p>
+        <p class="lb-end-car">${car.map(([k, v]) => `<span><b>${v}</b> ${k.toLowerCase()}</span>`).join('')}</p>
       </div>
       <div class="lb-end-r">
         <div class="lb-sec"><h3>Kemajuan misi</h3></div>

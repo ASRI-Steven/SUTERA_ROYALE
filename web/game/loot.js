@@ -278,6 +278,8 @@ export function createLoot(scene, { D, col }) {
   return {
     items, cans, add, remove, near, AMMO_FOR,
     scatter,
+    // mode arena: semua barang di tanah disingkirkan (satu laga per muat halaman, jadi tidak perlu dipulihkan)
+    clear() { for (const it of items) it.alive = false; items.length = 0; cans.length = 0; grid.clear(); dirty = true; },
     crate(x, y, contents, z = 0) { if (z > 0.5) return add('crate', x, y, { contents, z }); const sp = col.findFree(x, y, 8, 0.4) || [x, y]; return add('crate', sp[0], sp[1], { contents }); }, // z: mati di lantai atas
     // pulsa cincin cahaya barang; barang yang digambar diperbarui saat kamera pindah > 10 m atau barang di dekatnya berubah
     update(t, cam) {

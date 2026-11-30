@@ -259,6 +259,7 @@ export function createBots(ctx, n = 50) {
   const G = buildGraph(ctx.D, col);
   const nav = createNav(col, ctx.homes || null); // pintu & celah sekat rumah = titik wakil sel grid
   const homes = ctx.homes || null; // tata letak gedung (tangga rumah 2 lantai)
+  let RULES = {}; // aturan mode arena (setRules); kosong = perilaku BR
   let budget = 0, frameT0 = 0; // jatah pencarian jalur/perlindungan per frame (biar tidak tersendat): jumlah & waktu (≤ 3 ms)
   const spend = () => (budget > 0 && performance.now() - frameT0 < 3 ? (budget--, true) : false);
   const crowd = createCrowd(scene, n);
@@ -286,6 +287,22 @@ export function createBots(ctx, n = 50) {
   const CHUTE_COL = ['#D29F52', '#503EBA', '#e05a47', '#2f8f6a', '#f2f2f2', '#2a6fb0'];
   const bots = [];
   const VARS = characterVariants(), VAR_F = VARS.filter((v) => v.female), VAR_M = VARS.filter((v) => !v.female); // kosong = model lama
+  // keadaan pikiran bot (dipakai saat dibuat & saat muncul lagi di mode arena: bots.respawn)
+  function freshAI() {
+    return {
+      mode: 'plane', jumpAt: 0, land: null, nav: null, goal: null, spd: 5, lane: rnd(-1.6, 1.6), next: Math.random() * 0.3, item: null,
+      target: null, reactAt: 0, seenAt: -99, lastSeen: new THREE.Vector3(), losOk: false, burst: 0, nextShot: 0, aimK: 1, head: false, switchAt: 0,
+      tac: null, tacUntil: 0, cover: null, coverCD: 0, nextPeek: 0, peekUntil: 0, peeks: 0, preaimFor: null, preaimAt: -99, scanUntil: 0,
+      strafe: 1, strafeT: 0, stuckT: 0, stuckN: 0, lootN: 0, idleT: 0, hurtAt: -99, hurtBy: null, poseT: 0, healKind: null,
+      scanT: 0, scanYaw: 0, dodgeT: 0, dodgeUntil: 0, dodgeX: 0, dodgeY: 0,
+      veh: null, dpath: null, dpi: 0, dest: null, braking: false, revUntil: 0, revSteer: 0, dStuck: 0, dStuckN: 0, drive: { throttle: 0, steer: 0, handbrake: false, boost: false },
+      // pengawas kemajuan (lihat unstick): jangkar posisi, lama berniat jalan tanpa berpindah, hitungan macet beruntun
+      anX: 0, anY: 0, anH: 0, anW: 0, wdN: 0, wdAt: -99, escUntil: 0, soloUntil: 0, hopUntil: 0, bcX: 0, bcY: 0, bcH: 0, dAnX: 0, dAnY: 0, dAnT: 0, wp: [0, 0], wpN: null, wpI: 0, wpD: 0, wpT: 0, // bc = jejak titik bebas terakhir
+      skI: new Array(SKIP_N).fill(null), skT: new Float64Array(SKIP_N), skK: 0, // barang yang dilewati sementara (tidak berguna / tak terjangkau)
+      lootEnd: 0, lootPeek: 0, zoneRun: 0, third: -99, gunAt: -99, gunPos: null, gunO: null, thirdAt: 0, holdEnd: 0, holdCD: 0, holdYaw: 0, holdH: null, holdX: 0, holdY: 0, lift: null, revSkip: null, revSkipUntil: 0, smokeAt: 0,
+      warnCD: 0, coverWait: 0, heardAt: -99,
+    };
+  }
   for (let i = 0; i < n; i++) {
     const b = ctx.makeAgent(NAMES[i % NAMES.length], false);
     b.i = i;
@@ -301,19 +318,7 @@ export function createBots(ctx, n = 50) {
     }
     crowd.setOutfit(i, b.outfit, b.look || undefined);
     chutes.setColorAt(i, new THREE.Color(pickA(CHUTE_COL)));
-    b.ai = {
-      mode: 'plane', jumpAt: 0, land: null, nav: null, goal: null, spd: 5, lane: rnd(-1.6, 1.6), next: Math.random() * 0.3, item: null,
-      target: null, reactAt: 0, seenAt: -99, lastSeen: new THREE.Vector3(), losOk: false, burst: 0, nextShot: 0, aimK: 1, head: false, switchAt: 0,
-      tac: null, tacUntil: 0, cover: null, coverCD: 0, nextPeek: 0, peekUntil: 0, peeks: 0, preaimFor: null, preaimAt: -99, scanUntil: 0,
-      strafe: 1, strafeT: 0, stuckT: 0, stuckN: 0, lootN: 0, idleT: 0, hurtAt: -99, hurtBy: null, poseT: 0, healKind: null,
-      scanT: 0, scanYaw: 0, dodgeT: 0, dodgeUntil: 0, dodgeX: 0, dodgeY: 0,
-      veh: null, dpath: null, dpi: 0, dest: null, braking: false, revUntil: 0, revSteer: 0, dStuck: 0, dStuckN: 0, drive: { throttle: 0, steer: 0, handbrake: false, boost: false },
-      // pengawas kemajuan (lihat unstick): jangkar posisi, lama berniat jalan tanpa berpindah, hitungan macet beruntun
-      anX: 0, anY: 0, anH: 0, anW: 0, wdN: 0, wdAt: -99, escUntil: 0, soloUntil: 0, hopUntil: 0, bcX: 0, bcY: 0, bcH: 0, dAnX: 0, dAnY: 0, dAnT: 0, wp: [0, 0], wpN: null, wpI: 0, wpD: 0, wpT: 0, // bc = jejak titik bebas terakhir
-      skI: new Array(SKIP_N).fill(null), skT: new Float64Array(SKIP_N), skK: 0, // barang yang dilewati sementara (tidak berguna / tak terjangkau)
-      lootEnd: 0, lootPeek: 0, zoneRun: 0, third: -99, gunAt: -99, gunPos: null, gunO: null, thirdAt: 0, holdEnd: 0, holdCD: 0, holdYaw: 0, holdH: null, holdX: 0, holdY: 0, lift: null, revSkip: null, revSkipUntil: 0, smokeAt: 0,
-      warnCD: 0, coverWait: 0, heardAt: -99,
-    };
+    b.ai = freshAI();
     bots.push(b);
     agents.push(b);
   }
@@ -728,6 +733,7 @@ export function createBots(ctx, n = 50) {
     return a.goal;
   }
   function roamDest(b) {
+    if (RULES.roam) { const r = RULES.roam(b); if (r) return r; } // mode arena: tujuan jelajah dari arena
     const z = zone.next || zone.cur;
     for (let k = 0; k < 30; k++) {
       const i = Math.random() * G.N | 0, x = G.X[i], y = G.Y[i];
@@ -948,7 +954,7 @@ export function createBots(ctx, n = 50) {
     const fresh = a.target !== e;
     if (fresh || now - a.seenAt > 1) { // reaksi: lebih cepat kalau sudah membidik ke arah itu (mengintip)
       const pre = a.preaimFor === e && now - a.preaimAt < 8;
-      a.reactAt = now + rnd(...SKILL.react) * (pre ? SKILL.preaim : 1) * (fresh ? 1 : 0.75) + (e.isPlayer ? 0 : 0.35); // antar-bot sedikit lebih lambat
+      a.reactAt = now + rnd(...SKILL.react) * (pre ? SKILL.preaim : 1) * (fresh ? 1 : 0.75) + (e.isPlayer ? 0 : (RULES.botReact ?? 0.35)); // antar-bot sedikit lebih lambat
       a.aimK = fresh ? SKILL.settleK : Math.max(a.aimK, SKILL.settleK * (pre ? 0.35 : 0.6));
       a.burst = 0;
     }
@@ -1636,9 +1642,10 @@ export function createBots(ctx, n = 50) {
       }
       if (now < a.coverWait) { if (!b.healEnd) b.crouch = SKILL.crouch > 0.3; return; } // berlindung sebentar (warnCover)
       if (now < a.idleT) return;
+      if (RULES.idle && RULES.idle(b, now)) return;
       if (warnCover(b, now) || tryHold(b, now)) return;
       const d = roamDest(b);
-      if (!wantVehicle(b, d[0], d[1], true)) go(b, d[0], d[1], 5);
+      if (!wantVehicle(b, d[0], d[1], true)) go(b, d[0], d[1], RULES.roamSpd || 5);
     }
   }
 
@@ -1723,7 +1730,7 @@ export function createBots(ctx, n = 50) {
     if (melee && a.losOk) { // tinju: lari lurus ke lawan sampai jarak pukul
       const t = a.target, d = Math.hypot(t.pos.x - x, -t.pos.z - y);
       a.nav = null; a.route = null; a.goal = null;
-      if (d > 1.15) { tx = t.pos.x; ty = -t.pos.z; speed = SKILL.sprint; }
+      if (d > 1.15) { tx = t.pos.x; ty = -t.pos.z; speed = b.zSpd || SKILL.sprint; }
     } else if (fighting && a.losOk && (a.tac === 'engage' || a.tac === 'push') && !a.nav) {
       const t = a.target, dx = t.pos.x - x, dy = -t.pos.z - y, d = Math.hypot(dx, dy) || 1;
       if (now > a.strafeT) {
@@ -1806,7 +1813,7 @@ export function createBots(ctx, n = 50) {
       const mv = Math.hypot(mx, my), vx = mv > 0.5 ? mx / mv : sp.x, vy = mv > 0.5 ? my / mv : sp.y, vl = Math.hypot(vx, vy);
       if (col.doorAhead && mv > 0.5 && vl > 0.1) {
         const D = col.doorAhead(x, y, ay, vx / vl, vy / vl, a.stuckT > 0.4 ? 2.0 : 1.3);
-        if (D && col.setDoor(D, true, null, now, b)) { a.doorAt = now; a.doorLast = D; a.doorSide = Math.sign((x - D.x) * D.nx + (y - D.y) * D.ny - D.T / 2); doorSound(D, true); }
+        if (D && (b.noDoor ? !!(RULES.door && RULES.door(b, D, now)) : col.setDoor(D, true, null, now, b))) { a.doorAt = now; a.doorLast = D; a.doorSide = Math.sign((x - D.x) * D.nx + (y - D.y) * D.ny - D.T / 2); doorSound(D, true); }
       }
     }
     let r = col.step(x, y, x + sp.x * dt, y + sp.y * dt, 0.35, false, ay);
@@ -1892,7 +1899,7 @@ export function createBots(ctx, n = 50) {
     const aimY = t.state === 'drive' ? (t.aimY || 1.0) : t.swim ? 1.62 : t.prone ? 0.28 : (a.head ? 1.66 : 1.15) - (t.crouch ? 0.4 : 0); // berenang: hanya kepala
     dir.set(t.pos.x - eye.x, t.pos.y + aimY - eye.y, t.pos.z - eye.z).normalize();
     // kesulitan mengatur bidikan ke pemain; antar-bot tetap sedang supaya arena tidak habis sebelum pemain sempat bertarung
-    const base = t.isPlayer ? SKILL.err : Math.max(SKILL.err, 3.0);
+    const base = t.isPlayer ? SKILL.err : Math.max(SKILL.err, RULES.botErr ?? 3.0);
     const err = Math.max(0.3, base * (1 + a.aimK) * b.trait.acc + (b.moveSpeed > 1 ? SKILL.moveErr : 0) + ((t.moveSpeed || 0) > 2 ? SKILL.targetMoveErr : 0) - (b.crouch ? 0.15 : 0) + (dist < 12 ? -0.8 : 0));
     combat.fire(b, eye, dir, w, err * (seated ? 1.4 : 1));
     b.pose.fire = 1;
@@ -1939,9 +1946,18 @@ export function createBots(ctx, n = 50) {
     if (zone.outside(b.pos.x, -b.pos.z) > 0) combat.damage(b, zone.def.dps * dt, 'zone', null, null);
   }
 
+  // alat bot untuk otak mode (b.brain(b, now, KIT)); dibuat setelah semua fungsinya ada
+  const KIT = { go, think, endFight, weapon, equipBest, lvOf, spend, nav, G };
   return {
     bots, blobs, crowd,
     planJumps,
+    // mode arena: aturan bot (lihat RULES di atas; {} = BR), alat otak, dan pengaturan ulang saat agen muncul lagi
+    setRules(r) { RULES = r || {}; },
+    kit: KIT,
+    respawn(b) {
+      b.ai = freshAI(); b.ai.mode = 'roam'; b.ai.next = Math.random() * 0.2;
+      b.posed = false; b.deadT = 0; b.corpseFit = undefined; b.goneAt = 0; b.landAt = null; b.landChute = false; b.pose.dead = false;
+    },
     setDifficulty(k) { Object.assign(SKILL, DIFFICULTY[k] || DIFFICULTY.easy); },
     nearestRoad(x, y) { const i = G.nearest(x, y, 6000); return i >= 0 ? [G.X[i], G.Y[i]] : null; },
     hurt(b, from, now) {
@@ -1993,8 +2009,9 @@ export function createBots(ctx, n = 50) {
         }
         if (b.state === 'fall' || b.state === 'chute') { b.airT = (b.airT || 0) + dt; b.chuteT = b.state === 'chute' ? (b.chuteT >= 0 ? b.chuteT + dt : 0) : -1; if (!(b.ally && !b.ai.own && allyAir(b, dt))) airStep(b, dt); continue; } // airT: waktu simulasi sejak terjun (pose udara)
         if (b.down) { downStep(b, dt, now); continue; }
+        if (RULES.freeze) { b.vel.set(0, 0); b.moveSpeed = 0; continue; } // mode arena: hitung mundur (semua diam)
         b.ai.next -= dt;
-        if (b.ai.next <= 0) { b.ai.next = 0.25 + Math.random() * 0.1; think(b, now); }
+        if (b.ai.next <= 0) { b.ai.next = 0.25 + Math.random() * 0.1; if (b.brain) b.brain(b, now, KIT); else think(b, now); }
         steer(b, dt, now);
         if (cam && b.state === 'ground') stepSound(b, dt, cam);
         const zo = zone.outside(b.pos.x, -b.pos.z);
@@ -2075,9 +2092,10 @@ export function createBots(ctx, n = 50) {
           b.rig.root.position.set(rx, ry, rz);
           b.rig.root.rotation.set(0, b.yaw, driving ? b.sitRoll || 0 : 0);
           b.rig.pose(p, pdt);
+          if (b.poseFx) { b.poseFx(b, p, pdt); b.rig.updateWorld(); } // mode: pose tambahan dari luar (mis. Terjangkit)
         }
         const w = b.cur >= 0 && b.weapons[b.cur];
-        crowd.put(b.i, b.rig, rx, ry, rz, d, posed, inF, w && b.alive && !b.down && (!driving || (b.ai.mode === 'ride' && b.ai.losOk)) ? w.kind : null, b.helmet, b.vest, true, b.longHair);
+        crowd.put(b.i, b.rig, rx, ry, rz, d, posed, inF, w && b.alive && !b.down && (!driving || (b.ai.mode === 'ride' && b.ai.losOk)) ? w.kind : null, b.helmet, b.vest, !b.noPack, b.longHair);
         if (b.state === 'chute' && chuteShape(b.chuteT >= 0 ? b.chuteT : 5, 11, 9, chO).vis) { // kanopi mengembang (game/chutefx.js), miring ikut ayunan badan
           const A = b.rig.A;
           chutes.setMatrixAt(b.i, m4.compose(pv.set(b.pos.x, b.pos.y + chuteY, b.pos.z), q.setFromEuler(chE.set(chO.rx + (A ? 0.10 * A.cfw - 0.16 * A.cbr : 0), b.yaw, A ? 0.30 * A.bank : 0, 'YXZ')), sv.set(chO.sx, chO.sy, chO.sz)));

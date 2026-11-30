@@ -21,11 +21,12 @@ const rankOf = (s) => (s.squadRank ?? s.rank ?? 999), totalOf = (s) => (s.squads
 const topN = (n, total) => (total > 30 ? n * 4 : n);
 // mode: 'sum' = dijumlah antar-pertandingan · 'best' = nilai terbaik dalam satu pertandingan · 'count' = banyaknya pertandingan yang lolos
 // tiers: [sasaran, hadiah] dari mudah ke sulit. need: bidang ringkasan tambahan yang diperlukan.
+// modes: mode permainan yang dihitung ('*' = semua; daftar id; tanpa modes = hanya battle royale, summary.mode 'br').
 const DAILY = [
   { id: 'kill', icon: 'skull', mode: 'sum', tiers: [[3, 110], [5, 160], [8, 230]], text: (n) => `Singkirkan ${n} musuh`, val: (s) => s.kills || 0 },
   { id: 'dmg', icon: 'burst', mode: 'sum', tiers: [[300, 110], [600, 160], [1000, 230]], text: (n) => `Berikan ${n} kerusakan`, val: (s) => s.damage || 0 },
   { id: 'survive', icon: 'clock', mode: 'sum', tiers: [[360, 110], [720, 160], [1200, 220]], text: (n) => `Bertahan hidup total ${Math.round(n / 60)} menit`, val: (s) => s.surviveSec || 0, unit: 'min' },
-  { id: 'play', icon: 'flag', mode: 'sum', tiers: [[1, 100], [2, 140], [3, 190]], text: (n) => `Selesaikan ${n} pertandingan`, val: () => 1 },
+  { id: 'play', icon: 'flag', modes: '*', mode: 'sum', tiers: [[1, 100], [2, 140], [3, 190]], text: (n) => `Selesaikan ${n} pertandingan`, val: () => 1 },
   { id: 'top', icon: 'trophy', mode: 'count', tiers: [[10, 120], [5, 180], [3, 250]], text: (n, q, total) => `Masuk ${topN(n, total)} besar`, ok: (s, n) => rankOf(s) <= topN(n, totalOf(s)), target: 1 },
   { id: 'spree', icon: 'target', mode: 'best', tiers: [[2, 120], [4, 180], [6, 250]], text: (n) => `${n} kill dalam satu pertandingan`, val: (s) => s.kills || 0 },
   { id: 'win', icon: 'crown', mode: 'count', tiers: [[1, 260], [1, 260], [1, 260]], hardOnly: true, text: () => 'Menangkan satu pertandingan', ok: (s) => !!s.win, target: 1 },
@@ -41,6 +42,13 @@ const DAILY = [
   { id: 'heal', icon: 'medkit', need: 'healsUsed', mode: 'sum', tiers: [[3, 110], [5, 150], [8, 200]], text: (n) => `Pakai ${n} perban atau P3K`, val: (s) => s.healsUsed || 0 },
   { id: 'loot', icon: 'crate', need: 'lootCount', mode: 'sum', tiers: [[15, 110], [25, 150], [40, 200]], text: (n) => `Jarah ${n} barang`, val: (s) => s.lootCount || 0 },
   { id: 'walk', icon: 'boot', need: 'onFootM', mode: 'sum', tiers: [[1000, 110], [2000, 150], [3000, 200]], text: (n) => `Berjalan kaki ${km(n)} km`, val: (s) => Math.round(s.onFootM || 0), unit: 'km' },
+  // mode arena (game/modes/): baru masuk undian setelah mode itu pernah dimainkan (need = bidang ringkasan milik mode)
+  { id: 'dm_kill', icon: 'skull', need: 'dmKills', modes: ['dm', 'tim'], mode: 'sum', tiers: [[10, 110], [20, 160], [30, 230]], text: (n) => `${n} kill di Tarung`, val: (s) => s.dmKills || 0 },
+  { id: 'dm_top', icon: 'trophy', need: 'dmPlace', modes: ['dm'], mode: 'count', tiers: [[1, 120], [2, 180], [3, 250]], text: (n) => `Masuk 3 besar Tarung Bebas ${n} kali`, ok: (s) => s.dmPlace > 0 && s.dmPlace <= 3 },
+  { id: 'ronda_wave', icon: 'clock', need: 'rondaWave', modes: ['ronda'], mode: 'best', tiers: [[3, 120], [5, 180], [8, 250]], text: (n) => `Bertahan sampai gelombang ${n}`, val: (s) => s.rondaWave || 0 },
+  { id: 'ronda_kill', icon: 'skull', need: 'rondaKills', modes: ['ronda'], mode: 'sum', tiers: [[40, 110], [80, 160], [150, 230]], text: (n) => `Lumpuhkan ${n} Terjangkit`, val: (s) => s.rondaKills || 0 },
+  { id: 'gardu_round', icon: 'flag', need: 'garduRounds', modes: ['gardu'], mode: 'sum', tiers: [[2, 120], [4, 180], [6, 250]], text: (n) => `Menangkan ${n} ronde Sabotase Gardu`, val: (s) => s.garduRounds || 0 },
+  { id: 'gardu_obj', icon: 'target', need: 'garduObj', modes: ['gardu'], mode: 'sum', tiers: [[1, 130], [2, 180], [3, 240]], text: (n) => `Pasang atau jinakkan Pengacau ${n} kali`, val: (s) => s.garduObj || 0 },
 ];
 const WEEKLY = [
   { id: 'kill', icon: 'skull', mode: 'sum', tiers: [[30, 800], [45, 900]], text: (n) => `Singkirkan ${n} musuh`, val: (s) => s.kills || 0 },
@@ -48,14 +56,16 @@ const WEEKLY = [
   { id: 'top', icon: 'trophy', mode: 'count', tiers: [[4, 750]], text: (n, q, total) => `Masuk ${topN(5, total)} besar ${n} kali`, ok: (s) => rankOf(s) <= topN(5, totalOf(s)) },
   { id: 'dmg', icon: 'burst', mode: 'sum', tiers: [[5000, 700]], text: (n) => `Berikan ${n.toLocaleString('id-ID')} kerusakan`, val: (s) => s.damage || 0 },
   { id: 'survive', icon: 'clock', mode: 'sum', tiers: [[4500, 650]], text: (n) => `Bertahan hidup total ${Math.round(n / 60)} menit`, val: (s) => s.surviveSec || 0, unit: 'min' },
-  { id: 'play', icon: 'flag', mode: 'sum', tiers: [[10, 650]], text: (n) => `Selesaikan ${n} pertandingan`, val: () => 1 },
+  { id: 'play', icon: 'flag', modes: '*', mode: 'sum', tiers: [[10, 650]], text: (n) => `Selesaikan ${n} pertandingan`, val: () => 1 },
   { id: 'head', icon: 'head', need: 'headshots', mode: 'sum', tiers: [[15, 800]], text: (n) => `${n} tembakan kepala`, val: (s) => s.headshots || 0 },
   { id: 'revive', icon: 'heart', need: 'revives', mode: 'sum', tiers: [[8, 750]], text: (n) => `Hidupkan kembali rekan ${n} kali`, val: (s) => s.revives || 0 },
   { id: 'knock', icon: 'down', need: 'knocks', mode: 'sum', tiers: [[30, 750]], text: (n) => `Jatuhkan ${n} musuh`, val: (s) => s.knocks || 0 },
   { id: 'drive', icon: 'car', need: 'drivenM', mode: 'sum', tiers: [[10000, 650]], text: (n) => `Tempuh ${km(n)} km dengan kendaraan`, val: (s) => Math.round(s.drivenM || 0), unit: 'km' },
 ];
 const POOL = { daily: DAILY, weekly: WEEKLY };
-const EXT_FIELDS = ['headshots', 'revives', 'knocks', 'assists', 'weaponKills', 'longestKillM', 'drivenM', 'roadKills', 'nadeKills', 'healsUsed', 'lootCount', 'onFootM'];
+const EXT_FIELDS = ['headshots', 'revives', 'knocks', 'assists', 'weaponKills', 'longestKillM', 'drivenM', 'roadKills', 'nadeKills', 'healsUsed', 'lootCount', 'onFootM', 'dmKills', 'dmPlace', 'rondaWave', 'rondaKills', 'garduRounds', 'garduObj'];
+// templat berlaku untuk mode ini? (lihat modes di atas)
+const forMode = (t, mode) => (t.modes === '*' ? true : t.modes ? t.modes.includes(mode) : mode === 'br');
 
 // ---------- acak deterministik ----------
 function hashStr(str) { // FNV-1a + pengaduk akhir (murmur3) supaya kunci yang mirip (tanggal berurutan) menghasilkan benih yang jauh berbeda
@@ -128,7 +138,7 @@ export function questState(now = new Date()) {
 }
 // satu pertandingan selesai → kemajuan misi. Mengembalikan daftar perubahan [{ before, after }] (tampilan sebelum & sesudah)
 export function applyMatch(summary, now = new Date()) {
-  const s = summary || {}, Q = ensure(now), st = profile.stats, out = [];
+  const s = summary || {}, Q = ensure(now), st = profile.stats, out = [], mode = s.mode || 'br';
   // bidang tambahan yang kini tersedia → misi jenis baru boleh muncul di undian berikutnya
   const fields = new Set(st.fields || []);
   for (const f of EXT_FIELDS) if (s[f] !== undefined && s[f] !== null) fields.add(f);
@@ -136,7 +146,7 @@ export function applyMatch(summary, now = new Date()) {
   if (totalOf(s)) st.lastTotal = totalOf(s);
   for (const scope of ['daily', 'weekly']) Q[scope].forEach((q, i) => {
     const t = tplOf(scope, q);
-    if (!t || q.done) return;
+    if (!t || q.done || !forMode(t, mode)) return;
     const before = view(scope, q, i), target = targetOf(t, q);
     if (q.p >= target) return; // sudah tuntas, tinggal diklaim
     if (t.mode === 'sum') q.p = Math.min(target, q.p + Math.max(0, t.val(s, q)));
@@ -145,12 +155,19 @@ export function applyMatch(summary, now = new Date()) {
     const after = view(scope, q, i);
     if (after.p !== before.p) out.push({ before, after });
   });
-  st.matches = (st.matches || 0) + 1;
-  if (s.win) st.wins = (st.wins || 0) + 1;
-  st.kills = (st.kills || 0) + (s.kills || 0);
-  st.damage = (st.damage || 0) + (s.damage || 0);
-  const rk = rankOf(s);
-  if (rk < 999 && (!st.bestRank || rk < st.bestRank)) st.bestRank = rk;
+  if (mode === 'br') { // statistik karier lama = battle royale saja
+    st.matches = (st.matches || 0) + 1;
+    if (s.win) st.wins = (st.wins || 0) + 1;
+    st.kills = (st.kills || 0) + (s.kills || 0);
+    st.damage = (st.damage || 0) + (s.damage || 0);
+    const rk = rankOf(s);
+    if (rk < 999 && (!st.bestRank || rk < st.bestRank)) st.bestRank = rk;
+  } else { // mode lain: catatan per mode
+    const bm = st.byMode || (st.byMode = {}), m = bm[mode] || (bm[mode] = { matches: 0, wins: 0, kills: 0 });
+    m.matches++;
+    if (s.win) m.wins++;
+    m.kills += s.kills || 0;
+  }
   saveProfile();
   return out;
 }
