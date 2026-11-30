@@ -1,7 +1,7 @@
 // SUTERA ROYALE: battle royale orisinal di peta 3D Alam Sutera. 1 pemain vs 50 bot (tingkat mudah).
 // Alur: menu → pesawat melintas → terjun & payung → jarah → zona menyusut → yang terakhir hidup menang.
 import * as THREE from 'three';
-import { buildWorld, SKY, pip, M } from '../map/world.js';
+import { buildWorld, SKY, pip, M as DATA_M } from '../map/world.js'; // DATA_M: skala data (dm) → meter; nama M dipakai aturan mode di start()
 import { addContext } from '../map/context.js';
 import { createGrass } from '../map/grass.js';
 import { planHomes, createInteriors } from '../map/interiors.js';
@@ -13,10 +13,10 @@ import { createCollider } from '../map/collide.js';
 import { loadEnvProps, createEnvProps } from '../map/envprops.js';
 import { loadFurniture, createFurniture } from '../map/furniture.js';
 import { makeMapImage, BigMap } from '../map/mapview.js';
-import { WEAPONS, createEffects, spreadDir, falloff } from './weapons.js';
+import { WEAPONS, createEffects, spreadDir, falloff, AMMO_CAP, magCap } from './weapons.js';
 import { createZone } from './zone.js';
 import { createBorder } from './border.js';
-import { createLoot, bagWeight, bagCap, armorHp, armorPct } from './loot.js';
+import { createLoot, bagWeight, bagCap, armorHp, armorPct, giveWeapon } from './loot.js';
 import { createBots, DIFFICULTY } from './bots.js';
 import { createPlayer } from './player.js';
 import { createHud } from './hud.js';
@@ -33,6 +33,7 @@ import { createAirFx } from './airfx.js';
 import { createSkinFx } from './fxlib.js';
 import { createLobby } from './lobby.js';
 import { profile, partySlots } from './profile.js';
+import { MODES, MODE_ORDER, storedMode, saveMode } from './modes/index.js';
 
 const $ = (id) => document.getElementById(id);
 const D2R = Math.PI / 180, BOTS = 99, TEAM = 4, ALT = 620, PLANE_SPEED = 85; // 100 petarung = 25 regu berisi 4 (pemain + 3 bot rekan, 24 regu bot)
@@ -99,7 +100,7 @@ function start(D, realAssets, envAssets, furnAssets) {
   function placeAt(x, y) {
     for (let i = 0; i < clusterRings.length; i++) if (pip(x, y, clusterRings[i])) return D.clusters[i].name;
     let bd = 220, bp = null;
-    for (const p of D.pois) { const d = Math.hypot(p.x * M - x, p.y * M - y); if (d < bd) { bd = d; bp = p; } }
+    for (const p of D.pois) { const d = Math.hypot(p.x * DATA_M - x, p.y * DATA_M - y); if (d < bd) { bd = d; bp = p; } }
     return bp ? (bd < 60 ? bp.name : 'Dekat ' + bp.name) : (inArea(x, y) ? D.meta.name : '');
   }
   let placeT = 0, placeName = '';
@@ -175,6 +176,9 @@ function start(D, realAssets, envAssets, furnAssets) {
   let diff = 'easy';
   try { const d = localStorage.getItem('royale.diff'); if (DIFFICULTY[d]) diff = d; } catch (e) { /* abaikan */ }
   let now = 0, phase = 'menu', paused = false, flight = null, waypoint = null, aliveCount = BOTS + 1, deathRank = 0, endAt = 0, startedAt = 0;
+  // mode permainan (game/modes/): BR tetap di berkas ini; mode lain = aturan M dari MODES[id].create(env) saat laga mulai
+  const BR = { id: 'br', br: true };
+  let modeId = storedMode(), M = BR;
   const fx = createEffects(scene, (() => { const v = createViewModelTex(); return v; })());
   function createViewModelTex() { // tekstur kilatan moncong untuk bot (sama seperti milik pemain)
     const cv = document.createElement('canvas');
@@ -231,6 +235,7 @@ function start(D, realAssets, envAssets, furnAssets) {
     const muffled = !shooter.isPlayer && dist > 3 && col.inBuilding(origin.x, -origin.z) >= 0 && col.inBuilding(camera.position.x, -camera.position.z) < 0; // dari dalam gedung
     audio.shot(def.sound, dist, shooter.isPlayer ? 0 : panOf(origin), muffled, shooter.isPlayer); // pemain: suara skin senjata
     shooter.lastShot = now;
+    if (shooter.protUntil) shooter.protUntil = 0; // perlindungan muncul (mode arena) gugur saat menembak
     if (!shooter.isPlayer) { gunTip.copy(origin).addScaledVector(dir, 0.75); gunTip.y -= 0.12; if (dist < 300) fx.muzzle(gunTip); }
     else if (shooter.state === 'drive' && tracerFrom && !player.st.vfp) fx.muzzle(tracerFrom); // menembak dari kendaraan, kamera belakang
     for (let i = 0; i < n; i++) {
@@ -296,6 +301,7 @@ function start(D, realAssets, envAssets, furnAssets) {
   function damage(t, amount, part, attacker, w) {
     if (!t.alive || phase === 'end' && t.isPlayer) return;
     if (attacker && attacker !== t && attacker.team === t.team) return; // tanpa tembak kawan (peluru, granat, kendaraan); granat sendiri tetap melukai diri
+    if (M.damage) { amount = M.damage(t, amount, part, attacker, w); if (!(amount > 0)) return; } // mode: perlindungan muncul dsb.
     let dmg = amount;
     const ak = part === 'head' ? 'helmet' : part === 'body' ? 'vest' : null;
     if (ak && t[ak]) { // pelindung menahan sebagian kerusakan dan ikut rusak; daya tahan habis → hancur
@@ -304,7 +310,7 @@ function start(D, realAssets, envAssets, furnAssets) {
       if (left <= 0) { t[ak] = 0; t[ak + 'Hp'] = undefined; if (t.isPlayer) hud.flash(ak === 'vest' ? 'Rompi hancur' : 'Helm hancur'); }
       else t[ak + 'Hp'] = left;
     }
-    if (attacker && !attacker.isPlayer && part !== 'blast' && part !== 'run') dmg *= t.isPlayer ? DIFFICULTY[diff].dmgToPlayer : 0.5; // antar-bot dilunakkan supaya ronde tidak cepat habis
+    if (attacker && !attacker.isPlayer && part !== 'blast' && part !== 'run') dmg *= t.isPlayer ? DIFFICULTY[diff].dmgToPlayer : (M.botDmg ?? 0.5); // antar-bot dilunakkan supaya ronde tidak cepat habis
     if (t.down && part !== 'bleed') dmg *= 0.6; // yang tumbang lebih tahan (perlu beberapa tembakan untuk menghabisi)
     t.hp -= dmg;
     if (attacker) attacker.dmg += dmg;
@@ -320,7 +326,7 @@ function start(D, realAssets, envAssets, furnAssets) {
       return;
     }
     // regu masih punya anggota yang berdiri → tumbang (bisa dipulihkan); kalau tidak → tersingkir
-    const canDown = DOWNS && (t.state === 'ground' || t.state === 'drive') && !t.swim && t.sq.standN > 1;
+    const canDown = DOWNS && M.downs !== false && (t.state === 'ground' || t.state === 'drive') && !t.swim && t.sq.standN > 1;
     if (canDown) knock(t, attacker, w, part); else kill(t, attacker, w, part, attacker);
   }
   // ---------- Regu: tumbang, pulih, tersingkir ----------
@@ -410,9 +416,12 @@ function start(D, realAssets, envAssets, furnAssets) {
     if (!t.isPlayer && attacker !== me && t.team !== me.team && ((wasDown && t.downBy === me) || (t.hitByMe && now - t.hitByMe < 12))) stat.assists++;
     aliveCount--;
     hud.feed(attacker === t ? null : attacker, t, w, part === 'head', part);
-    const c = { weapons: t.weapons.filter(Boolean).map((x) => x.kind), ammo: { ...t.ammo }, heals: { ...t.heals }, nades: { ...(t.nades || {}) }, vest: t.vest, helmet: t.helmet, vestHp: t.vestHp, helmetHp: t.helmetHp, bag: t.bag | 0, fuel: t.fuel | 0 };
-    if (c.bag || c.fuel || c.heals.drink || c.weapons.length || Object.values(c.ammo).some((v) => v > 0) || Object.values(c.nades).some((v) => v > 0) || c.heals.band || c.heals.kit || c.vest || c.helmet) loot.crate(t.pos.x + (t.pos.y > 0.5 ? 0 : 0.8), -t.pos.z, c, t.pos.y > 0.5 ? t.pos.y : 0);
+    if (M.crates !== false) {
+      const c = { weapons: t.weapons.filter(Boolean).map((x) => x.kind), ammo: { ...t.ammo }, heals: { ...t.heals }, nades: { ...(t.nades || {}) }, vest: t.vest, helmet: t.helmet, vestHp: t.vestHp, helmetHp: t.helmetHp, bag: t.bag | 0, fuel: t.fuel | 0 };
+      if (c.bag || c.fuel || c.heals.drink || c.weapons.length || Object.values(c.ammo).some((v) => v > 0) || Object.values(c.nades).some((v) => v > 0) || c.heals.band || c.heals.kit || c.vest || c.helmet) loot.crate(t.pos.x + (t.pos.y > 0.5 ? 0 : 0.8), -t.pos.z, c, t.pos.y > 0.5 ? t.pos.y : 0);
+    }
     if (attacker && attacker.isPlayer) kills.kill(t, part === 'head', w); // denting kill beruntun bertema skin (game/killfx.js)
+    if (M.kill) { M.kill(t, attacker, w, part); return; } // mode arena: skor, muncul lagi, akhir laga milik mode
     // regu: anggota terakhir yang berdiri jatuh → yang tumbang ikut tersingkir; regu habis → peringkat regu
     const sq = t.sq;
     refreshSquad(sq);
@@ -441,7 +450,7 @@ function start(D, realAssets, envAssets, furnAssets) {
   // ke penyingkirnya. Selesai saat pemain kembali ke lobi (kartu / menu Esc) atau pertandingan berakhir.
   let spec = null, specAll = false;
   function specNext(dir) {
-    const L = specAll ? agents : mySquad.members, n = L.length, at = spec ? L.indexOf(spec) : 0;
+    const L = M.specList ? M.specList() : specAll ? agents : mySquad.members, n = L.length, at = spec ? L.indexOf(spec) : 0;
     spec = null;
     // yang masih di pesawat (posisinya belum ikut pesawat) hanya dipilih kalau tidak ada yang lain
     for (let pass = 0; pass < 2 && !spec; pass++) for (let k = 1; k <= n; k++) { const m = L[((at + dir * k) % n + n) % n]; if (m.alive && !m.isPlayer && (pass || m.state !== 'plane')) { spec = m; break; } }
@@ -462,6 +471,71 @@ function start(D, realAssets, envAssets, furnAssets) {
     document.exitPointerLock(); // tombol kartu bisa diklik (tidak dianggap jeda, lihat pointerlockchange)
   }
   function leaveMatch() { hud.death(null); finish(false, true); }
+  // ---------- Mode arena (game/modes/): muncul lagi, susunan regu, awal laga ----------
+  // sp = { x, y, z, yaw } (koordinat data: y = −pos.z); kit = { w: [jenis…], att, mags, vest, helmet, band, kit, frag, smoke, prot }
+  function spawnAgent(a, sp, kit = {}) {
+    const di = downed.indexOf(a);
+    if (di >= 0) downed.splice(di, 1);
+    Object.assign(a, { alive: true, state: 'ground', hp: 100, down: false, prone: false, crouch: false, grounded: true, vy: 0, reloadEnd: 0, healEnd: 0, vestHp: undefined, helmetHp: undefined, vehicle: null, boost: 0 });
+    a.reviver = null; a.reviving = null; a.reviveT = 0; a.downBy = null; a.swim = false; a.dive = false; a.moveSpeed = 0;
+    a.pos.set(sp.x, sp.z || 0, -sp.y);
+    a.vel.set(0, 0);
+    a.yaw = sp.yaw || 0;
+    a.weapons = [null, null, null];
+    for (const k of kit.w || []) giveWeapon(a, k);
+    if (kit.att && a.weapons[0]) a.weapons[0].att = { ...kit.att };
+    a.ammo = { light: 0, rifle: 0, shell: 0, sniper: 0, magnum: 0 };
+    for (const inst of a.weapons) {
+      if (!inst) continue;
+      const am = WEAPONS[inst.kind].ammo;
+      inst.mag = magCap(inst);
+      a.ammo[am] = Math.min(AMMO_CAP[am] || 300, a.ammo[am] + inst.mag * (kit.mags || 0));
+    }
+    a.heals = { band: kit.band || 0, kit: kit.kit || 0, drink: 0 };
+    a.nades = { frag: kit.frag || 0, smoke: kit.smoke || 0 };
+    a.vest = kit.vest || 0; a.helmet = kit.helmet || 0;
+    a.cur = a.weapons.findIndex(Boolean);
+    a.protUntil = now + (kit.prot || 0);
+    if (a.isPlayer) { spec = null; player.respawn(a.yaw); refreshShadows(a.pos); }
+    else bots.respawn(a);
+    refreshSquad(a.sq);
+  }
+  // groups = [{ team, members }] — satu regu per grup; grup yang memuat pemain menjadi mySquad (≤ 4 orang; objeknya tetap,
+  // isinya diganti seperti applyParty). Agen di luar regu pemain memakai nama bot aslinya. → daftar regu sesuai urutan groups.
+  function setTeams(groups) {
+    const mine = groups.find((g) => g.members.includes(me));
+    if (!mine || mine.members.length > TEAM) throw new Error('setTeams: regu pemain wajib memuat pemain dan paling banyak ' + TEAM + ' orang');
+    squads.length = 1;
+    const out = groups.map((g) => {
+      const sq = g === mine ? mySquad : { id: squads.length, members: [], leader: null, aliveN: 0, standN: 0, rank: 0, focus: null, focusAt: -99 };
+      if (g !== mine) squads.push(sq);
+      sq.members = g.members.slice();
+      sq.focus = null; sq.rank = 0;
+      sq.members.forEach((a, i) => { a.team = g.team; a.sq = sq; a.slot = i; a.ally = g === mine && !a.isPlayer; if (g !== mine && a.name0) a.name = a.name0; });
+      return sq;
+    });
+    mates.length = 0; sqRows.length = 0; mateBuf.fill(0);
+    for (const m of mySquad.members) { if (!m.isPlayer) mates.push(m); sqRows.push({ name: m.isPlayer ? 'Kamu' : m.name, slot: m.slot, st: 'ok', hp: 100, t: 0, you: m.isPlayer }); }
+    for (const sq of squads) refreshSquad(sq);
+    squadsLeft = squads.length;
+    return out;
+  }
+  // awal laga mode arena (BR: startBR). Mode menyusun regu & memunculkan agen di M.start() (lihat modes/core.js)
+  function startArena() {
+    lobby.hide();
+    hud.show(true);
+    flight = null;
+    plane.visible = false;
+    if (col.resetDoors) col.resetDoors();
+    bots.setDifficulty(diff);
+    loot.clear();
+    vehicles.clear();
+    player.reset();
+    startedAt = now;
+    audio.engineLevel(0);
+    M.start();
+    if (matchHooks.onStart) matchHooks.onStart({ diff, mode: M.id });
+  }
   // baris kecil di bawah nama yang ditonton: regu, kill, senjata, keadaan
   function specSub(a) {
     const w = a.cur >= 0 && a.weapons[a.cur], def = w && WEAPONS[w.kind];
@@ -572,6 +646,12 @@ function start(D, realAssets, envAssets, furnAssets) {
     toggleMap,
     mapOpen: () => !big.el.hidden, closeMap: () => { if (!big.el.hidden) big.close(); }, // Esc menutup peta (kunci mouse diurus player.js)
     jumpOut, cycleDrop,
+    // mode permainan: aturan yang berlaku (diisi startMatch), ganti mode (hanya di lobi), kait masukan pemain
+    match: null,
+    setMode(id) { const m = MODES[id]; if (phase !== 'menu' || !m || m.soon || (id !== 'br' && !m.create)) return false; modeId = id; return true; },
+    modeKey: (e) => !!(M.key && M.key(e)),
+    modeUse: () => !!(M.use && M.use()),
+    modeLock: () => (M.lock ? M.lock() : 0),
     landed(x, y) {
       if (!inArea(x, y)) { const r = bots.nearestRoad(x, y); if (r) { me.pos.set(r[0], 0, -r[1]); x = r[0]; y = r[1]; } }
       hud.message('Mendarat', 'Cari senjata di rumah & ruko terdekat');
@@ -596,6 +676,16 @@ function start(D, realAssets, envAssets, furnAssets) {
     player.vm.setLight({ sky: R.skyColor, ground: R.groundColor, skyI: R.skyIntensity, sun: R.sunColor, sunI: R.sunIntensity });
     sfx.setLight({ sky: R.skyColor, sun: R.sunColor });
   }
+  // API host untuk mode arena (game/modes/*: create(env)); dirakit sekali, setelah player & post ada
+  const env = {
+    D, W, scene, camera, col, zone, loot, bots, vehicles, nades, hud, audio, fx, agents, me, player, combat, homes, inArea, post, sun, hemi, stat,
+    now: () => now, diff: () => diff, skill: () => DIFFICULTY[diff],
+    setTeams, spawn: spawnAgent,
+    dress: (b, palet) => bots.crowd.setOutfit(b.i, { ...b.outfit, ...palet }, b.look || undefined), // look kosong → bawaan (lihat bots.js)
+    finish: (win) => finish(win),
+    spectate: (a) => { spec = a || null; player.spectate(a || null); },
+    refreshShadows,
+  };
   // Matriks dunia dihitung sekali per frame di loop (frame()), bukan di tiap pass render. Adegan sendiri tidak pernah
   // berpindah: tanpa matrixAutoUpdate ia tidak "memaksa" semua turunannya dihitung ulang tiap frame, sehingga cabang yang
   // dibekukan (matrixWorldAutoUpdate = false, mis. kendaraan parkir) benar-benar dilewati.
@@ -748,9 +838,14 @@ function start(D, realAssets, envAssets, furnAssets) {
     onDiff: (k) => { diff = k; },
     onSens: (v) => { player.st.sens = v; },
     onStart: () => { audio.unlockAudio(); startMatch(); ctx.lock(); },
+    // pemilih mode (chip "Mode" di lobi): teks chip & tombol Mulai dari MODES[id].info(n); BR = null → teks lama
+    mode: modeId,
+    modes: MODE_ORDER.map((id) => ({ id, label: MODES[id].label, tag: MODES[id].tag, soon: !!MODES[id].soon || (id !== 'br' && !MODES[id].create) })),
+    modeInfo: (id, n) => (id === 'br' ? null : MODES[id].info(n)),
+    onMode: (id) => { if (ctx.setMode(id)) saveMode(id); },
   });
   $('resumeBtn').addEventListener('click', () => { ctx.lock(); });
-  $('lobbyBtn').addEventListener('click', () => { if (specAll && phase === 'play') { pause.hidden = true; paused = false; leaveMatch(); } });
+  $('lobbyBtn').addEventListener('click', () => { if ((specAll || M.leave) && phase === 'play') { pause.hidden = true; paused = false; leaveMatch(); } });
   document.addEventListener('pointerlockchange', () => {
     const locked = ctx.locked();
     if (locked) player.st.wantLock = false;
@@ -759,9 +854,9 @@ function start(D, realAssets, envAssets, furnAssets) {
     const escClose = !locked && performance.now() - (player.st.escAt || -1e9) < 1500;
     if (escClose) player.st.wantLock = true;
     if (phase === 'play') {
-      paused = !locked && big.el.hidden && !player.st.lootUI && !escClose && !hud.deathOpen(); // panel loot / kartu tersingkir terbuka: mouse bebas, game tidak dijeda
+      paused = !locked && big.el.hidden && !player.st.lootUI && !escClose && !hud.deathOpen() && !(M.uiOpen && M.uiOpen()); // panel loot / kartu tersingkir / UI mode terbuka: mouse bebas, game tidak dijeda
       pause.hidden = !paused;
-      if (paused) { $('lobbyBtn').hidden = !specAll; $('resumeBtn').textContent = specAll ? 'Lanjut menonton' : 'Lanjut'; } // menonton: menu Esc bisa kembali ke lobi
+      if (paused) { $('lobbyBtn').hidden = !(specAll || M.leave); $('resumeBtn').textContent = specAll ? 'Lanjut menonton' : 'Lanjut'; } // menonton: menu Esc bisa kembali ke lobi
       if (paused) { player.st.firing = false; player.st.ads = false; }
     }
   });
@@ -784,6 +879,12 @@ function start(D, realAssets, envAssets, furnAssets) {
   }
   function startMatch() {
     phase = 'play';
+    M = modeId === 'br' ? BR : MODES[modeId].create(env);
+    ctx.match = M;
+    if (M.br) return startBR();
+    startArena();
+  }
+  function startBR() {
     applyParty();
     lobby.hide();
     hud.show(true);
@@ -806,12 +907,18 @@ function start(D, realAssets, envAssets, furnAssets) {
   function summary(win) {
     if (summarySent) return;
     summarySent = true;
+    if (!M.br) { // mode arena: bidang umum + bidang & layar akhir milik mode (lihat modes/core.js)
+      const sec = Math.round(endAt - startedAt);
+      const base = { mode: M.id, win, diff, kills: me.kills, damage: Math.round(me.dmg), headshots: stat.headshots, weaponKills: { ...stat.weaponKills }, matchSec: sec, surviveSec: sec };
+      if (matchHooks.onEnd) matchHooks.onEnd(M.summary ? M.summary(win, base) : base);
+      return;
+    }
     if (matchHooks.onEnd) matchHooks.onEnd({
       win, rank: win ? 1 : deathRank, total: squads.length, squadMode: true, squadSize: mySquad.members.length, players: BOTS + 1, diff,
       kills: me.kills, knocks: stat.knocks, assists: stat.assists, revives: stat.revives, headshots: stat.headshots, damage: Math.round(me.dmg),
       surviveSec: Math.round((me.alive ? endAt : (me.diedAt || endAt)) - startedAt), matchSec: Math.round(endAt - startedAt), longestKillM: Math.round(stat.longestKillM),
       lootCount: me.looted || 0, onFootM: Math.round(stat.onFootM), drivenM: Math.round(stat.drivenM), healsUsed: stat.healsUsed, roadKills: stat.roadKills, nadeKills: stat.nadeKills, weaponKills: { ...stat.weaponKills },
-      squadKills: mySquad.members.reduce((n, m) => n + m.kills, 0), timesDowned: me.downN || 0, alive: me.alive,
+      squadKills: mySquad.members.reduce((n, m) => n + m.kills, 0), timesDowned: me.downN || 0, alive: me.alive, mode: 'br',
     });
   }
   // quick = kembali ke lobi dari kartu tersingkir / menu Esc saat menonton (layar akhir langsung)
@@ -881,6 +988,7 @@ function start(D, realAssets, envAssets, furnAssets) {
     if (st && !fpsEl.hidden) fpsEl.textContent = `${Math.round(st.fps)} FPS · ${st.ms.toFixed(1)} ms · ${post ? post.tier.label + (manual < 0 ? ' (otomatis)' : '') + ' · ' : ''}skala ${renderer.getPixelRatio().toFixed(2)}×${gov.half ? ' · ½ laju layar' : ''}`;
   }
   const UW_DEEP = new THREE.Color('#1c5a63'); // warna kabut air terdalam (8 m)
+  const asIs = (l) => l; // pins tanpa kait mode
   function frame(t) {
     requestAnimationFrame(frame);
     if (gov.skip()) return; // setengah laju layar: frame genap dilewati → selang frame rata
@@ -910,7 +1018,7 @@ function start(D, realAssets, envAssets, furnAssets) {
         if (me.dropMode === 'follow' && liveMates().some((a) => a.state !== 'plane')) jumpOut(true, true); // rekan yang diikuti terjun
         if (flight.t >= flight.close) jumpOut(true);
       } else audio.engineLevel(plane.visible ? Math.max(0, 1 - camera.position.distanceTo(planePos) / 1500) * 0.6 : 0);
-      const ev = zone.update(dt);
+      const ev = M.br ? zone.update(dt) : null; // mode arena: zona dibekukan jadi batas arena (modes/core.js setupArena)
       { // batas kawasan: tirai cahaya di dekat kamera + pemberitahuan saat pemain tertahan di tepinya
         const bd = border.update(dt, camera.position.x, -camera.position.z, me.pos.x, -me.pos.z);
         if (me.alive && (me.state === 'ground' || me.state === 'drive') && bd < (me.state === 'drive' ? 3 : 0.5) && now - borderMsgAt > 4) { borderMsgAt = now; hud.flash('Batas kawasan — tidak bisa dilewati'); }
@@ -921,6 +1029,7 @@ function start(D, realAssets, envAssets, furnAssets) {
       if (ev === 'final') { hud.message('Zona habis', 'Bertahan sampai jadi yang terakhir', 'warn'); audio.beep(true); }
       if (me.alive && (me.state === 'ground' || me.state === 'chute' || me.state === 'drive') && zone.outside(me.pos.x, -me.pos.z) > 0) damage(me, zone.def.dps * dt, 'zone', null, null);
       if (flight) flightView.t = flight.t;
+      if (M.tick) M.tick(dt, now);
       col.doorTick(agents, now); // daun pintu yang baru dibuka memadat bila tempatnya kosong (map/collide.js)
       bots.update(dt, now, flight ? flightView : null, camera.position);
       vehicles.update(dt, now, me, player.input); // setelah bot (setir bot) & sebelum kamera pemain
@@ -949,6 +1058,7 @@ function start(D, realAssets, envAssets, furnAssets) {
       const spread = vArmed ? player.st.vSpread : w ? (player.st.ads ? w.def.ads : w.def.spread * (moving ? w.def.move : 1)) : 1.5;
       hud.frame(player.st.yaw, spread, vArmed ? view.scoped : !view.fp || view.scoped || me.state !== 'ground' || me.down, player.st.ads ? (view.fp ? (player.vm.opticOn ? 'optic' : 'iron') : 'dot') : '', vArmed && player.st.vBlock, view.scoped && player.vm.scopeFallback); // optik berlensa: retikel di lensa; pisir besi: pejera model (titik HUD menutupi sasaran 50 m) — keduanya tanpa titik HUD; overlay teropong lama hanya cadangan tanpa model optik
       hud.mates(mateMarks());
+      if (M.frame) M.frame(camera);
       if (hud.due(t)) {
         const pst = player.st, mv = me.state === 'drive' ? me.vehicle : null;
         if (now - placeT > 0.5) { placeT = now; placeName = F.state === 'plane' ? '' : placeAt(F.pos.x, -F.pos.z); }
@@ -962,13 +1072,14 @@ function start(D, realAssets, envAssets, furnAssets) {
           reload: pst.reloadEnd && w ? Math.max(0.01, 1 - (pst.reloadEnd - now) / w.def.reload) : 0, reloadLeft: pst.reloadEnd ? pst.reloadEnd - now : 0, // isi ulang: 0 = tidak, >0 = kemajuan
           heal: pst.healEnd ? pst.healKind : '', healK: pst.healEnd ? 1 - (pst.healEnd - now) / (pst.healDur || 3.5) : 0, healLeft: pst.healEnd ? pst.healEnd - now : 0,
           breath: pst.swim && (pst.dive || pst.breath < 0.999) ? pst.breath : -1, // napas saat menyelam (−1 = tidak ditampilkan)
-          prompt: me.state === 'ground' && me.alive && !me.down ? pst.prompt : null, vehArmed: vArmed,
+          prompt: (M.prompt && M.prompt()) || (me.state === 'ground' && me.alive && !me.down ? pst.prompt : null), vehArmed: vArmed,
           hidden: me.state === 'ground' && (me.prone || me.crouch) && grass.at(me.pos.x, -me.pos.z) > 0.35 ? (me.prone ? 'prone' : 'crouch') : '',
           veh: mv ? { fuel: mv.fuel, fueling: pst.fuelEnd ? Math.max(0, Math.min(1, 1 - (pst.fuelEnd - now) / 3)) : 0, cans: me.fuel | 0, name: mv.def.name, kmh: Math.round(Math.abs(mv.speed) * 3.6), max: mv.def.maxSpeed * 3.6, hp: mv.hp, hpMax: mv.def.hp, boost: pst.sprint && mv.driver === me && mv.input.throttle > 0, burning: !mv.alive, seat: me.seat, occ: mv.occ, seats: mv.tpl.seats, cz: mv.cz, L: mv.L, W: mv.W } : null,
-          pins: F.state === 'ground' || F.state === 'drive' ? matePins(vehicles.pins(F.pos.x, -F.pos.z, 260, F.vehicle)) : matePins([]),
+          pins: (M.pins || asIs)(F.state === 'ground' || F.state === 'drive' ? matePins(vehicles.pins(F.pos.x, -F.pos.z, 260, F.vehicle)) : matePins([])),
           planeT: flight ? flight.t : 0, planeOpen: flight ? flight.open : 0, planeClose: flight ? flight.close : 0, alt: me.pos.y, drop: me.state === 'plane' && liveMates().length ? DROP[me.dropMode || 'lead'] : '',
           x: F.pos.x, y: -F.pos.z, heading: pst.yaw, mapRange: F.state === 'ground' ? 240 : F.state === 'drive' ? 380 : F.state === 'dead' ? 240 : 900, circles: zoneCircles(), marks: waypoint ? [{ ...waypoint, color: '#D29F52' }] : [],
         }, mapImg);
+        if (M.hud) M.hud(now);
       }
       if (!big.el.hidden && t - hudT > 50) { big.draw(); hudT = t; }
     }

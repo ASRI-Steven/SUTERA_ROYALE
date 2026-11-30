@@ -144,6 +144,7 @@ export function createPlayer(ctx) {
   const KM = { KeyW: 'fwd', ArrowUp: 'fwd', KeyS: 'back', ArrowDown: 'back', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right' };
   addEventListener('keydown', (e) => {
     if (!ctx.playing()) return;
+    if (ctx.modeKey && ctx.modeKey(e)) { e.preventDefault(); return; } // tombol milik mode arena (papan skor, perlengkapan, …); juga saat tersingkir
     // panel loot ditutup dengan Esc tapi mouse belum terkunci lagi: tombol apa pun (selain Esc) menguncinya
     if (st.wantLock) { if (locked()) st.wantLock = false; else if (e.code !== 'Escape' && e.code !== 'KeyM' && !st.lootUI && !e.repeat && !(ctx.mapOpen && ctx.mapOpen())) { softLockAt = performance.now(); ctx.lock(); } }
     // Esc saat peta besar (M) terbuka: tutup peta saja — sama seperti panel loot, mouse dikunci lagi setelah Esc dilepas
@@ -453,6 +454,7 @@ export function createPlayer(ctx) {
     if (me.state === 'plane') { ctx.jumpOut(); return; }
     if (me.state === 'fall' && me.pos.y < 700) { me.state = 'chute'; return; }
     if (me.state !== 'ground' || me.down) return;
+    if (ctx.modeUse && ctx.modeUse()) return; // F dipakai mode (pasang/jinakkan/palang …)
     const rt = ctx.reviveTarget ? ctx.reviveTarget() : null; // rekan tumbang di dekat sini: tahan F untuk memulihkan
     if (rt && !st.lootUI) { st.revive = rt; Object.assign(st, { ads: false, firing: false, sprint: false, reloadEnd: 0, healEnd: 0 }); nadeAbort(); return; }
     const it = nearestItem(), v = nearVehicle();
@@ -999,7 +1001,8 @@ export function createPlayer(ctx) {
     if (!!st.revive !== !!st.revOn && !me.down) { st.revOn = !!st.revive; vm.show(st.revOn || !w ? null : w.inst.kind); if (!st.revOn) st.switchEnd = now + 0.45; } // memulihkan: senjata diturunkan
     const healing = !!st.healEnd, sprint = st.sprint && iz > 0 && !st.ads && !healing && !st.crouch && !st.prone;
     if (sprint && st.firing) st.sprint = false;
-    const spK = st.revive ? 0 : me.down ? (me.reviver && me.reviver.reviving === me ? 0 : 0.8) : 1; // pengali kecepatan (tumbang merangkak 0,9 m/dtk)
+    const lk = ctx.modeLock ? ctx.modeLock() : 0; // mode arena: bit 1 = tidak boleh bergerak, bit 2 = tidak boleh menembak (hitung mundur)
+    const spK = lk & 1 ? 0 : st.revive ? 0 : me.down ? (me.reviver && me.reviver.reviving === me ? 0 : 0.8) : 1; // pengali kecepatan (tumbang merangkak 0,9 m/dtk)
     const sp = spK * (st.swim ? (st.dive ? SPEED.dive : st.sprint && iz > 0 ? SPEED.swimFast : SPEED.swim) : st.prone ? (now < st.stanceT ? 0 : SPEED.prone * (healing ? 0 : 1)) : (sprint ? SPEED.sprint : st.crouch ? SPEED.crouch : st.ads || healing ? SPEED.ads : SPEED.walk)) * (st.wade ? 0.6 : 1); // mengarungi: pelan
     fwd.set(Math.sin(st.yaw), 0, Math.cos(st.yaw));
     right.set(-Math.cos(st.yaw), 0, Math.sin(st.yaw));
@@ -1054,7 +1057,8 @@ export function createPlayer(ctx) {
       me.boost -= d;
       if (!me.down && me.hp < 100) me.hp = Math.min(100, me.hp + d);
     }
-    if ((st.firing || st.trigger) && !weapon() && !st.nade && !me.down && !st.revive) punch(now); // tangan kosong (boleh sambil lari)
+    if (lk & 2) { /* mode arena: belum boleh menembak */ }
+    else if ((st.firing || st.trigger) && !weapon() && !st.nade && !me.down && !st.revive) punch(now); // tangan kosong (boleh sambil lari)
     else if ((st.firing || st.burstLeft > 0) && !st.sprinting && !st.nade && !me.down && !st.revive) fire(now);
     if (st.nadeNext && now >= st.nadeNext) { st.nadeNext = 0; nadeStart(); }
     if (st.nade && st.nade.charging && now - st.nade.t0 >= NADES[st.nade.kind].fuse) nadeRelease(); // ditahan sampai sumbu habis
@@ -1220,6 +1224,17 @@ export function createPlayer(ctx) {
       vm.show(null);
       chute.visible = false;
       applyEquipped(char, vm, OUTFIT); // skin karakter & senjata yang sedang dipakai (game/skins.js, profile.equipped)
+    },
+    // mode arena: muncul lagi di darat (me sudah dihidupkan & diberi perlengkapan oleh main.js spawnAgent)
+    respawn(yaw) {
+      Object.assign(st, { landT: -1, landCam: 0, landChute: false, inAir: false });
+      Object.assign(st, { yaw, pitch: -0.05, tpp: false, ads: false, firing: false, crouch: false, prone: false, sprint: false, nextShot: 0, reloadEnd: 0, switchEnd: 0, healEnd: 0, recoilP: 0, recoilY: 0, camD: 0, prompt: null, spec: null, revive: null, revOn: false, lift: null, liftPick: null, swim: false, dive: false, breath: 1, burstLeft: 0, trigger: false });
+      nadeAbort();
+      if (st.lootUI || st.crate) closeLoot(false);
+      if (fadeEl) fade(0);
+      chute.visible = false;
+      const w = weapon();
+      vm.show(w ? w.inst.kind : null);
     },
     weapon,
     select,

@@ -20,6 +20,8 @@ export function unlockAudio() {
   } catch (e) { ctx = null; }
 }
 const ok = () => ctx && ctx.state === 'running' && master;
+// bahan sintesis untuk suara mode (game/modes/sfx.js); null bila audio belum aktif
+export const synth = () => (ok() ? { ctx, tone, burst } : null);
 
 function pan(p) { const n = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain(); if (n.pan) n.pan.value = Math.max(-1, Math.min(1, p)); return n; }
 function burst({ t = 0, dur = 0.12, freq = 1800, q = 0.7, gain = 1, type = 'lowpass', p = 0 }) {

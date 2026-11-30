@@ -129,6 +129,18 @@
 .lb-mode span, .lb-diff-h span { font-size: .72em; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--gold2); }
 .lb-mode b { font: 600 1.18em/1.1 var(--display); letter-spacing: .06em; }
 .lb-mode em { grid-column: 2; font-size: .8em; font-style: normal; color: var(--dim); }
+/* chip mode = tombol pemilih mode (modal .lb-modes); panah kecil di kanan sebagai tanda bisa diganti */
+.lb-mode { position: relative; width: 100%; font: inherit; color: inherit; text-align: left; cursor: pointer; padding-right: 2.2em; transition: border-color .15s, background .15s; }
+.lb-mode::after { content: ""; position: absolute; right: 1em; top: 50%; width: .42em; height: .42em; margin-top: -.3em; border: solid var(--gold2); border-width: 0 .14em .14em 0; transform: rotate(45deg); opacity: .75; transition: opacity .15s, transform .15s; }
+.lb-mode:hover, .lb-mode:focus-visible { border-color: rgba(242, 207, 141, .55); background: var(--pn2); }
+.lb-mode:hover::after { opacity: 1; transform: translateY(.12em) rotate(45deg); }
+.lb-mode:not([data-mode="br"]) { border-color: rgba(210, 159, 82, .5); }
+.lb-modes .lb-mopt { grid-template-columns: 1fr auto; column-gap: 1em; }
+.lb-mopt b, .lb-mopt small { grid-column: 1; }
+.lb-mopt em { grid-column: 2; grid-row: 1 / span 2; align-self: center; font: 800 .66em/1 var(--body); letter-spacing: .12em; text-transform: uppercase; font-style: normal; color: var(--faint); }
+.lb-mopt em .lb-i { width: 1.7em; height: 1.7em; color: var(--gold2); }
+.lb-mopt.on { border-color: var(--gold); background: rgba(210, 159, 82, .14); }
+.lb-mopt.on b { color: var(--gold2); }
 .lb-diff { display: grid; gap: .55em; }
 .lb-diff-h { display: grid; gap: .25em; }
 .lb-diff-h p { font-size: .8em; line-height: 1.4; color: var(--dim); min-height: 2.8em; }

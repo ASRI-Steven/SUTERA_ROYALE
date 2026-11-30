@@ -610,7 +610,7 @@ export function createParticles(scene, n, additive) {
 export function createVehicles(ctx) {
   const { scene, col, inArea, D, agents, renderer, camera } = ctx;
   const list = [];
-  let TPL = null, wantSpawn = false;
+  let TPL = null, wantSpawn = false, cleared = false; // cleared: mode arena tanpa kendaraan (lihat clear)
   const smoke = createParticles(scene, 900, false), glow = createParticles(scene, 500, true);
   // bayangan bulat lunak di bawah kendaraan (bayangan matahari tidak dihitung ulang tiap frame)
   const blobs = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
@@ -699,6 +699,7 @@ export function createVehicles(ctx) {
   }
   // ---------- Parkir di tepi jalan saat game dimulai ----------
   function spawnAll() {
+    if (cleared) return;
     if (!TPL) { wantSpawn = true; return; }
     if (list.length) return;
     const segs = col.segs.filter((s) => { const cls = D.classes[D.roads.c[s.road]]; return cls !== 'motorway' && cls !== 'motorway_link' && cls !== 'pedestrian' && s.w >= 4 && Math.hypot(s.bx - s.ax, s.by - s.ay) > 9; });
@@ -1063,6 +1064,15 @@ export function createVehicles(ctx) {
     // peta lingkungan (langit foto) untuk pantulan; R (map/realism.js) opsional: material ikut menerima bayangan dinamis
     setEnv(tex, R) { look.setEnv(tex, R); },
     spawnAll,
+    // mode arena: semua kendaraan disingkirkan (dilepas dari adegan; tidak dipulihkan — satu laga per muat halaman)
+    clear() {
+      cleared = true; wantSpawn = false;
+      for (const v of list) { v.root.visible = false; scene.remove(v.root); }
+      list.length = 0;
+      blobs.count = 0;
+      for (let s = 0; s < 3; s++) audio.engine(s, null);
+      audio.skid(0);
+    },
     // dt, now, me (agen pemain), input pemain (fungsi → { throttle, steer, handbrake, boost })
     update(dt, now, me, playerInput) {
       if (!list.length) { engineSound(me); return; }
