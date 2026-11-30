@@ -209,6 +209,18 @@ func (h *Hub) HandleHealth(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, p)
 }
 
+// Open: salinan semua item di memori (diambil di bawah kunci) + status sambungan, untuk pembaca lain
+// di proses yang sama (titik akhir game /api/game/live). Tidak mengubah perilaku lama.
+func (h *Hub) Open() (items []Item, configured, connected bool) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	items = make([]Item, 0, len(h.items))
+	for _, it := range h.items {
+		items = append(items, it)
+	}
+	return items, h.repo != nil, h.connected
+}
+
 func writeJSON(w http.ResponseWriter, v any) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")

@@ -26,6 +26,8 @@ import (
 	_ "github.com/microsoft/go-mssqldb"
 
 	"senara-digital-twin/bff/internal/complaints"
+	"senara-digital-twin/bff/internal/gamelive"
+	"senara-digital-twin/bff/internal/weather"
 )
 
 type config struct {
@@ -36,6 +38,8 @@ type config struct {
 	poll         time.Duration
 	fullReload   time.Duration
 	finishedDays int
+	bmkgAdm4     string        // kode kelurahan BMKG; kosong = BFF tidak pernah memanggil BMKG
+	bmkgPoll     time.Duration // jeda ambil prakiraan
 }
 
 func env(k, def string) string {
@@ -59,6 +63,8 @@ func loadConfig() config {
 		poll:         time.Duration(envInt("POLL_SECONDS", 15)) * time.Second,
 		fullReload:   time.Duration(envInt("FULL_RELOAD_MINUTES", 10)) * time.Minute,
 		finishedDays: envInt("FINISHED_DAYS", 7),
+		bmkgAdm4:     env("BMKG_ADM4", ""),
+		bmkgPoll:     time.Duration(envInt("BMKG_POLL_MINUTES", 10)) * time.Minute,
 	}
 	if host := env("DB_HOST", ""); host != "" {
 		// Terima juga gaya Laravel "<ip>\SQLOPERATIONS": kalau port diisi, nama instance tidak perlu.
@@ -122,11 +128,26 @@ func main() {
 	hub := complaints.NewHub(repo, cfg.poll, cfg.fullReload)
 	go hub.Run(ctx)
 
+	// Game Sutera Royale: cuaca BMKG (hanya bila BMKG_ADM4 diisi) + kejadian tersamar dari keluhan terbuka.
+	wx := weather.New(weather.DefaultBaseURL, cfg.bmkgAdm4, nil)
+	if wx.Enabled() {
+		log.Printf("cuaca: BMKG adm4 %s, ambil tiap %s", cfg.bmkgAdm4, cfg.bmkgPoll)
+		go wx.Run(ctx, cfg.bmkgPoll)
+	} else {
+		log.Println("BMKG_ADM4 kosong: cuaca game memakai cadangan, BMKG tidak dipanggil")
+	}
+	box, err := gamelive.LoadBox(cfg.webDir)
+	if err != nil {
+		log.Printf("kotak kawasan untuk game tidak terbaca (%v): kejadian tanpa saringan kotak", err)
+	}
+	live := gamelive.New(hub, wx, box, nil)
+
 	r := chi.NewRouter()
 	r.Use(middleware.Recoverer)
 	r.Get("/api/health", hub.HandleHealth)
 	r.Get("/api/complaints", hub.HandleSnapshot)
 	r.Get("/api/stream", hub.HandleStream)
+	r.Get("/api/game/live", live.ServeHTTP) // satu-satunya titik akhir untuk game (tersamar, lihat internal/gamelive)
 	r.Handle("/*", noCache(http.FileServer(http.Dir(cfg.webDir))))
 
 	srv := &http.Server{Addr: cfg.listen, Handler: r, ReadHeaderTimeout: 10 * time.Second}
