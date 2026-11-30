@@ -1,7 +1,538 @@
-// Ronda Malam (bertahan gelombang Terjangkit bersama regu): belum dibuat. Terdaftar supaya lobi menampilkannya sebagai
-// "Segera hadir" dan tidak bisa dipilih. Alur ronda hanya mengganti isi berkas ini (modes/index.js tidak disentuh).
+// Ronda Malam: pemain + 3 rekan menjaga Pos Ronda di rumah #783 Sutera Palma melawan 10 gelombang Terjangkit.
+//   Terjangkit = bot cadangan yang didaur ulang (tanpa senjata, team 99, otak & pose milik mode): Pejalan, Pelari (mulai
+//   gelombang 3), Gempal (mulai gelombang 5). Mereka mengejar manusia berdiri terdekat dan mendobrak pintu rumah yang
+//   tertutup (pintu 60 HP; jebol = tidak bisa ditutup lagi). Tumbang/pulih aktif (bawaan BR); kalah bila keempatnya
+//   tumbang atau gugur; menang setelah gelombang 10 bersih. Rekan yang gugur kembali di Pos Ronda saat gelombang bersih.
+//   Poin Ronda: kill 10 (kepala 15), pulihkan rekan 50, gelombang bersih 100 × n; belanja di Pos Ronda (F, ≤ 2,5 m).
+// Mesin keadaan: siap (4 dtk, beku) → [ kentongan (8) → gelombang n (muncul bertahap sampai kuota; selesai saat semua
+//   lumpuh) → jeda (20) ] × 10 → selesai (3 dtk spanduk) → env.finish(win).
+// Keadaan mode terbuka lewat M.st (dibaca HUD & alat uji; tidak ada bendera uji).
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { setupArena, createIntro, mmss, yawTo } from './core.js';
+import { createModeUi } from './ui.js';
+import { cue } from './sfx.js';
+import { giveWeapon } from '../loot.js';
+import { WEAPONS, AMMO_CAP } from '../weapons.js';
+import A from './arena/palma.js';
+
+const WAVES = 10, INTRO = 4, KENT = 8, JEDA = 20, END_T = 3;
+const LIVE_MAX = 48; // Terjangkit hidup sekaligus (anggaran §9)
+const quota = (n) => 8 + 6 * n; // 14 … 68
+const liveCap = (n) => Math.min(16 + 4 * n, LIVE_MAX);
+const runnerP = (n) => (n < 3 ? 0 : 0.15 + (n - 3) / 7 * 0.2); // Pelari 15 % (gel. 3) → 35 % (gel. 10)
+const Z = { // jenis Terjangkit: HP, laju (m/dtk), pukulan, dobrak pintu, skala, condong badan
+  jalan: { name: 'Pejalan', hp: 90, spd: 2.4, hit: 14, door: 12, scale: 1.0, lean: 0.28 },
+  lari: { name: 'Pelari', hp: 55, spd: 5.6, hit: 9, door: 8, scale: 0.95, lean: 0.55 },
+  gempal: { name: 'Gempal', hp: 420, spd: 2.0, hit: 30, door: 36, scale: 1.15, lean: 0.18 },
+};
+const FIST_DMG = 18; // main.js melee: dasar pukulan Tinju (kepala × 1,5, kaki × 0,85)
+const DOOR_HP = 60, BASH_T = 0.9, BASH_R = 1.9;
+const PTS = { kill: 10, head: 15, revive: 50, wave: 100 };
+const SPAWN_R = [38, 62], SEEN_R = 70, NEAR_MIN = 30, WATCH_T = 12, CORPSE_T = 6;
+const SEP = 0.7; // pemisah gerombolan: pasangan lebih dekat dari ini saling dorong
+const POST_R = 2.5;
+// rekan bot: penembak sedikit lebih jitu dari antar-bot BR (Terjangkit tidak menembak, jadi aturan ini hanya untuk rekan)
+const BOT_RULES = { botErr: 1.8, botReact: 0.15, roamSpd: 4.6 };
+const KIT_ME = { w: ['smg', 'pistol'], mags: 4, band: 2 };
+const KIT_MATE = { w: ['ar', 'pistol'], mags: 6, band: 2 };
+const SHOP = [
+  { key: 1, id: 'ammo', name: 'Isi peluru', price: 150, note: 'Semua senjata · 6 magasin' },
+  { key: 2, id: 'kit', name: 'P3K', price: 200, note: 'Darah penuh · maks 3' },
+  { key: 3, id: 'shotgun', name: 'Shotgun Badai', price: 500, w: 'shotgun' },
+  { key: 4, id: 'ar', name: 'Senapan Garuda', price: 600, w: 'ar' },
+  { key: 5, id: 'lmg', name: 'SMR Gempa', price: 1200, w: 'lmg' },
+  { key: 6, id: 'vest', name: 'Rompi lv.2', price: 400, note: 'Baru, daya tahan penuh' },
+  { key: 7, id: 'frag', name: 'Granat', price: 150, note: 'Maks 3' },
+];
+// palet Terjangkit (bukan tubuh baru): kulit pucat kehijauan, pakaian kusam gelap
+const ZSKIN = ['#8a9578', '#7f8a6f', '#949b86', '#86907a'];
+const ZSHIRT = ['#3b3a35', '#4a4237', '#2f3533', '#4b4a44', '#3a302b', '#40463d', '#353038'];
+const ZPANTS = ['#2a2a2c', '#34302a', '#2d3130', '#3a3631'];
+const pickA = (L) => L[Math.random() * L.length | 0];
+const rnd = (a, b) => a + Math.random() * (b - a);
+
+function create(env) {
+  const { me, agents, bots, col, zone, player, camera } = env;
+  const H = A.home, POST = A.posts.ronda;
+  let ui = null, intro = null, shopOn = false, endT = 0, kentT = 0, kentK = 0, jedaT = 0, spawnT = 0;
+  const S = { // keadaan (M.st)
+    state: 'siap', wave: 0, cleared: 0, spawned: 0, killed: 0, live: 0, pts: 0, earned: 0, zKills: 0, win: false, elapsed: 0,
+    doors: new Map(), hits: new Map(), broken: new Set(), relocated: 0, bashes: 0, sfx: { dobrak: 0, jebol: 0, kentongan: 0, geram: 0, cakar: 0 },
+  };
+  let squad = [], pool = [], revives0 = 0;
+  const zs = []; // Terjangkit aktif (hidup + mayat yang belum kembali ke cadangan)
+
+  // ---------- pembantu ----------
+  const xy = (a) => [a.pos.x, -a.pos.z];
+  const standing = (h) => h.alive && !h.down && h.state === 'ground';
+  const camPan = (x, y) => { const c = camera.position, dx = x - c.x, dz = -y - c.z; return [Math.hypot(dx, dz), -Math.sin(Math.atan2(dx, dz) - player.st.yaw)]; };
+  const sound = (name, x, y) => { const [d, p] = camPan(x, y); S.sfx[name] = (S.sfx[name] || 0) + 1; cue(name, d, p); };
+  const doorMid = (D) => [D.x + D.nx * D.T / 2, D.y + D.ny * D.T / 2];
+  function seenByHuman(x, y, z = 0) {
+    for (const h of squad) {
+      if (!h.alive || h.state !== 'ground') continue;
+      const d = Math.hypot(h.pos.x - x, -h.pos.z - y);
+      if (d <= SEEN_R && col.los(h.pos.x, -h.pos.z, h.pos.y + (h.down ? 0.5 : 1.5), x, y, z + 1.5)) return true;
+    }
+    return false;
+  }
+  function squadCenter() {
+    let x = 0, y = 0, n = 0;
+    for (const h of squad) if (standing(h)) { x += h.pos.x; y -= h.pos.z; n++; }
+    return n ? [x / n, y / n] : H.c;
+  }
+
+  // ---------- titik muncul Terjangkit ----------
+  // cincin 38–62 m dari titik tengah regu (calon dari A.ring + acak), ≥ 4 m di dalam batas, bebas & di luar gedung,
+  // ≥ 30 m dari manusia, tidak terlihat manusia mana pun ≤ 70 m (mata 1,5 m), tidak menimpa Terjangkit lain
+  const cand = [];
+  function spawnPoint() {
+    const c = squadCenter();
+    cand.length = 0;
+    for (const p of A.ring) cand.push(p);
+    for (let k = 0; k < 10; k++) { const t = Math.random() * Math.PI * 2, r = rnd(SPAWN_R[0], SPAWN_R[1]); cand.push([c[0] + Math.cos(t) * r, c[1] + Math.sin(t) * r]); }
+    for (let i = cand.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [cand[i], cand[j]] = [cand[j], cand[i]]; }
+    for (const p of cand) {
+      let x = p[0] + rnd(-2, 2), y = p[1] + rnd(-2, 2);
+      if (Math.hypot(x - A.c[0], y - A.c[1]) > A.r - 4) continue;
+      if (col.blocked(x, y, 0.45) || col.inBuilding(x, y) >= 0) continue;
+      let ok = true;
+      for (const h of squad) if (h.alive && h.state === 'ground' && Math.hypot(h.pos.x - x, -h.pos.z - y) < NEAR_MIN) { ok = false; break; }
+      if (!ok) continue;
+      for (const o of zs) if (o.alive && o.state === 'ground' && Math.hypot(o.pos.x - x, -o.pos.z - y) < 1.2) { ok = false; break; }
+      if (!ok || seenByHuman(x, y)) continue;
+      return [x, y];
+    }
+    return null;
+  }
+
+  // ---------- Terjangkit ----------
+  function pickKind(n) {
+    if (n >= 5 && S.spawned % 12 === 11) return 'gempal'; // 1 dari 12
+    return Math.random() < runnerP(n) ? 'lari' : 'jalan';
+  }
+  function spawnZ(kind, p) {
+    const b = pool.find((o) => o.state === 'plane');
+    if (!b) return false;
+    const k = Z[kind];
+    env.spawn(b, { x: p[0], y: p[1], z: 0, yaw: yawTo(p[0], p[1], H.c[0], H.c[1]) }, { w: [] });
+    b.z = kind; b.name = k.name; b.hp = k.hp; b.zSpd = k.spd * rnd(0.93, 1.07);
+    b.noDoor = true; b.noPack = true; b.brain = otak; b.poseFx = pose; b.bash = null; b.bashAt = 0; b.zGoal = null;
+    b.zw = { d: Infinity, t: env.now() }; b.grT = env.now() + rnd(1, 6); b.zT = Math.random() * 6;
+    b.rig.root.scale.setScalar(k.scale * (b.look ? b.look.scale : 1));
+    if (!b.zDress) { b.zDress = true; const sh = pickA(ZSHIRT); env.dress(b, { skin: pickA(ZSKIN), shirt: sh, sleeve: sh, pants: pickA(ZPANTS), hair: '#2b2a26', shoes: '#22201d', trim: '#4a463c', inner: pickA(ZSHIRT) }); }
+    b.ai.next = Math.random() * 0.2;
+    if (!zs.includes(b)) zs.push(b);
+    return true;
+  }
+  function relocate(b) {
+    const p = spawnPoint();
+    if (!p) return;
+    b.pos.set(p[0], 0, -p[1]); b.vel.set(0, 0);
+    const a = b.ai; a.nav = null; a.route = null; a.goal = null; a.target = null; a.losOk = false; a.mode = 'chase'; a.stuckT = 0; a.stuckN = 0; a.anW = 0;
+    b.bash = null; b.zGoal = null; b.zw.d = Infinity; b.zw.t = env.now();
+    S.relocated++;
+  }
+  // otak Terjangkit (b.brain, ±0,3 dtk): sasaran = manusia berdiri terdekat (yang tumbang bila tidak ada lagi). Terlihat
+  // dekat (< 14 m, selantai) → mode 'fight'/tac 'melee': steer berlari lurus lalu memukul (bots.js). Tidak terlihat → mode
+  // 'chase' dengan jalur nav (diulang bila sasaran bergeser > 2,5 m). Pintu tertutup di jalur → b.bash (RULES.door): diam
+  // menghadap pintu, pukul tiap ±0,9 dtk sampai jebol. Pengawas: 12 dtk tanpa mendekat ≥ 2 m dan tak terlihat → pindah.
+  function otak(b, now, K) {
+    const a = b.ai, x = b.pos.x, y = -b.pos.z;
+    let t = null, bd = Infinity, td = null, tdd = Infinity;
+    for (const h of squad) {
+      if (!h.alive || h.state !== 'ground') continue;
+      const d = Math.hypot(h.pos.x - x, -h.pos.z - y) + Math.abs(h.pos.y - b.pos.y) * 3;
+      if (!h.down) { if (d < bd) { bd = d; t = h; } } else if (d < tdd) { tdd = d; td = h; }
+    }
+    if (!t) { t = td; bd = tdd; }
+    if (!t) { a.mode = 'chase'; a.target = null; a.losOk = false; a.nav = null; return; }
+    const tx = t.pos.x, ty = -t.pos.z, d = Math.hypot(tx - x, ty - y);
+    a.target = t;
+    a.losOk = d < 14 && Math.abs(t.pos.y - b.pos.y) < 1.4 && col.los(x, y, b.pos.y + 1.5, tx, ty, t.pos.y + (t.down ? 0.45 : 1.2));
+    // pengawas kemajuan
+    const W = b.zw;
+    if (bd < W.d - 2) { W.d = bd; W.t = now; }
+    else if (now - W.t > WATCH_T && !b.bash && !a.losOk && !seenByHuman(x, y, b.pos.y)) { relocate(b); return; }
+    if (b.bash) {
+      const D = b.bash, m = doorMid(D);
+      if (D.open || a.losOk || Math.hypot(m[0] - x, m[1] - y) > BASH_R + 0.6) b.bash = null;
+      else {
+        a.mode = 'chase'; a.nav = null; a.route = null; a.goal = null; a.losOk = false;
+        b.yaw = a.scanYaw = Math.atan2(m[0] - x, -(m[1] - y)); a.scanT = now + 5; // menghadap daun pintu
+        if (now >= b.bashAt) { b.bashAt = now + BASH_T * rnd(0.92, 1.08); bash(b, D, now); W.t = now; }
+        return;
+      }
+    }
+    if (a.losOk) { a.mode = 'fight'; a.tac = 'melee'; a.seenAt = now; a.lastSeen.copy(t.pos); a.nav = null; a.route = null; a.goal = null; b.zGoal = null; return; }
+    if (a.mode === 'fight') a.nav = null;
+    a.mode = 'chase'; a.tac = null;
+    if (!a.nav || !b.zGoal || Math.hypot(b.zGoal[0] - tx, b.zGoal[1] - ty) > 2.5) { K.go(b, tx, ty, b.zSpd, t.pos.y); b.zGoal = [tx, ty]; }
+  }
+  function bash(b, D, now) {
+    if (S.broken.has(D)) return;
+    b.pose.punch = 1;
+    S.bashes++;
+    const hp = (S.doors.has(D) ? S.doors.get(D) : DOOR_HP) - Z[b.z].door;
+    S.doors.set(D, hp); S.hits.set(D, (S.hits.get(D) || 0) + 1);
+    const m = doorMid(D);
+    if (hp > 0) { sound('dobrak', m[0], m[1]); return; }
+    // jebol: daun tak tergambar & tanpa collider, celah terbuka selamanya
+    S.broken.add(D);
+    D.sy = 0.001; D.ghost = 1;
+    col.setDoor(D, true, null, now, b);
+    sound('jebol', m[0], m[1]);
+    for (const o of zs) if (o.bash === D) o.bash = null;
+  }
+  // pose Terjangkit di atas pose dasar rig (b.poseFx, bots.js draw): lengan menjulur ke depan dengan ayun kecil, dada
+  // condong, kepala miring; Pelari condong lebih jauh. Pukulan (rig.m.punch) menambah sentakan lengan.
+  function pose(b, p, dt) {
+    if (!b.alive) return;
+    const R = b.rig.b, k = Z[b.z], t = (b.zT += dt), pk = b.rig.m.punch || 0;
+    const f = b.z === 'lari' ? 8.5 : 3.1, sw = Math.sin(t * f) * (b.z === 'lari' ? 0.2 : 0.12);
+    const ax = -1.32 - pk * 0.4; // lengan menjulur ke depan ±setinggi dada (lebih dari ini sendi bahu rig berputar ke samping)
+    R.armL.rotation.set(ax + sw, 0, 0.1);
+    R.armR.rotation.set(ax - sw, 0, -0.1);
+    R.foreL.rotation.set(-0.2, 0, 0);
+    R.foreR.rotation.set(-0.2, 0, 0);
+    R.chest.rotation.x += k.lean;
+    R.head.rotation.z += 0.22 * Math.sin(t * 0.6 + b.i);
+    R.head.rotation.x += 0.12;
+  }
+  // pemisah gerombolan: pasangan < 0,7 m saling dorong setengah selisihnya (n² ≤ 1.128 pasang), hasil divalidasi collider
+  const push = new Float32Array(LIVE_MAX * 4 * 2);
+  function separate() {
+    let n = 0;
+    const L = sepList; L.length = 0;
+    for (const b of zs) if (b.alive && b.state === 'ground') L.push(b);
+    n = L.length;
+    if (n < 2) return;
+    push.fill(0, 0, n * 2);
+    for (let i = 0; i < n; i++) {
+      const p = L[i], px = p.pos.x, pz = p.pos.z;
+      for (let j = i + 1; j < n; j++) {
+        const q = L[j], dx = q.pos.x - px, dz = q.pos.z - pz;
+        if (dx > SEP || dx < -SEP || dz > SEP || dz < -SEP || Math.abs(q.pos.y - p.pos.y) > 1.2) continue;
+        let d = Math.hypot(dx, dz), ux, uz;
+        if (d >= SEP) continue;
+        if (d < 1e-4) { const t = Math.random() * Math.PI * 2; ux = Math.cos(t); uz = Math.sin(t); d = 0; } else { ux = dx / d; uz = dz / d; }
+        const s = (SEP - d) / 2;
+        push[i * 2] -= ux * s; push[i * 2 + 1] -= uz * s; push[j * 2] += ux * s; push[j * 2 + 1] += uz * s;
+      }
+    }
+    for (let i = 0; i < n; i++) {
+      const vx = push[i * 2], vz = push[i * 2 + 1];
+      if (!vx && !vz) continue;
+      const b = L[i], x0 = b.pos.x, y0 = -b.pos.z, h = b.pos.y;
+      const r = col.guard(x0, y0, col.resolve(x0 + vx, y0 - vz, 0.35, false, h), h, 0.35);
+      b.pos.x = r.x; b.pos.z = -r.y;
+    }
+  }
+  const sepList = [];
+
+  // ---------- suara geram: tiap Terjangkit tiap 3–7 dtk, ≤ 6 per dtk (terdekat dulu), ≤ 35 m ----------
+  let growlTok = 6;
+  const growlQ = [];
+  function growls(dt, now) {
+    growlTok = Math.min(6, growlTok + dt * 6);
+    growlQ.length = 0;
+    const c = camera.position;
+    for (const b of zs) {
+      if (!b.alive || b.state !== 'ground' || now < b.grT) continue;
+      const d = Math.hypot(b.pos.x - c.x, b.pos.z - c.z);
+      b.grT = now + rnd(3, 7);
+      if (d < 35) growlQ.push(b, d);
+    }
+    if (!growlQ.length) return;
+    const idx = [];
+    for (let i = 0; i < growlQ.length; i += 2) idx.push(i);
+    idx.sort((p, q) => growlQ[p + 1] - growlQ[q + 1]);
+    for (const i of idx) { if (growlTok < 1) break; growlTok--; const b = growlQ[i]; sound('geram', b.pos.x, -b.pos.z); }
+  }
+
+  // ---------- regu ----------
+  function lineup() {
+    const mates = agents.filter((a) => !a.isPlayer && a.i < 3); // rekan regu (lobi; slot kosong = bot)
+    squad = [me, ...mates];
+    pool = agents.filter((a) => !a.isPlayer && a.i >= 3);
+    env.setTeams([{ team: 0, members: squad }, ...pool.map((b) => ({ team: 99, members: [b] }))]);
+  }
+  function spawnHuman(h, i) {
+    const p = A.spawns[i % A.spawns.length], f = col.findFree(p[0], p[1], 6, 0.5) || p;
+    env.spawn(h, { x: f[0], y: f[1], z: 0, yaw: yawTo(f[0], f[1], f[0], f[1] - 10) }, h.isPlayer ? KIT_ME : KIT_MATE); // menghadap selatan (rumah)
+    if (!h.isPlayer) h.brain = rekanOtak;
+  }
+  // otak rekan (b.brain): pikiran bot BR apa adanya, lalu untuk sasaran Terjangkit yang terlihat taktik berlindung /
+  // mengintip / memburu / mendesak diganti baku tembak di tempat (steer 'engage' menjaga jarak senjata sendiri: mundur
+  // bila Terjangkit terlalu dekat). Tanpa ini rekan menghabiskan waktu berlindung dari musuh yang tidak menembak.
+  function rekanOtak(b, now, K) {
+    K.think(b, now);
+    const a = b.ai, t = a.target;
+    if (a.mode !== 'fight' || !t || !t.z || !a.losOk || b.down) return;
+    if (a.tac === 'cover' || a.tac === 'peek' || a.tac === 'hunt' || a.tac === 'flank' || a.tac === 'push') {
+      a.tac = 'engage'; a.tacUntil = now + 1.2; a.cover = null; a.nav = null; a.route = null; b.crouch = false; b.prone = false;
+    }
+  }
+  function refillMates() {
+    for (const h of squad) {
+      if (h.isPlayer || !h.alive) continue;
+      for (const w of h.weapons) { if (!w) continue; const d = WEAPONS[w.kind]; h.ammo[d.ammo] = Math.min(AMMO_CAP[d.ammo] || 300, Math.max(h.ammo[d.ammo] || 0, d.mag * 6)); }
+    }
+  }
+
+  // ---------- toko Pos Ronda ----------
+  const nearPost = () => me.alive && !me.down && me.state === 'ground' && Math.hypot(me.pos.x - POST[0], -me.pos.z - POST[1]) <= POST_R && me.pos.y < 1;
+  function owned(it) {
+    if (it.w) return me.weapons.some((w) => w && w.kind === it.w);
+    if (it.id === 'kit') return me.heals.kit >= 3;
+    if (it.id === 'frag') return (me.nades.frag || 0) >= 3;
+    if (it.id === 'vest') return me.vest >= 2 && me.vestHp === undefined;
+    return false;
+  }
+  function shopData() {
+    return { title: 'Pos Ronda', dana: S.pts + ' poin', cats: [], items: SHOP.map((it) => ({ key: it.key, name: it.name, price: it.price, note: it.note || '', st: owned(it) ? 'owned' : S.pts < it.price ? 'off' : '' })), hint: 'Angka = beli · F / B = tutup' };
+  }
+  function buy(it) {
+    if (owned(it)) { cue('tolak'); env.hud.toast(it.w ? 'Sudah punya ' + it.name : 'Sudah penuh'); return; }
+    if (S.pts < it.price) { cue('tolak'); env.hud.toast('Poin kurang · ' + it.name + ' ' + it.price); return; }
+    S.pts -= it.price;
+    if (it.id === 'ammo') {
+      for (const w of me.weapons) { if (!w) continue; const d = WEAPONS[w.kind]; me.ammo[d.ammo] = Math.min(AMMO_CAP[d.ammo] || 300, Math.max(me.ammo[d.ammo] || 0, d.mag * 6)); }
+    } else if (it.id === 'kit') me.heals.kit = (me.heals.kit || 0) + 1;
+    else if (it.id === 'frag') me.nades.frag = (me.nades.frag || 0) + 1;
+    else if (it.id === 'vest') { me.vest = 2; me.vestHp = undefined; }
+    else if (it.w) {
+      const prim = me.weapons[0] && me.weapons[1] ? (me.cur === 0 || me.cur === 1 ? me.cur : 0) : undefined;
+      const r = giveWeapon(me, it.w, { replaceSlot: prim });
+      if (r) {
+        const d = WEAPONS[it.w], w = me.weapons[r.slot];
+        me.ammo[d.ammo] = Math.min(AMMO_CAP[d.ammo] || 300, (me.ammo[d.ammo] || 0) + w.mag * 4);
+        me.cur = -1; player.select(r.slot, true);
+      }
+    }
+    cue('beli');
+    env.hud.flash(it.name + ' · −' + it.price);
+  }
+  function setShop(on) {
+    if (shopOn === on) return;
+    shopOn = on;
+    if (!on && ui) ui.shop(null);
+  }
+
+  // ---------- gelombang ----------
+  function startKent() {
+    S.state = 'kent'; kentT = 0; kentK = 0;
+    S.wave++;
+    ui.banner('Kentongan!', `Gelombang ${S.wave} dari ${WAVES} datang`, 'warn', 2.4);
+  }
+  const KNOCK = [0, 0.32, 0.64, 1.4, 1.72, 2.04, 2.9]; // pola 3-3-1
+  function startWave() {
+    S.state = 'gel'; S.spawned = 0; S.killed = 0; spawnT = 0;
+    refillMates();
+    ui.banner('Gelombang ' + S.wave, S.wave === WAVES ? 'Gelombang terakhir' : quota(S.wave) + ' Terjangkit', 'gold count', 1.8);
+  }
+  function waveClear() {
+    S.cleared = S.wave;
+    const bonus = PTS.wave * S.wave;
+    S.pts += bonus; S.earned += bonus;
+    if (S.wave >= WAVES) { end(true); return; }
+    S.state = 'jeda'; jedaT = JEDA;
+    // yang gugur kembali di Pos Ronda; rekan diisi ulang
+    squad.forEach((h, i) => { if (!h.alive) { spawnHuman(h, i); if (h.isPlayer) { ui.respawn(null); cue('muncul'); } } });
+    refillMates();
+    ui.banner(`Gelombang ${S.wave} bersih`, `+${bonus} poin · jeda ${JEDA} dtk · belanja di Pos Ronda`, 'gold', 3);
+    cue('menang');
+  }
+  function end(win) {
+    if (S.state === 'selesai' || S.state === 'akhir') return;
+    S.state = 'selesai'; S.win = win; endT = END_T;
+    setShop(false);
+    if (ui) { ui.respawn(null); ui.outside(false); ui.banner(win ? 'Ronda selesai' : 'Regu tumbang', win ? 'Sepuluh gelombang bertahan · Pos Ronda aman' : `Gugur di gelombang ${S.wave}`, win ? 'gold' : 'bad', END_T + 1); }
+    cue(win ? 'menang' : 'kalah');
+  }
+  function spawnTick(dt) {
+    if (S.spawned >= quota(S.wave)) return;
+    spawnT -= dt;
+    if (spawnT > 0) return;
+    spawnT = 0.35;
+    let live = 0;
+    for (const b of zs) if (b.alive && b.state === 'ground') live++;
+    if (live >= liveCap(S.wave)) return;
+    const p = spawnPoint();
+    if (!p) { spawnT = 0.6; return; }
+    if (spawnZ(pickKind(S.wave), p)) S.spawned++;
+  }
+
+  // ---------- kentongan (benda) ----------
+  let prop = null;
+  function placeProp() {
+    const at = new THREE.Vector3(POST[0], 0, -POST[1]);
+    new GLTFLoader().loadAsync('game/assets/modes/modeprops.glb').then((g) => {
+      const o = g.scene.getObjectByName('kentongan');
+      if (!o || S.state === 'akhir') return;
+      prop = o; o.parent && o.parent.remove(o);
+      o.position.copy(at); o.rotation.set(0, Math.PI * 0.5, 0);
+      o.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
+      env.scene.add(o); o.updateMatrixWorld(true);
+    }).catch(() => { // cadangan: tiang + bambu prosedural
+      const g = new THREE.Group(), mat = new THREE.MeshLambertMaterial({ color: '#7a5a34' });
+      const pole = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.1, 0.12), mat); pole.position.y = 1.05; g.add(pole);
+      const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.6, 8), new THREE.MeshLambertMaterial({ color: '#b8a060' })); tube.position.set(0.18, 1.5, 0); g.add(tube);
+      g.position.copy(at); env.scene.add(g); g.updateMatrixWorld(true); prop = g;
+    });
+  }
+
+  // ---------- penanda & pin (dipakai ulang tiap frame) ----------
+  const postMark = { x: POST[0], y: POST[1], h: 2.6, text: 'Pos Ronda', c: 'obj', icon: 'chev', dist: 0 }, marks = [];
+  const postPin = { x: POST[0], y: POST[1], color: '#D29F52', r: 5 };
+  const rules = {
+    ...BOT_RULES,
+    // rekan: jelajah di sekitar rumah (titik jaga A.hot) bila tidak mengikuti pemain
+    roam: (b) => { const p = A.hot[Math.random() * A.hot.length | 0]; return [p[0] + rnd(-2, 2), p[1] + rnd(-2, 2)]; },
+    // Terjangkit (b.noDoor) di depan pintu tertutup: tidak membuka; mulai mendobrak (otak). Pintu jebol selalu terbuka.
+    door: (b, D, now) => { if (S.broken.has(D)) { col.setDoor(D, true, null, now, b); return true; } if (b.z && !b.bash) { b.bash = D; b.bashAt = now + 0.25; b.ai.nav = null; } return false; },
+  };
+
+  const M = {
+    id: 'ronda', crates: false, leave: true, botDmg: 1,
+    get st() { return S; },
+    start() {
+      ui = createModeUi(env.hud);
+      setupArena(env, A);
+      lineup();
+      squad.forEach((h, i) => spawnHuman(h, i));
+      revives0 = env.stat.revives;
+      bots.setRules({ ...rules, freeze: true });
+      placeProp();
+      intro = createIntro(INTRO, (n) => {
+        if (n === 4) ui.banner('Ronda Malam', `${A.name} · bertahan ${WAVES} gelombang`, 'gold', 1.05);
+        else { ui.banner(String(n), '', 'count', 0.95); cue('hitung'); }
+      }, () => {
+        bots.setRules(rules);
+        cue('mulai');
+        startKent();
+      });
+      ui.goal('Jaga Pos Ronda bersama regu · F di Pos Ronda = belanja');
+      M.hud(env.now());
+    },
+    tick(dt, now) {
+      const u = zone.wall.material.uniforms; if (u && u.uTime) u.uTime.value += dt;
+      if (S.state === 'siap') { intro.tick(dt); return; }
+      if (S.state === 'selesai') { endT -= dt; if (endT <= 0) { S.state = 'akhir'; env.finish(S.win); } return; }
+      if (S.state === 'akhir') return;
+      S.elapsed += dt;
+      // pulihkan rekan oleh pemain → poin
+      if (env.stat.revives > revives0) { const k = env.stat.revives - revives0; revives0 = env.stat.revives; S.pts += PTS.revive * k; S.earned += PTS.revive * k; }
+      // mayat → cadangan
+      for (const b of zs) if (!b.alive && b.state === 'dead' && now > b.goneAt) { b.state = 'plane'; b.alive = true; b.bash = null; b.brain = null; }
+      // pintu jebol tetap terbuka (rekan bot bisa menutup pintu: doorThink)
+      for (const D of S.broken) if (!D.open) col.setDoor(D, true, null, now, null);
+      let live = 0;
+      for (const b of zs) if (b.alive && b.state === 'ground') live++;
+      S.live = live;
+      if (S.state === 'kent') {
+        kentT += dt;
+        while (kentK < KNOCK.length && kentT >= KNOCK[kentK]) { kentK++; sound('kentongan', POST[0], POST[1]); }
+        if (kentT >= KENT) startWave();
+      } else if (S.state === 'gel') {
+        spawnTick(dt);
+        if (S.spawned >= quota(S.wave) && live === 0) waveClear();
+      } else if (S.state === 'jeda') {
+        jedaT -= dt;
+        if (jedaT <= 0) startKent();
+      }
+      if (live > 1) separate();
+      growls(dt, now);
+      // kalah: tidak ada anggota regu yang berdiri
+      if (S.state !== 'selesai' && !squad.some(standing)) end(false);
+      if (shopOn && !nearPost()) setShop(false);
+    },
+    damage(t, amount, part, attacker, w) {
+      if (S.state === 'siap' || S.state === 'selesai' || S.state === 'akhir') return 0;
+      if (attacker && attacker.z && w && w.def && w.def.short === 'Tinju') {
+        amount = Z[attacker.z].hit * amount / FIST_DMG;
+        sound('cakar', t.pos.x, -t.pos.z);
+      }
+      return amount;
+    },
+    kill(t, attacker, w, part) {
+      const now = env.now();
+      if (t.z) {
+        t.goneAt = now + CORPSE_T; t.bash = null;
+        S.killed++;
+        if (attacker === me) { const p = part === 'head' ? PTS.head : PTS.kill; S.pts += p; S.earned += p; S.zKills++; }
+        return;
+      }
+      if (t.isPlayer) {
+        player.onDead();
+        setShop(false);
+        const m = squad.find((h) => !h.isPlayer && h.alive && h.state === 'ground');
+        env.spectate(m || null);
+      }
+    },
+    specList: () => squad,
+    key(e) {
+      if (!shopOn) return false;
+      const d = /^Digit([1-7])$/.exec(e.code);
+      if (d) { if (!e.repeat) buy(SHOP[+d[1] - 1]); return true; }
+      if (e.code === 'KeyB') { setShop(false); return true; }
+      return false;
+    },
+    use() {
+      if (S.state === 'siap' || S.state === 'selesai' || S.state === 'akhir') return false;
+      for (const h of squad) if (h !== me && h.alive && h.down && Math.hypot(h.pos.x - me.pos.x, h.pos.z - me.pos.z) < 2.0) return false; // pulihkan dulu
+      if (shopOn) { setShop(false); return true; }
+      if (nearPost()) { setShop(true); cue('beli'); return true; }
+      const D = col.doorNear(me.pos.x, -me.pos.z, me.pos.y, 1.9);
+      if (D && S.broken.has(D)) { env.hud.toast('Pintu rusak · tidak bisa ditutup lagi'); cue('tolak'); return true; }
+      return false;
+    },
+    prompt() {
+      if (!me.alive || me.down || S.state === 'siap') return null;
+      for (const h of squad) if (h !== me && h.alive && h.down && Math.hypot(h.pos.x - me.pos.x, h.pos.z - me.pos.z) < 2.0) return null;
+      if (nearPost()) return shopOn ? 'Tutup toko Pos Ronda' : 'Belanja di Pos Ronda · ' + S.pts + ' poin';
+      const D = col.doorNear(me.pos.x, -me.pos.z, me.pos.y, 1.9);
+      if (D && S.broken.has(D)) return 'Pintu rusak';
+      return null;
+    },
+    lock: () => (S.state === 'siap' || S.state === 'selesai' || S.state === 'akhir' ? 3 : shopOn ? 2 : 0),
+    frame(cam) {
+      marks.length = 0;
+      const d = Math.hypot(POST[0] - cam.position.x, -POST[1] - cam.position.z);
+      if (d > 8 && S.state !== 'akhir') { postMark.dist = d; marks.push(postMark); }
+      ui.marks(marks, cam);
+    },
+    pins(list) { list.push(postPin); return list; },
+    hud(now) {
+      if (!ui) return;
+      const zl = S.state === 'gel' ? Math.max(0, quota(S.wave) - S.killed) : 0;
+      const time = S.state === 'gel' ? String(zl) : S.state === 'jeda' ? mmss(jedaT) : S.state === 'kent' ? mmss(KENT - kentT) : S.state === 'siap' ? mmss(intro.left) : '–';
+      const label = S.state === 'gel' ? 'Terjangkit tersisa' : S.state === 'jeda' ? 'Jeda' : S.state === 'kent' ? 'Kentongan' : S.state === 'siap' ? 'Bersiap' : '';
+      ui.top({ left: { k: 'Gelombang', v: `${Math.max(1, S.wave)}/${WAVES}`, p: S.cleared / WAVES, c: 'a' }, right: { k: 'Poin', v: S.pts, p: 0, c: 'me' }, time, label, tone: S.state === 'gel' && zl <= 5 ? 'warn' : '' });
+      if (S.state === 'siap') ui.respawn({ k: 'Bersiap', tone: 'ready', by: 'Jaga Pos Ronda', when: 'Mulai dalam', whenNow: 'Mulai!', left: intro.left, total: INTRO, kits: [], sel: -1, hint: 'Terjangkit datang dari segala arah · pintu rumah bisa didobrak' });
+      else if (!me.alive && S.state !== 'selesai' && S.state !== 'akhir') ui.respawn({ k: 'Gugur', by: 'Menonton rekan · Spasi / klik ganti', when: '', whenNow: 'Kembali di Pos Ronda saat gelombang bersih', left: 0, total: 1, kits: [], sel: -1, hint: 'Rekan masih bertahan' });
+      else ui.respawn(null);
+      ui.outside(me.alive && S.state !== 'akhir' && zone.outside(me.pos.x, -me.pos.z) > 0, A.dps);
+      if (shopOn) ui.shop(shopData());
+    },
+    summary(win, base) {
+      const sk = env.skill().label.toLowerCase();
+      const s = { ...base, mode: 'ronda', rondaWave: Math.max(1, S.wave), rondaKills: S.zKills, revives: env.stat.revives, rondaPoin: S.earned };
+      s.end = {
+        kicker: `Ronda Malam · ${A.name} · ${sk}`,
+        title: win ? 'Ronda selesai' : `Gugur di gelombang ${Math.max(1, S.wave)}`,
+        sub: win ? `Sepuluh gelombang bertahan · ${S.zKills} Terjangkit kamu lumpuhkan` : `${S.cleared} gelombang bersih · ${S.zKills} Terjangkit kamu lumpuhkan`,
+        stats: [['Gelombang bersih', `${S.cleared}/${WAVES}`], ['Terjangkit', S.zKills], ['Pulihkan rekan', env.stat.revives], ['Poin', S.earned], ['Kerusakan', base.damage], ['Lama laga', mmss(base.matchSec)]],
+      };
+      return s;
+    },
+  };
+  return M;
+}
+
 export default {
-  id: 'ronda', label: 'Ronda Malam', tag: 'Bertahan 10 gelombang Terjangkit', soon: true,
-  info: () => ({ name: 'Ronda Malam', sub: 'Segera hadir', start: 'Segera hadir' }),
-  create: null,
+  id: 'ronda', label: 'Ronda Malam', tag: 'Bertahan 10 gelombang Terjangkit · regu 4', soon: false,
+  info: (n) => ({ name: 'Ronda Malam', sub: '10 gelombang · ' + A.name + (n > 1 ? ' · regu ' + n + ' orang' : ' · bersama 3 rekan'), start: 'Mulai ronda' }),
+  create: (env) => create(env),
 };
