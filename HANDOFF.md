@@ -2088,3 +2088,57 @@ cabang ada di §56 dan §57.
 - **Cap**: semua entri import map `?v=202611301025` → `?v=202611301811`. `web/game/modes/*` diimpor relatif, tanpa entri import map.
 - **Terbuka sekarang**: banjir P2–P7 (syarat "mode-dm masuk main" terpenuhi), gelombang 2 (`mode-ronda`, `mode-gardu`),
   Skin v2 M4. Keputusan Steven di §57 tetap berlaku.
+
+## 59. Sesi 30 Nov malam – 1 Des dini hari (Jason + Claude, mesin Jason) — Skin v2 M4, Ronda Malam, Sabotase Gardu, banjir P2–P4; SEMUA sudah di main, cap `?v=202612010013`
+
+Atas permintaan Jason semua alur langsung digabung ke main begitu selesai (tanpa menunggu gerbang visual Steven) dan cabang
+kerjanya dihapus; hanya `main` yang ada. Satu eksekutor Opus per alur, sampai tiga sejajar, jadi **semua angka ms di bagian ini
+kasar**. Tiap gabungan `--no-ff`; bila sebuah alur ditolak: `git revert -m 1 <commit gabung>`. Lembar gerbang/tinjauan dan
+`penilaian.txt` ada di scratch sesi (`…/scratchpad/{skinv2-m4,skinv2-m4b,mode-ronda,mode-gardu,banjir2}/gerbang/`), bisa hilang saat
+reboot, BELUM disalin ke `.wt/_shots/`. Alat baru di `.wt/_tools/` (di luar git): `skin4-*`, `mode-ronda-*`, `mode-gardu-*`,
+`banjir-{lib,probe,uji,lembar,laga}.mjs`.
+
+- **Skin v2 M4 bagian 1** (gabung `ee1abe8`): atlas halaman 2 statis 2048×512 (`CELLS2`, sampler `tAtlas2`, penanda halaman di
+  `iF.x`), `gun_rotan` (langka, lite), `gun_phinisi` (legendaris). Halaman 1 identik (hash `94888c21`). Menyimpang: kartu kecil
+  dibatasi minimum `jarak/75` (`px6`), ombak `rk = max(1, d/36)`, finisher `d/42`. Kekurangan Phinisi: jati terbaca tembaga,
+  kanvas putih polos, cap tali isi ulang hampir tak terlihat.
+- **Skin v2 M4 bagian 2** (gabung `5b1dd04`): `gun_cendrawasih` (legendaris), `gun_ijen` "Api Biru" (epik), `gun_piring` "Tari
+  Piring" (epik), empat bundel terdaftar tetapi belum tampil (`bundles().length` tetap 9; kostum `char_nakhoda`,
+  `char_cendrawasih`, `char_kawah`, `char_piring` belum ada). Halaman 2 terpakai 50,00 %. Suara `ombak`, `tifa`, `desis`,
+  `piring` lulus uji 13 (belum didengar orang). M4 total +71,7 KB JS mentah (batas 95). Kekurangan: surai Cendrawasih krem, kipas
+  mirip Garuda; retak Api Biru seperti ubin, rambatan api tak terlihat dari 5 m; piring orbit pucat, 3,7 % layar pada 60 m
+  (batas 3,5); dampak peluru samar di ketiganya. Palet pinjaman: `keris`, `emas`, `mendung`, `komodo`.
+  - **GAGAL di kedua bagian: p95 irisan bangun atlas lobi** (`buildSome(3)`): 5,7–6,7 → 9,5–10,6 (bagian 1) → 12,2–14,1 ms
+    (bagian 2); batas +2 ms per tahap. Sel 384² dibangun utuh dalam satu irisan. Usul (belum dikerjakan): unggah parsial per sel,
+    atau sel halaman 2 hanya lewat `need()`, atau `buildSome(1)` untuk sel ≥ 256². Putuskan sebelum M5.
+  - Lint data: 10 pelanggaran, semuanya warisan (nama kembar ×4, `cas`/`kn` tema lama); M4 menambah 0. Belum diuji: grafis
+    Hemat, efek Mati, klik "Lihat efek" di toko, GPU nyata, ponsel.
+- **Ronda Malam** (gabung `02bfade`): seluruhnya di `modes/ronda.js`, tanpa kait baru di berkas bersama; terbuka di modal lobi.
+  10 gelombang (8 + 6n, hidup ≤ 48), Terjangkit Pejalan/Pelari/Gempal dari bot cadangan (otak, pose, pemisah), dobrak pintu 60 HP,
+  Poin Ronda + toko Pos Ronda (7 barang), rekan bot dipaksa baku tembak. Eksekutor: 410 titik muncul 0 terlihat, pemisah 0
+  pelanggaran, 10 gelombang bisa tamat. Menyimpang: **tetap siang** (senja dengan parameter rancangan buruk; langit tidak ikut).
+  Kekurangan: pose lengan melebar dari sebagian sudut; `bots.draw` 0,3–0,4 ms (batas 0,35); kill rekan 0 poin; pemisah belum
+  diukur sendiri. Milestone 2 (palang, dorong perabot) belum.
+- **Sabotase Gardu** (gabung `fd1ba4a`): seluruhnya di `modes/gardu.js`, tanpa kait baru; terbuka di modal lobi. 5 lawan 5 di
+  The Prominence (lingkaran R 135), menang 5 ronde, tukar sisi setelah ronde 4; bersiap 4 / beli 12 / aksi 105 / sumbu 40 dtk;
+  pasang 3,5 dtk, jinak 7 dtk (Tang 4); Dana 800–10000; toko B. Eksekutor: lima akhir ronde lulus uji paksa (37/37), bot lawan bot
+  Sedang 20 ronde: Penyusup menang 55 %, pemasangan 55 % (sampel kecil). Menyimpang: tim pemain di kiri bilah atas; aturan bot
+  tambahan (jangkauan Penjaga ×2,2, desak 9 dtk, berkumpul sebelum merebut kembali); ledakan 22 m / 420; kabinet ber-collider.
+  Kekurangan: cincin gardu samar dari ≥ 40 m; teks toko kecil; rekan lobi tidak jadi regu; spanduk MULAI! menumpuk di lapisan gugur.
+- **Banjir P2–P4** (gabung `e71dedd`): `flood.js` (mesh air, +1 draw call, 42 rb segitiga), `floodui.js` (kepingan HUD, lapisan
+  peta, pesan), kait di `main.js`, `player.js`, `vehicles.js`, `bots.js`. Hanya aktif di BR bila `localStorage royale.cuaca`
+  bukan `cerah` (bawaan cerah; setelan lobi baru di P6), tidak pernah di mode arena. Pemain mengarungi ×0,8/×0,6, berenang ≥ 1,2 m;
+  kendaraan mati 0,5 / 0,85 / 1,2 m; bot mengarungi, berenang tanpa menembak, mengungsi ke simpul kering. Eksekutor: cerah identik
+  dengan sebelum (HUD 23/111, draw call, jejak renang 9,8e-14). Kekurangan: air dari udara hampir hitam, tepi dangkal seperti
+  tanah becek, dari dekat seperti cermin; uji tekanan (L dipaku 2,5 m) bot berenang sampai 15 % waktu (`dryNode` sering gagal),
+  mati tenggelam tetap 0; uji bot alami hanya mencapai L 1 m; pesan "AIR NAIK!" besar di tengah layar. Belum: P5, P6, P7.
+- **Uji integrator setelah gabungan terakhir** (headless, waktu virtual): laga BR penuh cerah (1120 dtk) dan hujan (1182 dtk),
+  laga Gardu otomatis ("Menang 5–2"), laga Ronda otomatis ("Gugur di gelombang 7"), Tarung Bebas dan Tarung Tim sampai layar
+  akhir — semuanya 0 pesan konsol dari game. Laga BR penuh juga dijalankan setelah tiap gabungan (0 pesan). Lembar yang dilihat
+  integrator: hanya `gerbang-phinisi.jpg`; lembar lain belum.
+- **Belum diuji sama sekali**: ponsel/perangkat nyata, GPU, laga oleh manusia, suara didengar, BFF dengan DB, BMKG nyata.
+- **Keputusan untuk Steven** (selain §57): irisan bangun atlas; penyetelan tampilan lima skin M4; Ronda siang atau senja (butuh
+  kendali warna langit), poin kill rekan; Gardu sisi bilah atas, ledakan, rekan lobi sebagai regu, lingkaran atau poligon;
+  warna air banjir, `dryNode`, pesan "AIR NAIK!".
+- **Berikutnya**: banjir P5–P7; Ronda milestone 2; Skin v2 M5; kostum untuk empat bundel M4; Senjata C7b (butuh
+  `arsip/senjata-c7` dari mesin Steven).
