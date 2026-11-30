@@ -1,12 +1,13 @@
 // Atlas bentuk & palet untuk efek skin berbentuk (game/shapefx.js). Semua digambar di peramban (Canvas 2D), tanpa unduhan.
-// Satu tekstur RGBA8: R = jarak bertanda ke siluet (0,5 = tepi, > 0,5 di dalam) · G = detail (garis barb/urat: menggelapkan) ·
+// Tekstur RGBA8 (halaman 1 2048×1024 berpengepak rak + halaman 2 2048×512 bertabel tetap `CELLS2`): R = jarak bertanda ke siluet (0,5 = tepi, > 0,5 di dalam) · G = detail (garis barb/urat: menggelapkan) ·
 // B = koordinat ramp palet 0..1 · A = topeng emisi. Bentuk yang sama diwarnai ulang lewat baris palet (tPal: baris 2k =
 // albedo, 2k+1 = emisi). Sel dibangun satu per satu (build / buildSome) supaya lobi tidak tersendat; penggambar yang gagal →
 // cakram polos + satu peringatan.
-// createFxAtlas() → { tex, pal, palRows, cell(nama) → indeks, rect(indeks, out4), pal(nama) → baris, buildSome(ms), buildAll(), ready }
+// createFxAtlas() → { tex, tex2, pal, palRows, cell(nama) → indeks, rect(indeks, out4), pal(nama) → baris, buildSome(ms), buildAll(), ready }
+// Halaman 2 (Skin v2 M4, rancangan 2026-11-30 §2): u0 sel halaman 2 dikirim ke shader sebagai u0 + 2 (shapefx.js memilih tAtlas2).
 import * as THREE from 'three';
 
-const AW = 2048, AH = 1024, SPREAD = 12, PAL_W = 64;
+const AW = 2048, AH = 1024, A2W = 2048, A2H = 512, SPREAD = 12, PAL_W = 64;
 // nama: [lebar, tinggi] sel. Kartu berdiri: pangkal di bawah sel, ujung di atas.
 const CELLS = {
   bulu_merak: [256, 512], bulu_kecil: [128, 256], mata_merak: [256, 256], serat: [64, 256], cincin: [256, 256], garis: [64, 256], kilau4: [128, 128], pilar: [64, 256],
@@ -21,6 +22,12 @@ const CELLS = {
   // M3b: Komodo (gugus 3 sisik manik, dampak lite) · Angklung (daun bambu, batang bambu berbuku) · Terumbu (ikan, manta =
   // siluet pahlawan; KEPALA DI ATAS sel: kartu mode 7 `helix`/`orbit` membuat ujung atas memimpin gerak)
   sisik: [128, 128], daun_bambu: [128, 256], batang_bambu: [64, 256], ikan: [128, 256], manta: [256, 256],
+};
+// halaman 2: nama: [x, y, lebar, tinggi] ditulis tangan (tanpa pengepak) supaya sel lama tidak bergeser saat sel baru ditambah.
+// x 1024–2048 dicadangkan untuk M5. Nama tidak boleh kembar dengan CELLS.
+const CELLS2 = {
+  phinisi: [0, 0, 384, 384], tali: [0, 384, 128, 128], layar: [896, 0, 128, 256], // M4 Phinisi (siluet pahlawan, tali, satu layar)
+  anyam: [256, 384, 128, 128], // M4 Rotan (dampak lite)
 };
 // palet: [ramp albedo, ramp emisi] (hex, merata 0..1)
 const PALETTES = {
@@ -60,6 +67,10 @@ const PALETTES = {
   angklung: [['#f6eaa8', '#dcc456', '#a8b44a', '#6a922e', '#3a6420', '#7a5228'], ['#fff4c0', '#ffd860', '#d8e070', '#6a9a30', '#20400c', '#3a2410']],
   // terumbu: buih → aqua → toska → kuning keemasan (ikan) → koral → biru laut → nila (punggung manta)
   terumbu: [['#f4fffb', '#8ff3e8', '#19c9c0', '#ffc85a', '#ff8a6a', '#1c5f78', '#0a2a3a'], ['#e8fffa', '#7ff0e6', '#19c9c0', '#ffb84a', '#ff7a5a', '#0e5a6a', '#041820']],
+  // M4. rotan: krem → madu → cokelat rotan; emisi sedang (cap dampak lite aditif terbaca, lebih terang dari komodo)
+  rotan: [['#fff0c8', '#e6c88a', '#c89a52', '#8a5a2a', '#4a2c14'], ['#ffe8b0', '#e0b060', '#a87830', '#4a2a10', '#1a0c04']],
+  // phinisi: kanvas krem → tali rami → jati → jati gelap → kuningan (koordinat 1,0)
+  phinisi: [['#fff8e6', '#ecdcb4', '#c9a268', '#8a5a2c', '#3e2412', '#d8a83a'], ['#fff4d8', '#e8d0a0', '#a87838', '#4a2a10', '#1a0c04', '#b8842a']],
 };
 
 // ---------- jarak Euclid kuadrat (Felzenszwalb & Huttenlocher), per baris lalu per kolom ----------
@@ -725,10 +736,106 @@ DRAW.manta = function (K, w, h) {
   K.a.fillStyle = gray(0.35); for (const sg of [-1, 1]) { K.a.beginPath(); K.a.moveTo(cx + sg * 14, m + 44); K.a.quadraticCurveTo(cx + sg * 46, m + 52, cx + sg * 64, m + 84); K.a.quadraticCurveTo(cx + sg * 40, m + 66, cx + sg * 12, m + 60); K.a.closePath(); K.a.fill(); }
 };
 
+// ---------- M4 (atlas halaman 2) ----------
+// anyam (Rotan, dampak lite): potongan anyaman 3×3 bilah silang miring 30°, ujung bilah mencuat tidak rata dan dipotong serong →
+// siluet "bintang anyam", bukan kotak; celah antar-bilah tembus. B: bilah yang di atas pada silangan madu terang, bagian bawah
+// cokelat; G: serat memanjang + bayang di tepi silangan; A ±0,45
+DRAW.anyam = function (K, w, h) {
+  SEED = 61;
+  const cx = w / 2, cy = h / 2, rot = 0.52, bw = 15, gap = 22, half = 2 * gap;
+  const ca = Math.cos(rot), sa = Math.sin(rot), P = (u, v) => [cx + u * ca - v * sa, cy + u * sa + v * ca];
+  // bilah: sumbu 0 = mendatar (u), 1 = tegak (v); k = −1..1; ujung a..b (sepanjang sumbu), potong serong ±
+  const L = []; for (let ax = 0; ax < 2; ax++) for (let k = -1; k <= 1; k++) L.push({ ax, k, a: -(half - 2 + rnd() * 9), b: half - 2 + rnd() * 9, sa: (rnd() - 0.5) * 10, sb: (rnd() - 0.5) * 10 });
+  const strip = (ctx, s, a = s.a, b = s.b, cutA = s.sa, cutB = s.sb) => { const o = s.k * gap, hw = bw / 2;
+    const q = s.ax ? [[o - hw, a + cutA], [o + hw, a - cutA], [o + hw, b + cutB], [o - hw, b - cutB]] : [[a + cutA, o - hw], [a - cutA, o + hw], [b + cutB, o + hw], [b - cutB, o - hw]];
+    poly(ctx, q.map(([u, v]) => P(u, v))); ctx.fill(); };
+  K.s.fillStyle = '#fff'; for (const s of L) strip(K.s, s);
+  fillAll(K.b, 0.62, w, h); K.b.fillStyle = gray(0.5); for (const s of L) strip(K.b, s);
+  fillAll(K.a, 0.4, w, h);
+  // silangan: bilah yang di atas (anyaman 1/1 bergantian) digambar terang + bayang di kedua tepinya (kanal detail)
+  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+    const hTop = ((i + j) & 1) === 0, top = hTop ? L[j + 1] : L[4 + i], o = hTop ? i * gap : j * gap, m = 15; // silangan (u = i·gap, v = j·gap)
+    K.b.fillStyle = gray(0.16); strip(K.b, top, o - m, o + m, 0, 0);
+    K.a.fillStyle = gray(0.52); strip(K.a, top, o - m, o + m, 0, 0);
+    K.g.fillStyle = gray(0.55); for (const e of [-1, 1]) strip(K.g, top, o + e * m - 1.5, o + e * m + 1.5, 0, 0);
+  }
+  K.g.strokeStyle = gray(0.78); K.g.lineWidth = 1; // serat memanjang
+  for (const s of L) for (const f of [-0.25, 0.1, 0.3]) { const o = s.k * gap + f * bw; const [x0, y0] = s.ax ? P(o, s.a) : P(s.a, o), [x1, y1] = s.ax ? P(o, s.b) : P(s.b, o); K.g.beginPath(); K.g.moveTo(x0, y0); K.g.lineTo(x1, y1); K.g.stroke(); }
+};
+// phinisi (siluet pahlawan, 384²): kapal tampak samping, haluan di KANAN. Lambung sabit (±300 px) dengan buritan bertingkat di kiri
+// & cucur (bowsprit) di kanan; dua tiang (depan lebih tinggi); tujuh layar: tiga layar depan segitiga ke cucur, dua layar utama
+// trapesium (gaff) di belakang tiap tiang, dua layar pucuk segitiga di atasnya. Celah antar-layar ≥ 4 px. Poros kartu = tengah
+// lunas (tengah tepi bawah sel). B: layar 0,1–0,2, tali 0,4, lambung 0,6–0,75, kuningan 1,0; A: layar 0,5, lambung 0,1; G: jahitan
+// panel layar, papan lambung
+DRAW.phinisi = function (K, w, h) {
+  const m = SPREAD + 4, deck = 292, keel = h - m - 6, mx1 = 236, mx2 = 130, mw = 6; // tiang depan / belakang (x tengah)
+  const hull = (ctx) => { ctx.beginPath(); ctx.moveTo(40, 268); ctx.lineTo(92, 270); ctx.lineTo(96, deck - 4); ctx.lineTo(300, deck - 2);
+    ctx.quadraticCurveTo(336, deck - 6, 352, 270); ctx.lineTo(358, 274); ctx.bezierCurveTo(350, 312, 318, 340, 262, keel - 4);
+    ctx.quadraticCurveTo(192, keel + 2, 120, keel - 6); ctx.bezierCurveTo(78, 336, 52, 310, 36, 282); ctx.closePath(); };
+  const sails = [ // [titik…, b ramp]
+    [[[250, 36], [372, 246], [332, 244]], 0.12], [[[248, 74], [326, 250], [294, 252]], 0.14], [[[246, 112], [288, 254], [260, 258]], 0.16], // layar depan
+    [[[228, 128], [150, 98], [146, 262], [228, 262]], 0.1], [[[122, 150], [54, 126], [54, 264], [122, 264]], 0.12],                        // layar utama
+    [[[228, 34], [228, 118], [160, 90]], 0.18], [[[122, 70], [122, 140], [64, 118]], 0.2],                                                // layar pucuk
+  ];
+  const sailPath = (ctx, pts) => { ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); };
+  // siluet
+  K.s.fillStyle = '#fff'; hull(K.s); K.s.fill();
+  for (const [pts] of sails) { sailPath(K.s, pts); K.s.fill(); }
+  for (const [x, top] of [[mx1, 22], [mx2, 58]]) K.s.fillRect(x - mw / 2, top, mw, deck - top);
+  K.s.strokeStyle = '#fff'; K.s.lineCap = 'round'; K.s.lineWidth = 6; K.s.beginPath(); K.s.moveTo(334, 282); K.s.lineTo(374, 246); K.s.stroke(); // cucur
+  K.s.lineWidth = 4; K.s.beginPath(); K.s.moveTo(mx1, 26); K.s.lineTo(mx2, 62); K.s.stroke(); // tali antar-tiang
+  for (const [x, y] of [[mx1, 22], [mx2, 58]]) { K.s.beginPath(); K.s.moveTo(x, y); K.s.lineTo(x - 26, y + 7); K.s.lineTo(x, y + 13); K.s.fill(); } // panji
+  // ramp: dasar = jati; layar krem; tiang & cucur jati terang; panji kuningan; garis kuningan sepanjang geladak
+  fillAll(K.b, 0.62, w, h);
+  const hg = K.b.createLinearGradient(0, deck - 30, 0, keel); hg.addColorStop(0, gray(0.6)); hg.addColorStop(1, gray(0.76)); K.b.fillStyle = hg; hull(K.b); K.b.fill();
+  for (const [pts, bv] of sails) { K.b.fillStyle = gray(bv); sailPath(K.b, pts); K.b.fill(); }
+  K.b.fillStyle = gray(0.58); for (const [x, top] of [[mx1, 22], [mx2, 58]]) K.b.fillRect(x - mw / 2, top + 14, mw, deck - top - 14);
+  K.b.strokeStyle = gray(0.42); K.b.lineWidth = 4; K.b.beginPath(); K.b.moveTo(mx1, 26); K.b.lineTo(mx2, 62); K.b.stroke();
+  K.b.fillStyle = gray(1); for (const [x, y] of [[mx1, 22], [mx2, 58]]) { K.b.beginPath(); K.b.moveTo(x + 2, y); K.b.lineTo(x - 26, y + 7); K.b.lineTo(x + 2, y + 13); K.b.fill(); }
+  K.b.strokeStyle = gray(1); K.b.lineWidth = 4; K.b.beginPath(); K.b.moveTo(96, deck + 4); K.b.lineTo(300, deck + 6); K.b.quadraticCurveTo(334, deck + 2, 352, 278); K.b.stroke(); // list kuningan
+  K.b.fillStyle = gray(0.86); for (let i = 0; i < 4; i++) K.b.fillRect(50 + i * 11, 278, 6, 8); // jendela buritan
+  // emisi: layar berpendar lembut, lambung hampir mati, list kuningan sedang
+  fillAll(K.a, 0.1, w, h); for (const [pts] of sails) { K.a.fillStyle = gray(0.5); sailPath(K.a, pts); K.a.fill(); }
+  K.a.strokeStyle = gray(0.45); K.a.lineWidth = 4; K.a.beginPath(); K.a.moveTo(96, deck + 4); K.a.lineTo(300, deck + 6); K.a.stroke();
+  // detail: jahitan panel layar (garis sejajar kaki layar) + papan lambung
+  K.g.strokeStyle = gray(0.66); K.g.lineWidth = 1.6;
+  for (const [pts] of sails) { K.g.save(); sailPath(K.g, pts); K.g.clip(); const ys = pts.map((q) => q[1]), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    for (let y = y0 + 14; y < y1 - 4; y += 14) { K.g.beginPath(); K.g.moveTo(0, y); K.g.lineTo(w, y + 3); K.g.stroke(); } K.g.restore(); }
+  K.g.save(); hull(K.g); K.g.clip(); K.g.strokeStyle = gray(0.55); K.g.lineWidth = 2;
+  for (let y = deck + 14; y < keel; y += 11) { K.g.beginPath(); K.g.moveTo(20, y - 12); K.g.quadraticCurveTo(192, y + 8, 370, y - 30); K.g.stroke(); } K.g.restore();
+};
+// layar (Phinisi): satu layar trapesium menggembung ke kanan, bom di bawah, tiang pendek dari pangkal tengah-bawah
+DRAW.layar = function (K, w, h) {
+  const m = SPREAD + 3, cx = w / 2, boom = h - m - 34, top = m + 4;
+  const sail = (ctx) => { ctx.beginPath(); ctx.moveTo(cx - 30, top); ctx.lineTo(cx + 20, top + 6); ctx.bezierCurveTo(cx + 52, top + 70, cx + 54, boom - 70, cx + 44, boom - 6);
+    ctx.lineTo(cx - 40, boom - 6); ctx.bezierCurveTo(cx - 30, boom - 80, cx - 36, top + 60, cx - 30, top); ctx.closePath(); };
+  K.s.fillStyle = '#fff'; sail(K.s); K.s.fill(); K.s.fillRect(cx - 48, boom - 4, 98, 7); K.s.fillRect(cx - 3, boom, 6, h - m - boom);
+  fillAll(K.b, 0.6, w, h); const g = K.b.createLinearGradient(cx - 40, 0, cx + 50, 0); g.addColorStop(0, gray(0.2)); g.addColorStop(0.6, gray(0.08)); g.addColorStop(1, gray(0.16));
+  K.b.fillStyle = g; sail(K.b); K.b.fill();
+  K.g.save(); sail(K.g); K.g.clip(); K.g.strokeStyle = gray(0.66); K.g.lineWidth = 1.6; for (let y = top + 18; y < boom - 8; y += 18) { K.g.beginPath(); K.g.moveTo(0, y); K.g.lineTo(w, y + 4); K.g.stroke(); } K.g.restore();
+  fillAll(K.a, 0.1, w, h); K.a.fillStyle = gray(0.5); sail(K.a); K.a.fill();
+};
+// tali (Phinisi): gulungan tali 2,5 lilit berlubang tengah, satu ujung terurai ke kiri-bawah; pilinan di kanal detail
+DRAW.tali = function (K, w, h) {
+  const cx = w / 2, cy = h / 2 - 4, r0 = 12, r1 = 44, turns = 2.5, N = 120, pts = [];
+  for (let i = 0; i <= N; i++) { const t = i / N, a = -Math.PI / 2 + t * turns * Math.PI * 2, r = r0 + (r1 - r0) * t; pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); }
+  const end = pts[N], tail = [[end[0] - 6, end[1] + 16], [end[0] - 2, end[1] + 34], [end[0] + 10, h - SPREAD - 6]];
+  const path = (ctx) => { ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.bezierCurveTo(...tail[0], ...tail[1], ...tail[2]); };
+  for (const [ctx, col, lw] of [[K.s, '#fff', 9], [K.b, gray(0.4), 9], [K.a, gray(0.3), 9]]) { ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; path(ctx); ctx.stroke(); }
+  fillAll(K.a, 0, w, h); K.a.strokeStyle = gray(0.3); K.a.lineWidth = 9; path(K.a); K.a.stroke();
+  // ujung terurai: tiga helai tipis memencar
+  const [ex, ey] = tail[2]; for (const [ctx, col] of [[K.s, '#fff'], [K.b, gray(0.36)]]) { ctx.strokeStyle = col; ctx.lineWidth = 4; for (const dx of [-12, 0, 13]) { ctx.beginPath(); ctx.moveTo(ex, ey - 8); ctx.quadraticCurveTo(ex + dx * 0.4, ey, ex + dx, ey + 4); ctx.stroke(); } }
+  K.g.strokeStyle = gray(0.5); K.g.lineWidth = 1.6; // pilinan: garis miring pendek sepanjang tali
+  for (let i = 2; i < N; i += 2) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i + 1], dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L, [x, y] = pts[i];
+    K.g.beginPath(); K.g.moveTo(x - nx * 4 - dx / L * 2, y - ny * 4 - dy / L * 2); K.g.lineTo(x + nx * 4 + dx / L * 2, y + ny * 4 + dy / L * 2); K.g.stroke(); }
+};
+
 export function createFxAtlas() {
-  const data = new Uint8Array(AW * AH * 4);
+  const data = new Uint8Array(AW * AH * 4), data2 = new Uint8Array(A2W * A2H * 4);
   const tex = new THREE.DataTexture(data, AW, AH, THREE.RGBAFormat, THREE.UnsignedByteType);
   tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false; tex.flipY = false; tex.needsUpdate = true;
+  const tex2 = new THREE.DataTexture(data2, A2W, A2H, THREE.RGBAFormat, THREE.UnsignedByteType); // halaman 2: tekstur terpisah (unggah 4 MiB per sel, bukan 12)
+  tex2.magFilter = tex2.minFilter = THREE.LinearFilter; tex2.generateMipmaps = false; tex2.flipY = false; tex2.needsUpdate = true;
   // tata letak rak (kiri → kanan, baris baru bila penuh)
   // sel tinggi dulu; rak pertama (512) diisi sel 256 dua tingkat supaya muat 2048×1024
   const names = Object.keys(CELLS).sort((a, b) => CELLS[b][1] - CELLS[a][1]), rects = [], idx = {};
@@ -749,6 +856,14 @@ export function createFxAtlas() {
       }
     }
     for (const c of rects) if (c.y + c.h > AH || c.x + c.w > AW) console.warn('Atlas efek penuh:', c.n);
+  }
+  // halaman 2: tabel tetap; indeks sel halaman 1 tidak berubah. Penjaga: satu peringatan per pelanggaran
+  for (const n of Object.keys(CELLS2)) {
+    const [x, y, w, h] = CELLS2[n];
+    if (idx[n] !== undefined) { console.warn('Atlas efek: nama sel kembar di halaman 2:', n); continue; }
+    if (x < 0 || y < 0 || x + w > A2W || y + h > A2H) console.warn('Atlas efek: sel halaman 2 keluar batas:', n);
+    for (const c of rects) if (c.pg && x < c.x + c.w && c.x < x + w && y < c.y + c.h && c.y < y + h) console.warn('Atlas efek: sel halaman 2 bertumpuk:', n, c.n);
+    idx[n] = rects.length; rects.push({ n, x, y, w, h, pg: 1, done: false }); names.push(n);
   }
   // palet
   const pn = Object.keys(PALETTES), PH = pn.length * 2, pd = new Uint8Array(PAL_W * PH * 4), prow = {}, col = new THREE.Color();
@@ -778,7 +893,7 @@ export function createFxAtlas() {
     const c = rects[i];
     if (!c || c.done) return;
     c.done = true;
-    const { x, y, w, h } = c, K = ctxs(w, h);
+    const { x, y, w, h } = c, K = ctxs(w, h), D = c.pg ? data2 : data, RW = c.pg ? A2W : AW;
     try { DRAW[c.n](K, w, h); }
     catch (e) {
       if (!warned) { warned = true; console.warn('Bentuk efek gagal digambar:', c.n, e.message); }
@@ -790,19 +905,20 @@ export function createFxAtlas() {
     for (let p = 0; p < w * h; p++) mask[p] = S[p * 4 + 3] >= 128 ? 1 : 0;
     const din = edt(mask, w, h, true), dout = edt(mask, w, h, false);
     for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) {
-      const p = yy * w + xx, o = ((y + yy) * AW + x + xx) * 4;
+      const p = yy * w + xx, o = ((y + yy) * RW + x + xx) * 4;
       // jarak bertanda dengan koreksi sub-piksel dari cakupan anti-alias
       const cov = S[p * 4 + 3] / 255, sd = (mask[p] ? din[p] - 0.5 : -(dout[p] - 0.5)) + (cov - 0.5) * (din[p] <= 1 && dout[p] <= 1 ? 1 : 0);
-      data[o] = Math.max(0, Math.min(255, Math.round((0.5 + sd / (2 * SPREAD)) * 255)));
-      data[o + 1] = G[p * 4]; data[o + 2] = B[p * 4]; data[o + 3] = A[p * 4];
+      D[o] = Math.max(0, Math.min(255, Math.round((0.5 + sd / (2 * SPREAD)) * 255)));
+      D[o + 1] = G[p * 4]; D[o + 2] = B[p * 4]; D[o + 3] = A[p * 4];
     }
-    tex.needsUpdate = true;
+    if (c.pg) tex2.needsUpdate = true; else tex.needsUpdate = true;
   }
   const api = {
-    tex, pal, palRows: PH, names,
+    tex, tex2, pal, palRows: PH, names,
     cell: (n) => (idx[n] === undefined ? 0 : idx[n]),
-    // kotak sel di tekstur: (u0, v pangkal, du, dv) — v pangkal = tepi bawah sel, dv negatif (baris 0 data = atas kanvas)
-    rect(i, out, o = 0) { const c = rects[i] || rects[0]; out[o] = c.x / AW; out[o + 1] = (c.y + c.h) / AH; out[o + 2] = c.w / AW; out[o + 3] = -c.h / AH; return out; },
+    // kotak sel di tekstur: (u0, v pangkal, du, dv) — v pangkal = tepi bawah sel, dv negatif (baris 0 data = atas kanvas).
+    // Halaman 2: u0 + 2 (penanda halaman untuk shader), v & dv dibagi tinggi halaman 2
+    rect(i, out, o = 0) { const c = rects[i] || rects[0], H = c.pg ? A2H : AH; out[o] = c.x / AW + (c.pg ? 2 : 0); out[o + 1] = (c.y + c.h) / H; out[o + 2] = c.w / AW; out[o + 3] = -c.h / H; return out; },
     palRow: (n) => (prow[n] === undefined ? 0 : prow[n]),
     get ready() { return rects.every((c) => c.done); },
     // bangun sel yang belum jadi selama ≤ ms (minimal satu); → true bila semua selesai

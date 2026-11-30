@@ -34,7 +34,7 @@ function make({ scene, camera }) {
   let V = null, vm = null, theme = null, level = 2, shots = 0, impacts = 0, casN = 0, LQ = 1, pendEquip = 0;
   try { const s = localStorage.getItem('royale.skinfx'), i = SKINFX_LEVELS.indexOf(s); if (i >= 0) level = i; } catch (e) { /* abaikan */ }
   const cell = {}; for (const n of atlas.names) cell[n] = atlas.cell(n);
-  const pal = {}; for (const n of ['merak', 'emas', 'garuda', 'magma', 'abu', 'plasma', 'es', 'neon', 'songket', 'keris', 'petir', 'holoC', 'holoM', 'holoY', 'spektrum', 'mutiara', 'laut', 'senja', 'naga', 'mendung', 'kawung', 'wayang', 'ondel', 'marmer', 'kayon', 'maung', 'komodo', 'angklung', 'terumbu']) pal[n] = atlas.palRow(n);
+  const pal = {}; for (const n of ['merak', 'emas', 'garuda', 'magma', 'abu', 'plasma', 'es', 'neon', 'songket', 'keris', 'petir', 'holoC', 'holoM', 'holoY', 'spektrum', 'mutiara', 'laut', 'senja', 'naga', 'mendung', 'kawung', 'wayang', 'ondel', 'marmer', 'kayon', 'maung', 'komodo', 'angklung', 'terumbu', 'rotan', 'phinisi']) pal[n] = atlas.palRow(n);
   const HOLO = [pal.holoC, pal.holoM, pal.holoY];
   // jangkar senjata: A = orang pertama (diisi vm.anchors tiap frame), S = etalase lobi. a = "atas", b = "samping" di ruang
   // senjata, dipilih supaya bidang (a, b) menghadap kamera: A → sumbu layar (kipas selalu condong ke kanan-luar layar,
@@ -885,6 +885,65 @@ function make({ scene, camera }) {
     },
   };
 
+  // ===== Layar Phinisi (legendaris, M4): layar krem, tali rami, percik ombak berpalet laut; finisher = kapal phinisi tampak samping
+  // (sel halaman 2). Cap dampak dikali ik = clamp(jarak/12, 1, 4) supaya ≥ 8 px sampai 60 m (rancangan M4 §3.0) =====
+  const ikOf = (p) => Math.min(4, Math.max(1, Math.sqrt(dist2(p)) / 12));
+  // anti-titik: kartu kecil (tetes, layar lepas, ombak) tidak lebih kecil dari jarak/75 m (≈ 6,3 px tinggi pada 720p, FOV 75°)
+  const px6 = (s, d) => Math.max(s, d / 75);
+  THEMES.phinisi = {
+    name: 'Layar Phinisi', finisher: 'Layar Terkembang', brass: '#d8a83a',
+    cells: ['phinisi', 'layar', 'tali', 'ombak', 'tetes', 'cincin2'], cas: [cell.layar, pal.phinisi, 0.045, P.dropVm, 3, 0.5], kn: [cell.cincin2, cell.layar, pal.phinisi, 1.8, P.drift, 0.5],
+    fire(L, R, n) { // layar 9 cm mengembang di moncong + percik ombak 8 cm; otomatis: tiap tembakan ke-2 satu layar terlempar; ADS: layar 5 cm saja
+      const ads = R.ads > 0.5, s = R.show ? 1.5 : 1;
+      pop(L, R.muzzle, cell.layar, (ads ? 0.05 : 0.09) * s, pal.phinisi, 1.6, 0.14, P.bloomC, 0, ZERO, 0.5);
+      if (ads) return;
+      pop(L, R.muzzle, cell.ombak, 0.08 * s, pal.laut, 2.0, 0.2, P.bloom, 0.02, ZERO, 2);
+      if (!R.auto || (n & 1)) spray(L, R, R.muzzle, cell.layar, 1, 0.1 * (R.show ? 1.3 : 1), 1.4, 2.2, pal.phinisi, P.flip, 0.55, 1.3, 0.5, 0.4);
+    },
+    fireWorld(p, d, n, k, floorY, sp) { wShed(p, d, Math.min(2, Math.max(1, n)), cell.layar, 0.18, 0.24, pal.phinisi, P.drift, 1.3, k, floorY, sp, 1.3, 0.5); },
+    impact(p, d, full) { const ik = ikOf(p), dd = Math.sqrt(dist2(p)); hit(p, d, cell.ombak, 0.34 * ik, pal.laut, 2.0, 0.42, P.bloom, 0, 2); if (full) ricochet(p, d, cell.tetes, 2, px6(0.07 * ik, dd), px6(0.1 * ik, dd), pal.laut, P.flip, 0.6, 1.8, 1); },
+    cue(L, R, ev, k) { // keluar: tali terulur (cap berputar membesar) + 2 tetes; masuk: tali ditarik kencang (mengerut) + layar kecil; kokang: layar 5 cm
+      const s = vmL(L) ? 1 : 1.4;
+      if (ev === 'out') { gunStamp(L, R, R.mag, cell.tali, 0.07 * s, pal.phinisi, 1.5, 0.55, 0.4, 0, P.ring); gunShed(L, R.mag, cell.tetes, cnt(L, 2 * k), 0.03 * s, 0, -0.2, 0, 0.12, dropP(L), 0.55, 1.6, 0.04, pal.laut, 1); }
+      else if (ev === 'in') { gunStamp(L, R, R.mag, cell.tali, 0.06 * s, pal.phinisi, 1.5, 0.45, 1.6); pop(L, R.mag, cell.layar, 0.05 * s, pal.phinisi, 1.5, 0.35, P.bloomC, 0.08, ZERO, 0.5); }
+      else if (ev === 'bolt') pop(L, R.port, cell.layar, 0.05 * s, pal.phinisi, 1.5, 0.35, P.bloomC, 0, ZERO, 0.5);
+    },
+    equip(L, R) { gunFan(L, R, R.top, cell.layar, qn(5, 3), 0.08, R.f0, R.f1, 0.42, P.fanFast, 0, 1.4, 0, 1, pal.phinisi); },
+    inspect(L, R) { // lima layar naik-turun bergiliran sepanjang laras + percik di moncong
+      gunRun(L, R, cell.layar, qn(5, 3), 0.08, pal.phinisi, P.wave, 0.7, 0.13, 1.3, 0.5, 0, 0.1, 0);
+      pop(L, R.muzzle, cell.ombak, 0.06 * (R.show ? 1.4 : 1), pal.laut, 2.0, 0.3, P.bloom, 0.55, ZERO, 2);
+    },
+    // kill di senjata: layar tumbuh berurutan sepanjang receiver; ≥ 3: 7 layar + cap tali di moncong; ≥ 5: + siluet phinisi 14 cm
+    killGun(L, R, tier, head) {
+      if (R.ads > 0.5) { spray(L, R, R.muzzle, cell.layar, 2, 0.06, 1.2, 1.8, pal.phinisi, P.flip, 0.45, 1.3); return; }
+      const k = R.show ? 1.35 : 1, N = qn((tier >= 1 ? 7 : 5) + (head && tier < 1 ? 1 : 0), 4);
+      gunRun(L, R, cell.layar, N, (0.07 + 0.015 * tier) * k, pal.phinisi, P.grow, 0.95, 0.07, 1.3, 0.5, 0, 0, 0.01);
+      if (tier >= 1) gunStamp(L, R, R.muzzle, cell.tali, 0.07 * k, pal.phinisi, 1.6, 0.6, 0.3, 0.1, P.ring);
+      if (tier >= 2) { const p = v3.copy(R.top).addScaledVector(R.a, 0.02); L.emit(p.x, p.y, p.z, R.b.x, R.b.y, R.b.z, R.a.x, R.a.y, R.a.z, 0, (R.show ? 0.19 : 0.14), 1, P.hero, L.rand(), pal.phinisi, 1.5, 1, 0, cell.phinisi, 1.5, 0.15); }
+      pop(L, R.muzzle, cell.ombak, 0.06 * k, pal.laut, 2.0, 0.35, P.bloom, 0.05, ZERO, 2);
+    },
+    // "Layar Terkembang" (2,2 dtk): riak + 8 ombak tumbuh melingkar r 1,3 m; phinisi 3,2 m × dk tumbuh 0,5 m di belakang korban
+    // (ayun hero = menaiki ombak); t ±1,7 larut dari pucuk, 6 layar lepas melayang + tetes. ≥ 3: dua kapal pengapit 2 m × dk;
+    // ≥ 5: riak kedua + 12 tetes. LOD 2: kapal + 1 riak. dk = max(1, d/42) (siluet kapal ±85 % kartu, seperti manta Terumbu)
+    finisher(p, F, tier) {
+      const far = F.lod >= 2, dd = Math.sqrt(dist2(p)), dk = Math.max(1, dd / 42), rk = Math.max(1, dd / 36);
+      const ship = (ox, back, size, dl, sails) => {
+        const x = F.cx + F.sx * ox + F.bx * back, z = F.cz + F.sz * ox + F.bz * back;
+        W.emit(x, p.y, z, F.sx, 0, F.sz, 0, 1, 0, 0, size, 1, P.hero, W.rand(), pal.phinisi, 1.4, 0, 0, cell.phinisi, 2.2 - dl, dl);
+        if (!far) for (let i = 0, n = qn(sails, 2); i < n; i++) {
+          const u = n > 1 ? i / (n - 1) : 0.5, y = p.y + size * (0.4 + 0.45 * u), s = rr(W, -1, 1);
+          W.emit(x + F.sx * s * size * 0.25, y, z + F.sz * s * size * 0.25, F.sx * s * 0.8 - F.bx * 0.3, rr(W, 0.1, 0.6), F.sz * s * 0.8 - F.bz * 0.3, rr(W, -0.5, 0.5), 1, rr(W, -0.5, 0.5), 0, px6(rr(W, 0.26, 0.34) * size / 3.2, dd), 0.5, P.drift, W.rand(), pal.phinisi, 1.3, 0, p.y, cell.layar, rr(W, 1.0, 1.4), dl + 1.55 + 0.4 * (1 - u));
+        }
+      };
+      stamp(p, 0.04, cell.cincin2, 2.6 + 0.4 * tier, pal.laut, 1.6, 0.9, P.ring, 0.15);
+      if (!far) growRing(p, 0, cell.ombak, 8, 1.3 * rk, 0.5 * rk, 0.8 * rk, 0.25, pal.laut, P.grow, 1.1, 1.3, 2, 0, 0.03); // rk: ombak ≥ 6 px sampai 80 m
+      ship(0, 0, 3.2 * dk, 0.1, 6);
+      if (tier >= 1) { ship(-1.7 * dk, 0.4, 2.0 * dk, 0.22, 0); ship(1.7 * dk, 0.4, 2.0 * dk, 0.26, 0); }
+      if (tier >= 2) stamp(p, 0.05, cell.cincin2, 3.8, pal.laut, 1.5, 0.9, P.ring, 0.15, 0.3);
+      if (!far) burst(p, 0.5, cell.tetes, tier >= 2 ? 12 : 8, px6(0.1, dd), px6(0.14, dd), 0.6, 1.8, 1.5, 3.0, pal.laut, P.flip, 0.8, 1.6, p.y, 1, 1.6, 0.01);
+    },
+  };
+
   // ===== Dampak bertema 7 skin langka (lite): hanya cap di titik kena peluru pemain + kilas kecil berputar (tiap dampak ke-2
   // dalam 25 m); tanpa tembak, isi ulang, cabut/periksa, kill, finisher, dan tanpa tombol "Lihat efek" (has() = false).
   // Bentuk & palet dari data skin: GUN_SKINS th.fx = { id: 'dampak', shape: sel atlas, pal: palet, lite: true } =====
@@ -1061,7 +1120,7 @@ function make({ scene, camera }) {
       atlas.need(THEMES.merak.cells);
       if (!renderer) return;
       try {
-        renderer.initTexture(atlas.tex); renderer.initTexture(atlas.pal);
+        renderer.initTexture(atlas.tex); renderer.initTexture(atlas.tex2); renderer.initTexture(atlas.pal);
         const s = new THREE.Scene(), g = W.group, par = g.parent;
         s.add(g); W.show(true);
         const prev = renderer.getRenderTarget();

@@ -136,6 +136,11 @@ export const GUN_SKINS = [
     { tracer: [6.4, 6.2, 1.8], flash: [6.2, 5.8, 2.0], flame: { style: 'glint', c1: '#d9c24a', c2: '#fff6c8' }, glow: true, voice: 'angklung', emblem: 'angklung', color: '#d9c24a', color2: '#4a7a2a', fx: { id: 'angklung' } }),
   G('gun_terumbu', 'Terumbu Raja', 'legendaris', 'bahari', 'Air toska berkaustik dengan karang merah muda dan kawanan ikan kecil yang berenang ke moncong, berpernis. Tembakan berbunyi gelembung; kill ditutup pusaran ikan dan manta.', GUN_FX.terumbu,
     { coat: true, tracer: [1.8, 6.5, 6.0], flash: [2.2, 6.0, 5.6], flame: { style: 'glow', c1: '#19c9c0', c2: '#e8fffa' }, glow: true, voice: 'gelembung', emblem: 'terumbu', color: '#19c9c0', color2: '#ff8a7a', fx: { id: 'terumbu' } }),
+  // ---- Skin v2 M4 (rancangan 2026-11-30) ----
+  G('gun_rotan', 'Anyam Rotan', 'langka', 'kriya', 'Anyaman rotan madu-krem yang tebal dan doff, gagang dililit rotan gelap. Peluru yang mengenai sasaran memercikkan potongan anyaman.', GUN_FX.rotan,
+    { tracer: [7, 5.6, 3], color: '#d8b877', color2: '#6a4322', fx: { id: 'dampak', shape: 'anyam', pal: 'rotan', lite: true } }),
+  G('gun_phinisi', 'Layar Phinisi', 'legendaris', 'bahari', 'Papan jati berpasak kuningan, gagang dililit tali rami, dan kanvas layar krem berjahitan. Tembakan berdebur ombak dan berlonceng kapal; kill ditutup phinisi yang berlayar di atas ombak.', GUN_FX.phinisi,
+    { tracer: [7.5, 6.2, 3.6], flash: [7.5, 6, 3.4], flame: { style: 'glint', c1: '#e8d0a0', c2: '#fff8e6' }, glow: true, voice: 'ombak', emblem: 'phinisi', color: '#e8d6ac', color2: '#7a4a22', fx: { id: 'phinisi' } }),
 ];
 const BY = new Map([...CHAR_SKINS, ...GUN_SKINS].map((s) => [s.id, s]));
 export const skinById = (id) => BY.get(id) || null;
