@@ -1877,3 +1877,91 @@ Rancangan Fable `docs/rancangan/2026-11-26/skinv2-m3b.md`, eksekutor Opus di `.w
 - **Kostum M3b-2** (Gurun, Merah Putih, Samudra, Rimba, Tenun): sedang dikerjakan di `.wt/kostum-m3b` (belum commit).
 - **Pratinjau lokal tanpa DB**: `cd bff && DB_HOST= LISTEN_ADDR=127.0.0.1:876x WEB_DIR=../.wt/<worktree>/web ./bin/alsut3d-bff`
   (8765 main, 8767 senjata, 8768 kostum). Koin uji tetap lewat snippet konsol, per origin (port).
+
+## 54. Rencana berikutnya — mode baru: Tarung Bebas/Tim, Sabotase Gardu, Ronda Malam (30 Nov 2026) — rancangan Fable SELESAI, eksekusi Opus BELUM mulai
+
+Permintaan Steven (30 Nov): "mau bisa ada mode lain: zombie, terus kek counter strike, deathmatch", desain dengan Fable, eksekusi
+dengan Opus. Battle royale tetap mode bawaan dan tidak boleh regresi.
+
+- **Rancangan**: `docs/rancangan/2026-11-30/mode-baru.md` (salinan `.wt/_plans/2026-11-30/mode-baru.md`). Dibuat agen Plan model
+  Fable, effort max, baca-saja, dasar main `43f4339`; semua nomor baris merujuk commit itu. Arena dipilih dari analisis data
+  (`collide.js`, `nav.js`, `interiors.js`) dan belum dilihat di game. Semua angka perkiraan.
+- **Mode** (nama bawaan, satu tabel di `modes/index.js`, mudah diganti):
+
+| Permintaan | Mode | Inti | Arena (data x, y; R) | Ukuran |
+|---|---|---|---|---|
+| deathmatch | **Tarung Bebas** / **Tarung Tim** | muncul lagi 3 / 4 dtk, perlindungan muncul 2,5 dtk, 5 perlengkapan; 30 kill atau 8 mnt (Tim 60 kill atau 10 mnt) | Pasar Delapan (−588, 238), R 85 | 10 bebas · 6 lawan 6 |
+| ala-CS | **Sabotase Gardu** | Penyusup memasang "Pengacau" di Gardu Barat/Timur, Penjaga menjinakkan (lebih cepat dengan Tang Potong); fase beli dengan "Dana"; tanpa muncul lagi di dalam ronde; menang 5 ronde, tukar sisi setelah ronde 4 | ruko The Prominence (−5, 1612), R 135 | 5 lawan 5 |
+| zombie | **Ronda Malam** | bertahan 10 gelombang "Terjangkit" (Pejalan, Pelari, Gempal) dari Pos Ronda (kentongan); Terjangkit mendobrak pintu rumah; tumbang/pulih aktif; senja berkabut | Sutera Palma, rumah #783 (−168, 804), R 85 | 4 orang, ≤ 48 Terjangkit sekaligus |
+
+- **Orisinal**: mekanik mengikuti konvensi genre, tetapi tanpa nama, peta, seni, suara, atau UI dari Counter-Strike atau game zombie
+  lain. Lokasi Alam Sutera, senjata yang sudah ada, nama sendiri.
+- **Fondasi**: BR tetap di `main.js` di balik `BR = { id: 'br', br: true }` + ±17 kait satu baris; isi `startMatch` lama dibungkus
+  utuh jadi `startBR()`. Mode baru di `web/game/modes/*` lewat `env` (API host) dan `M` (aturan mode). Satu laga = satu muat halaman
+  (`lobby.js` memanggil `location.reload()`), jadi mode tidak perlu membereskan dunia. Bot cadangan dibiarkan `state 'plane'`
+  (sudah diabaikan `bots.update`, `hitAgents`, `draw`). Batas arena = `zone` dibekukan (`mode 'final'`), jadi dinding, minimap,
+  dan luka di luar batas ikut tanpa mengubah `zone.js`.
+- **Berkas**: fondasi menyentuh `main.js`, `bots.js`, `player.js`, `lobby.js`, `lobby.css`, `quests.js`, `hooks.js`, `loot.js`,
+  `vehicles.js`, `audio.js`. TIDAK menyentuh `weapons.js`, `icons.js`, `skins.js`, `rig.js`, `hud.js`, `zone.js`, `royale.html`, jadi
+  tidak bentrok dengan `wip/senjata-m4d`, `wip/senjata-c7`, dan `.wt/kostum-m3b`.
+- **Koin**: tetap hanya dari misi. Misi lama hanya dihitung dari BR; tiap mode punya templat misi sendiri (`dm_*`, `gardu_*`,
+  `ronda_*`) yang muncul setelah mode itu pernah dimainkan. Statistik karier lama hanya dari BR; mode lain masuk `stats.byMode`.
+
+### 54.1 Urutan eksekusi (eksekutor Opus, effort max, satu per alur)
+
+| Gelombang | Alur | Worktree · branch (dari main) | Uji (serve · cdpd) | Pratinjau Steven | Mulai setelah |
+|---|---|---|---|---|---|
+| 1 | A `mode-dm`: fondasi F1–F4, lalu Tarung Bebas/Tim D1–D4 | `.wt/mode-dm` · `wip/mode-dm` | 8860 · 9360/9460 | 8770 | Steven bilang lanjut |
+| 1 | B `mode-aset`: alat `mode-arena.mjs`, data arena The Prominence & Sutera Palma, `modeprops.glb` (Pengacau, kabinet gardu, kentongan, palang) | `.wt/mode-aset` · `wip/mode-aset` | 8861 · 9361/9461 | lembar saja | sejajar A |
+| 2 | C `mode-ronda`: Ronda Malam Z0–Z6 | `.wt/mode-ronda` · `wip/mode-ronda` | 8862 · 9362/9462 | 8771 | "gabung mode-dm" + "gabung mode-aset" |
+| 2 | D `mode-gardu`: Sabotase Gardu G0–G6 | `.wt/mode-gardu` · `wip/mode-gardu` | 8863 · 9363/9463 | 8772 | sama |
+
+- Paling banyak 2 eksekutor per gelombang. Bila gelombang 2 hanya boleh satu: Ronda Malam dulu.
+- Sebelum C dan D mulai: segarkan menurut §14 berkas rancangan (nomor baris bergeser karena fondasi; koordinat arena diambil dari
+  keluaran alur B dan catatan Steven atas lembar A1/A2). Bila fondasi banyak menyimpang dari rancangan, jalankan desainer Fable
+  singkat dulu.
+- Gerbang tiap alur: lembar di `.wt/_shots/2026-11-30/<alur>/gerbang/` + `penilaian.txt`. Eksekutor berhenti di gerbang dan melapor.
+  Steven mencoba di pratinjau, lalu bilang "gabung <alur>".
+- BR tidak regresi = kriteria R1–R8 (rancangan §10), diulang di akhir tiap alur dan di main setelah digabung.
+
+### 54.2 Langkah memulai (sesi berikut)
+1. Tunggu Steven bilang lanjut. Jangan jalankan agen tanpa itu (jatah juga dipakai untuk kerja kantor).
+2. `git worktree add .wt/mode-dm -b wip/mode-dm main` dan `git worktree add .wt/mode-aset -b wip/mode-aset main`.
+3. Jalankan dua eksekutor sekaligus: Agent `general-purpose`, `model: opus`, `effort: max`, TANPA `name` (teammateMode iterm2 gagal di
+   mesin ini). Brief (ganti `<alur>`, `<langkah>`, port):
+   > Kamu eksekutor alur `<alur>` Sutera Royale. Worktree `.wt/<alur>` (branch `wip/<alur>`), serve `<port>`, cdpd `<api>/<chrome>`.
+   > Baca `docs/rancangan/2026-11-30/mode-baru.md` (nomor baris = main `43f4339`) dan HANDOFF §54. Kerjakan HANYA langkah alurmu
+   > (`<langkah>`, rancangan §3) berurutan. Commit tiap langkah yang lolos uji di branch-mu saja, diakhiri baris atribusi sesimu.
+   > Tanpa merge/push, tanpa `HANDOFF.md`, tanpa menyentuh `royale.html`/`?v=`. Satu Chrome + satu Blender (`taskpolicy`), `park`
+   > saat diam, matikan serve/cdpd di akhir. Alat baru hanya `.wt/_tools/mode-*`. Tanpa DB. Tanpa flag/env khusus tes di kode.
+   > Bila main bergerak atau perlu mengubah berkas di luar daftar alurmu: berhenti dan lapor. Berhenti di gerbang (rancangan §11)
+   > dan lapor: hasil tiap kriteria, yang menyimpang dari rancangan, kekurangan apa adanya, dan paragraf menurut templat §15.
+4. Pratinjau untuk Steven: `cd bff && DB_HOST= LISTEN_ADDR=127.0.0.1:8770 WEB_DIR=../.wt/mode-dm/web ./bin/alsut3d-bff`.
+   Koin uji per port lewat snippet konsol.
+5. Setelah "gabung mode-dm": `.wt/_tools/integ/gabung.sh <commit> <cap> "<judul>"` + uji asap + R1–R4 di main, tulis §55 dari
+   laporan eksekutor. Jangan push tanpa diminta.
+
+### 54.3 Keputusan untuk Steven (semua punya bawaan; tidak ada yang memblokir alur A)
+- Ringkasan §0 rancangan: nama mode dan istilah; varian zombie (bawaan bertahan gelombang; palang pintu + dorong perabot =
+  milestone kedua; Infeksi dan Evakuasi ditunda); ukuran (10 / 6 lawan 6 / 5 lawan 5 / 4 orang + 48); satu arena per mode; panjang
+  laga; hadiah (koin hanya dari misi); suasana Ronda (senja berkabut, malam penuh = pekerjaan terpisah); urutan C/D.
+- **Catatan integrator, tampilan Terjangkit**: rancangan memakai karakter biasa dengan palet pucat + pose tangan maju dulu, tubuh
+  khusus ditunda sampai gerbang. Steven sebelumnya menolak tampilan murah ("cuman aura", "titik titik doang"), jadi kemungkinan besar
+  perlu model Terjangkit sendiri (baju robek, kulit pucat, siluet berbeda untuk Pelari/Gempal) lewat `characters3.py`/Blender.
+  Usul: alur E `mode-terjangkit` di gelombang 2 (eksekutor ke-3) bila Steven setuju. Rancangannya belum ada (perlu desainer Fable).
+- **Catatan integrator, batas arena**: lingkaran R 135 di The Prominence ikut memuat jalan luar. Cadangannya batas poligon di
+  `modes/core.js` (rancangan §13), diputuskan setelah lembar A1.
+
+### 54.4 Alur lain yang masih terbuka (keadaan akhir sesi 27 Nov 18.04, belum berubah)
+
+| Alur | Keadaan | Langkah berikut |
+|---|---|---|
+| Senjata M4b/M4c/M4d | `wip/senjata-m4d` `51be572` selesai, belum di main; Rajawali 2,14 cm dan ibu jari Petir/Lebah/Kilat masih tembus (§53) | tunggu "gabung senjata" |
+| Senjata C7 → C7b | `wip/senjata-c7` `6bce7f0` = C7, tidak diterima (Baja Standar hitam jadi abu di matahari; pernis merah Garuda/Kawung bergeser ke ungu). C7b baru mulai saat sesi berakhir, tidak ada perubahan tersimpan | eksekutor baru: topeng kanal maksimum + gerbang teduh `keyK`, vm8, ≤ 4/255 di kotak senjata (teduh dan matahari), lembar U6b |
+| Kostum M3b-2 (Gurun, Merah Putih, Samudra, Rimba, Tenun) | kelima kostum dibangun tetapi BELUM commit di `.wt/kostum-m3b` (`skins.js`, `costumes/char_*`, tiga skrip Blender); saat terputus Tenun sedang diuji dan Samudra dibangun ulang | commit WIP, ulangi uji tembus/tempel, gerbang Steven |
+| Skin v2 M4 | atlas B (12 MB) diputuskan 27 Nov; rancangan belum ada | desainer Fable |
+| Zona banjir + Alam Sutera live | desainer Fable 27 Nov terputus saat sesi berakhir; tidak ada laporan atau rancangan | desainer Fable baru; titik singgung dengan mode baru hanya `zone.js` dan `main.js` 913–922 (rancangan mode §13) |
+
+### 54.5 Ide 26 Nov yang belum dipilih
+Perintah suara ke rekan bot; barikade & dobrak pintu (dobrak masuk Ronda Malam Z3, palang + dorong perabot = milestone kedua);
+nyamar jadi warga; video highlight otomatis.
