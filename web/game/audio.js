@@ -253,6 +253,23 @@ export const VOICES = {
     vBell(c, o, t + 0.01, 880, [[1, 0.36, 0.6], [2.4, 0.14, 0.35], [3.8, 0.07, 0.2]], 0.4);
     vOsc(c, o, t, { f0: 130, f1: 70, dur: 0.16, g: 0.3 });
   } },
+  tifa: { base: [0.85, 1.25, 0.8], gain: 0.62, len: 0.6, layer(c, N, o, t) { // cendrawasih: dentum kulit tifa 140 → 90 Hz + tepuk noise 900 Hz + dua kicau naik 2,2 → 3,4 kHz
+    vOsc(c, o, t, { f0: 140, f1: 90, dur: 0.24, g: 0.7, glide: 0.14 });
+    vNoise(c, N, o, t, { f: 900, q: 1.6, dur: 0.045, g: 0.42 });
+    vOsc(c, o, t + 0.13, { f0: 2200, f1: 3400, dur: 0.07, g: 0.13, glide: 0.06 });
+    vOsc(c, o, t + 0.24, { f0: 2350, f1: 3600, dur: 0.06, g: 0.1, glide: 0.05 });
+  } },
+  desis: { base: [1.0, 1.2, 0.85], gain: 0.6, len: 0.6, layer(c, N, o, t) { // api biru: desis gas belerang (noise highpass 5 kHz 0,25 dtk) + "whoomp" 120 → 50 Hz + derak kristal
+    vNoise(c, N, o, t, { type: 'highpass', f: 5000, f1: 6500, q: 0.7, dur: 0.25, g: 0.42, a: 0.012 });
+    vOsc(c, o, t + 0.01, { f0: 120, f1: 50, dur: 0.3, g: 0.6, glide: 0.22, a: 0.02 });
+    vNoise(c, N, o, t + 0.01, { type: 'lowpass', f: 600, f1: 200, q: 0.8, dur: 0.22, g: 0.25, a: 0.02, off: 0.3 });
+    for (let i = 0; i < 6; i++) vNoise(c, N, o, t + 0.06 + i * 0.05 + (i * 0.37 % 1) * 0.02, { f: 3200 + i * 300, q: 4, dur: 0.008, g: 0.16, a: 0.0006, off: 0.05 * i });
+  } },
+  piring: { base: [0.9, 1.3, 0.75], gain: 0.55, len: 0.5, layer(c, N, o, t) { // tari piring: denting porselen 1760 Hz (parsial 1 : 2,32 : 4,25) dua kali + tik 5 kHz
+    vBell(c, o, t, 1760, [[1, 1, 0.16], [2.32, 0.45, 0.09], [4.25, 0.25, 0.05]], 0.32);
+    vBell(c, o, t + 0.09, 1870, [[1, 1, 0.12], [2.32, 0.4, 0.07]], 0.2);
+    vNoise(c, N, o, t, { type: 'highpass', f: 5000, q: 0.8, dur: 0.012, g: 0.3, a: 0.0008 });
+  } },
 };
 let VOICE = null;
 const VBUF = new Map(); // nama suara → AudioBuffer (pra-render) | Promise (sedang dibuat)
@@ -400,6 +417,22 @@ const FINISH = {
     tone({ t: t + 0.05, f0: 85, f1: 45, dur: 0.5, gain: 0.35 * g, type: 'sine', p });
     tone({ t: t + 0.5, f0: 196, f1: 165, dur: 1.1, gain: 0.08 * g, type: 'triangle', p });
   },
+  cendrawasih(t, g, p, n) { // tarian cendrawasih: empat pukulan tifa makin rapat + kicau naik + desir bulu
+    for (const [dt, f, k] of [[0, 140, 1], [0.22, 150, 0.85], [0.38, 160, 0.9], [0.5, 175, 1.1]]) { tone({ t: t + dt, f0: f, f1: f * 0.62, dur: 0.2, gain: 0.32 * g * k, type: 'sine', p }); burst({ t: t + dt, dur: 0.04, freq: 900, q: 1.6, gain: 0.14 * g * k, type: 'bandpass', p }); }
+    for (let i = 0; i < 3 + Math.min(2, n >> 1); i++) tone({ t: t + 0.62 + i * 0.1, f0: 2100 + i * 260, f1: 3200 + i * 300, dur: 0.07, gain: 0.05 * g, type: 'sine', p });
+    burst({ t: t + 0.3, dur: 1.1, freq: 3800, q: 0.8, gain: 0.07 * g, type: 'highpass', p });
+  },
+  ijen(t, g, p, n) { // kawah biru: desis memanjang + dua dentum + derak kristal
+    burst({ t, dur: 1.3, freq: 5200, q: 0.7, gain: 0.16 * g, type: 'highpass', p });
+    tone({ t: t + 0.05, f0: 110, f1: 45, dur: 0.45, gain: 0.4 * g, type: 'sine', p }); tone({ t: t + 0.45, f0: 95, f1: 40, dur: 0.4, gain: 0.3 * g, type: 'sine', p });
+    burst({ t: t + 0.05, dur: 0.5, freq: 300, q: 0.7, gain: 0.2 * g, type: 'lowpass', p });
+    for (let i = 0; i < 8 + 2 * n; i++) burst({ t: t + 0.3 + (i * 0.618 % 1) * 1.0, dur: 0.01, freq: 3600, q: 3, gain: 0.1 * g, type: 'bandpass', p });
+  },
+  piring(t, g, p, n) { // piring pecah: enam denting makin rapat + pecahan (noise highpass + 8 denting acak)
+    let dt = 0; for (let i = 0; i < 6; i++) { tone({ t: t + dt, f0: 1760 + i * 80, f1: 1760 + i * 80, dur: 0.12, gain: 0.08 * g, type: 'sine', p }); dt += 0.2 - i * 0.025; }
+    burst({ t: t + 0.95, dur: 0.35, freq: 4200, q: 0.7, gain: 0.3 * g, type: 'highpass', p });
+    for (let i = 0; i < 8 + n; i++) { const f = 2400 + (i * 0.618 % 1) * 3200; tone({ t: t + 0.96 + (i * 0.381 % 1) * 0.35, f0: f, f1: f * 0.98, dur: 0.06, gain: 0.05 * g, type: 'sine', p }); }
+  },
   phinisi(t, g, p, n) { // layar terkembang: deburan panjang + derit kayu + lonceng kapal dua kali (beruntun ≥ 5: tiga kali) + dentum lambung
     burst({ t, dur: 1.4, freq: 520, q: 0.7, gain: 0.26 * g, type: 'lowpass', p });
     burst({ t: t + 0.5, dur: 0.9, freq: 900, q: 0.8, gain: 0.12 * g, type: 'lowpass', p });
@@ -413,7 +446,7 @@ const FINISH = {
 // ---------- Kill: denting bertingkat (1 → 5+), bertema suara skin ----------
 // n = kill beruntun ke-n (nada naik tiap kill, kill ke-5+ jadi akor penuh); knock = melumpuhkan (versi pendek & redup)
 const KSTEP = [0, 3, 5, 7, 10, 12];
-const KFAM = { crystal: 'bell', chime: 'bell', pulse: 'synth', glitch: 'synth', plasma: 'synth', bonang: 'gamelan', gong: 'gamelan', garuda: 'gamelan', reog: 'gamelan', dragon: 'fire', thunder: 'storm', wayang: 'wood', auman: 'fire', angklung: 'wood', gelembung: 'water', ombak: 'water' };
+const KFAM = { crystal: 'bell', chime: 'bell', pulse: 'synth', glitch: 'synth', plasma: 'synth', bonang: 'gamelan', gong: 'gamelan', garuda: 'gamelan', reog: 'gamelan', dragon: 'fire', thunder: 'storm', wayang: 'wood', auman: 'fire', angklung: 'wood', gelembung: 'water', ombak: 'water', tifa: 'fire', desis: 'storm', piring: 'bell' };
 export function killSting(n = 1, voice = null, knock = false, c = ctx, out = null, N = noise, t = null) {
   if (c === ctx && !ok()) return;
   const k = Math.max(1, Math.min(6, n | 0)), up = Math.pow(2, KSTEP[k - 1] / 12), t0 = t ?? c.currentTime;

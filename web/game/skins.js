@@ -141,6 +141,12 @@ export const GUN_SKINS = [
     { tracer: [7, 5.6, 3], color: '#d8b877', color2: '#6a4322', fx: { id: 'dampak', shape: 'anyam', pal: 'rotan', lite: true } }),
   G('gun_phinisi', 'Layar Phinisi', 'legendaris', 'bahari', 'Papan jati berpasak kuningan, gagang dililit tali rami, dan kanvas layar krem berjahitan. Tembakan berdebur ombak dan berlonceng kapal; kill ditutup phinisi yang berlayar di atas ombak.', GUN_FX.phinisi,
     { tracer: [7.5, 6.2, 3.6], flash: [7.5, 6, 3.4], flame: { style: 'glint', c1: '#e8d0a0', c2: '#fff8e6' }, glow: true, voice: 'ombak', emblem: 'phinisi', color: '#e8d6ac', color2: '#7a4a22', fx: { id: 'phinisi' } }),
+  G('gun_cendrawasih', 'Cendrawasih', 'legendaris', 'satwa', 'Bulu marun yang bergradasi jingga-emas hingga putih ke moncong, berserat halus dan berayun pelan, permata zamrud berdenyut. Tembakan bertifa dan berkicau; kill ditutup air mancur surai dan cendrawasih yang naik berpilin.', GUN_FX.cendrawasih,
+    { tracer: [8, 6.4, 2.2], flash: [8, 6.6, 3], flame: { style: 'glint', c1: '#ffd24a', c2: '#fffbe8' }, glow: true, voice: 'tifa', emblem: 'cendrawasih', color: '#ffd24a', color2: '#7a1c2a', fx: { id: 'cendrawasih' } }),
+  G('gun_ijen', 'Api Biru', 'epik', 'alam', 'Basal gelap berpori yang retakannya dialiri api biru, berkerak belerang kuning di sisi atas. Tembakan mendesis; kill membuka kawah: lidah api biru, kristal belerang, dan api yang merambat di tanah.', GUN_FX.ijen,
+    { tracer: [1.6, 4.2, 10], flash: [2, 5, 10], flame: { style: 'fire', c1: '#1a5cff', c2: '#9fe8ff', size: 0.05 }, glow: true, voice: 'desis', emblem: 'ijen', color: '#2a7bff', color2: '#f2d21e', fx: { id: 'ijen' } }),
+  G('gun_piring', 'Tari Piring', 'epik', 'panggung', 'Porselen putih berglasir dengan medali kobalt delapan kelopak dan pusat emas. Tembakan berdenting; kill memutar piring mengelilingi korban lalu satu piring agung pecah berderai.', GUN_FX.piring,
+    { coat: true, tracer: [6.5, 7, 9], flash: [7, 7, 8], flame: { style: 'glint', c1: '#ffffff', c2: '#4a6ad8' }, glow: true, voice: 'piring', emblem: 'piring', color: '#f4f6fb', color2: '#1f3fb0', fx: { id: 'piring' } }),
 ];
 const BY = new Map([...CHAR_SKINS, ...GUN_SKINS].map((s) => [s.id, s]));
 export const skinById = (id) => BY.get(id) || null;
@@ -166,6 +172,11 @@ export const BUNDLES = [
   { id: 'set_samudra', name: 'Set Samudra Raja', gun: 'gun_terumbu', char: 'char_manta', kostum: true },
   { id: 'set_angklung', name: 'Set Angklung', gun: 'gun_angklung', char: 'char_angklung', kostum: true },
   { id: 'set_komodo', name: 'Set Komodo', gun: 'gun_komodo', char: 'char_ranger', kostum: true },
+  // Skin v2 M4 (rancangan §4 langkah 8): kostum pasangannya belum ada → terdaftar tapi belum tampil (bundles() menyaring)
+  { id: 'set_phinisi', name: 'Set Phinisi', gun: 'gun_phinisi', char: 'char_nakhoda', kostum: true },
+  { id: 'set_cendrawasih', name: 'Set Cendrawasih', gun: 'gun_cendrawasih', char: 'char_cendrawasih', kostum: true },
+  { id: 'set_ijen', name: 'Set Api Biru', gun: 'gun_ijen', char: 'char_kawah', kostum: true },
+  { id: 'set_piring', name: 'Set Tari Piring', gun: 'gun_piring', char: 'char_piring', kostum: true },
 ];
 export const bundles = () => BUNDLES.filter((b) => BY.has(b.gun) && BY.has(b.char) && (!b.kostum || BY.get(b.char).costume));
 export const bundleById = (id) => bundles().find((b) => b.id === id) || null;
