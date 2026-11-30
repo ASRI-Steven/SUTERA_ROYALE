@@ -8,7 +8,7 @@ import { checkBuildings } from './layout.mjs';
 export const WP = {
   RC: 12, APRON: 3.5, LOCAL_NEAR: 14, LOCAL_SIDE: 7, SERV_NEAR: 7, PUB_PAD: 2.6, PUB_PAD_MIN: 1.0, HOUSE_GAP: 2.0, BLD_PAD: 1.8, WATER_PAD: 0.5,
   SLOT: 3.5, MIN_HOUSES: 8, RING_HOUSES: 8, DP: 0.45, MIN_RUN: 0.3, GATE_SPACING: 160, DOOR_W: 2.0, GATE_PAD: 1.25, GATE_WALL: 0.6, SERV_PAD: 0.9,
-  DOOR_FROM_GATE: 12, DOOR_SNAP: 14, SECTOR_WALL: 60, GATE_MERGE: 14, SNAP_RUN: 6, SNAP_IN: 30, SNAP_END: 9, SNAP_PAD: 0.7, BOUND_NEAR: 3.0, GATE_LONG: 2.5, DOOR_CLEAR: 2.2, BLD_MIN: 0.8, DOOR_HARD: 1.6,  ROW_GAP: 2.2, ROW_MAX: 12, POCKET: 4000, STRIP: 2.5, MOVE_STEP: 1.2, MOVE_MAX: 4.0, MOVE_GAP: 0.5,
+  DOOR_FROM_GATE: 12, DOOR_SNAP: 14, SECTOR_WALL: 60, GATE_MERGE: 14, BEND_R: 9, BEND_DEG: 55, BEND_PAD: 4.5, SNAP_RUN: 6, SNAP_IN: 30, SNAP_END: 9, SNAP_PAD: 0.7, BOUND_NEAR: 3.0, GATE_LONG: 2.5, DOOR_CLEAR: 2.2, BLD_MIN: 0.8, DOOR_HARD: 1.6,  ROW_GAP: 2.2, ROW_MAX: 12, POCKET: 4000, STRIP: 2.5, MOVE_STEP: 1.2, MOVE_MAX: 4.0, MOVE_GAP: 0.5,
   // keputusan Steven (HANDOFF §35.2 no. 4): gapura "Sutera Sitara" tetap sebagai hiasan boulevard
   APARTMENTS: true, // M5: ring apartemen ikut ditembok
   BOUND_SHOW: true, // M5: tembok tampilan (tanpa tabrakan) di sisi kompleks yang menempel batas kawasan
@@ -16,6 +16,21 @@ export const WP = {
   // gapura lama yang dihapus: The Gramercy (melintang jalan umum) + gapura di ring tanpa gedung
   DROP_GATES: ['The Gramercy', 'De Mansion', 'Sutera Winona', 'Leora', 'Sutera Flamboyan', 'Sutera Danau Biru'],
 };
+// belokan as jalan (derajat) dalam BEND_R m dari titik gerbang, ke dua arah: jalan yang berbelok tajam tepat di depan gerbang
+// butuh bukaan lebih lebar supaya kendaraan panjang (bus 7,4 m, radius putar ±7 m) bisa lewat (cacat §46: gerbang k2 jalan #847)
+function roadBend(line, k, x, y) {
+  const a = line[k], b = line[k + 1], h0 = Math.atan2(b[1] - a[1], b[0] - a[0]);
+  let worst = 0;
+  for (const dir of [1, -1]) {
+    let d = Math.hypot((dir > 0 ? b[0] : a[0]) - x, (dir > 0 ? b[1] : a[1]) - y);
+    for (let i = dir > 0 ? k + 1 : k - 1; i >= 0 && i + 1 < line.length && d <= WP.BEND_R; i += dir) {
+      const p = line[i], q = line[i + 1], L = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      if (L > 0.5) { let dh = Math.abs(Math.atan2(q[1] - p[1], q[0] - p[0]) - h0) * 180 / Math.PI; if (dh > 180) dh = 360 - dh; if (dh > worst) worst = dh; }
+      d += L;
+    }
+  }
+  return worst;
+}
 
 // transformasi jarak Euclid kuadrat (Felzenszwalb): g = 0 di sel sumber, INF di lainnya → jarak kuadrat (sel)
 function edt(src, W, H) {
@@ -421,7 +436,7 @@ function build(D, log, warnings, excl, final) {
           let ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L;
           const fin = f[cj(y + uy * 2.5) * W + ci(x + ux * 2.5)], fout = f[cj(y - uy * 2.5) * W + ci(x - ux * 2.5)];
           if (fin < fout) { ux = -ux; uy = -uy; } // (ux, uy) = arah masuk kompleks
-          myGates.push({ r, x, y, ux, uy, s: cum[i] + Math.hypot(x - p[0], y - p[1]) });
+          myGates.push({ r, x, y, ux, uy, s: cum[i] + Math.hypot(x - p[0], y - p[1]), bend: roadBend(r.line, k, x, y) });
         }
       }
     }
@@ -430,7 +445,7 @@ function build(D, log, warnings, excl, final) {
     const G2 = [];
     for (const g of myGates) { if (G2.some((o) => o.r === g.r && Math.min(Math.abs(o.s - g.s), LEN - Math.abs(o.s - g.s)) < 3)) continue; G2.push(g); }
     for (const g of G2) {
-      const serv = g.r.kind === 'S', half = serv ? g.r.w / 2 + WP.SERV_PAD : g.r.w / 2 + WP.GATE_PAD, hc = serv ? half : half + WP.GATE_WALL, nx = -g.uy, ny = g.ux;
+      const serv = g.r.kind === 'S', half = Math.max(serv ? g.r.w / 2 + WP.SERV_PAD : g.r.w / 2 + WP.GATE_PAD, g.bend >= WP.BEND_DEG ? g.r.w / 2 + WP.BEND_PAD : 0), hc = serv ? half : half + WP.GATE_WALL, nx = -g.uy, ny = g.ux;
       const walk = (dir) => { let s = 0; for (; s < hc * 4; s += 0.25) { const q = at(g.s + dir * s), lat = Math.abs((q.x - g.x) * nx + (q.y - g.y) * ny), lon = Math.abs((q.x - g.x) * g.ux + (q.y - g.y) * g.uy); if (lat >= hc || (lon >= WP.GATE_LONG && lat >= g.r.w / 2 + 0.3)) break; } return s; };
       g.half = half; g.hc = hc; g.a0 = g.s - walk(-1); g.a1 = g.s + walk(1);
     }
