@@ -1,0 +1,282 @@
+{
+ "version": 1,
+ "id": "char_samudra",
+ "name": "Samudra",
+ "bones": [
+  "hips",
+  "spine",
+  "chest",
+  "neck",
+  "head",
+  "armL",
+  "foreL",
+  "handL",
+  "armR",
+  "foreR",
+  "handR",
+  "thighL",
+  "shinL",
+  "footL",
+  "thighR",
+  "shinR",
+  "footR"
+ ],
+ "variants": {
+  "m1": {
+   "glb": "m1.glb",
+   "lods": [
+    "m1_lod0",
+    "m1_lod1"
+   ],
+   "tris": [
+    11668,
+    4260
+   ],
+   "verts": [
+    7217,
+    3084
+   ],
+   "detail": {
+    "head": 1499,
+    "hand": 1500,
+    "matcreator_mc-skinsuit_2022": 4199,
+    "culturalibre_hero-heroine_hood_1": 900,
+    "culturalibre_hero_boots_3": 1000,
+    "eye": 172,
+    "masker": 168,
+    "masker_lensa": 56,
+    "masker_tali": 42,
+    "masker_hidung": 80,
+    "tudung_tutup": 299,
+    "kerah_leher": 200,
+    "tabung_pelat": 139,
+    "tabung": 280,
+    "tabung_katup": 60,
+    "tabung_tali": 299,
+    "regulator": 139,
+    "regulator_tombol": 48,
+    "selang": 330,
+    "pisau": 24,
+    "pisau_tali": 24,
+    "pemberat": 150,
+    "pemberat_balok": 60
+   },
+   "glbBytes": 430580,
+   "albedo": "m1_albedo.webp",
+   "normal": "m1_normal.webp",
+   "orm": "m1_orm.webp",
+   "springs": [],
+   "texBytes": 208366
+  },
+  "f1": {
+   "glb": "f1.glb",
+   "lods": [
+    "f1_lod0",
+    "f1_lod1"
+   ],
+   "tris": [
+    11670,
+    4260
+   ],
+   "verts": [
+    7241,
+    3088
+   ],
+   "detail": {
+    "head": 1499,
+    "hand": 1499,
+    "matcreator_mc-skinsuit_2022": 4200,
+    "culturalibre_hero-heroine_hood_1": 900,
+    "culturalibre_hero_boots_3": 1000,
+    "eye": 172,
+    "masker": 168,
+    "masker_lensa": 56,
+    "masker_tali": 42,
+    "masker_hidung": 80,
+    "tudung_tutup": 300,
+    "kerah_leher": 200,
+    "tabung_pelat": 140,
+    "tabung": 280,
+    "tabung_katup": 60,
+    "tabung_tali": 300,
+    "regulator": 139,
+    "regulator_tombol": 48,
+    "selang": 330,
+    "pisau": 24,
+    "pisau_tali": 24,
+    "pemberat": 149,
+    "pemberat_balok": 60
+   },
+   "glbBytes": 431484,
+   "albedo": "f1_albedo.webp",
+   "normal": "f1_normal.webp",
+   "orm": "f1_orm.webp",
+   "springs": [],
+   "texBytes": 209058
+  },
+  "m2": {
+   "glb": "m2.glb",
+   "lods": [
+    "m2_lod0",
+    "m2_lod1"
+   ],
+   "tris": [
+    11669,
+    4259
+   ],
+   "verts": [
+    7215,
+    3096
+   ],
+   "detail": {
+    "head": 1499,
+    "hand": 1499,
+    "matcreator_mc-skinsuit_2022": 4199,
+    "culturalibre_hero-heroine_hood_1": 900,
+    "culturalibre_hero_boots_3": 1000,
+    "eye": 172,
+    "masker": 168,
+    "masker_lensa": 56,
+    "masker_tali": 42,
+    "masker_hidung": 80,
+    "tudung_tutup": 299,
+    "kerah_leher": 200,
+    "tabung_pelat": 140,
+    "tabung": 280,
+    "tabung_katup": 60,
+    "tabung_tali": 300,
+    "regulator": 139,
+    "regulator_tombol": 48,
+    "selang": 330,
+    "pisau": 24,
+    "pisau_tali": 24,
+    "pemberat": 150,
+    "pemberat_balok": 60
+   },
+   "glbBytes": 430908,
+   "albedo": "m2_albedo.webp",
+   "normal": "m2_normal.webp",
+   "orm": "m2_orm.webp",
+   "springs": [],
+   "texBytes": 209886
+  },
+  "f2": {
+   "glb": "f2.glb",
+   "lods": [
+    "f2_lod0",
+    "f2_lod1"
+   ],
+   "tris": [
+    11669,
+    4261
+   ],
+   "verts": [
+    7238,
+    3089
+   ],
+   "detail": {
+    "head": 1499,
+    "hand": 1499,
+    "matcreator_mc-skinsuit_2022": 4200,
+    "culturalibre_hero-heroine_hood_1": 900,
+    "culturalibre_hero_boots_3": 1000,
+    "eye": 172,
+    "masker": 168,
+    "masker_lensa": 56,
+    "masker_tali": 42,
+    "masker_hidung": 80,
+    "tudung_tutup": 300,
+    "kerah_leher": 199,
+    "tabung_pelat": 140,
+    "tabung": 280,
+    "tabung_katup": 60,
+    "tabung_tali": 300,
+    "regulator": 139,
+    "regulator_tombol": 48,
+    "selang": 330,
+    "pisau": 24,
+    "pisau_tali": 24,
+    "pemberat": 149,
+    "pemberat_balok": 60
+   },
+   "glbBytes": 431428,
+   "albedo": "f2_albedo.webp",
+   "normal": "f2_normal.webp",
+   "orm": "f2_orm.webp",
+   "springs": [],
+   "texBytes": 211084
+  }
+ },
+ "pocket": null,
+ "hideHair": true,
+ "hideHelmet": true,
+ "hideVest": true,
+ "hidePack": true,
+ "glove": "#0a2452",
+ "far": {
+  "shirt": "#14607a",
+  "sleeve": "#14607a",
+  "pants": "#0f3c66",
+  "glove": "#0a2452",
+  "cuff": "#eaf6f6",
+  "inner": "#eaf6f6"
+ },
+ "thumb": "thumb.webp",
+ "spring": false,
+ "mech": [],
+ "emis": null,
+ "fp": null,
+ "fit": {
+  "m1": {
+   "culturalibre_hero_boots_3": {
+    "pushed": 0.8241,
+    "deepest_mm": 11.0
+   }
+  },
+  "f1": {
+   "culturalibre_hero_boots_3": {
+    "pushed": 0.8198,
+    "deepest_mm": 12.1
+   }
+  },
+  "m2": {
+   "culturalibre_hero_boots_3": {
+    "pushed": 0.8284,
+    "deepest_mm": 11.2
+   }
+  },
+  "f2": {
+   "culturalibre_hero_boots_3": {
+    "pushed": 0.8172,
+    "deepest_mm": 12.1
+   }
+  }
+ },
+ "credits": [
+  {
+   "asset": "matcreator_mc-skinsuit_2022",
+   "author": "MakeHuman community",
+   "license": "CC0",
+   "pack": "suits02_cc0",
+   "url": "http://files.makehumancommunity.org/asset_packs/suits02/suits02_cc0.zip",
+   "use": "geometri pakaian (warna & motif dibuat ulang)"
+  },
+  {
+   "asset": "culturalibre_hero-heroine_hood_1",
+   "author": "culturalibre",
+   "license": "CC-0",
+   "pack": "masks01_cc0",
+   "url": "http://files.makehumancommunity.org/asset_packs/masks01/masks01_cc0.zip",
+   "use": "geometri pakaian (warna & motif dibuat ulang)"
+  },
+  {
+   "asset": "culturalibre_hero_boots_3",
+   "author": "culturalibre",
+   "license": "CC-0",
+   "pack": "shoes01_cc0",
+   "url": "http://files.makehumancommunity.org/asset_packs/shoes01/shoes01_cc0.zip",
+   "use": "geometri pakaian (warna & motif dibuat ulang)"
+  }
+ ],
+ "note": "glTF: +Y atas, menghadap +Z, kiri = +X; mesh ber-skin pada pose diam rig.js (17 tulang \"bones\"; JOINTS 19+ = ruas pegas variants.<varian>.springs, lihat rig.js SPR_BASE). _SLOT: 0 kulit, 1 tangan, 7 tetap. Albedo \u00d7 0,5 (netral tubuh v3); ORM = AO, kekasaran, logam."
+}
