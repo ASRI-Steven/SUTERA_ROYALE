@@ -609,6 +609,7 @@ export function createParticles(scene, n, additive) {
 
 export function createVehicles(ctx) {
   const { scene, col, inArea, D, agents, renderer, camera } = ctx;
+  let floodCur = 0; // kursor pemeriksaan banjir kendaraan diam
   const list = [];
   let TPL = null, wantSpawn = false, cleared = false; // cleared: mode arena tanpa kendaraan (lihat clear)
   const smoke = createParticles(scene, 900, false), glow = createParticles(scene, 500, true);
@@ -815,9 +816,11 @@ export function createVehicles(ctx) {
     // boost FUEL_BOOST× lebih boros. Tangki kosong → mesin mati (tidak bisa menambah laju; rem & setir tetap jalan).
     // Air: makin dalam makin berat & lambat. Terendam melewati batas (motor 0,5 m, mobil 0,85 m, bus 1,2 m) selama
     // ±0,7 dtk → mesin mati permanen (seperti kehabisan bensin, tidak bisa diisi/dinyalakan lagi).
-    const wd = onRoad ? 0 : col.waterDepth(v.x, v.y);
-    if (wd > 0 && !(v.wet > 0) && spdAbs > 3) { const dC = camera.position.distanceTo(tmp.set(v.x, 0, -v.y)); if (dC < 60) audio.splash(clamp(spdAbs / 18, 0.2, 0.8) * (1 - dC / 60)); }
-    v.wet = wd;
+    // banjir (ctx.floodD, 0 bila tidak ada): berlaku juga di jalan. v.wet tetap kedalaman danau (model tenggelam ke dasar danau);
+    // di banjir model tetap di tanah dan air yang naik menutupinya
+    const lw = onRoad ? 0 : col.waterDepth(v.x, v.y), fw = ctx.floodD ? ctx.floodD(v.x, v.y) : 0, wd = lw > fw ? lw : fw;
+    if (wd > 0 && !(v.wet > 0 || v.fwet > 0) && spdAbs > 3) { const dC = camera.position.distanceTo(tmp.set(v.x, 0, -v.y)); if (dC < 60) audio.splash(clamp(spdAbs / 18, 0.2, 0.8) * (1 - dC / 60)); }
+    v.wet = lw; v.fwet = fw;
     if (!v.flooded && v.alive) {
       v.floodT = wd > FLOOD_D[T.kind] ? v.floodT + dt : 0;
       if (v.floodT > 0.7) { v.flooded = true; if (v.occ.some((a) => a && a.isPlayer) && ctx.onFlood) ctx.onFlood(v); }
@@ -1084,6 +1087,11 @@ export function createVehicles(ctx) {
       for (let s = 0; s < sub; s++) {
         for (const v of list) if (!v.sleep || v.driver || v.burnT > 0) step(v, h, now);
         collideVehicles(now);
+      }
+      // banjir: kendaraan diam (tidak di-step) diperiksa bertahap, 20 per frame — terendam melewati batas = mesin mati
+      if (ctx.floodOn && ctx.floodOn()) for (let k = 0; k < 20; k++) {
+        const v = list[floodCur = (floodCur + 1) % list.length];
+        if (v.sleep && !v.driver && v.alive && !v.flooded && ctx.floodD(v.x, v.y) > FLOOD_D[v.def.kind]) { v.flooded = true; v.fwet = ctx.floodD(v.x, v.y); }
       }
       const lodK = Math.tan(camera.fov * Math.PI / 360) / 0.7673; // teropong memperbesar → detail penuh lebih jauh
       for (const v of list) {
