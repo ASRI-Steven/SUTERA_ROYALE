@@ -1965,3 +1965,27 @@ dengan Opus. Battle royale tetap mode bawaan dan tidak boleh regresi.
 ### 54.5 Ide 26 Nov yang belum dipilih
 Perintah suara ke rekan bot; barikade & dobrak pintu (dobrak masuk Ronda Malam Z3, palang + dorong perabot = milestone kedua);
 nyamar jadi warga; video highlight otomatis.
+
+## 55. Penyatuan cabang (30 Nov 2026) — main lokal, cap `?v=202611301025`; BELUM push
+
+Steven: "satuin aja woi semua". Semua kerja yang layak sudah digabung ke `main`, dan cabang serta worktree lain dihapus. Kerja yang
+tidak digabung disimpan sebagai tag lokal `arsip/*`.
+
+- **Senjata M4b–M4d** digabung (`4a002e3`, cap `202611301015`): isi `wip/senjata-m4d` `51be572`, termasuk `wip/senjata-m4`
+  (ringkasan di §53). Kekurangan yang diterima apa adanya: Rajawali 1,22/2,14 cm, ibu jari Petir 5,08 / Lebah 0,91 / Kilat 0,40 mm,
+  dan tas dada Kabut vs Kobra/Gada.
+- **Kostum M3b-2** digabung (`2f3ae24`, cap `202611301025`): Debu Merapi (`char_gurun`), Merah Putih, Rimba (`spring: true`), dan Tenun
+  Ikat sekarang kostum 3D (`costume: true`). Diuji di main: beli + pakai lewat Toko, segitiga badan 11,6–14,5 rb, konsol 0 galat;
+  integrator sudah melihat lembar lobi dan tidak menemukan cacat besar dari jarak lobi. Yang belum: gerbang visual Steven; uji tembus
+  ulang setelah Senjata M4 (`pocket` disetel terhadap LOD1 lama); `spring` Tenun (keputusan 26 Nov: Tenun & Rimba, tetapi eksekutor
+  baru memasangnya di Rimba).
+- **Samudra ditahan.** Aset di disk dibangun 27 Nov pagi, sebelum perbaikan regulator bola kuning, masker "kumis", dan kulit hijau.
+  Salinan pementasan yang lebih baru hilang saat Mac restart. Samudra tetap skin palet. Asetnya ada di tag `arsip/kostum-samudra`
+  (`8fb5a8a`); skrip Blender terbaru sudah di main, jadi langkah berikutnya bangun ulang Samudra lalu uji.
+- **Tidak digabung** (tag lokal, tidak di-push): `arsip/senjata-c7` (C7 vm7 membuat Baja Standar hitam jadi abu di matahari, perlu C7b,
+  lihat §54.4) dan `arsip/{kostum,senjata,skinv2,tataletak,terjun}` (WIP 24 Nov yang sudah digantikan versi di main).
+- **Dihapus**: 23 worktree `.wt/<alur>` dan semua cabang lokal selain `main`. Cabang yang sudah termuat di main dihapus biasa; sisanya
+  dihapus setelah diberi tag. `.wt/_tools`, `.wt/_plans`, `.wt/_shots` tetap. Melanjutkan arsip:
+  `git worktree add .wt/<nama> -b wip/<nama> arsip/<nama>`.
+- **Uji asap** setelah tiap gabung (fase, zona, udara, darat): 0 galat konsol.
+- **Pengganti §54.4**: Senjata M4d dan Kostum M3b-2 (kecuali Samudra) sudah di main. Alur mode baru (§54) dimulai dari main ini.
