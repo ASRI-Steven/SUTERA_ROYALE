@@ -90,6 +90,67 @@ def _kabut(B):
             + BLP.tas_dada(B, M('nylon', col='#50555c'), M('nylon', col='#1d1f22'), M('nylon', col='#ff6a13'), M('steel', col='#8a8d92')))
 
 
+# panel gelap bahu & lutut (pola kabut) untuk setelan satu potong (worksuit): topeng aksen = maks(bahu, lutut)
+_BAHU = lambda c: np.clip((c['P'][:, 1] - 1.33) / 0.025, 0, 1) * np.clip((np.abs(c['P'][:, 0]) - 0.11) / 0.025, 0, 1)
+_LUTUT = lambda c: np.clip((c['P'][:, 1] - 0.41) / 0.02, 0, 1) * np.clip((0.61 - c['P'][:, 1]) / 0.02, 0, 1) * np.clip((c['N'][:, 2] - 0.15) / 0.2, 0, 1)
+
+
+def _gurun(B):
+    # helm M1 (lapisan mhclo) + kacamata debu + shemagh pasir + gaiter + sabuk; tanpa simbol/merek
+    pasir = M('cloth', col='#b7ab92', weave=0.012, rough=0.92)
+    return (BLP.helm_m1(B, M('cloth', col='#8a7f6c', weave=0.012, rough=0.75), M('flat', col='#6b6152', rough=0.6), M('nylon', col='#4a4339'))
+            + BLP.goggle(B, M('rubber', col='#2b2925'), M('flat', col='#1a1d1c', rough=0.12, metal=0.7), M('nylon', col='#4a4339'))
+            + BLP.shemagh(B, pasir)
+            + BLP.gaiter(B, M('cloth', col='#8a7f6c', weave=0.012, rough=0.9), M('nylon', col='#4a4339'), 'L', 0.09, 0.36)
+            + BLP.gaiter(B, M('cloth', col='#8a7f6c', weave=0.012, rough=0.9), M('nylon', col='#4a4339'), 'R', 0.09, 0.36)
+            + BLP.belt_pockets(B, M('nylon', col='#5a5246'), M('nylon', col='#6e655a'), M('steel', col='#8a8d92')))
+
+
+def _merahputih(B):
+    # jas putih + selempang & kacu merah polos + peci hitam polos (batas budaya: bukan bendera, tanpa lambang/teks)
+    merah = M('satin', col='#c1121f', rough=0.42, border=lambda c: np.minimum(c['q'][:, 0], 1 - c['q'][:, 0]) * 0.09, border_w=0.004, border_col='#e2a93b')
+    return (BLP.peci(B, M('cloth', col='#121113', rough=0.9, grain=0.04))
+            + BLP.selempang_polos(B, merah, M('satin', col='#a80f1b', rough=0.45))
+            + BLP.kacu(B, M('satin', col='#c1121f', rough=0.42), M('gold', rough=0.3)))
+
+
+def _samudra(B):
+    # penyelam (desain sendiri): masker lensa lebar (bingkai silikon abu terang, lensa kebiruan terang), tabung baja + BCD, corong regulator
+    # karet gelap + badan regulator kecil (tanpa bola: iterasi 1 berupa bola kuning bertali = mirip "ball gag", dibuang), selang kaku lewat
+    # bahu kiri, pisau betis kiri, pemberat; lapis tudung menutup lubang ubun-ubun; manset sarung tangan menutup sela lengan bawah
+    neo = M('neoprene', col='#0f3c66', col2='#0f3c66', panel='#0a2452', garis='#eaf6f6')
+    return (BLP.masker_selam(B, M('rubber', col='#9aa8b0', rough=0.5), M('flat', col='#5d8ea3', rough=0.06, metal=0.35), M('rubber', col='#0a2452'), M('rubber', col='#8fa0a8', rough=0.4))
+            + BLP.tudung_tutup(B, neo)
+            + BLP.kerah_leher(B, neo)   # y0 1,47: perpanjangan ke 1,38 (dicoba) masuk daerah lekuk bahu kanan → pocketOf f1 bidik +7,4 cm, popor melayang 9,8 cm
+            + BLP.tabung_bcd(B, M('steel', col='#b8bec4', rough=0.3, metal=0.9), M('flat', col='#22272c', rough=0.5), M('nylon', col='#10161d'),
+                             M('steel', col='#6d7278'), M('rubber', col='#14181d', ribs=0), M('rubber', col='#25292e', rough=0.5), M('rubber', col='#f2c418'))
+            + BLP.pisau_betis(B, M('rubber', col='#f2c418'), M('rubber', col='#10161d'))
+            + BLP.sabuk_pemberat(B, M('nylon', col='#10161d'), M('steel', col='#5b6066', rough=0.6, metal=0.5), M('steel', col='#8a8d92')))
+
+
+def _rimba(B):
+    # pasukan rimba (desain sendiri): topi rimba berdaun, ghillie daun padat (bahu kiri, punggung, tudung leher; bahu kanan kosong),
+    # matras gulung di pinggang belakang bawah, gaiter
+    return (BLP.topi_rimba(B, M('loreng_organik', cols=('#4d5c2d', '#2c371c', '#59613a', '#3b2d1c'), scale=9.0), M('cloth', col='#2c371c', rough=0.9), M('daun'))
+            + BLP.ghillie_rimba(B, M('daun', col='#3f5a26', col2='#4d5c2d'), M('daun', col='#59613a', col2='#6b6b3a', tip='#5a4a26'))
+            + BLP.matras(B, M('goni'), M('nylon', col='#2c371c'))
+            + BLP.gaiter(B, M('goni', col='#4d4a32', col2='#3b3824'), M('nylon', col='#3b2d1c'), 'L', 0.09, 0.33)
+            + BLP.gaiter(B, M('goni', col='#4d4a32', col2='#3b3824'), M('nylon', col='#3b2d1c'), 'R', 0.09, 0.33))
+
+
+def _tenun(B):
+    # tenun ikat (motif & bentuk buatan sendiri, tanpa simbol): sarung selutut ikat berpegas, celana dalam gelap, ikat kepala bersimpul
+    # belakang-kiri, selendang di bahu kiri, gelang kuningan, sandal
+    ik = M('ikat', period=0.075, coords=lambda c: (c['q'][:, 0] * 1.19, c['P'][:, 1]))
+    ikw = M('ikat', period=0.075, coords=lambda c: (c['q'][:, 0] * 0.03, c['P'][:, 1]))
+    return (BLP.jarik(B, ik, ikw, y_top=1.045, y_hem=0.47, n=6, seg_ys=[0.95, 0.72, 0.48], tris=1800, tris_w=500, off=0.03)   # off 3 cm: sarung lebih longgar. Setelan pegas (≤ 3): tembus lari 3,47 % (off 1,4 cm) → 3,01 % (off 3 cm) → 2,88 % (8 rantai, tiarap 5 %: dibatalkan, kembali 6 rantai)
+            + BLP.jarik_dalam(B, M('cloth', col='#141a33', rough=0.92, grain=0.05))
+            + BLP.ikat_kepala(B, M('ikat', period=0.045, coords=lambda c: (c['uv'][:, 0], c['uv'][:, 1] * 3.0)))
+            + BLP.selendang(B, M('ikat', period=0.05, nila='#5a2a18', karat='#1d2a5a', coords=lambda c: (c['uv'][:, 0], c['uv'][:, 1])))
+            + BLP.gelang(B, M('gold', rough=0.45))
+            + BLP.sandal(B, M('leather', col='#3b2416', rough=0.6), M('leather', col='#1b120c', rough=0.7)))
+
+
 COSTUMES = {
     'char_malam': dict(
         name='Operator Malam',
@@ -140,6 +201,63 @@ COSTUMES = {
         # 0,28–0,31 cm (bidik) dibanding aset 25 Nov → semua senjata bergeser mendekat; ini mengembalikan letak senjata 25 Nov
         pocket=(0.006, 0.003),
         far=dict(shirt='#8a8e93', sleeve='#8a8e93', pants='#7a7e83', glove='#3a3d42', cuff='#ff6a13', inner='#2c2e33')),
+    'char_gurun': dict(
+        name='Debu Merapi',
+        # setelan kerja satu potong (overall + kaus) berloreng digital abu vulkanik-pasir, panel gelap bahu & lutut (seperti kabut);
+        # helm tempur buatan bertutup kain anyam (kanvas = cloth weave), bot pendek + gaiter
+        layers=[dict(src='SYS:male_worksuit01', mat=M('digicam', cols=('#9a9282', '#6e655a', '#4a4339', '#c9bfa8'), accent='#4a4339',
+                                                      accent_at=lambda c: np.maximum(_BAHU(c), _LUTUT(c))), tris=4000),
+                # bot tinggi CC0 (culturalibre_male_boots) & helm M1 CC0 dicoba di iterasi 1: pra-decimate merusak bot (berlubang, celana
+                # menembus) dan helm tak bisa dipangkas di bawah 10 rb segitiga → bot pendek SYS shoes03 + helm buatan (helm_m1)
+                dict(src='SYS:shoes03', kind='shoe', mat=M('leather', col='#6b6152', rough=0.6), tris=1300)],
+        bl=_gurun, glove='#4a4339', hideHair=True, hideHelmet=True, hideVest=True, hidePack=False, seams=True,
+        head_tris=(1200, 450),  # wajah tertutup kacamata + shemagh + helm
+        far=dict(shirt='#9a9282', sleeve='#9a9282', pants='#9a9282', glove='#4a4339', cuff='#6e655a', inner='#3c3731')),
+    'char_merahputih': dict(
+        name='Merah Putih',
+        # jas + celana setelan resmi putih (satin), lis emas tipis di manset; garis sisi celana merah berlis emas (katalog); dada putih
+        layers=[dict(src='SYS:male_elegantsuit01', mat=M('satin', col='#f2f0ea', rough=0.55, pleat=0.0,
+                                                         border=lambda c: np.where(c['arm'] > 0.5, c['P'][:, 1] - 0.985, 1.0), border_w=0.012, border_col='#d6a446',
+                                                         accent='#c1121f', accent_at=lambda c: np.clip((c['N'][:, 0] * np.sign(c['P'][:, 0]) - 0.95) / 0.02, 0, 1) * (c['P'][:, 1] < 0.93) * (c['arm'] < 0.3),  # iterasi 1: 0,82 → lajur selebar setengah kaki
+                                                         accent2='#d6a446', accent2_at=lambda c: np.clip(1 - np.abs(c['N'][:, 0] * np.sign(c['P'][:, 0]) - 0.935) / 0.012, 0, 1) * (c['P'][:, 1] < 0.93) * (c['arm'] < 0.3)),
+                     tris=5200, pre=9000),
+                dict(src='SYS:shoes01', kind='shoe', mat=M('leather', col='#141214', rough=0.45), tris=900)],
+        bl=_merahputih, glove='#f2f0ea', glove_fore=True, hideHair=True,  # glove_fore: sela kulit pergelangan (uji kulit hijau m1 52 px)
+        hideHelmet=True, hideVest=True, hidePack=False, seams=True,
+        hairline=(0.034, 0.03),
+        far=dict(shirt='#f2f0ea', sleeve='#c1121f', pants='#f2f0ea', glove='#c1121f', cuff='#e2a93b', inner='#f2f0ea')),
+    'char_samudra': dict(
+        name='Samudra',
+        # baju selam CC0 (pra-decimate 19,6 rb → 10 rb) + tudung CC0 + bot karet CC0; neoprena gradasi biru laut → toska (buih bergerak = M4)
+        # (offset 3 mm dicoba 27 Nov untuk titik hijau yang ternyata kulit TELINGA — dibatalkan: dorongan f1 sampai 17 mm di bahu ikut menggeser
+        # pocketOf bidik f1 +7,4 cm)
+        layers=[dict(src='PK:matcreator_mc-skinsuit_2022', mat=M('neoprene', col='#14607a', col2='#0f3c66', panel='#0a2452', garis='#eaf6f6'), tris=4200, pre=10000),
+                dict(src='PK:culturalibre_hero-heroine_hood_1', mat=M('neoprene', col='#0f3c66', col2='#0f3c66', panel='#0a2452', garis='#eaf6f6'), tris=900, prio=1.5),
+                dict(src='PK:culturalibre_hero_boots_3', kind='shoe', mat=M('rubber', col='#0a2452', rough=0.55), tris=1000, offset=0.005)],
+        bl=_samudra, glove='#0a2452', hideHair=True, hideHelmet=True, hideVest=True, hidePack=True, seams=True,
+        head_tris=(1500, 500),  # wajah tertutup masker + regulator + tudung
+        # kulit kepala di atas 1,77 (di bawah lapis tudung; titik kulit di ubun-ubun pada uji kulit hijau). Kulit leher TIDAK dibuang:
+        # dicoba (1,38–1,60) → bagian dalam kulit wajah tampak lewat lubangnya; diganti kerah_leher
+        skin_cut=[(1.77, 2.0, 0.2, -0.2)], glove_fore=True,
+        far=dict(shirt='#14607a', sleeve='#14607a', pants='#0f3c66', glove='#0a2452', cuff='#eaf6f6', inner='#eaf6f6')),
+    'char_rimba': dict(
+        name='Rimba',
+        # kaus lapangan SYS casualsuit04 (lengan pendek) + celananya, loreng organik 4 warna; panel hijau tua di bahu & lutut (katalog)
+        layers=[dict(src='SYS:male_casualsuit04', keep='top', mat=M('loreng_organik', cols=('#4d5c2d', '#2c371c', '#59613a', '#3b2d1c'), accent='#2c371c', accent_at=_BAHU, src_k=0.12), tris=2600),
+                dict(src='SYS:male_casualsuit04', keep='pants', mat=M('loreng_organik', cols=('#4d5c2d', '#2c371c', '#59613a', '#3b2d1c'), accent='#2c371c', accent_at=_LUTUT, seed=5, src_k=0.3), tris=1800),
+                dict(src='SYS:shoes03', kind='shoe', mat=M('leather', col='#3b2d1c', rough=0.6), tris=1300)],
+        bl=_rimba, glove='#3b2d1c', hideHair=True, hideHelmet=True, hideVest=True, hidePack=False, seams=False,
+        hairline=(0.034, 0.03),
+        pocket=(0.0, 0.025),  # bidik: popor 2,5 cm lebih maju (tanpa ini f1/f2 burst bidikA tembus 4,3–4,9 cm; kaus lengan pendek tipis di bahu kanan)
+        far=dict(shirt='#4d5c2d', sleeve='#4d5c2d', pants='#4d5c2d', glove='#3b2d1c', cuff='#2c371c', inner='#59613a')),
+    'char_tenun': dict(
+        name='Tenun Ikat',
+        # kemeja SYS casualsuit06 (atasan, kulit di bawah pinggul tetap — pola Batik) nila polos + pita ikat di dada & manset
+        layers=[dict(src='SYS:male_casualsuit06', keep='top', delete='above_hip',
+                     mat=M('ikat', base='#1d2a5a', period=0.05, mask=lambda c: np.maximum(np.clip(1 - np.abs(c['P'][:, 1] - 1.33) / 0.035, 0, 1) * (c['arm'] < 0.3),
+                                                                                          np.clip((1.40 - c['P'][:, 1]) / 0.03, 0, 1) * (c['arm'] > 0.5))), tris=2200, prio=1.15)],  # 2.200: grup kulit 'hand' 5,2 rb (lengan & betis telanjang)
+        bl=_tenun, glove=None, sole=0.012, hairline=(0.034, 0.03), hideHair=True, hideHelmet=True, hideVest=True, hidePack=False, seams=False, texq=76,
+        far=dict(shirt='#1d2a5a', sleeve='#1d2a5a', pants='#151a33', glove=None, cuff='#a3401f', inner='#e8d9b5')),
 }
 
 
@@ -303,6 +421,20 @@ def neck_cut(var, y0, y1, xmax):
     log(f'   kulit leher di bawah kerah dibuang: {n} face (y {y0}–{y1}, |x| ≤ {xmax})')
 
 
+def skin_cut(var, boxes):
+    """kulit di bawah pakaian di kotak (y0, y1, |x| ≤ xmax, z ≥ zmin) dibuang (pola neck_cut): sisa kulit yang tak terbuang cull_hidden
+    (terlihat lewat celah sempit antar-lapisan, mis. tepi atas overall ↔ kaus) memberi garis kulit 1–2 px saat berpose"""
+    sk = next(p for p in var['parts'] if p['kind'] == 'skin')
+    R = sk['rest']; n0 = len(sk['faces'])
+    def inside(f):
+        q = R[f[:, 0]]
+        return any((q[:, 1] >= y0).all() and (q[:, 1] <= y1).all() and (np.abs(q[:, 0]) <= xm).all() and (q[:, 2] >= zm).all() for y0, y1, xm, zm in boxes)
+    keep = [f for f in sk['faces'] if not inside(f)]
+    pos, W, uv, faces, vi = C3.compact(sk['pos'], sk['W'], sk['uv'], keep)
+    sk.update(pos=pos, W=W, uv=uv, faces=faces, rest=sk['rest'][vi], ow=sk['ow'][vi], slot=sk['slot'][vi])
+    log(f'   kulit di bawah pakaian dibuang: {n0 - len(keep)} face {boxes}')
+
+
 def cut_below(p, yc):
     """potong pakaian panjang (jubah) di tinggi yc pose diam: face yang seluruhnya di bawah yc dibuang, verteks di bawah yc
     diratakan ke yc (kelim lurus)"""
@@ -400,6 +532,9 @@ def build_base(a, mh, cid, key):
         if p['kind'] == 'skin':
             hand = p['ow'][:, BI['handL']] + p['ow'][:, BI['handR']]
             p['slot'][:] = SI['skin']; p['slot'][hand > 0.5] = SI['hand']
+            if S.get('glove_fore'):  # M3b-2: sarung tangan panjang — kulit lengan bawah (sela manset ↔ sarung tangan) berwarna sarung tangan
+                fore = p['ow'][:, BI['foreL']] + p['ow'][:, BI['foreR']]
+                p['slot'][(hand + fore) > 0.5] = SI['hand']
     log(cid, key, f'skala {k:.3f}, sol {sole * 100:.1f} cm, lapisan: ' + ', '.join(f"{p['name']} {sum(len(f) - 2 for f in p['faces'])}" for p in layers))
     return dict(key=key, cid=cid, parts=parts, rt=rt, P=P, k=k, fit=fit)
 
@@ -984,6 +1119,8 @@ def main(a):
             add_bl(var)
             if S.get('neck_cut'):
                 neck_cut(var, *S['neck_cut'])
+            if S.get('skin_cut'):
+                skin_cut(var, S['skin_cut'])
             cull_hidden(var['parts'])
             var['parts'] = [p for p in var['parts'] if len(p['faces'])]
             var['atlas_side'] = C3.build_atlas(var['parts'], res=RES)

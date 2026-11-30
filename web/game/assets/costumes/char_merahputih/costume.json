@@ -1,0 +1,410 @@
+{
+ "version": 1,
+ "id": "char_merahputih",
+ "name": "Merah Putih",
+ "bones": [
+  "hips",
+  "spine",
+  "chest",
+  "neck",
+  "head",
+  "armL",
+  "foreL",
+  "handL",
+  "armR",
+  "foreR",
+  "handR",
+  "thighL",
+  "shinL",
+  "footL",
+  "thighR",
+  "shinR",
+  "footR"
+ ],
+ "variants": {
+  "m1": {
+   "glb": "m1.glb",
+   "lods": [
+    "m1_lod0",
+    "m1_lod1"
+   ],
+   "tris": [
+    12105,
+    4342
+   ],
+   "verts": [
+    7190,
+    2961
+   ],
+   "detail": {
+    "head": 3499,
+    "hand": 1499,
+    "male_elegantsuit01": 5200,
+    "shoes01": 899,
+    "eye": 172,
+    "peci": 256,
+    "selempang": 240,
+    "selempang_simpul": 80,
+    "selempang_ujung": 52,
+    "kacu": 32,
+    "kacu_ujung": 56,
+    "kancing": 120
+   },
+   "glbBytes": 428892,
+   "albedo": "m1_albedo.webp",
+   "normal": "m1_normal.webp",
+   "orm": "m1_orm.webp",
+   "springs": [
+    {
+     "name": "selempang",
+     "parent": "hips",
+     "joint": 19,
+     "pts": [
+      [
+       -0.156,
+       1.0155,
+       0.1422
+      ],
+      [
+       -0.162,
+       0.9505,
+       0.1522
+      ],
+      [
+       -0.166,
+       0.8855,
+       0.1562
+      ]
+     ],
+     "stiff": 26,
+     "damp": 4.0,
+     "grav": 0.5,
+     "slack": 0.04,
+     "limit": 30
+    },
+    {
+     "name": "kacu",
+     "parent": "chest",
+     "joint": 21,
+     "pts": [
+      [
+       0.0,
+       1.49,
+       0.0905
+      ],
+      [
+       0.0,
+       1.4,
+       0.153
+      ]
+     ],
+     "stiff": 30,
+     "damp": 5.0,
+     "grav": 0.4,
+     "slack": 0.03,
+     "limit": 25
+    }
+   ],
+   "texBytes": 199426
+  },
+  "f1": {
+   "glb": "f1.glb",
+   "lods": [
+    "f1_lod0",
+    "f1_lod1"
+   ],
+   "tris": [
+    12106,
+    4344
+   ],
+   "verts": [
+    7179,
+    2917
+   ],
+   "detail": {
+    "head": 3498,
+    "hand": 1500,
+    "male_elegantsuit01": 5200,
+    "shoes01": 900,
+    "eye": 172,
+    "peci": 256,
+    "selempang": 240,
+    "selempang_simpul": 80,
+    "selempang_ujung": 52,
+    "kacu": 32,
+    "kacu_ujung": 56,
+    "kancing": 120
+   },
+   "glbBytes": 427152,
+   "albedo": "f1_albedo.webp",
+   "normal": "f1_normal.webp",
+   "orm": "f1_orm.webp",
+   "springs": [
+    {
+     "name": "selempang",
+     "parent": "hips",
+     "joint": 19,
+     "pts": [
+      [
+       -0.1531,
+       1.0208,
+       0.1392
+      ],
+      [
+       -0.1591,
+       0.9558,
+       0.1492
+      ],
+      [
+       -0.1631,
+       0.8908,
+       0.1532
+      ]
+     ],
+     "stiff": 26,
+     "damp": 4.0,
+     "grav": 0.5,
+     "slack": 0.04,
+     "limit": 30
+    },
+    {
+     "name": "kacu",
+     "parent": "chest",
+     "joint": 21,
+     "pts": [
+      [
+       0.0,
+       1.49,
+       0.0905
+      ],
+      [
+       0.0,
+       1.4,
+       0.1496
+      ]
+     ],
+     "stiff": 30,
+     "damp": 5.0,
+     "grav": 0.4,
+     "slack": 0.03,
+     "limit": 25
+    }
+   ],
+   "texBytes": 197896
+  },
+  "m2": {
+   "glb": "m2.glb",
+   "lods": [
+    "m2_lod0",
+    "m2_lod1"
+   ],
+   "tris": [
+    12106,
+    4341
+   ],
+   "verts": [
+    7184,
+    2954
+   ],
+   "detail": {
+    "head": 3499,
+    "hand": 1499,
+    "male_elegantsuit01": 5200,
+    "shoes01": 900,
+    "eye": 172,
+    "peci": 256,
+    "selempang": 240,
+    "selempang_simpul": 80,
+    "selempang_ujung": 52,
+    "kacu": 32,
+    "kacu_ujung": 56,
+    "kancing": 120
+   },
+   "glbBytes": 428476,
+   "albedo": "m2_albedo.webp",
+   "normal": "m2_normal.webp",
+   "orm": "m2_orm.webp",
+   "springs": [
+    {
+     "name": "selempang",
+     "parent": "hips",
+     "joint": 19,
+     "pts": [
+      [
+       -0.1571,
+       1.0136,
+       0.1434
+      ],
+      [
+       -0.1631,
+       0.9486,
+       0.1534
+      ],
+      [
+       -0.1671,
+       0.8836,
+       0.1574
+      ]
+     ],
+     "stiff": 26,
+     "damp": 4.0,
+     "grav": 0.5,
+     "slack": 0.04,
+     "limit": 30
+    },
+    {
+     "name": "kacu",
+     "parent": "chest",
+     "joint": 21,
+     "pts": [
+      [
+       0.0,
+       1.49,
+       0.0905
+      ],
+      [
+       0.0,
+       1.4,
+       0.1558
+      ]
+     ],
+     "stiff": 30,
+     "damp": 5.0,
+     "grav": 0.4,
+     "slack": 0.03,
+     "limit": 25
+    }
+   ],
+   "texBytes": 198830
+  },
+  "f2": {
+   "glb": "f2.glb",
+   "lods": [
+    "f2_lod0",
+    "f2_lod1"
+   ],
+   "tris": [
+    12104,
+    4342
+   ],
+   "verts": [
+    7174,
+    2922
+   ],
+   "detail": {
+    "head": 3499,
+    "hand": 1499,
+    "male_elegantsuit01": 5199,
+    "shoes01": 899,
+    "eye": 172,
+    "peci": 256,
+    "selempang": 240,
+    "selempang_simpul": 80,
+    "selempang_ujung": 52,
+    "kacu": 32,
+    "kacu_ujung": 56,
+    "kancing": 120
+   },
+   "glbBytes": 427124,
+   "albedo": "f2_albedo.webp",
+   "normal": "f2_normal.webp",
+   "orm": "f2_orm.webp",
+   "springs": [
+    {
+     "name": "selempang",
+     "parent": "hips",
+     "joint": 19,
+     "pts": [
+      [
+       -0.155,
+       1.0173,
+       0.1412
+      ],
+      [
+       -0.161,
+       0.9523,
+       0.1512
+      ],
+      [
+       -0.165,
+       0.8873,
+       0.1552
+      ]
+     ],
+     "stiff": 26,
+     "damp": 4.0,
+     "grav": 0.5,
+     "slack": 0.04,
+     "limit": 30
+    },
+    {
+     "name": "kacu",
+     "parent": "chest",
+     "joint": 21,
+     "pts": [
+      [
+       0.0,
+       1.49,
+       0.0905
+      ],
+      [
+       0.0,
+       1.4,
+       0.1521
+      ]
+     ],
+     "stiff": 30,
+     "damp": 5.0,
+     "grav": 0.4,
+     "slack": 0.03,
+     "limit": 25
+    }
+   ],
+   "texBytes": 198232
+  }
+ },
+ "pocket": null,
+ "hideHair": true,
+ "hideHelmet": true,
+ "hideVest": true,
+ "hidePack": false,
+ "glove": "#f2f0ea",
+ "far": {
+  "shirt": "#f2f0ea",
+  "sleeve": "#c1121f",
+  "pants": "#f2f0ea",
+  "glove": "#c1121f",
+  "cuff": "#e2a93b",
+  "inner": "#f2f0ea"
+ },
+ "thumb": "thumb.webp",
+ "spring": true,
+ "mech": [],
+ "emis": null,
+ "fp": null,
+ "fit": {
+  "m1": {},
+  "f1": {},
+  "m2": {},
+  "f2": {}
+ },
+ "credits": [
+  {
+   "asset": "male_elegantsuit01",
+   "author": "MakeHuman community",
+   "license": "CC0",
+   "pack": "makehuman_system_assets_cc0",
+   "url": "http://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip",
+   "use": "geometri pakaian (warna & motif dibuat ulang)"
+  },
+  {
+   "asset": "shoes01",
+   "author": "MakeHuman community",
+   "license": "CC0",
+   "pack": "makehuman_system_assets_cc0",
+   "url": "http://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip",
+   "use": "geometri pakaian (warna & motif dibuat ulang)"
+  }
+ ],
+ "note": "glTF: +Y atas, menghadap +Z, kiri = +X; mesh ber-skin pada pose diam rig.js (17 tulang \"bones\"; JOINTS 19+ = ruas pegas variants.<varian>.springs, lihat rig.js SPR_BASE). _SLOT: 0 kulit, 1 tangan, 7 tetap. Albedo \u00d7 0,5 (netral tubuh v3); ORM = AO, kekasaran, logam."
+}

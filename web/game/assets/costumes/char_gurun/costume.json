@@ -1,0 +1,362 @@
+{
+ "version": 1,
+ "id": "char_gurun",
+ "name": "Debu Merapi",
+ "bones": [
+  "hips",
+  "spine",
+  "chest",
+  "neck",
+  "head",
+  "armL",
+  "foreL",
+  "handL",
+  "armR",
+  "foreR",
+  "handR",
+  "thighL",
+  "shinL",
+  "footL",
+  "thighR",
+  "shinR",
+  "footR"
+ ],
+ "variants": {
+  "m1": {
+   "glb": "m1.glb",
+   "lods": [
+    "m1_lod0",
+    "m1_lod1"
+   ],
+   "tris": [
+    11586,
+    4313
+   ],
+   "verts": [
+    7407,
+    3235
+   ],
+   "detail": {
+    "head": 1200,
+    "hand": 2124,
+    "male_worksuit01": 3998,
+    "shoes03": 1300,
+    "eye": 172,
+    "helm": 648,
+    "helm_bibir": 200,
+    "helm_tali": 40,
+    "goggle": 168,
+    "goggle_lensa": 56,
+    "goggle_tali": 42,
+    "shemagh": 648,
+    "shemagh_ekor": 42,
+    "gaiter_L": 168,
+    "gaiter_tali_L": 112,
+    "gaiter_R": 168,
+    "gaiter_tali_R": 112,
+    "sabuk_taktis": 192,
+    "sabuk_gesper": 12,
+    "kargo_L": 24,
+    "kargo_tali_R": 124,
+    "kargo_R": 36
+   },
+   "glbBytes": 441324,
+   "albedo": "m1_albedo.webp",
+   "normal": "m1_normal.webp",
+   "orm": "m1_orm.webp",
+   "springs": [
+    {
+     "name": "shemagh",
+     "parent": "chest",
+     "joint": 19,
+     "pts": [
+      [
+       0.0872,
+       1.5266,
+       -0.1001
+      ],
+      [
+       0.1008,
+       1.4156,
+       -0.1269
+      ],
+      [
+       0.1049,
+       1.307,
+       -0.1123
+      ]
+     ],
+     "stiff": 24,
+     "damp": 4.0,
+     "grav": 0.45,
+     "slack": 0.05,
+     "limit": 35
+    }
+   ],
+   "texBytes": 274908
+  },
+  "f1": {
+   "glb": "f1.glb",
+   "lods": [
+    "f1_lod0",
+    "f1_lod1"
+   ],
+   "tris": [
+    11410,
+    4260
+   ],
+   "verts": [
+    7309,
+    3188
+   ],
+   "detail": {
+    "head": 1199,
+    "hand": 1948,
+    "male_worksuit01": 4000,
+    "shoes03": 1299,
+    "eye": 172,
+    "helm": 648,
+    "helm_bibir": 200,
+    "helm_tali": 40,
+    "goggle": 168,
+    "goggle_lensa": 56,
+    "goggle_tali": 42,
+    "shemagh": 648,
+    "shemagh_ekor": 42,
+    "gaiter_L": 168,
+    "gaiter_tali_L": 112,
+    "gaiter_R": 168,
+    "gaiter_tali_R": 112,
+    "sabuk_taktis": 192,
+    "sabuk_gesper": 12,
+    "kargo_L": 24,
+    "kargo_tali_R": 124,
+    "kargo_R": 36
+   },
+   "glbBytes": 435304,
+   "albedo": "f1_albedo.webp",
+   "normal": "f1_normal.webp",
+   "orm": "f1_orm.webp",
+   "springs": [
+    {
+     "name": "shemagh",
+     "parent": "chest",
+     "joint": 19,
+     "pts": [
+      [
+       0.0868,
+       1.5266,
+       -0.116
+      ],
+      [
+       0.0983,
+       1.4216,
+       -0.1177
+      ],
+      [
+       0.0943,
+       1.3266,
+       -0.0933
+      ]
+     ],
+     "stiff": 24,
+     "damp": 4.0,
+     "grav": 0.45,
+     "slack": 0.05,
+     "limit": 35
+    }
+   ],
+   "texBytes": 269646
+  },
+  "m2": {
+   "glb": "m2.glb",
+   "lods": [
+    "m2_lod0",
+    "m2_lod1"
+   ],
+   "tris": [
+    11597,
+    4317
+   ],
+   "verts": [
+    7407,
+    3242
+   ],
+   "detail": {
+    "head": 1199,
+    "hand": 2136,
+    "male_worksuit01": 3998,
+    "shoes03": 1300,
+    "eye": 172,
+    "helm": 648,
+    "helm_bibir": 200,
+    "helm_tali": 40,
+    "goggle": 168,
+    "goggle_lensa": 56,
+    "goggle_tali": 42,
+    "shemagh": 648,
+    "shemagh_ekor": 42,
+    "gaiter_L": 168,
+    "gaiter_tali_L": 112,
+    "gaiter_R": 168,
+    "gaiter_tali_R": 112,
+    "sabuk_taktis": 192,
+    "sabuk_gesper": 12,
+    "kargo_L": 24,
+    "kargo_tali_R": 124,
+    "kargo_R": 36
+   },
+   "glbBytes": 441636,
+   "albedo": "m2_albedo.webp",
+   "normal": "m2_normal.webp",
+   "orm": "m2_orm.webp",
+   "springs": [
+    {
+     "name": "shemagh",
+     "parent": "chest",
+     "joint": 19,
+     "pts": [
+      [
+       0.0874,
+       1.5266,
+       -0.1003
+      ],
+      [
+       0.0986,
+       1.4155,
+       -0.1281
+      ],
+      [
+       0.1057,
+       1.3065,
+       -0.1148
+      ]
+     ],
+     "stiff": 24,
+     "damp": 4.0,
+     "grav": 0.45,
+     "slack": 0.05,
+     "limit": 35
+    }
+   ],
+   "texBytes": 274642
+  },
+  "f2": {
+   "glb": "f2.glb",
+   "lods": [
+    "f2_lod0",
+    "f2_lod1"
+   ],
+   "tris": [
+    11427,
+    4264
+   ],
+   "verts": [
+    7325,
+    3192
+   ],
+   "detail": {
+    "head": 1200,
+    "hand": 1964,
+    "male_worksuit01": 3999,
+    "shoes03": 1300,
+    "eye": 172,
+    "helm": 648,
+    "helm_bibir": 200,
+    "helm_tali": 40,
+    "goggle": 168,
+    "goggle_lensa": 56,
+    "goggle_tali": 42,
+    "shemagh": 648,
+    "shemagh_ekor": 42,
+    "gaiter_L": 168,
+    "gaiter_tali_L": 112,
+    "gaiter_R": 168,
+    "gaiter_tali_R": 112,
+    "sabuk_taktis": 192,
+    "sabuk_gesper": 12,
+    "kargo_L": 24,
+    "kargo_tali_R": 124,
+    "kargo_R": 36
+   },
+   "glbBytes": 436072,
+   "albedo": "f2_albedo.webp",
+   "normal": "f2_normal.webp",
+   "orm": "f2_orm.webp",
+   "springs": [
+    {
+     "name": "shemagh",
+     "parent": "chest",
+     "joint": 19,
+     "pts": [
+      [
+       0.0868,
+       1.5266,
+       -0.1161
+      ],
+      [
+       0.0979,
+       1.4221,
+       -0.1169
+      ],
+      [
+       0.095,
+       1.3267,
+       -0.0919
+      ]
+     ],
+     "stiff": 24,
+     "damp": 4.0,
+     "grav": 0.45,
+     "slack": 0.05,
+     "limit": 35
+    }
+   ],
+   "texBytes": 274538
+  }
+ },
+ "pocket": null,
+ "hideHair": true,
+ "hideHelmet": true,
+ "hideVest": true,
+ "hidePack": false,
+ "glove": "#4a4339",
+ "far": {
+  "shirt": "#9a9282",
+  "sleeve": "#9a9282",
+  "pants": "#9a9282",
+  "glove": "#4a4339",
+  "cuff": "#6e655a",
+  "inner": "#3c3731"
+ },
+ "thumb": "thumb.webp",
+ "spring": true,
+ "mech": [],
+ "emis": null,
+ "fp": null,
+ "fit": {
+  "m1": {},
+  "f1": {},
+  "m2": {},
+  "f2": {}
+ },
+ "credits": [
+  {
+   "asset": "male_worksuit01",
+   "author": "MakeHuman community",
+   "license": "CC0",
+   "pack": "makehuman_system_assets_cc0",
+   "url": "http://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip",
+   "use": "geometri pakaian (warna & motif dibuat ulang)"
+  },
+  {
+   "asset": "shoes03",
+   "author": "MakeHuman community",
+   "license": "CC0",
+   "pack": "makehuman_system_assets_cc0",
+   "url": "http://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip",
+   "use": "geometri pakaian (warna & motif dibuat ulang)"
+  }
+ ],
+ "note": "glTF: +Y atas, menghadap +Z, kiri = +X; mesh ber-skin pada pose diam rig.js (17 tulang \"bones\"; JOINTS 19+ = ruas pegas variants.<varian>.springs, lihat rig.js SPR_BASE). _SLOT: 0 kulit, 1 tangan, 7 tetap. Albedo \u00d7 0,5 (netral tubuh v3); ORM = AO, kekasaran, logam."
+}
