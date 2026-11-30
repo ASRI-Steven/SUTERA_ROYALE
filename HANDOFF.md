@@ -2083,7 +2083,7 @@ cabang ada di §56 dan §57.
 - **Uji setelah gabung** (headless, `.wt/_tools`): satu laga BR penuh selesai sendiri, 0 pesan konsol, CPU median 2,95 ms /
   p95 3,81 ms; Tarung Bebas dan Tarung Tim sampai layar akhir dengan ringkasan benar, `stats.matches` tidak naik. Alat
   `mode-dm-uji.mjs d4` kadang membaca layar akhir sebelum tampil (tunggu tetap 1,8 dtk vs `setTimeout` 1,2 dtk waktu nyata):
-  1 dari 3 jalan Tarung Tim kosong, ringkasan dan statistiknya tetap benar. Belum diuji: ponsel, laga oleh manusia, GPU, suara,
+  2 dari 3 jalan Tarung Tim terbaca kosong; dengan tunggu 5 dtk 3 dari 3 tampil benar. Belum diuji: ponsel, laga oleh manusia, GPU, suara,
   BFF dengan DB, Samudra dan gerbang setelah gabung (hanya diuji di cabangnya).
 - **Cap**: semua entri import map `?v=202611301025` → `?v=202611301811`. `web/game/modes/*` diimpor relatif, tanpa entri import map.
 - **Terbuka sekarang**: banjir P2–P7 (syarat "mode-dm masuk main" terpenuhi), gelombang 2 (`mode-ronda`, `mode-gardu`),
