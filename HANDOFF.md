@@ -2066,3 +2066,25 @@ Lembar gerbang dan `penilaian.txt` tiap alur ada di scratch sesi (`…/scratchpa
   kaki Tim; Prominence lingkaran atau poligon; perabot #783; sisa kasus badai + penyimpangan simulasi; izin `curl` BMKG.
 - **Belum dikerjakan**: Skin v2 M4 (langkah 0 + Rotan + Phinisi); banjir P2–P7; gelombang 2 (`mode-ronda`, `mode-gardu`);
   Senjata C7b.
+
+## 58. Penyatuan cabang ke main (30 Nov 2026 malam, Jason + Claude) — cap `?v=202611301811`; tujuh cabang `wip/*` digabung lalu dihapus
+
+Atas permintaan Jason: hanya `main` yang disisakan. Digabung berurutan dengan `--no-ff`, tanpa konflik: `wip/rancangan-1130`,
+`wip/banjir-live`, `wip/banjir-inti`, `wip/mode-aset`, `wip/mode-dm`, `wip/gerbang-k2`, `wip/kostum-samudra`. Rincian isi tiap
+cabang ada di §56 dan §57.
+
+- **Yang sekarang tampil di main TANPA gerbang visual Steven** (bila ditolak, kembalikan dengan `git revert -m 1 <commit gabung>`):
+  - `c42c89e` mode-dm: chip mode lobi jadi tombol + modal; Tarung Bebas/Tim bisa dimainkan; D5 (kill antar-bot ±6,9 per menit)
+    masih di atas sasaran; kekurangan tampilan di §57.
+  - `08b3b25` gerbang-k2: gerbang #847 dan #756 melebar (`alsut-map.json`, `alsut-props.json`); audit A8–A14 dan bus di game belum.
+  - `7bf801e` kostum-samudra: Samudra jadi kostum 3D; kerah leher masih cacat.
+- **Tidak mengubah tampilan**: `b0844f5` rancangan, `35e7fc1` banjir-live (BFF + `live.js`, belum dipanggil game), `8478707`
+  banjir-inti (`zone.accept` tidak dipakai sampai P2; zona klasik bit-identik), `1e9be2e` mode-aset (arena + modeprops, belum dipakai).
+- **Uji setelah gabung** (headless, `.wt/_tools`): satu laga BR penuh selesai sendiri, 0 pesan konsol, CPU median 2,95 ms /
+  p95 3,81 ms; Tarung Bebas dan Tarung Tim sampai layar akhir dengan ringkasan benar, `stats.matches` tidak naik. Alat
+  `mode-dm-uji.mjs d4` kadang membaca layar akhir sebelum tampil (tunggu tetap 1,8 dtk vs `setTimeout` 1,2 dtk waktu nyata):
+  1 dari 3 jalan Tarung Tim kosong, ringkasan dan statistiknya tetap benar. Belum diuji: ponsel, laga oleh manusia, GPU, suara,
+  BFF dengan DB, Samudra dan gerbang setelah gabung (hanya diuji di cabangnya).
+- **Cap**: semua entri import map `?v=202611301025` → `?v=202611301811`. `web/game/modes/*` diimpor relatif, tanpa entri import map.
+- **Terbuka sekarang**: banjir P2–P7 (syarat "mode-dm masuk main" terpenuhi), gelombang 2 (`mode-ronda`, `mode-gardu`),
+  Skin v2 M4. Keputusan Steven di §57 tetap berlaku.
