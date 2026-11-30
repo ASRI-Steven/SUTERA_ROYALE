@@ -1,0 +1,585 @@
+{
+ "version": 1,
+ "id": "char_rimba",
+ "name": "Rimba",
+ "bones": [
+  "hips",
+  "spine",
+  "chest",
+  "neck",
+  "head",
+  "armL",
+  "foreL",
+  "handL",
+  "armR",
+  "foreR",
+  "handR",
+  "thighL",
+  "shinL",
+  "footL",
+  "thighR",
+  "shinR",
+  "footR"
+ ],
+ "variants": {
+  "m1": {
+   "glb": "m1.glb",
+   "lods": [
+    "m1_lod0",
+    "m1_lod1"
+   ],
+   "tris": [
+    12893,
+    5139
+   ],
+   "verts": [
+    8221,
+    3819
+   ],
+   "detail": {
+    "head": 3499,
+    "hand": 2124,
+    "male_casualsuit04": 1694,
+    "shoes03": 1300,
+    "eye": 172,
+    "topi": 420,
+    "topi_pita": 64,
+    "topi_daun": 120,
+    "ghillie_pk0": 208,
+    "ghillie_pk1": 208,
+    "ghillie_pkb0": 144,
+    "ghillie_pkb1": 144,
+    "ghillie_bk0": 96,
+    "ghillie_bk1": 112,
+    "ghillie_tudung": 224,
+    "matras": 220,
+    "matras_tali": 56,
+    "gaiter_L": 168,
+    "gaiter_tali_L": 112,
+    "gaiter_R": 168,
+    "gaiter_tali_R": 112
+   },
+   "glbBytes": 498856,
+   "albedo": "m1_albedo.webp",
+   "normal": "m1_normal.webp",
+   "orm": "m1_orm.webp",
+   "springs": [
+    {
+     "name": "ghillie_pk",
+     "parent": "chest",
+     "joint": 19,
+     "pts": [
+      [
+       0.07,
+       1.5,
+       -0.111
+      ],
+      [
+       0.08,
+       1.38,
+       -0.158
+      ],
+      [
+       0.085,
+       1.26,
+       -0.1572
+      ]
+     ],
+     "stiff": 24,
+     "damp": 4.0,
+     "grav": 0.4,
+     "slack": 0.04,
+     "limit": 35
+    },
+    {
+     "name": "ghillie_pkb",
+     "parent": "chest",
+     "joint": 21,
+     "pts": [
+      [
+       -0.06,
+       1.4,
+       -0.1247
+      ],
+      [
+       -0.07,
+       1.3,
+       -0.1553
+      ],
+      [
+       -0.075,
+       1.19,
+       -0.1523
+      ]
+     ],
+     "stiff": 24,
+     "damp": 4.0,
+     "grav": 0.4,
+     "slack": 0.04,
+     "limit": 35
+    },
+    {
+     "name": "ghillie_bk",
+     "parent": "armL",
+     "joint": 23,
+     "pts": [
+      [
+       0.17,
+       1.52,
+       0.0
+      ],
+      [
+       0.21,
+       1.43,
+       -0.005
+      ],
+      [
+       0.225,
+       1.34,
+       -0.01
+      ]
+     ],
+     "stiff": 24,
+     "damp": 4.0,
+     "grav": 0.4,
+     "slack": 0.04,
+     "limit": 35
+    }
+   ],
+   "texBytes": 205504
+  },
+  "f1": {
+   "glb": "f1.glb",
+   "lods": [
+    "f1_lod0",
+    "f1_lod1"
+   ],
+   "tris": [
+    12714,
+    5085
+   ],
+   "verts": [
+    8129,
+    3775
+   ],
+   "detail": {
+    "head": 3500,
+    "hand": 1948,
+    "male_casualsuit04": 1674,
+    "shoes03": 1300,
+    "eye": 172,
+    "topi": 420,
+    "topi_pita": 64,
+    "topi_daun": 120,
+    "ghillie_pk0": 208,
+    "ghillie_pk1": 208,
+    "ghillie_pkb0": 144,
+    "ghillie_pkb1": 144,
+    "ghillie_bk0": 112,
+    "ghillie_bk1": 112,
+    "ghillie_tudung": 224,
+    "matras": 220,
+    "matras_tali": 56,
+    "gaiter_L": 168,
+    "gaiter_tali_L": 112,
+    "gaiter_R": 168,
+    "gaiter_tali_R": 112
+   },
+   "glbBytes": 493104,
+   "albedo": "f1_albedo.webp",
+   "normal": "f1_normal.webp",
+   "orm": "f1_orm.webp",
+   "springs": [
+    {
+     "name": "ghillie_pk",
+     "parent": "chest",
+     "joint": 19,
+     "pts": [
+      [
+       0.07,
+       1.5,
+       -0.1169
+      ],
+      [
+       0.08,
+       1.38,
+       -0.1429
+      ],
+      [
+       0.085,
+       1.26,
+       -0.1215
+      ]
+     ],
+     "stiff": 24,
+     "damp": 4.0,
+     "grav": 0.4,
+     "slack": 0.04,
+     "limit": 35
+    },
+    {
+     "name": "ghillie_pkb",
+     "parent": "chest",
+     "joint": 21,
+     "pts": [
+      [
+       -0.06,
+       1.4,
+       -0.1173
+      ],
+      [
+       -0.07,
+       1.3,
+       -0.1237
+      ],
+      [
+       -0.075,
+       1.19,
+       -0.1235
+      ]
+     ],
+     "stiff": 24,
+     "damp": 4.0,
+     "grav": 0.4,
+     "slack": 0.04,
+     "limit": 35
+    },
+    {
+     "name": "ghillie_bk",
+     "parent": "armL",
+     "joint": 23,
+     "pts": [
+      [
+       0.17,
+       1.52,
+       0.0
+      ],
+      [
+       0.21,
+       1.43,
+       -0.005
+      ],
+      [
+       0.225,
+       1.34,
+       -0.01
+      ]
+     ],
+     "stiff": 24,
+     "damp": 4.0,
+     "grav": 0.4,
+     "slack": 0.04,
+     "limit": 35
+    }
+   ],
+   "texBytes": 205962
+  },
+  "m2": {
+   "glb": "m2.glb",
+   "lods": [
+    "m2_lod0",
+    "m2_lod1"
+   ],
+   "tris": [
+    12921,
+    5148
+   ],
+   "verts": [
+    8241,
+    3845
+   ],
+   "detail": {
+    "head": 3500,
+    "hand": 2156,
+    "male_casualsuit04": 1692,
+    "shoes03": 1299,
+    "eye": 172,
+    "topi": 420,
+    "topi_pita": 64,
+    "topi_daun": 120,
+    "ghillie_pk0": 208,
+    "ghillie_pk1": 208,
+    "ghillie_pkb0": 144,
+    "ghillie_pkb1": 144,
+    "ghillie_bk0": 96,
+    "ghillie_bk1": 112,
+    "ghillie_tudung": 224,
+    "matras": 220,
+    "matras_tali": 56,
+    "gaiter_L": 168,
+    "gaiter_tali_L": 112,
+    "gaiter_R": 168,
+    "gaiter_tali_R": 112
+   },
+   "glbBytes": 500548,
+   "albedo": "m2_albedo.webp",
+   "normal": "m2_normal.webp",
+   "orm": "m2_orm.webp",
+   "springs": [
+    {
+     "name": "ghillie_pk",
+     "parent": "chest",
+     "joint": 19,
+     "pts": [
+      [
+       0.07,
+       1.5,
+       -0.1148
+      ],
+      [
+       0.08,
+       1.38,
+       -0.1608
+      ],
+      [
+       0.085,
+       1.26,
+       -0.1608
+      ]
+     ],
+     "stiff": 24,
+     "damp": 4.0,
+     "grav": 0.4,
+     "slack": 0.04,
+     "limit": 35
+    },
+    {
+     "name": "ghillie_pkb",
+     "parent": "chest",
+     "joint": 21,
+     "pts": [
+      [
+       -0.06,
+       1.4,
+       -0.1285
+      ],
+      [
+       -0.07,
+       1.3,
+       -0.1585
+      ],
+      [
+       -0.075,
+       1.19,
+       -0.1561
+      ]
+     ],
+     "stiff": 24,
+     "damp": 4.0,
+     "grav": 0.4,
+     "slack": 0.04,
+     "limit": 35
+    },
+    {
+     "name": "ghillie_bk",
+     "parent": "armL",
+     "joint": 23,
+     "pts": [
+      [
+       0.17,
+       1.52,
+       0.0
+      ],
+      [
+       0.21,
+       1.43,
+       -0.005
+      ],
+      [
+       0.225,
+       1.34,
+       -0.01
+      ]
+     ],
+     "stiff": 24,
+     "damp": 4.0,
+     "grav": 0.4,
+     "slack": 0.04,
+     "limit": 35
+    }
+   ],
+   "texBytes": 208420
+  },
+  "f2": {
+   "glb": "f2.glb",
+   "lods": [
+    "f2_lod0",
+    "f2_lod1"
+   ],
+   "tris": [
+    12758,
+    5090
+   ],
+   "verts": [
+    8151,
+    3783
+   ],
+   "detail": {
+    "head": 3500,
+    "hand": 1964,
+    "male_casualsuit04": 1702,
+    "shoes03": 1300,
+    "eye": 172,
+    "topi": 420,
+    "topi_pita": 64,
+    "topi_daun": 120,
+    "ghillie_pk0": 208,
+    "ghillie_pk1": 208,
+    "ghillie_pkb0": 144,
+    "ghillie_pkb1": 144,
+    "ghillie_bk0": 112,
+    "ghillie_bk1": 112,
+    "ghillie_tudung": 224,
+    "matras": 220,
+    "matras_tali": 56,
+    "gaiter_L": 168,
+    "gaiter_tali_L": 112,
+    "gaiter_R": 168,
+    "gaiter_tali_R": 112
+   },
+   "glbBytes": 494360,
+   "albedo": "f2_albedo.webp",
+   "normal": "f2_normal.webp",
+   "orm": "f2_orm.webp",
+   "springs": [
+    {
+     "name": "ghillie_pk",
+     "parent": "chest",
+     "joint": 19,
+     "pts": [
+      [
+       0.07,
+       1.5,
+       -0.117
+      ],
+      [
+       0.08,
+       1.38,
+       -0.142
+      ],
+      [
+       0.085,
+       1.26,
+       -0.1203
+      ]
+     ],
+     "stiff": 24,
+     "damp": 4.0,
+     "grav": 0.4,
+     "slack": 0.04,
+     "limit": 35
+    },
+    {
+     "name": "ghillie_pkb",
+     "parent": "chest",
+     "joint": 21,
+     "pts": [
+      [
+       -0.06,
+       1.4,
+       -0.1167
+      ],
+      [
+       -0.07,
+       1.3,
+       -0.1216
+      ],
+      [
+       -0.075,
+       1.19,
+       -0.124
+      ]
+     ],
+     "stiff": 24,
+     "damp": 4.0,
+     "grav": 0.4,
+     "slack": 0.04,
+     "limit": 35
+    },
+    {
+     "name": "ghillie_bk",
+     "parent": "armL",
+     "joint": 23,
+     "pts": [
+      [
+       0.17,
+       1.52,
+       0.0
+      ],
+      [
+       0.21,
+       1.43,
+       -0.005
+      ],
+      [
+       0.225,
+       1.34,
+       -0.01
+      ]
+     ],
+     "stiff": 24,
+     "damp": 4.0,
+     "grav": 0.4,
+     "slack": 0.04,
+     "limit": 35
+    }
+   ],
+   "texBytes": 207176
+  }
+ },
+ "pocket": [
+  0.0,
+  0.025
+ ],
+ "hideHair": true,
+ "hideHelmet": true,
+ "hideVest": true,
+ "hidePack": false,
+ "glove": "#3b2d1c",
+ "far": {
+  "shirt": "#4d5c2d",
+  "sleeve": "#4d5c2d",
+  "pants": "#4d5c2d",
+  "glove": "#3b2d1c",
+  "cuff": "#2c371c",
+  "inner": "#59613a"
+ },
+ "thumb": "thumb.webp",
+ "spring": true,
+ "mech": [],
+ "emis": null,
+ "fp": null,
+ "fit": {
+  "m1": {},
+  "f1": {},
+  "m2": {},
+  "f2": {}
+ },
+ "credits": [
+  {
+   "asset": "male_casualsuit04",
+   "author": "MakeHuman community",
+   "license": "CC0",
+   "pack": "makehuman_system_assets_cc0",
+   "url": "http://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip",
+   "use": "geometri pakaian (warna & motif dibuat ulang)"
+  },
+  {
+   "asset": "male_casualsuit04",
+   "author": "MakeHuman community",
+   "license": "CC0",
+   "pack": "makehuman_system_assets_cc0",
+   "url": "http://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip",
+   "use": "geometri pakaian (warna & motif dibuat ulang)"
+  },
+  {
+   "asset": "shoes03",
+   "author": "MakeHuman community",
+   "license": "CC0",
+   "pack": "makehuman_system_assets_cc0",
+   "url": "http://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip",
+   "use": "geometri pakaian (warna & motif dibuat ulang)"
+  }
+ ],
+ "note": "glTF: +Y atas, menghadap +Z, kiri = +X; mesh ber-skin pada pose diam rig.js (17 tulang \"bones\"; JOINTS 19+ = ruas pegas variants.<varian>.springs, lihat rig.js SPR_BASE). _SLOT: 0 kulit, 1 tangan, 7 tetap. Albedo \u00d7 0,5 (netral tubuh v3); ORM = AO, kekasaran, logam."
+}

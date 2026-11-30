@@ -288,7 +288,7 @@ def feather(ctx, base='#d9a23a', tip='#7a1420', rough=0.36, metal=1.0, seed=0):
     return _out(ctx, alb, rough + 0.12 * (1 - barb) + 0.25 * tipm, m, 0.0012 * rachis + 0.0004 * barb * (1 - rachis), use_src_normal=False)
 
 
-def satin(ctx, col='#7a1420', rough=0.46, border=None, border_w=0.05, border_col='#c8963c', seed=0, pleat=0.0):
+def satin(ctx, col='#7a1420', rough=0.46, border=None, border_w=0.05, border_col='#c8963c', seed=0, pleat=0.0, accent=None, accent_at=None, accent2=None, accent2_at=None):
     """satin/sutra; border: fungsi(ctx) → jarak ke tepi kain (m) → pita tepi emas bermotif tumpal (segitiga) buatan"""
     P = ctx['P']
     f = fbm(P, 6.0, 3, seed)
@@ -308,6 +308,12 @@ def satin(ctx, col='#7a1420', rough=0.46, border=None, border_w=0.05, border_col
         g = np.clip(tum + line, 0, 1)
         alb = mix(alb, lin(border_col)[None] * (0.9 + 0.2 * f)[:, None], g)
         metal = g * 0.95; r = mix(r, 0.34, g); h = h + 0.0004 * g
+    if accent is not None and accent_at is not None:  # M3b-2: lajur warna (mis. garis sisi celana merah) dari topeng accent_at(ctx) 0..1
+        mk = np.clip(accent_at(ctx), 0, 1)
+        alb = mix(alb, lin(accent)[None] * (0.85 + 0.25 * f)[:, None], mk); r = mix(r, rough, mk)
+    if accent2 is not None and accent2_at is not None:  # … dan lis logam (emas) di tepinya
+        mk = np.clip(accent2_at(ctx), 0, 1)
+        alb = mix(alb, lin(accent2)[None] * (0.9 + 0.2 * f)[:, None], mk); metal = np.maximum(metal, mk * 0.95); r = mix(r, 0.34, mk)
     alb = alb * shade(ctx, 0.5)[:, None]
     return _out(ctx, alb, r, metal, h, use_src_normal=False)
 
@@ -459,6 +465,97 @@ def ijuk(ctx, col='#100c0a', col2='#2b1e15', rough=0.9, seed=0):
     return _out(ctx, alb, rough - 0.1 * strand, 0.0, 0.0005 * strand, use_src_normal=False)
 
 
+
+# ---------- Samudra (M3b-2) ----------
+def neoprene(ctx, col='#14607a', col2='#0f3c66', panel='#0a2452', garis='#eaf6f6', y0=0.45, y1=1.55, rough=0.6, seed=0):
+    """neoprena selam (buatan): dasar karet halus berbutir, gradasi vertikal col2 (bawah) → col (atas) menurut P.y, panel sisi gelap
+    (normal menghadap samping), jahitan flatlock terang (zig-zag) di batas panel. Tanpa emisi (kaustik/buih = M4)."""
+    P, N = ctx['P'], ctx['N']; n = len(P)
+    f = fbm(P, 60.0, 3, seed); g = fbm(P, 9.0, 2, seed + 4)
+    t = sstep(y0, y1, P[:, 1] + 0.06 * (g - 0.5))
+    alb = mix(np.tile(lin(col2), (n, 1)), np.tile(lin(col), (n, 1)), t) * (0.9 + 0.16 * f)[:, None]
+    side = np.abs(N[:, 0])
+    pm = sstep(0.68, 0.74, side) * (ctx['arm'] < 0.5)
+    alb = mix(alb, np.tile(lin(panel), (n, 1)) * (0.9 + 0.16 * f)[:, None], pm)
+    a, y = wrap_coords(ctx)
+    zig = np.abs(((y / 0.008) % 1) - 0.5) * 2
+    seam = sstep(0.035, 0.012, np.abs(side - 0.71) - 0.012 * zig) * (ctx['arm'] < 0.5)
+    alb = mix(alb, np.tile(lin(garis), (n, 1)), seam * 0.85)
+    alb = alb * (0.55 + 0.45 * ctx['ao'])[:, None]
+    return _out(ctx, alb, rough + 0.08 * (f - 0.5) - 0.1 * seam, 0.0, 0.0002 * f + 0.0004 * seam, use_src_normal=False)
+
+
+# ---------- Rimba (M3b-2) ----------
+def loreng_organik(ctx, cols=('#4d5c2d', '#2c371c', '#59613a', '#3b2d1c'), scale=6.0, accent=None, accent_at=None, rough=0.88, seed=0, src_k=0.55):
+    """loreng hutan bertepi lengkung (buatan): tiga lapis bercak fbm berambang (besar → kecil) di atas warna dasar, tepi tajam-lengkung,
+    di atas kain berbutir; accent (heks) + accent_at(ctx) → panel gelap (bahu/lutut) seperti digicam."""
+    P = ctx['P']; n = len(P)
+    Q = P * np.array([1.0, 0.62, 1.0])
+    alb = np.tile(lin(cols[0]), (n, 1))
+    for k, (sc, th) in enumerate(((scale, 0.56), (scale * 1.7, 0.6), (scale * 3.1, 0.66))):
+        m = fbm(Q + 0.37 * k, sc, 3, seed + 11 * k + 3)
+        alb = mix(alb, np.tile(lin(cols[1 + k]), (n, 1)), sstep(th - 0.012, th + 0.012, m))
+    f = fbm(P, 45.0, 2, seed + 40)
+    a, y = wrap_coords(ctx)
+    wv = 0.5 + 0.5 * np.sin(a * 2 * math.pi / 0.0032) * np.sin(y * 2 * math.pi / 0.0032)
+    alb = alb * (0.9 + 0.12 * f + 0.04 * wv)[:, None] * shade(ctx, src_k)[:, None]   # src_k kecil: sablon logo kaus sumber tidak tembus
+    if accent is not None and accent_at is not None:
+        mk = np.clip(accent_at(ctx), 0, 1)
+        alb = mix(alb, np.tile(lin(accent), (n, 1)) * (0.85 + 0.2 * f)[:, None] * (0.6 + 0.4 * ctx['ao'])[:, None], mk)
+    return _out(ctx, alb, rough + 0.05 * (f - 0.5), 0.0, 0.00015 * wv)
+
+
+def goni(ctx, col='#6f6142', col2='#4c4129', rough=0.95, cell=0.0045, seed=0):
+    """karung goni (buatan): anyaman kasar dua arah (benang lungsin & pakan bergantian) + serat acak; uv bagian buatan (meter)"""
+    u, v = ctx['uv'][:, 0], ctx['uv'][:, 1]
+    P = ctx['P']; n = len(P)
+    iu, iv = np.floor(u / cell), np.floor(v / cell)
+    over = ((iu + iv) % 2).astype(np.float64)
+    fu, fv = (u / cell) % 1, (v / cell) % 1
+    thread = np.where(over > 0.5, np.sin(fu * math.pi), np.sin(fv * math.pi))
+    fib = fbm(P * np.array([1.0, 3.0, 1.0]), 70.0, 2, seed + 5)
+    alb = mix(np.tile(lin(col), (n, 1)), np.tile(lin(col2), (n, 1)), np.clip(0.6 * fbm(P, 12.0, 3, seed) + 0.4 * fib, 0, 1))
+    alb = alb * (0.72 + 0.32 * thread)[:, None] * (0.55 + 0.45 * ctx['ao'])[:, None]
+    return _out(ctx, alb, rough - 0.05 * thread, 0.0, 0.0005 * thread + 0.0002 * fib, use_src_normal=False)
+
+
+def daun(ctx, col='#3f5a26', col2='#5d6b2e', tip='#6b5a2e', rough=0.75, seed=0):
+    """daun/pita ghillie (buatan): dua nada per helai dari q.x (u) + tulang daun + ujung kecokelatan; q = (u −1..1, v 0..1)"""
+    q = ctx['q']; P = ctx['P']; n = len(P)
+    u, v = q[:, 0], q[:, 1]
+    f = fbm(P, 25.0, 3, seed)
+    tone = (fbm(P, 6.0, 2, seed + 9) > 0.5).astype(np.float64)
+    alb = mix(np.tile(lin(col), (n, 1)), np.tile(lin(col2), (n, 1)), tone)
+    alb = mix(alb, np.tile(lin(tip), (n, 1)), sstep(0.7, 1.0, v) * 0.7)
+    rib = sstep(0.12, 0.03, np.abs(u))
+    alb = alb * (0.82 + 0.2 * f + 0.12 * rib)[:, None] * (0.55 + 0.45 * ctx['ao'])[:, None]
+    return _out(ctx, alb, rough, 0.0, 0.0003 * rib, use_src_normal=False)
+
+
+# ---------- Tenun Ikat (M3b-2) ----------
+def ikat(ctx, nila='#1d2a5a', karat='#a3401f', krem='#e8d9b5', period=0.07, luntur=0.12, coords=None, mask=None, base=None, rough=0.86, seed=0):
+    """tenun ikat (buatan): belah ketupat bertingkat (krem di tengah → karat → nila) berselang per baris; tepi LUNTUR = ambang motif digeser
+    derau yang memanjang searah lungsin (sumbu y) → tepi bergerigi halus searah benang. coords(ctx) → (a, y) seperti batik_parang;
+    mask(ctx) 0..1 + base (heks): motif hanya di pita (mis. dada/manset), sisanya kain polos `base`."""
+    a, y = coords(ctx) if coords else wrap_coords(ctx)
+    P = ctx['P']; n = len(P)
+    row = np.floor(y / (period * 0.75)); u = a / period + 0.5 * (row % 2)
+    fx = (u % 1) - 0.5; fy = ((y / (period * 0.75)) % 1) - 0.5
+    d = np.abs(fx) * 2 + np.abs(fy) * 2                                   # 0 pusat … 1 sudut ketupat
+    jit = (fbm(np.stack([a * 1.0, y * 0.12, P[:, 2] * 0.0], axis=1), 60.0, 3, seed + 3) - 0.5) * 2 * luntur   # derau searah lungsin
+    dd = d + jit
+    lv = np.where(dd < 0.28, 0, np.where(dd < 0.52, 1, np.where(dd < 0.62, 2, np.where(dd < 0.8, 1, 3))))   # bertingkat: krem/karat/krem tipis/karat/nila
+    pal = np.array([lin(krem), lin(karat), lin(krem), lin(nila)])
+    alb = pal[lv]
+    f = fbm(P, 40.0, 2, seed)
+    wv = 0.5 + 0.5 * np.sin(a * 2 * math.pi / 0.0026) * np.sin(y * 2 * math.pi / 0.0026)
+    if mask is not None:
+        mk = np.clip(mask(ctx), 0, 1)
+        alb = mix(np.tile(lin(base or nila), (n, 1)), alb, mk)
+    alb = alb * (0.88 + 0.14 * f + 0.05 * wv)[:, None] * shade(ctx, 0.25)[:, None]
+    return _out(ctx, alb, rough + 0.05 * (f - 0.5), 0.0, 0.0002 * wv)
+
+
 MATS = dict(ijuk=ijuk, bunga=bunga, cloth=cloth, ripstop=ripstop, knit=knit, leather=leather, nylon=nylon, flat=flat, gold=gold, steel=steel,
             batik_parang=batik_parang, feather=feather, satin=satin, wood=wood, kembang8=kembang8, poleng=poleng, topeng=topeng,
-            digicam=digicam, fleece=fleece, rubber=rubber)
+            digicam=digicam, fleece=fleece, rubber=rubber, neoprene=neoprene, loreng_organik=loreng_organik, goni=goni, daun=daun, ikat=ikat)
