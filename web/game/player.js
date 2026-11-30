@@ -846,14 +846,16 @@ export function createPlayer(ctx) {
       }
       st.camD = st.camD ? st.camD + (d - st.camD) * (1 - Math.exp(-dt * (d < st.camD && (wall || !lc) ? 30 : 5))) : d; // kamera baru mendarat bergerak pelan, KECUALI terhalang dinding (dulu ikut pelan → sempat menembus ke dalam rumah)
       camera.position.copy(pivot).addScaledVector(fwd, -st.camD).addScaledVector(right, hor ? 0.6 * st.camD / dist : 0);
-      if (st.swim && !st.dive && camera.position.y < 0.5) camera.position.y = 0.5; // berenang: kamera tetap di atas permukaan air
-      if (st.swim && st.dive) { const bed = -col.waterDepth(camera.position.x, -camera.position.z); if (camera.position.y < bed + 0.35) camera.position.y = bed + 0.35; } // menyelam: kamera tidak menembus dasar
+      if (st.swim && !st.dive && camera.position.y < 0.5 + (st.wS - WATER_S)) camera.position.y = 0.5 + (st.wS - WATER_S); // berenang: kamera tetap di atas permukaan air
+      if (st.swim && st.dive) { const bed = st.wLake ? -col.waterDepth(camera.position.x, -camera.position.z) : st.wBed; if (camera.position.y < bed + 0.35) camera.position.y = bed + 0.35; } // menyelam: kamera tidak menembus dasar
+      if (st.flood && !st.swim && camera.position.y < st.wS + 0.25) camera.position.y = st.wS + 0.25; // mengarungi banjir: kamera tidak masuk air
       camera.rotation.set(pitch, yaw + Math.PI, 0);
       return;
     }
     const bob = me.grounded ? Math.sin(char.rig.phase * 2) * 0.03 * Math.min(1, me.moveSpeed / 6) * (st.ads ? 0.3 : 1) : 0;
     st.eye = (st.eye ?? EYE) + ((st.prone ? EYE_PRONE : st.crouch ? EYE_CROUCH : EYE) - (st.eye ?? EYE)) * (1 - Math.exp(-dt * (st.prone ? 6 : 12)));
     camera.position.set(p.x, p.y + st.eye + bob, p.z);
+    if (st.flood && !st.swim && camera.position.y < st.wS + 0.2) camera.position.y = st.wS + 0.2; // tiarap di banjir dangkal: kepala di atas air
     camera.rotation.set(pitch, yaw + Math.PI, 0);
     if (st.shake > 0) { camera.rotation.x += (Math.random() - 0.5) * st.shake * 0.05; camera.rotation.y += (Math.random() - 0.5) * st.shake * 0.05; st.shake = Math.max(0, st.shake - dt * 2.5); }
   }
@@ -966,31 +968,42 @@ export function createPlayer(ctx) {
     // air: dangkal (< 1,2 m) = mengarungi (kaki di dasar, jalan pelan, senjata tetap bisa dipakai); lebih dalam = berenang
     // (senjata disimpan). Menyelam: tahan C turun ±1,5 m/dtk sampai dekat dasar, lepas = bertahan (naik pelan),
     // tahan Spasi naik. Napas berkurang selama kepala di bawah air.
-    const wdep = col.waterDepth(me.pos.x, -me.pos.z), wet = wdep >= WADE_D;
-    st.wade = wdep > 0 && !wet;
+    // banjir (ctx.floodS = tinggi permukaan banjir di atas tanah, 0 = tidak ada): semua rumus relatif ke permukaan S dan
+    // dasar bed, sehingga danau tanpa banjir (S = WATER_S, bed = −wdep) sama persis dengan dulu. Danau: dasar = −wdep;
+    // darat: dasar = lantai di bawah kaki (lantai 2 di atas air = kering).
+    const wdep = col.waterDepth(me.pos.x, -me.pos.z), fS = ctx.floodS ? ctx.floodS(me.pos.x, -me.pos.z) : 0, lake = wdep > 0;
+    const S = lake ? Math.max(WATER_S, fS) : fS, dS = S - WATER_S;
+    const bed = lake ? -wdep : fS > 0 ? col.floorAt(me.pos.x, -me.pos.z, me.pos.y) : 0;
+    const dep = lake ? wdep + (S - WATER_S) : fS > 0 ? S - bed : 0, wet = dep >= WADE_D;
+    st.wade = lake ? dep > 0 && !wet : dep > 0.15 && !wet;
+    st.flood = !lake && dep > 0 ? dep : 0; // kedalaman banjir di kaki (laju mengarungi, sikap, kamera)
+    st.wS = S; st.wBed = bed; st.wLake = lake;
+    if (st.flood > 0.35 && st.prone && !me.down) { setProne(false); hud.flash('Air terlalu dalam'); } // tiarap ditolak di air > 0,35 m
+    if (st.flood > 0.7 && st.crouch && !st.swim) { st.crouch = false; hud.flash('Air terlalu dalam'); } // jongkok ditolak di air > 0,7 m
     if (wet !== st.swim) {
       st.swim = wet;
       if (wet) { Object.assign(st, { prone: false, crouch: false, ads: false, firing: false, reloadEnd: 0, healEnd: 0, sprint: false, dive: false }); vm.show(null); audio.splash(0.6); hud.toast('Berenang · tahan C menyelam · tahan Spasi naik'); }
-      else { st.dive = false; me.pos.y = -wdep; me.vy = 0; me.grounded = true; vm.show(w ? w.inst.kind : null); st.switchEnd = now + 0.6; }
+      else { st.dive = false; me.pos.y = bed; me.vy = 0; me.grounded = true; vm.show(w ? w.inst.kind : null); st.switchEnd = now + 0.6; }
     }
-    const eyeUnder = st.swim && me.pos.y + EYE < WATER_S - 0.05;
+    const eyeUnder = st.swim && me.pos.y + EYE < S - 0.05;
     st.breath = eyeUnder ? Math.max(0, st.breath - dt / BREATH) : Math.min(1, st.breath + dt / 4);
     if (st.swim) {
       if (st.breath <= 0) combat.damage(me, 9 * dt, 'drown', null, null);
-      const minY = -wdep - 1.0; // mata tetap ±0,6 m di atas dasar
+      const minY = bed - 1.0; // mata tetap ±0,6 m di atas dasar
       if (st.dive) {
         st.diveY = st.diveY ?? me.pos.y;
         st.diveY += (keys.up ? 2.0 : keys.dn ? -1.5 : 0.12) * dt;
-        st.diveY = Math.max(minY, Math.min(SWIM_Y, st.diveY));
-        if (st.diveY >= SWIM_Y - 0.02 && !keys.dn) st.dive = false; // sampai permukaan
+        st.diveY = Math.max(minY, Math.min(SWIM_Y + dS, st.diveY));
+        if (st.diveY >= SWIM_Y + dS - 0.02 && !keys.dn) st.dive = false; // sampai permukaan
       }
-      const ty = st.dive ? st.diveY : SWIM_Y;
+      const ty = st.dive ? st.diveY : SWIM_Y + dS;
       me.pos.y += (ty - me.pos.y) * (1 - Math.exp(-dt * 4));
       if (me.pos.y < minY) me.pos.y = minY;
       me.grounded = true; me.vy = 0;
       st.ads = false; st.firing = false;
     } else st.diveY = null;
-    me.swim = st.swim; me.dive = st.swim && me.pos.y + EYE < -0.9; // > ±1 m di bawah permukaan: bot tidak melihat
+    me.swim = st.swim; me.dive = st.swim && me.pos.y + EYE < -0.9 + dS; // > ±1 m di bawah permukaan: bot tidak melihat
+    me.wS = st.swim && !lake ? S - 0.01 : undefined; // permukaan banjir untuk peluru (main.js fire); danau: 0,07 tetap
     let ix = keys.right - keys.left, iz = keys.fwd - keys.back;
     const il = Math.hypot(ix, iz);
     if (il > 1) { ix /= il; iz /= il; }
@@ -1003,7 +1016,7 @@ export function createPlayer(ctx) {
     if (sprint && st.firing) st.sprint = false;
     const lk = ctx.modeLock ? ctx.modeLock() : 0; // mode arena: bit 1 = tidak boleh bergerak, bit 2 = tidak boleh menembak (hitung mundur)
     const spK = lk & 1 ? 0 : st.revive ? 0 : me.down ? (me.reviver && me.reviver.reviving === me ? 0 : 0.8) : 1; // pengali kecepatan (tumbang merangkak 0,9 m/dtk)
-    const sp = spK * (st.swim ? (st.dive ? SPEED.dive : st.sprint && iz > 0 ? SPEED.swimFast : SPEED.swim) : st.prone ? (now < st.stanceT ? 0 : SPEED.prone * (healing ? 0 : 1)) : (sprint ? SPEED.sprint : st.crouch ? SPEED.crouch : st.ads || healing ? SPEED.ads : SPEED.walk)) * (st.wade ? 0.6 : 1); // mengarungi: pelan
+    const sp = spK * (st.swim ? (st.dive ? SPEED.dive : st.sprint && iz > 0 ? SPEED.swimFast : SPEED.swim) : st.prone ? (now < st.stanceT ? 0 : SPEED.prone * (healing ? 0 : 1)) : (sprint ? SPEED.sprint : st.crouch ? SPEED.crouch : st.ads || healing ? SPEED.ads : SPEED.walk)) * (st.wade ? (st.flood && st.flood < 0.5 ? 0.8 : 0.6) : 1); // mengarungi: pelan (banjir dangkal < 0,5 m: × 0,8)
     fwd.set(Math.sin(st.yaw), 0, Math.cos(st.yaw));
     right.set(-Math.cos(st.yaw), 0, Math.sin(st.yaw));
     const tx = (fwd.x * iz + right.x * ix) * sp, tz = (fwd.z * iz + right.z * ix) * sp;

@@ -15,6 +15,8 @@ import { loadFurniture, createFurniture } from '../map/furniture.js';
 import { makeMapImage, BigMap } from '../map/mapview.js';
 import { WEAPONS, createEffects, spreadDir, falloff, AMMO_CAP, magCap } from './weapons.js';
 import { createZone } from './zone.js';
+import { createFlood, readCuaca, loadPeilOnce, peilLoaded, NAMES as CUACA_NAMES } from './flood.js'; // zona banjir (royale.cuaca ≠ cerah)
+import { createFloodUI } from './floodui.js';
 import { createBorder } from './border.js';
 import { createLoot, bagWeight, bagCap, armorHp, armorPct, giveWeapon } from './loot.js';
 import { createBots, DIFFICULTY } from './bots.js';
@@ -161,6 +163,7 @@ function start(D, realAssets, envAssets, furnAssets) {
     runOver: (a, dmg, driver, v) => damage(a, dmg, 'run', driver && driver !== a ? driver : null, { def: { short: v.def.short } }),
     explode: (x, y, h, R, maxDmg, attacker, v) => explode(x, y, h, R, maxDmg, attacker, v),
     ejectBot: (b, v) => { vehicles.exit(v, b); bots.ejected(b); },
+    floodD: (x, y) => (flood ? flood.D(x, y) : 0), floodOn: () => !!flood, // zona banjir: kedalaman di atas tanah (juga di jalan)
     onFlood: () => { hud.message('Mesin mati terendam air', 'Kendaraan tidak bisa dipakai lagi · turun dengan F', 'warn'); audio.beep(true); },
     onBurn: () => { hud.message('Kendaraan terbakar!', 'Turun sekarang (F) sebelum meledak', 'warn'); audio.beep(true); },
   });
@@ -179,6 +182,8 @@ function start(D, realAssets, envAssets, furnAssets) {
   // mode permainan (game/modes/): BR tetap di berkas ini; mode lain = aturan M dari MODES[id].create(env) saat laga mulai
   const BR = { id: 'br', br: true };
   let modeId = storedMode(), M = BR;
+  let flood = null, floodUI = null; // zona banjir: hanya laga BR dengan royale.cuaca ≠ cerah (startFlood)
+  if (readCuaca() !== 'cerah') loadPeilOnce();
   const fx = createEffects(scene, (() => { const v = createViewModelTex(); return v; })());
   function createViewModelTex() { // tekstur kilatan moncong untuk bot (sama seperti milik pemain)
     const cv = document.createElement('canvas');
@@ -255,7 +260,8 @@ function start(D, realAssets, envAssets, furnAssets) {
         const mult = hit.part === 'head' ? 2.1 : hit.part === 'legs' ? 0.85 : 1;
         // peluru di dalam air cepat kehilangan tenaga: tanpa kerusakan setelah menembus ±1,5 m air
         let wat = 1;
-        if (hit.a.swim && origin.y + d.y * hit.t < 0.07) { const tIn = origin.y > 0.07 && d.y < 0 ? (0.07 - origin.y) / d.y : 0; wat = Math.max(0, 1 - (hit.t - tIn) / 1.5); }
+        const wY = hit.a.wS ?? 0.07; // permukaan air di sasaran (banjir: lebih tinggi dari danau)
+        if (hit.a.swim && origin.y + d.y * hit.t < wY) { const tIn = origin.y > wY && d.y < 0 ? (wY - origin.y) / d.y : 0; wat = Math.max(0, 1 - (hit.t - tIn) / 1.5); }
         if (wat > 0) damage(hit.a, def.dmg * falloff(def, hit.t) * mult * wat, hit.part, shooter, w);
         fx.burst(end, wat > 0 ? 'hit' : 'dust', 7);
       } else if (tw < def.maxRange) fx.burst(end, rayOut.b === -1 ? 'dust' : 'wall', 6);
@@ -311,7 +317,7 @@ function start(D, realAssets, envAssets, furnAssets) {
       else t[ak + 'Hp'] = left;
     }
     if (attacker && !attacker.isPlayer && part !== 'blast' && part !== 'run') dmg *= t.isPlayer ? DIFFICULTY[diff].dmgToPlayer : (M.botDmg ?? 0.5); // antar-bot dilunakkan supaya ronde tidak cepat habis
-    if (t.down && part !== 'bleed') dmg *= 0.6; // yang tumbang lebih tahan (perlu beberapa tembakan untuk menghabisi)
+    if (t.down && part !== 'bleed' && part !== 'drown') dmg *= 0.6; // yang tumbang lebih tahan (perlu beberapa tembakan untuk menghabisi)
     t.hp -= dmg;
     if (attacker) attacker.dmg += dmg;
     if (part !== 'zone' && part !== 'bleed') t.pose.hit = 1;
@@ -377,6 +383,7 @@ function start(D, realAssets, envAssets, furnAssets) {
     for (let i = downed.length - 1; i >= 0; i--) {
       const t = downed[i];
       if (!t.alive) { downed.splice(i, 1); continue; }
+      if (flood && t.state === 'ground' && flood.S(t.pos.x, -t.pos.z) - t.pos.y >= 0.6) { damage(t, 4 * dt, 'drown', null, null); if (!t.alive) continue; } // tumbang di banjir ≥ 0,6 m: tenggelam
       const r = t.reviver;
       const ok = r && r.alive && !r.down && r.reviving === t && r.state === 'ground' && Math.hypot(r.pos.x - t.pos.x, r.pos.z - t.pos.z) < REVIVE_R + 0.4 && Math.abs(r.pos.y - t.pos.y) < 1.6;
       if (ok) { t.reviveT += dt; if (t.reviveT >= REVIVE_T) revive(t, r); continue; }
@@ -580,7 +587,9 @@ function start(D, realAssets, envAssets, furnAssets) {
 
   let player = null;
   const nades = createNades({ scene, col, camera, renderer, fx, particles: createParticles, now: () => now, explode: (x, y, h, R, dmg, attacker) => explode(x, y, h, R, dmg, attacker, null, NADE_HIT) });
-  const bots = createBots({ scene, col, D, inArea, zone, loot, combat, agents, makeAgent, vehicles, grass, homes, nades, viewYaw: () => (player ? player.st.yaw : 0), now: () => now, playerBusy: () => !!(player && (player.st.reloadEnd || player.st.healEnd)) }, BOTS);
+  const bots = createBots({ scene, col, D, inArea, zone, loot, combat, agents, makeAgent, vehicles, grass, homes, nades,
+    floodD: (x, y) => (flood ? flood.D(x, y) : 0), floodSoon: (x, y) => (flood ? flood.soon(x, y, 30) : 0), floodOn: () => !!flood, // zona banjir
+    viewYaw: () => (player ? player.st.yaw : 0), now: () => now, playerBusy: () => !!(player && (player.st.reloadEnd || player.st.healEnd)) }, BOTS);
   // ---------- Regu berisi 4: pemain + 3 bot pertama = regu 0 (rekan); 96 bot lain = 24 regu lawan ----------
   const squads = [];
   for (const a of agents) {
@@ -617,6 +626,7 @@ function start(D, realAssets, envAssets, furnAssets) {
     nadeCook: (left) => nades.cook(left),
     nadeAim: (o, v) => nades.aim(o, v),
     scene, camera, renderer, col, loot, combat, hud, agent: me, inArea, areaCenter: center, vehicles, agents,
+    floodS: (x, y) => (flood ? flood.S(x, y) : 0), // zona banjir: tinggi permukaan di atas tanah (0 = kering / cerah)
     now: () => now,
     enterVehicle(v) {
       if (me.down) return;
@@ -892,6 +902,7 @@ function start(D, realAssets, envAssets, furnAssets) {
     if (col.resetDoors) col.resetDoors(); // semua pintu rumah tertutup di awal pertandingan
     bots.setDifficulty(diff);
     bots.planJumps(flight.path, flight.dur);
+    startFlood();
     plane.visible = true;
     plane.rotation.y = Math.atan2(flight.dir[0], -flight.dir[1]);
     player.reset();
@@ -900,6 +911,18 @@ function start(D, realAssets, envAssets, furnAssets) {
     audio.engineLevel(1);
     if (matchHooks.onStart) matchHooks.onStart({ diff });
     hud.message('SUTERA ROYALE', (mySquad.members.length > 1 ? 'Regu ' + mySquad.members.length + ' orang' : 'Solo') + ' · bot ' + DIFFICULTY[diff].label.toLowerCase() + ' · tekan F untuk terjun · M = peta');
+  }
+  // zona banjir (game/flood.js): cuaca dikunci saat laga mulai; peil belum termuat → banjir dibuat begitu tiba selama zona
+  // masih 'pre' (startMatch tidak pernah menunggu jaringan). 'live' (ikut BFF) belum disambung: laga cerah.
+  function startFlood() {
+    const n = CUACA_NAMES.indexOf(readCuaca());
+    if (n < 1) return;
+    const make = (peil) => {
+      if (!peil || flood || phase !== 'play' || !M.br || zone.mode !== 'pre') return;
+      flood = createFlood({ scene, inArea, boundary: W.boundary, zone, peil, intensity: n, real: R, horizon, col, camera });
+      floodUI = createFloodUI({ flood, hud, mapImg, D, cuacaText: ['', 'Gerimis', 'Hujan', 'Badai'][n] + ' · cuaca laga' });
+    };
+    if (peilLoaded()) make(peilLoaded()); else loadPeilOnce().then(make);
   }
   // ringkasan pertandingan untuk lapisan meta (misi, koin): lihat game/hooks.js. Sekali per pertandingan — saat regu pemain
   // tersingkir (lalu menonton) atau saat pertandingan selesai.
@@ -918,7 +941,7 @@ function start(D, realAssets, envAssets, furnAssets) {
       kills: me.kills, knocks: stat.knocks, assists: stat.assists, revives: stat.revives, headshots: stat.headshots, damage: Math.round(me.dmg),
       surviveSec: Math.round((me.alive ? endAt : (me.diedAt || endAt)) - startedAt), matchSec: Math.round(endAt - startedAt), longestKillM: Math.round(stat.longestKillM),
       lootCount: me.looted || 0, onFootM: Math.round(stat.onFootM), drivenM: Math.round(stat.drivenM), healsUsed: stat.healsUsed, roadKills: stat.roadKills, nadeKills: stat.nadeKills, weaponKills: { ...stat.weaponKills },
-      squadKills: mySquad.members.reduce((n, m) => n + m.kills, 0), timesDowned: me.downN || 0, alive: me.alive, mode: 'br',
+      squadKills: mySquad.members.reduce((n, m) => n + m.kills, 0), timesDowned: me.downN || 0, alive: me.alive, mode: 'br', cuaca: flood ? flood.name : 'cerah',
     });
   }
   // quick = kembali ke lobi dari kartu tersingkir / menu Esc saat menonton (layar akhir langsung)
@@ -988,6 +1011,7 @@ function start(D, realAssets, envAssets, furnAssets) {
     if (st && !fpsEl.hidden) fpsEl.textContent = `${Math.round(st.fps)} FPS · ${st.ms.toFixed(1)} ms · ${post ? post.tier.label + (manual < 0 ? ' (otomatis)' : '') + ' · ' : ''}skala ${renderer.getPixelRatio().toFixed(2)}×${gov.half ? ' · ½ laju layar' : ''}`;
   }
   const UW_DEEP = new THREE.Color('#1c5a63'); // warna kabut air terdalam (8 m)
+  const FLOOD_DEEP = new THREE.Color('#2a2416'); // banjir: lumpur pekat
   const asIs = (l) => l; // pins tanpa kait mode
   function frame(t) {
     requestAnimationFrame(frame);
@@ -1027,6 +1051,7 @@ function start(D, realAssets, envAssets, furnAssets) {
       if (ev === 'shrink') { hud.message('Zona mulai menyusut!', 'Masuk ke lingkaran putih sebelum dinding ungu sampai', 'warn'); audio.beep(true); }
       if (ev === 'next') { hud.message('Zona berhenti menyusut', 'Lingkaran berikutnya ditandai · menyusut lagi dalam ' + mmss(zone.timeLeft)); audio.beep(); }
       if (ev === 'final') { hud.message('Zona habis', 'Bertahan sampai jadi yang terakhir', 'warn'); audio.beep(true); }
+      if (flood) { flood.update(dt, ev); const Fa = focusAgent(); floodUI.update(dt, Fa.pos.x, -Fa.pos.z, Fa.state === 'ground' ? flood.S(Fa.pos.x, -Fa.pos.z) - Fa.pos.y : 0); } // zona banjir
       if (me.alive && (me.state === 'ground' || me.state === 'chute' || me.state === 'drive') && zone.outside(me.pos.x, -me.pos.z) > 0) damage(me, zone.def.dps * dt, 'zone', null, null);
       if (flight) flightView.t = flight.t;
       if (M.tick) M.tick(dt, now);
@@ -1085,8 +1110,15 @@ function start(D, realAssets, envAssets, furnAssets) {
     }
     const postOn = !!post && post.tier.post;
     if (R) R.uPost.value = postOn ? 1 : 0; // daun/rumput: alfa = topeng AO hanya untuk post; tanpa post (Hemat) alfa harus utuh, kalau tidak kanvas tembus ke latar halaman (rumput tampak putih)
-    const alt = Math.max(0, camera.position.y), under = camera.position.y < 0.06 && phase === 'play' && col.waterAt(camera.position.x, -camera.position.z);
-    if (under) { // di bawah air: kabut hijau-toska yang makin gelap & pendek seiring kedalaman (pandang ±25 → 17 m), tanpa langit
+    const alt = Math.max(0, camera.position.y), fC = flood && phase === 'play' ? flood.S(camera.position.x, -camera.position.z) : 0; // banjir di kamera
+    const fUnder = fC > 0.08 && camera.position.y < fC - 0.02;
+    const under = fUnder || camera.position.y < 0.06 && phase === 'play' && col.waterAt(camera.position.x, -camera.position.z);
+    if (fUnder) { // di bawah air banjir: keruh cokelat, pandang pendek
+      const k = Math.min(1, Math.max(0, (fC - camera.position.y) / 3));
+      scene.fog.color.set('#5f5236').lerp(FLOOD_DEEP, k);
+      scene.fog.near = 0.3; scene.fog.far = 9 - k * 4;
+      if (scene.background && scene.background.isColor) scene.background.copy(scene.fog.color);
+    } else if (under) { // di bawah air: kabut hijau-toska yang makin gelap & pendek seiring kedalaman (pandang ±25 → 17 m), tanpa langit
       const k = Math.min(1, Math.max(0, -camera.position.y / 8));
       scene.fog.color.set('#4ea6a1').lerp(UW_DEEP, k);
       scene.fog.near = 0.8; scene.fog.far = 27 - k * 10;

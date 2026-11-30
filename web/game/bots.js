@@ -259,6 +259,8 @@ export function createBots(ctx, n = 50) {
   const G = buildGraph(ctx.D, col);
   const nav = createNav(col, ctx.homes || null); // pintu & celah sekat rumah = titik wakil sel grid
   const homes = ctx.homes || null; // tata letak gedung (tangga rumah 2 lantai)
+  // zona banjir (main.js): kedalaman banjir di atas tanah sekarang / 30 dtk lagi; FON() = ada banjir di laga ini (cerah: tidak)
+  const FD = ctx.floodD || (() => 0), FS = ctx.floodSoon || (() => 0), FON = ctx.floodOn || (() => false);
   let RULES = {}; // aturan mode arena (setRules); kosong = perilaku BR
   let budget = 0, frameT0 = 0; // jatah pencarian jalur/perlindungan per frame (biar tidak tersendat): jumlah & waktu (≤ 3 ms)
   const spend = () => (budget > 0 && performance.now() - frameT0 < 3 ? (budget--, true) : false);
@@ -732,12 +734,25 @@ export function createBots(ctx, n = 50) {
     if (Math.hypot(a.goal[0] - x, a.goal[1] - y) < 0.6) { a.nav = null; return null; }
     return a.goal;
   }
+  // banjir: simpul jalan terdekat (≤ 250 m, di dalam lingkaran berikut) yang 30 dtk lagi tergenang ≤ 0,15 m
+  function dryNode(x, y) {
+    const z = zone.next || zone.cur;
+    let best = null, bd = 250;
+    for (let i = 0; i < G.N; i++) {
+      if (G.comp[i] !== G.main) continue;
+      const nx = G.X[i], ny = G.Y[i], d = Math.abs(nx - x) + Math.abs(ny - y);
+      if (d > bd * 1.42 || Math.hypot(nx - x, ny - y) >= bd || Math.hypot(nx - z.x, ny - z.y) > z.r * 0.9 || FS(nx, ny) > 0.15) continue;
+      bd = Math.hypot(nx - x, ny - y); best = [nx, ny];
+    }
+    return best;
+  }
   function roamDest(b) {
     if (RULES.roam) { const r = RULES.roam(b); if (r) return r; } // mode arena: tujuan jelajah dari arena
     const z = zone.next || zone.cur;
     for (let k = 0; k < 30; k++) {
       const i = Math.random() * G.N | 0, x = G.X[i], y = G.Y[i];
       if (G.comp[i] !== G.main) continue;
+      if (k < 20 && FON() && FS(x, y) > 0.3) continue; // banjir: tujuan jelajah di tanah yang tetap kering
       const inZ = Math.hypot(x - z.x, y - z.y) < z.r * 0.8;
       const near = Math.hypot(x - b.pos.x, y + b.pos.z) < 420;
       if (inZ && (near || k > 20)) return [x, y];
@@ -1568,6 +1583,12 @@ export function createBots(ctx, n = 50) {
     if (L0 && L0.ai && L0.ai.wdN >= 3 && now - L0.ai.wdAt < 6) { a.soloUntil = now + 20; L0 = null; } // pemimpin macet berulang: jalan sendiri dulu
     const L = L0 && zone.outside(x, y) > 0 && b.hp < 55 && zone.outside(L0.pos.x, -L0.pos.z) > 0 ? null : L0;
     if (L && followThink(b, L, now)) return;
+    // banjir: berdiri di air > 0,5 m (atau 30 dtk lagi > 0,9 m) dan tidak bertempur → ke simpul jalan kering terdekat
+    if (FON() && a.mode !== 'fight' && a.mode !== 'zone' && now > (a.floodAt || 0) && (FD(x, y) - Math.max(0, b.pos.y) > 0.5 || FS(x, y) > 0.9)) {
+      a.floodAt = now + 4;
+      const d = dryNode(x, y);
+      if (d) { a.mode = 'zone'; a.item = null; go(b, d[0], d[1], SKILL.sprint); return; }
+    }
     // zona: keluar dari zona berikutnya → bergerak masuk (yang pintar berangkat lebih awal)
     const z = zone.next || zone.cur;
     const dz = Math.hypot(x - z.x, y - z.y), outNext = dz > z.r * 0.92, outCur = zone.outside(x, y) > -5;
@@ -1804,6 +1825,13 @@ export function createBots(ctx, n = 50) {
     if (now < a.dodgeUntil) { tx = x + a.dodgeX * 5; ty = y + a.dodgeY * 5; speed = SKILL.sprint + 0.5; }
     let mx = 0, my = 0;
     if (tx !== null) { const dx = tx - x, dy = ty - y, d = Math.hypot(dx, dy); if (d > 0.25) { mx = dx / d * speed; my = dy / d * speed; } }
+    if (FON() && b.state === 'ground') { // banjir: mengarungi × 0,8 / × 0,6; ≥ 1,2 m berenang 2,2 m/dtk (tanpa senjata)
+      const S = FD(x, y), dep = b.swim ? S : S - Math.max(0, b.pos.y), sw = dep >= 1.2;
+      if (sw) { const m = Math.hypot(mx, my); if (m > 2.2) { mx *= 2.2 / m; my *= 2.2 / m; } }
+      else if (dep > 0.15) { const kf = dep > 0.5 ? 0.6 : 0.8; mx *= kf; my *= kf; }
+      if (sw !== !!b.swim) { b.swim = sw; if (sw) { b.crouch = false; b.prone = false; b.reloadEnd = 0; b.healEnd = 0; } else a.swimOut = now + 0.6; }
+      b.fS = S; b.wS = sw ? S - 0.01 : undefined;
+    } else if (b.swim) { b.swim = false; b.wS = undefined; }
     // tabrakan & macet
     const sp = b.vel, k = 1 - Math.exp(-dt * 8);
     sp.x += (mx - sp.x) * k;
@@ -1841,6 +1869,7 @@ export function createBots(ctx, n = 50) {
     if (Math.abs(r.x - a.anX) > 2.5 || Math.abs(r.y - a.anY) > 2.5 || Math.abs(b.pos.y - a.anH) > 1.2) { a.anX = r.x; a.anY = r.y; a.anH = b.pos.y; a.anW = 0; }
     else if (navMove && (a.anW += dt) > WD_T) unstick(b, now);
     if (b.state === 'ground') { const fl = col.floorAt(r.x, r.y, ay); b.pos.y = fl >= ay - 0.45 ? fl : Math.max(fl, ay - 8 * dt); } // ikuti tangga / lantai 2, jatuh dari tepi
+    if (b.swim) b.pos.y = b.fS - 1.38; // berenang di banjir: kepala di permukaan (SWIM_Y pemain relatif ke permukaan)
     // arah hadap: ke musuh (bidik), ke posisi terakhir musuh (siap tembak), atau ke arah jalan; diam = lihat sekeliling
     let face = null;
     if (b.reviving) face = Math.atan2(b.reviving.pos.x - b.pos.x, b.reviving.pos.z - b.pos.z);
@@ -1866,7 +1895,7 @@ export function createBots(ctx, n = 50) {
       if (a.tac !== 'engage') b.prone = false;
     }
     // tinju: sudah menempel & menghadap lawan → pukul (jeda antar pukulan mengikuti tingkat kesulitan)
-    if (melee && !w && a.losOk && !b.healEnd && now >= a.reactAt && now >= a.nextShot) {
+    if (melee && !w && a.losOk && !b.healEnd && now >= a.reactAt && now >= a.nextShot && !b.swim) {
       const t = a.target;
       if (!t.alive) { endFight(b); return; }
       const dx = t.pos.x - b.pos.x, dz = t.pos.z - b.pos.z;
@@ -1880,7 +1909,7 @@ export function createBots(ctx, n = 50) {
     }
     // tembak: bidikan melebar saat baru melihat target lalu mengunci
     if (fighting && a.losOk) a.aimK *= Math.exp(-dt / SKILL.settle);
-    if (fighting && w && a.losOk && !b.reloadEnd && !b.healEnd && now >= a.reactAt && now >= a.switchAt && now >= a.nextShot && b.moveSpeed < 5.6) {
+    if (fighting && w && a.losOk && !b.reloadEnd && !b.healEnd && now >= a.reactAt && now >= a.switchAt && now >= a.nextShot && b.moveSpeed < 5.6 && !b.swim && !(now < a.swimOut)) { // berenang: senjata disimpan (kembali 0,6 dtk setelah keluar air)
       const t = a.target;
       if (!t.alive) { endFight(b); return; }
       // jangan menembak ke arah yang belum dihadapi (harus berputar dulu)
@@ -2080,10 +2109,12 @@ export function createBots(ctx, n = 50) {
           }
           p.prone = !driving && !!b.prone && b.alive;
           p.crouch = !driving && !p.prone && (b.crouch || !!b.healEnd || !!b.reviving);
+          p.swim = !!b.swim && !driving; // banjir: pose renang (rig.js), senjata tidak dipegang
           { const w0 = b.cur >= 0 && b.weapons[b.cur]; p.reload = b.reloadEnd && w0 ? 1 - (b.reloadEnd - now) / WEAPONS[w0.kind].reload : null; }
           p.heal = (!!b.healEnd || !!b.reviving) && b.alive;
           p.healKind = b.healEnd ? b.ai.healKind : null; // pose per jenis obat (rig.js): perban / P3K
           p.gunKind = b.cur >= 0 && b.weapons[b.cur] ? b.weapons[b.cur].kind : null;
+          if (p.swim) { p.armed = false; p.aim = false; p.crouch = false; p.prone = false; p.reload = null; p.heal = false; }
           // menempel dinding: sinar pendek dari dada searah hadap → senjata ditarik (rig.js TUCK); hanya bot dekat kamera
           p.tuck = p.armed && d < 60 && b.state === 'ground' && !p.prone ? clamp((TUCK_R[p.gunKind] || 0.95) - col.ray(rx, -rz, ry + (p.crouch ? 0.85 : 1.25), Math.sin(b.yaw), -Math.cos(b.yaw), 0, 1), 0, 0.4) / 0.4 : 0;
           p.sit = driving ? (b.sitKind || 'car') : null;
