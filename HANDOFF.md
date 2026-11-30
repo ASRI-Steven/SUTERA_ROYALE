@@ -1989,3 +1989,80 @@ tidak digabung disimpan sebagai tag lokal `arsip/*`.
   `git worktree add .wt/<nama> -b wip/<nama> arsip/<nama>`.
 - **Uji asap** setelah tiap gabung (fase, zona, udara, darat): 0 galat konsol.
 - **Pengganti §54.4**: Senjata M4d dan Kostum M3b-2 (kecuali Samudra) sudah di main. Alur mode baru (§54) dimulai dari main ini.
+
+## 56. Sesi 30 Nov siang (Jason + Claude, mesin Jason) — kerja yang tidak menunggu Steven; SEMUA di cabang `wip/*`, BELUM di main
+
+Mesin ini tidak punya tag `arsip/*` maupun `.wt/_tools` versi Steven (`tembus.js`, `asap.sh`, `gabung.sh`, audit tata letak).
+Alat pengganti ditulis di `.wt/_tools/` (di luar git): `serve2.mjs` (kait `__R` di `rig.js`), `tembus2.mjs`, `view.mjs`,
+`lobi_kostum.mjs`, `laga_kostum.mjs`, `laga_penuh.mjs`, `bus_gerbang.mjs`, `tempat.mjs`.
+
+- **`wip/kostum-samudra`** (`8659665`): Samudra dibangun ulang dari nol dengan skrip di main (4 varian, 2,5 MB, LOD0 ±11,7 rb),
+  `costume: true`; Tenun Ikat `spring: true` di katalog (asetnya sudah 8 rantai per varian). Termuat di lobi, Koleksi, dan laga
+  dengan 0 pesan konsol. Belum: gerbang visual Steven, potret orang ketiga di laga, uji gerak, uji kulit hijau. Kekurangan dari
+  dekat: kerah leher berupa lempeng kotak bersirip, ekor tudung di punggung, mulut dan dagu kulit terbuka.
+- **Uji tembus setelah Senjata M4** (`tembus2.mjs`, 220 kombinasi per kostum; angkanya TIDAK sebanding dengan ambang `tembus.js`
+  dan cenderung menghitung kurang, pakai untuk membandingkan dua pohon): maks cm / jumlah > 1 cm, senjata lama → M4:
+  tubuh bawaan 2,74/10 → 2,31/7; Debu Merapi 1,46/5 → 0,72/0; Merah Putih 1,37/2 → 0,73/0; Rimba 0,88/0 → 0,73/0;
+  Tenun 0,95/0 → 0,60/0; Samudra 1,12/2 → 1,04/1; Ondel 1,58/6 → 1,03/1; Kabut 1,67/6 → 1,17/2. `pocket` tidak perlu disetel
+  ulang. Yang naik: Rajawali di tubuh bawaan m1 (lari 1,47 → 2,31, siaga 0,65 → 1,57). Kain berpegas dan lengan bawah tidak diukur.
+- **`wip/gerbang-k2`**: cacat §46 bus tersangkut. `walls.mjs` `BEND_R` 9 / `BEND_DEG` 55 / `BEND_PAD` 4,5; dua gerbang melebar
+  (#847 dan #756). Bangun ulang dari main byte-identik, jadi selisih data murni dari aturan ini. Bukti hanya simulasi geometri
+  (`bus_gerbang.mjs`): bus menabrak 5 → 2 gerbang (sisa: jalan servis #633 dan #384, tidak berbelok tajam). Audit A8–A14 dan
+  bus yang dikendarai di game BELUM.
+- **Satu pertandingan penuh di main** (`laga_penuh.mjs`, headless, waktu virtual 30 Hz): selesai sendiri dalam 18,3 menit waktu
+  game, 0 pesan konsol, CPU per frame median 2,9 ms / p95 3,3 ms (bukan ukuran GPU), geometri 529 → 626. GPU gabungan dan
+  perangkat nyata tetap belum diuji.
+- **`wip/rancangan-1130`**: `docs/rancangan/2026-11-30/zona-banjir.md` dan `skinv2-m4.md` (perancang Fable, baca-saja, tidak ada
+  yang dijalankan di peramban; keputusan untuk Steven ada di §0 / §7 masing-masing, semua punya bawaan).
+- **Label "BELUM push" di judul §47–§55 usang**: `main` sudah sama dengan `origin/main` (`a5ce669`).
+- **Tidak dikerjakan**: mode baru (§54, menunggu Steven), Senjata C7b (butuh `arsip/senjata-c7` dari mesin Steven), eksekusi dua
+  rancangan baru.
+
+## 57. Sesi 30 Nov sore (Jason + Claude, mesin Jason) — eksekusi mode baru gelombang 1 + banjir Q/P0–P1; SEMUA di cabang `wip/*` (sudah push), BELUM di main
+
+Satu eksekutor Opus per alur, berurutan; satu commit per alur oleh integrator setelah diperiksa, lalu push ke origin. `royale.html` dan `?v=` tidak disentuh. Tanpa DB, tanpa panggilan layanan luar.
+Lembar gerbang dan `penilaian.txt` tiap alur ada di scratch sesi (`…/scratchpad/{mode-dm,mode-aset,banjir}/`), BELUM disalin ke
+`.wt/_shots/`. Alat baru di `.wt/_tools/` (di luar git): `mode-*.mjs`, `mode-aset-*.mjs`, `banjir-*.mjs`.
+
+- **`.wt/mode-dm` (`wip/mode-dm`, `f07876a`) — fondasi mode + Tarung Bebas/Tim, sampai gerbang.** BR tetap di `main.js` di balik `BR.br`;
+  mode lain di `web/game/modes/{index,core,ui,sfx,dm}.js` + `modes.css` + `arena/pasar8.js` (`gardu.js`/`ronda.js` stub "Segera
+  hadir"). Diubah: `web/game/{audio,bots,hooks,loot,main,player,quests,vehicles}.js`, `lobby.js`, `lobby.css`. Kait baru:
+  `bots.setRules/respawn/kit`, `b.brain`, `b.poseFx`, `b.noDoor`, `ctx.modeKey/modeUse/modeLock`, `player.respawn`, `loot.clear`,
+  `vehicles.clear`, `audio.synth`; semuanya tidak aktif di BR. Lobi: chip mode jadi tombol + modal, pilihan di `royale.mode`.
+  Tarung Bebas 10 petarung, 30 kill / 8 menit; Tarung Tim 6 lawan 6 (Ungu vs Jingga), 60 kill / 10 menit; arena Pasar Delapan
+  (−588, 238) R 85.
+  - Kriteria (eksekutor, headless): R1–R4, R6, R8 lulus; R5 dan R7 "catatan" (selisih di bawah derau antar-muat); D1–D4, D6, D7
+    lulus; **D5 GAGAL: kill antar-bot 6,0–8,0 per menit (rata 6,9; sasaran 3–6)**, bot diam 1,07–1,44 % lulus. Kinerja Tarung
+    median 2,1 ms (BR 3,0 ms).
+  - Periksa ulang integrator: diff kait dibaca; satu laga BR penuh di cabang selesai 1000,5 dtk waktu game, 0 pesan konsol,
+    median 3,34 ms (diukur saat eksekutor lain berjalan, tidak sebanding dengan 2,9 ms di §56); akhir laga Bebas dan Tim sampai
+    layar akhir, `stats.matches` tidak naik, `byMode` +1.
+  - Menyimpang dari rancangan: nilai antar-bot luka 0,4 / galat 3,0 / reaksi 0,35 + "otak arena"; penalti titik muncul diperberat
+    + 1 titik timur; 6 statistik akhir; `royale.kit`; `M` dari `world.js` diimpor sebagai `DATA_M`.
+  - Kekurangan: tirai batas berat di arena kecil (butuh kait `zone.js`); kotak KILL + panel regu BR tetap tampil di Bebas; warna
+    tim di 40 m hanya beberapa piksel (cincin kaki belum dibuat); subjudul lobi tetap "mode regu". `modes/*` belum punya entri
+    import map / cap. Belum diuji: ponsel, laga oleh manusia, suara, pratinjau BFF.
+- **`.wt/mode-aset` (`wip/mode-aset`, `70e6470`) — data arena + modeprops v1, sampai gerbang.** Hanya berkas baru:
+  `web/game/modes/arena/{prominence,palma}.js`, `tools/blender/modeprops.py`, `web/game/assets/modes/modeprops.{glb,json}`
+  (144.588 B), `preview/modes/modeprops.png` (2 MB). Segitiga: pengacau 1.128, pengacau_lod1 88, gardu_kabinet 774, kentongan 478,
+  palang 44 (semua di bawah batas §8). Audit (collider + nav game): Prominence c (−5, 1612) R 135, 28 titik bebas/terjangkau,
+  lintas sisi terlihat 0/25; Palma c (−168, 804) R 85, 16 titik `ring` tak terlihat. Digeser dari rancangan: gardu ke sumbu
+  lorong (−58,6 / 41,4; 1662), Penjaga dua kelompok, Pos Ronda (−165,5; 815). Kekurangan: R 135 memuat lapangan terbuka (garis
+  pandang panjang); nav tidak menemukan jalan dalam rumah #783 antar-pintu; kisi tutup Pengacau mirip tangga. Belum diuji: bot
+  dan mode nyata di kedua arena, lantai 2.
+- **`.wt/banjir-live` (`wip/banjir-live`, `180c20a`) — alur Q1–Q3 lulus.** `bff/internal/weather/*`, `bff/internal/gamelive/*`,
+  `Hub.Open()` di `hub.go`, `main.go`, `.env.example` (`BMKG_ADM4` kosong = BMKG tidak dipanggil, `BMKG_POLL_MINUTES`),
+  `tools/build_live_cadangan.mjs`, `web/data/alsut-live-cadangan.json` (24 kejadian fiktif), `web/game/live.js`,
+  `sql/004_EXPORT_jenis_keluhan_read_only.sql` (BELUM dijalankan; untuk Steven). `go vet` + `go test ./...` lulus luring (diulang
+  integrator). `GET /api/game/live` tanpa DB: 200, sumber `tidak-ada`. Belum: BMKG nyata (butuh izin satu `curl`), tabel
+  kategori keluhan (tebakan). Catatan: `/api/complaints` dan `/api/stream` lama tetap terbuka tanpa otentikasi.
+- **`.wt/banjir-inti` (`wip/banjir-inti`, `01f2b68`) — P0 tercatat, P1 lulus kecuali satu.** `tools/build_peil.mjs`,
+  `web/data/alsut-peil.json` (138 KB), `web/map/peil.js`, `web/game/floodsim.js`, kait `accept` di `zone.js` (zona klasik
+  bit-identik di 1.000 rangkaian). 10.000 rangkaian: gerimis dan hujan lolos; **badai: 2 laga dengan air ≥ 1,2 m mencapai
+  10,2 % (batas 10 %)**. Menyimpang: pembatas laju naik 0,6 cm/dtk, batas kedua muka air, ambang terima 60 % (rancangan 70 %),
+  pencarian sampai 48 kandidat. Garis dasar P0 (main): draw call 186 / 224 / 161 di tiga adegan, CPU ±2,0 ms, bot hidup 120 dtk
+  73 dan 81. P2 dst. menunggu `mode-dm` masuk main.
+- **Keputusan untuk Steven**: laju kill bot Tarung (terima ±7 atau kurangi pertemuan); tirai arena; panel regu di Bebas; cincin
+  kaki Tim; Prominence lingkaran atau poligon; perabot #783; sisa kasus badai + penyimpangan simulasi; izin `curl` BMKG.
+- **Belum dikerjakan**: Skin v2 M4 (langkah 0 + Rotan + Phinisi); banjir P2–P7; gelombang 2 (`mode-ronda`, `mode-gardu`);
+  Senjata C7b.
