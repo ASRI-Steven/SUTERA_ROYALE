@@ -247,6 +247,12 @@ export const VOICES = {
     vOsc(c, o, t, { f0: 110, f1: 55, dur: 0.2, g: 0.28 });
     vNoise(c, N, o, t, { type: 'lowpass', f: 380, q: 0.7, dur: 0.25, g: 0.15 });
   } },
+  ombak: { base: [0.9, 0.85, 0.6], gain: 0.6, len: 0.75, layer(c, N, o, t) { // layar phinisi: deburan ombak (noise lowpass membuncah 0,4 dtk) + lonceng kapal 880 Hz [1, 2.4, 3.8] + dentum lambung
+    vNoise(c, N, o, t, { type: 'lowpass', f: 1800, f1: 420, q: 0.6, dur: 0.42, g: 0.5, a: 0.04 });
+    vNoise(c, N, o, t + 0.02, { type: 'bandpass', f: 2600, f1: 900, q: 0.8, dur: 0.3, g: 0.16, a: 0.03, off: 0.4 });
+    vBell(c, o, t + 0.01, 880, [[1, 0.36, 0.6], [2.4, 0.14, 0.35], [3.8, 0.07, 0.2]], 0.4);
+    vOsc(c, o, t, { f0: 130, f1: 70, dur: 0.16, g: 0.3 });
+  } },
 };
 let VOICE = null;
 const VBUF = new Map(); // nama suara → AudioBuffer (pra-render) | Promise (sedang dibuat)
@@ -394,12 +400,20 @@ const FINISH = {
     tone({ t: t + 0.05, f0: 85, f1: 45, dur: 0.5, gain: 0.35 * g, type: 'sine', p });
     tone({ t: t + 0.5, f0: 196, f1: 165, dur: 1.1, gain: 0.08 * g, type: 'triangle', p });
   },
+  phinisi(t, g, p, n) { // layar terkembang: deburan panjang + derit kayu + lonceng kapal dua kali (beruntun ≥ 5: tiga kali) + dentum lambung
+    burst({ t, dur: 1.4, freq: 520, q: 0.7, gain: 0.26 * g, type: 'lowpass', p });
+    burst({ t: t + 0.5, dur: 0.9, freq: 900, q: 0.8, gain: 0.12 * g, type: 'lowpass', p });
+    tone({ t: t + 0.15, f0: 210, f1: 150, dur: 0.45, gain: 0.07 * g, type: 'sawtooth', p });
+    tone({ t: t + 0.32, f0: 180, f1: 240, dur: 0.35, gain: 0.05 * g, type: 'sawtooth', p });
+    for (let i = 0; i < (n >= 5 ? 3 : 2); i++) { tone({ t: t + 0.7 + i * 0.32, f0: 880, f1: 878, dur: 0.9, gain: 0.1 * g, type: 'sine', p }); tone({ t: t + 0.7 + i * 0.32, f0: 2112, f1: 2108, dur: 0.4, gain: 0.04 * g, type: 'sine', p }); }
+    tone({ t: t + 0.05, f0: 80, f1: 46, dur: 0.5, gain: 0.3 * g, type: 'sine', p });
+  },
 };
 
 // ---------- Kill: denting bertingkat (1 → 5+), bertema suara skin ----------
 // n = kill beruntun ke-n (nada naik tiap kill, kill ke-5+ jadi akor penuh); knock = melumpuhkan (versi pendek & redup)
 const KSTEP = [0, 3, 5, 7, 10, 12];
-const KFAM = { crystal: 'bell', chime: 'bell', pulse: 'synth', glitch: 'synth', plasma: 'synth', bonang: 'gamelan', gong: 'gamelan', garuda: 'gamelan', reog: 'gamelan', dragon: 'fire', thunder: 'storm', wayang: 'wood', auman: 'fire', angklung: 'wood', gelembung: 'water' };
+const KFAM = { crystal: 'bell', chime: 'bell', pulse: 'synth', glitch: 'synth', plasma: 'synth', bonang: 'gamelan', gong: 'gamelan', garuda: 'gamelan', reog: 'gamelan', dragon: 'fire', thunder: 'storm', wayang: 'wood', auman: 'fire', angklung: 'wood', gelembung: 'water', ombak: 'water' };
 export function killSting(n = 1, voice = null, knock = false, c = ctx, out = null, N = noise, t = null) {
   if (c === ctx && !ok()) return;
   const k = Math.max(1, Math.min(6, n | 0)), up = Math.pow(2, KSTEP[k - 1] / 12), t0 = t ?? c.currentTime;

@@ -58,13 +58,13 @@ uniform float uT, uH, uAdd, uVm;
 uniform vec4 uP3[32];
 uniform mat4 uAnchor[4];
 uniform vec4 uP0[32], uP1[32], uP2[32];
-varying vec2 vUv; varying vec4 vK; varying float vV, vN;
+varying vec2 vUv; varying vec4 vK; varying float vV, vN, vPg;
 float backOut(float x) { float y = x - 1.0; return 1.0 + 2.70158 * y * y * y + 1.70158 * y * y; }
 void main() {
   int pi = int(iD.z + 0.5);
   vec4 P0 = uP0[pi], P1 = uP1[pi], P2 = uP2[pi], P3 = uP3[pi];
   float t = uT - iA.w, life = iB.w;
-  gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vUv = vec2(0.0); vK = vec4(0.0); vV = 0.0; vN = 0.0;
+  gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vUv = vec2(0.0); vK = vec4(0.0); vV = 0.0; vN = 0.0; vPg = 0.0;
   if (t < 0.0 || t >= life || abs(P0.y - uAdd) > 0.5) return;
   if (P3.x > 0.0 && fract(sin(floor(t * P3.x) * 12.9898 + iD.w * 78.233) * 43758.5453) < 0.42) return; // kedip
   int mode = int(P0.x + 0.5);
@@ -147,18 +147,19 @@ void main() {
   if (keep <= 0.001) return;
   fade *= keep;
   gl_Position = projectionMatrix * mv;
-  vUv = iF.xy + vec2(x + 0.5, v) * iF.zw; vV = v; vN = uVm > 0.5 || dist < 4.0 ? 1.0 : 0.0;
+  float pg = step(1.5, iF.x); // atlas halaman 2: u0 dikirim + 2 (fxshapes.js rect)
+  vUv = vec2(iF.x - 2.0 * pg, iF.y) + vec2(x + 0.5, v) * iF.zw; vPg = pg; vV = v; vN = uVm > 0.5 || dist < 4.0 ? 1.0 : 0.0;
   vK = vec4(iE.x, gain, fade, diss);
 }`;
 const FS = `
-uniform sampler2D tAtlas, tPal;
+uniform sampler2D tAtlas, tAtlas2, tPal;
 uniform float uAdd, uPalH, uShade, uClear;
 uniform vec2 uRes;
 uniform vec3 uSunC, uAmb;
-varying vec2 vUv; varying vec4 vK; varying float vV, vN;
+varying vec2 vUv; varying vec4 vK; varying float vV, vN, vPg;
 float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 void main() {
-  vec4 tx = texture2D(tAtlas, vUv);
+  vec4 tx = mix(texture2D(tAtlas, vUv), texture2D(tAtlas2, vUv), step(0.5, vPg)); // vPg konstan per kartu: tanpa campuran antarhalaman
   float aa = max(fwidth(tx.r) * 0.75, 0.004), a = smoothstep(0.5 - aa, 0.5 + aa, tx.r);
   if (vK.w > 0.0) { // larut dari ujung, berbintik
     float cut = 1.12 - 1.3 * vK.w, n = h21(floor(vUv * 700.0));
@@ -204,7 +205,7 @@ export function createShapeLayer({ max = 384, atlas, vm = false }) {
   for (let i = 0; i < NP; i++) { const p = PRESETS[PNAMES[i]] || PRESETS.drift; P0.push(new THREE.Vector4(p[0], p[1], p[2], p[3])); P1.push(new THREE.Vector4(p[4], p[5], p[6], p[7])); P2.push(new THREE.Vector4(p[8], p[9], p[10], p[11])); P3.push(new THREE.Vector4(p[12] || 0, p[13] || 0, p[14] || 0, p[15] || 0)); }
   const shared = {
     uT: { value: 0 }, uH: { value: 720 }, uVm: { value: vm ? 1 : 0 }, uAnchor: { value: anchors }, uP0: { value: P0 }, uP1: { value: P1 }, uP2: { value: P2 }, uP3: { value: P3 }, uRes: { value: new THREE.Vector2(1280, 720) }, uClear: { value: vm ? 1 : 0 },
-    tAtlas: { value: atlas.tex }, tPal: { value: atlas.pal }, uPalH: { value: atlas.palRows }, uShade: { value: 1 },
+    tAtlas: { value: atlas.tex }, tAtlas2: { value: atlas.tex2 }, tPal: { value: atlas.pal }, uPalH: { value: atlas.palRows }, uShade: { value: 1 },
     uSunC: { value: new THREE.Color(0.55, 0.52, 0.46) }, uAmb: { value: new THREE.Color(0.5, 0.52, 0.56) },
   };
   const group = new THREE.Group(), meshes = [];

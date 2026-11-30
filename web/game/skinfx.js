@@ -436,8 +436,8 @@ vec3 sfSleeve(int fx, vec3 p, vec3 n, vec3 base, inout vec3 emis) {
 // nomor skin senjata (define SF_GUN): 1 karbon · 2 rimba · 3 debu merapi · 4 senja · 5 naga · 6 mega mendung · 7 kawung ·
 // 8 wayang · 9 ondel-ondel · 10 marmer · 11 kristal es · 12 neon · 13 songket · 14 pamor keris · 15 petir · 16 holografik ·
 // 17 mutiara · 18 garuda · 19 dadak merak · 20 magma · 21 plasma · 22 kayon blencong · 23 terumbu raja · 26 loreng maung · 27 bambu angklung ·
-// 34 sisik komodo · 37 lurik
-export const GUN_FX = { none: 0, karbon: 1, rimba: 2, gurun: 3, senja: 4, naga: 5, mendung: 6, kawung: 7, wayang: 8, ondel: 9, marmer: 10, es: 11, neon: 12, songket: 13, keris: 14, petir: 15, holo: 16, mutiara: 17, garuda: 18, reog: 19, magma: 20, plasma: 21, kayon: 22, terumbu: 23, maung: 26, angklung: 27, komodo: 34, lurik: 37 }; // 22–37 dipesan untuk 16 skin Skin v2 M3–M5 (urutan rancangan §4.2)
+// 34 sisik komodo · 35 anyam rotan · 37 lurik
+export const GUN_FX = { none: 0, karbon: 1, rimba: 2, gurun: 3, senja: 4, naga: 5, mendung: 6, kawung: 7, wayang: 8, ondel: 9, marmer: 10, es: 11, neon: 12, songket: 13, keris: 14, petir: 15, holo: 16, mutiara: 17, garuda: 18, reog: 19, magma: 20, plasma: 21, kayon: 22, terumbu: 23, phinisi: 24, maung: 26, angklung: 27, komodo: 34, rotan: 35, lurik: 37 }; // 22–37 dipesan untuk 16 skin Skin v2 M3–M5 (urutan rancangan §4.2)
 // cls = kelas bahan (dari nama material GLB): 1 logam telanjang (laras, bolt) · 4 logam berlapis (badan) · 2 polimer ·
 // 3 karet/gagang/magasin · 5 kayu · 9 aksen (bidikan emas dsb.)
 // p, n = posisi & normal ruang objek senjata (m; laras ke −Z). col masuk = warna asli. vdn = |N·V|.
@@ -755,6 +755,40 @@ void sfGun(int cls, vec3 p, vec3 n, float vdn, inout vec3 col, inout float metal
     else if (cls == 9) { col = ${L('#ffd0c0')}; metal = 0.4; rough = 0.2; emis = ${L('#ff8a7a')} * (0.4 + 0.9 * pow(0.5 + 0.5 * sin(T * 2.2), 4.0)) * gb; }
     emis += ${L('#19c9c0')} * sw;
   }
+#elif SF_GUN == 24 // layar phinisi (legendaris): papan jati memanjang (lebar 2,2 cm, ujung papan tiap 21 cm bergeser per papan), sambungan
+                   // gelap, pasak kuningan tiap 7 cm, serat ditarik sepanjang z; kanvas layar krem berjahitan di cls 2; lilitan tali rami
+                   // berpilin di cls 3; besi gelap; kuningan. Satin berminyak, tanpa pendar (sapuan cabut/periksa & animasi kill saja).
+                   // Serat, sambungan, dan pasak luruh ke warna rata-rata dari jauh (fwidth)
+  float kPeg = 0.0, kSeam = 0.0;
+  {
+    float ac = abs(n.y) > max(abs(n.x), abs(n.z)) ? p.x : p.y;
+    if (cls == 2) {                                                                                     // kanvas layar berjahitan
+      float sr = (ac * 0.8 + p.z * 0.6) / 0.03, sw2 = smoothstep(0.25, 0.5, fwidth(sr));
+      float seam = (1.0 - smoothstep(0.015, 0.05, abs(fract(sr) - 0.5))) * (1.0 - sw2);
+      vec2 g = uv * 700.0; float wg = smoothstep(0.25, 0.5, max(fwidth(g.x), fwidth(g.y))), wv = mix(sfN2(g), 0.5, wg);
+      col = mix(${L('#d9c79c')}, ${L('#f3e7c8')}, 0.35 + 0.5 * wv) * (1.0 - 0.3 * seam) + ${L('#fff8e6')} * fr * 0.08;
+      metal = 0.0; rough = 0.85; coat = 0.0; hgt = 0.3 * wv * (1.0 - wg) + 0.4 * seam; kSeam = seam;
+    } else if (body) {                                                                                  // papan jati
+      float pr = ac / 0.022, pi = floor(pr), pf = fract(pr);
+      float zz = p.z / 0.21 + sfH2(vec2(pi, 3.7)), bi = floor(zz), bf = fract(zz);
+      float wf = smoothstep(0.25, 0.5, max(fwidth(pr), fwidth(zz) * 6.0));
+      float sL = 1.0 - smoothstep(0.0005, 0.0014, min(pf, 1.0 - pf) * 0.022), sB = 1.0 - smoothstep(0.0007, 0.0018, min(bf, 1.0 - bf) * 0.21);
+      float pz = (fract(p.z / 0.07 + sfH2(vec2(pi, 9.1))) - 0.5) * 0.07, peg = 1.0 - smoothstep(0.0016, 0.0024, length(vec2(pz, (pf - 0.5) * 0.022)));
+      float gr = sfN2(vec2(pf * 6.0 + pi * 7.3, p.z * 14.0)), fg = mix(sfN2(vec2(pf * 40.0 + pi * 3.1, p.z * 3.0)), 0.5, wf), tn = sfH2(vec2(pi, bi));
+      vec3 teak = mix(${L('#6a3e1c')}, ${L('#a8693a')}, 0.25 + 0.4 * tn + 0.3 * gr) * (0.85 + 0.25 * fg);
+      float sm = max(sL, sB) * (1.0 - wf); peg *= 1.0 - wf;
+      col = mix(mix(mix(teak, ${L('#24140a')}, sm * 0.9), ${L('#8a5a30')}, wf), ${L('#d8a83a')}, peg);
+      metal = peg; rough = mix(0.5, 0.28, peg); coat = 0.35; hgt = (1.0 - sm) * (0.45 + 0.2 * gr) * (1.0 - wf) + peg * 0.3;
+      kPeg = peg; kSeam = sm;
+    } else if (cls == 3) {                                                                              // tali rami berpilin
+      float r = (p.z + ac * 0.6) / 0.006, fr2 = fract(r), wr = smoothstep(0.25, 0.5, fwidth(r));
+      float bump = sin(3.14159 * fr2), hair = sfN2(vec2(r * 3.0, ac * 900.0));
+      col = mix(mix(${L('#7a5a32')}, ${L('#c9a46a')}, bump * 0.7 + 0.2 * hair), ${L('#a2825a')}, wr);
+      metal = 0.0; rough = 0.9; coat = 0.0; hgt = bump * (1.0 - wr) * 0.7;
+    } else if (cls == 1) { col = ${L('#1e1a17')}; metal = 0.85; rough = 0.5; }                       // besi gelap
+    else if (cls == 9) { col = ${L('#d8a83a')}; metal = 1.0; rough = 0.25; }                          // kuningan
+    emis = ${L('#ffe0a0')} * sw;
+  }
 #elif SF_GUN == 26 // loreng maung: bulu jingga doff — loreng hitam lebar berliku & meruncing melintang laras, sisi bawah krem-putih,
                    // serat bulu halus; TIDAK menyala (hanya sapuan cabut/periksa & animasi kill)
   float kStripe = 0.0;
@@ -809,6 +843,26 @@ void sfGun(int cls, vec3 p, vec3 n, float vdn, inout vec3 col, inout float metal
     metal = 0.0; rough = 0.85; coat = 0.0; hgt = dome * (1.0 - gap) * (1.0 - far); }
   else if (cls == 1) { col = ${L('#2a2b26')}; metal = 0.8; rough = 0.55; }
   else if (cls == 9) { col = ${L('#6e6a48')}; metal = 0.4; rough = 0.62; }  // perunggu zaitun kusam (tanpa emas)
+#elif SF_GUN == 35 // anyam rotan (langka): anyaman 1/1 diagonal bilah ±7,4 mm (sel 10,5 mm sepanjang diagonal) krem-madu, tiap bilah
+                   // melengkung di atas silangan (naungan & relief di hgt), celah gelap; lilitan rotan gelap melintang di cls 3; baja
+                   // cokelat doff, kuningan. Doff, tanpa emisi. Dari jauh (fwidth > ½ sel) anyaman luruh ke warna rata-rata
+  if (body) {
+    float ac = abs(n.y) > max(abs(n.x), abs(n.z)) ? p.x : p.y;
+    vec2 w2 = vec2(ac + p.z, ac - p.z) / 0.0105, f2 = fract(w2);
+    float ov = step(0.5, fract((floor(w2.x) + floor(w2.y)) * 0.5)), wf = smoothstep(0.25, 0.5, max(fwidth(w2.x), fwidth(w2.y)));
+    float along = mix(f2.y, f2.x, ov), across = mix(f2.x, f2.y, ov), arch = sin(3.14159 * along);
+    float gap = 1.0 - smoothstep(0.05, 0.15, min(across, 1.0 - across));
+    float fib = sfN2(vec2(across * 7.0 + ov * 13.0, mix(w2.y, w2.x, ov) * 0.9));
+    vec3 c = mix(${L('#a8743a')}, ${L('#ecd08e')}, 0.25 + 0.6 * arch) * (0.86 + 0.24 * fib);
+    c = mix(c, ${L('#2e1a0c')}, gap * 0.85);
+    col = mix(c, ${L('#b48a52')}, wf);
+    metal = 0.0; rough = 0.7; coat = 0.0; hgt = (0.2 + 0.8 * arch) * (1.0 - gap) * (1.0 - wf); }
+  else if (cls == 3) { float r = p.z / 0.0055, fr2 = fract(r), wr = smoothstep(0.25, 0.5, fwidth(r));   // lilitan rotan melintang
+    float bump = sin(3.14159 * fr2), e = 1.0 - smoothstep(0.04, 0.14, min(fr2, 1.0 - fr2));
+    col = mix(mix(${L('#4a2c14')}, ${L('#7a4e26')}, bump * 0.7) * (1.0 - 0.6 * e), ${L('#4e3018')}, wr);
+    metal = 0.0; rough = 0.62; coat = 0.0; hgt = bump * (1.0 - wr) * 0.7; }
+  else if (cls == 1) { col = ${L('#3a2a1e')}; metal = 0.75; rough = 0.6; }   // baja cokelat doff
+  else if (cls == 9) { col = ${L('#b08a3a')}; metal = 1.0; rough = 0.35; }   // kuningan
 #elif SF_GUN == 37 // lurik (biasa): tenun bergaris lurus halus searah laras — lebar garis dari hash indeks garis (3 kelas), pita dasar
                    // sogan/nila, garis krem/nila/sogan/hitam; benang pakan halus melintang; doff, tanpa pendar. Dari jauh: garis luruh
                    // ke warna rata-rata pitanya (fwidth > ½ sel), lalu pita ke rata-rata tenun (tanpa kedip/bintik)
@@ -829,7 +883,7 @@ void sfGun(int cls, vec3 p, vec3 n, float vdn, inout vec3 col, inout float metal
   else if (cls == 1) { col = ${L('#26282b')}; metal = 0.8; rough = 0.62; }  // baja gelap doff
   else if (cls == 9) { col = ${L('#9c8650')}; metal = 1.0; rough = 0.55; }  // kuningan pudar
 #endif
-#if SF_GUN >= 11 && SF_GUN != 34 && SF_GUN != 37 // animasi kill (skin epik/legendaris; 34 komodo & 37 lurik tidak beranimasi): gelombang dari pegangan ke moncong, lalu pola khas skin menyala & surut
+#if SF_GUN >= 11 && SF_GUN != 34 && SF_GUN != 35 && SF_GUN != 37 // animasi kill (skin epik/legendaris; 34 komodo, 35 rotan & 37 lurik tidak beranimasi): gelombang dari pegangan ke moncong, lalu pola khas skin menyala & surut
   if (uSfK.x > 0.001) {
     float ke = uSfK.x, zf = mix(0.24, -0.9, uSfK.y), lv = 1.0 + 0.6 * uSfK.z;
     float front = exp(-pow((p.z - zf) * 16.0, 2.0)) * (1.0 - step(0.999, uSfK.y)), done = smoothstep(zf - 0.03, zf + 0.08, p.z);
@@ -860,6 +914,9 @@ void sfGun(int cls, vec3 p, vec3 n, float vdn, inout vec3 col, inout float metal
     k = front * 2.0 + done * ke * 4.0 * bt; kc = mix(${L('#7f70ff')}, ${L('#f4f2ff')}, bt + front * 0.5);
 #elif SF_GUN == 22 // kayon: blencong menyala terang dari balik semua lubang tatahan, menyapu pegangan → moncong
     k = front * (1.2 + 3.0 * kHole) + done * ke * 2.6 * kHole; kc = mix(${L('#ff8a1a')}, ${L('#fff0c0')}, clamp(front, 0.0, 1.0));
+#elif SF_GUN == 24 // phinisi: garis buih putih-toska bertepi bergelombang menyapu pegangan → moncong, pasak kuningan berkilat sesudahnya
+    float foam = exp(-pow((p.z - zf + 0.015 * sin(uv.y * 90.0 + T * 6.0)) * 20.0, 2.0)) * (1.0 - step(0.999, uSfK.y)), fm = clamp(foam * 2.0, 0.0, 1.0);
+    k = foam * 3.0 + front * 0.5 + done * ke * (2.4 * kPeg + 0.3 * kSeam); kc = mix(${L('#ffd27a')}, mix(${L('#3fd8d0')}, ${L('#f4fffc')}, fm), fm);
 #elif SF_GUN == 26 // maung: tiga sabetan cakar cahaya jingga-putih ikut gelombang; loreng sesaat berpendar bara
     float cl = sfAA(abs(fract((p.y * 1.8 - p.z) * 11.0) - 0.5), 0.07) * exp(-pow((p.z - zf) * 5.0, 2.0));
     k = front * 1.4 + cl * 3.0 * ke + done * ke * 0.5 * kStripe; kc = mix(${L('#ff7a1a')}, ${L('#fff1d0')}, clamp(front + cl * 0.5, 0.0, 1.0));
