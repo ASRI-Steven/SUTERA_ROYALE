@@ -1,0 +1,78 @@
+{
+ "items": [
+  {
+   "name": "pengacau",
+   "tris": 1128,
+   "limit": 1500,
+   "size": [
+    0.766,
+    0.622,
+    0.503
+   ],
+   "lights": {
+    "merah": [
+     0.155,
+     0.161,
+     0.159
+    ],
+    "kuning": [
+     0.185,
+     0.161,
+     0.159
+    ],
+    "hijau": [
+     0.215,
+     0.161,
+     0.159
+    ]
+   },
+   "lod1": "pengacau_lod1"
+  },
+  {
+   "name": "pengacau_lod1",
+   "tris": 88,
+   "limit": 200,
+   "size": [
+    0.761,
+    0.615,
+    0.469
+   ]
+  },
+  {
+   "name": "gardu_kabinet",
+   "tris": 774,
+   "limit": 1200,
+   "size": [
+    1.024,
+    1.602,
+    0.635
+   ]
+  },
+  {
+   "name": "kentongan",
+   "tris": 478,
+   "limit": 800,
+   "size": [
+    0.76,
+    2.14,
+    0.36
+   ],
+   "hit": [
+    0.22,
+    1.43,
+    0.078
+   ]
+  },
+  {
+   "name": "palang",
+   "tris": 44,
+   "limit": 60,
+   "size": [
+    1.8,
+    0.035,
+    0.2
+   ]
+  }
+ ],
+ "note": "glTF +Y atas; size = [lebar X, tinggi Y, dalam Z] m; origin tengah bawah; muka depan ke +Z; titik bantu (lights, hit) dalam ruang glTF node; warna verteks COLOR_0 linear, material vc"
+}
