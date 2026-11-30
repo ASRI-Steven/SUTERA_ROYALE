@@ -1989,3 +1989,31 @@ tidak digabung disimpan sebagai tag lokal `arsip/*`.
   `git worktree add .wt/<nama> -b wip/<nama> arsip/<nama>`.
 - **Uji asap** setelah tiap gabung (fase, zona, udara, darat): 0 galat konsol.
 - **Pengganti §54.4**: Senjata M4d dan Kostum M3b-2 (kecuali Samudra) sudah di main. Alur mode baru (§54) dimulai dari main ini.
+
+## 56. Sesi 30 Nov siang (Jason + Claude, mesin Jason) — kerja yang tidak menunggu Steven; SEMUA di cabang `wip/*`, BELUM di main
+
+Mesin ini tidak punya tag `arsip/*` maupun `.wt/_tools` versi Steven (`tembus.js`, `asap.sh`, `gabung.sh`, audit tata letak).
+Alat pengganti ditulis di `.wt/_tools/` (di luar git): `serve2.mjs` (kait `__R` di `rig.js`), `tembus2.mjs`, `view.mjs`,
+`lobi_kostum.mjs`, `laga_kostum.mjs`, `laga_penuh.mjs`, `bus_gerbang.mjs`, `tempat.mjs`.
+
+- **`wip/kostum-samudra`** (`8659665`): Samudra dibangun ulang dari nol dengan skrip di main (4 varian, 2,5 MB, LOD0 ±11,7 rb),
+  `costume: true`; Tenun Ikat `spring: true` di katalog (asetnya sudah 8 rantai per varian). Termuat di lobi, Koleksi, dan laga
+  dengan 0 pesan konsol. Belum: gerbang visual Steven, potret orang ketiga di laga, uji gerak, uji kulit hijau. Kekurangan dari
+  dekat: kerah leher berupa lempeng kotak bersirip, ekor tudung di punggung, mulut dan dagu kulit terbuka.
+- **Uji tembus setelah Senjata M4** (`tembus2.mjs`, 220 kombinasi per kostum; angkanya TIDAK sebanding dengan ambang `tembus.js`
+  dan cenderung menghitung kurang, pakai untuk membandingkan dua pohon): maks cm / jumlah > 1 cm, senjata lama → M4:
+  tubuh bawaan 2,74/10 → 2,31/7; Debu Merapi 1,46/5 → 0,72/0; Merah Putih 1,37/2 → 0,73/0; Rimba 0,88/0 → 0,73/0;
+  Tenun 0,95/0 → 0,60/0; Samudra 1,12/2 → 1,04/1; Ondel 1,58/6 → 1,03/1; Kabut 1,67/6 → 1,17/2. `pocket` tidak perlu disetel
+  ulang. Yang naik: Rajawali di tubuh bawaan m1 (lari 1,47 → 2,31, siaga 0,65 → 1,57). Kain berpegas dan lengan bawah tidak diukur.
+- **`wip/gerbang-k2`**: cacat §46 bus tersangkut. `walls.mjs` `BEND_R` 9 / `BEND_DEG` 55 / `BEND_PAD` 4,5; dua gerbang melebar
+  (#847 dan #756). Bangun ulang dari main byte-identik, jadi selisih data murni dari aturan ini. Bukti hanya simulasi geometri
+  (`bus_gerbang.mjs`): bus menabrak 5 → 2 gerbang (sisa: jalan servis #633 dan #384, tidak berbelok tajam). Audit A8–A14 dan
+  bus yang dikendarai di game BELUM.
+- **Satu pertandingan penuh di main** (`laga_penuh.mjs`, headless, waktu virtual 30 Hz): selesai sendiri dalam 18,3 menit waktu
+  game, 0 pesan konsol, CPU per frame median 2,9 ms / p95 3,3 ms (bukan ukuran GPU), geometri 529 → 626. GPU gabungan dan
+  perangkat nyata tetap belum diuji.
+- **`wip/rancangan-1130`**: `docs/rancangan/2026-11-30/zona-banjir.md` dan `skinv2-m4.md` (perancang Fable, baca-saja, tidak ada
+  yang dijalankan di peramban; keputusan untuk Steven ada di §0 / §7 masing-masing, semua punya bawaan).
+- **Label "BELUM push" di judul §47–§55 usang**: `main` sudah sama dengan `origin/main` (`a5ce669`).
+- **Tidak dikerjakan**: mode baru (§54, menunggu Steven), Senjata C7b (butuh `arsip/senjata-c7` dari mesin Steven), eksekusi dua
+  rancangan baru.
