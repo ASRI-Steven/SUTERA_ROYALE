@@ -560,8 +560,8 @@ def build_pistol():
     rings = [superellipse(0, yc(z), z, 0.0105, 0.016, 0.017, 12, 3) for z in (-0.064, 0.045)]
     merge(M, p_loft(rings), 'dark')
     yb = yc(-0.066)
-    put(M, gk.plate([(yb - 0.0300, -0.0700), (yb + 0.0290, -0.0700), (yb + 0.0320, -0.0660), (yb + 0.0300, -0.0620), (yb - 0.0290, -0.0620),
-                     (yb - 0.0310, -0.0660)], 0.0330, 0.0012, 0.0026, segs=2), 'poly')
+    put(M, gk.plate([(yb - 0.0215, -0.0700), (yb + 0.0290, -0.0700), (yb + 0.0320, -0.0660), (yb + 0.0300, -0.0620), (yb - 0.0240, -0.0620),
+                     (yb - 0.0255, -0.0660)], 0.0330, 0.0012, 0.0026, segs=2), 'poly')  # M4d: bibir belakang rata punggung gagang (tembus rompi)
     for v in M.verts:
         v.co -= top
     wear = [((0, 0.140, zb), 0.05), ((0.012, 0.040, 0.090), 0.045), ((0, -0.030, 0.080), 0.04), ((0, -0.020, -0.066), 0.045), ((0, 0.110, 0.045), 0.04)]
@@ -640,8 +640,8 @@ def box_mag(M, pts, w, mat='dark', floor='poly', ribs=(), ch=0.0028, fl=0.0045, 
                      (y3 - uy * e + ny * fl, z3 - uz * e + nz * fl)], w + 0.0050, 0.0012, 0.0022, segs=2), floor)
 
 
-def stock_knob(B, x, y, z, r=0.0070, h=0.0058, mat='dark'):
-    put(B, zturret(gk.knurl(r, h, 26, 0.0006), (x, y, z), '+x'), mat)
+def stock_knob(B, x, y, z, r=0.0070, h=0.0058, mat='dark', n=26):
+    put(B, zturret(gk.knurl(r, h, n, 0.0006), (x, y, z), '+x'), mat)
 
 
 # ---------------------------------------------------------------- Kilat: SMG ringkas, popor lipat di kiri
@@ -887,7 +887,8 @@ def build_shotgun():
     put(B, zturret(gk.cyl(0.0040, 0.0020, 14), (hw, -0.0200, 0.0640), '+x'), 'red')                # pengaman tombol silang
     engrave(B, 'BADAI', -(hw + 0.0002), 0.1000, 0.0820, 0.0065)
     put(B, p_box(0.0008, 0.0800, 0.0008), 'gold', T(hw, 0.1500, 0.0560), mirror=True)              # garis identitas
-    # rusuk bidik beralur di atas penerima + manik depan (garis bidik z = 0,1222)
+    # rusuk bidik beralur di atas penerima + manik depan (garis bidik z = 0,1252; M4c: naik 3 mm di atas rusuk = talang bidik,
+    # rusuk tetap)
     put(B, gk.plate([(-0.0500, 0.1170), (0.2100, 0.1170), (0.2100, 0.1202), (-0.0500, 0.1202)], 0.0090, 0.0, 0.0006), 'dark')
     for i in range(12):
         put(B, p_box(0.0086, 0.0020, 0.0006), 'dark', T(0, -0.0400 + i * 0.0210, 0.1204))
@@ -905,8 +906,8 @@ def build_shotgun():
     put(B, gk.xf(gk.cut(hs, cs), T(0, 0, zl)), 'dark')
     for y in (0.2420, 0.4980):
         put(B, gk.prof_y(gk.rrect(0.0172, 0.0030, 0.0012, 3, 0.0, zl - 0.0030), y - 0.0030, y + 0.0030), 'dark')   # klem pelindung panas
-    put(B, gk.plate([(0.6380, zl + 0.0128), (0.6560, zl + 0.0128), (0.6520, 0.1200), (0.6420, 0.1200)], 0.0050, 0.0, 0.0008), 'dark')
-    put(B, p_sphere(0.0023, 10, 6), 'gold', T(0, 0.6460, 0.1222 - 0.0002 - 0.0023))  # puncak manik 0,2 mm di bawah garis bidik
+    put(B, gk.plate([(0.6380, zl + 0.0128), (0.6560, zl + 0.0128), (0.6520, 0.1230), (0.6420, 0.1230)], 0.0050, 0.0, 0.0008), 'dark')
+    put(B, p_sphere(0.0023, 10, 6), 'gold', T(0, 0.6460, 0.1252 - 0.0002 - 0.0023))  # puncak manik 0,2 mm di bawah garis bidik
     # ---- tabung magasin + klem laras + tutup bergerigi
     put(B, ylathe([(0.0, 0.2100), (0.0112, 0.2100), (0.0112, 0.6000), (0.0, 0.6000)], 20, 0.068), 'dark')
     put(B, gk.xf(gk.knurl(0.0124, 0.0160, 26, 0.0007), T(0, 0.5990, 0.068) @ Rx(-90)), 'dark')
@@ -938,7 +939,7 @@ def build_shotgun():
         put(P, p_box(0.0030, 0.1200, 0.0080, 0.0008), 'steel', T(sx * 0.0150, -0.1400, 0.0040))    # batang aksi ke penerima
     wear = [((0, 0.660, zl), 0.06), ((0.020, 0.070, 0.092), 0.07), ((0, 0.100, 0.050), 0.07), ((0, 0.335, 0.040), 0.10), ((0, 0.585, 0.080), 0.05),
             ((0, -0.390, 0.020), 0.08), ((0, 0.370, 0.118), 0.10)]
-    return dict(body=B, pump=(P, pc), muzzle=(0, 0.6672, zl), sight=(0, -0.045, 0.1222), guard=(0, 0.335, 0.068 - 0.029 - 0.016), wear=wear, ironD=0.325)
+    return dict(body=B, pump=(P, pc), muzzle=(0, 0.6672, zl), sight=(0, -0.045, 0.1252), guard=(0, 0.335, 0.068 - 0.029 - 0.016), wear=wear, ironD=0.325)
 
 
 
@@ -969,7 +970,7 @@ def build_dmr():
     put(B, zturret(gk.knurl(0.0050, 0.0130, 20, 0.0005), (hw + 0.0030, 0.1200, 0.1020), '+x'), 'steel')
     R6 = {}
     D = 0.317  # jarak mata pisir besi (ironD)
-    add_rail_and_buis(R6, B, 0.1294, -0.1255, 0.5495, base=-0.0115, mount=0.03, iron=('dmr', D), post=0.0030)
+    add_rail_and_buis(R6, B, 0.1294, -0.1255, 0.5495, base=-0.0115, mount=0.03, iron=('dmr', D), post=0.0030, hollow=True)   # M4c: rel tanpa tutup internal
     # ---- lower + liang magasin
     put(B, gk.plate([(-0.1220, 0.0680), (-0.1220, 0.0520), (-0.1080, 0.0440), (-0.0420, 0.0440), (-0.0320, 0.0500), (0.0580, 0.0500), (0.0600, 0.0680)],
                     0.0390, [0.0, 0.004, 0.004, 0.003, 0.003, 0.0, 0.0], 0.0028, segs=2), 'dark')
@@ -977,11 +978,11 @@ def build_dmr():
                     0.0032, segs=2), 'dark')
     put(B, gk.plate([(0.0535, 0.0080), (0.1495, 0.0145), (0.1505, 0.0215), (0.0540, 0.0155)], 0.0460, 0.0015, 0.0022, segs=2), 'dark')   # bibir liang
     for i in range(4):
-        put(B, p_box(0.0310, 0.0012, 0.0030, 0.0004), 'dark', T(0, 0.1494, 0.0300 + i * 0.0085))
-    side_disc(B, -0.0900, 0.0590, 0.0195, 0.0080)                                                   # pin takedown
-    side_disc(B, 0.1400, 0.0590, 0.0210, 0.0080)                                                    # pin pivot
-    side_disc(B, 0.0120, 0.0570, 0.0195, 0.0042)
-    side_disc(B, -0.0130, 0.0610, 0.0195, 0.0042)
+        put(B, p_box(0.0310, 0.0012, 0.0030), 'dark', T(0, 0.1494, 0.0300 + i * 0.0085))   # M4c: tanpa bevel bentuk (bevel mikro cukup)
+    side_disc(B, -0.0900, 0.0590, 0.0195, 0.0080, n=12)                                             # pin takedown
+    side_disc(B, 0.1400, 0.0590, 0.0210, 0.0080, n=12)                                              # pin pivot
+    side_disc(B, 0.0120, 0.0570, 0.0195, 0.0042, n=10)
+    side_disc(B, -0.0130, 0.0610, 0.0195, 0.0042, n=10)
     side_disc(B, -0.0340, 0.0570, 0.0195, 0.0110, 'dark', 0.0016, 20)                               # poros pemilih
     put(B, gk.plate([(-0.0360, 0.0550), (-0.0140, 0.0590), (-0.0145, 0.0625), (-0.0370, 0.0595)], 0.0030, 0.001, 0.0008, x0=-0.0222), 'dark')
     put(B, p_box(0.0008, 0.0030, 0.0008), 'gold', T(-0.0197, -0.0420, 0.0640))
@@ -993,23 +994,23 @@ def build_dmr():
     engrave(B, 'ELANG', -0.0198, 0.0200, 0.0590, 0.0055)
     # ---- pelindung tangan panjang berslot + mur laras + cincin identitas
     HX, HT, HB = 0.0245, 0.0282, 0.0260
-    put(B, slotted_hg(0.2140, 0.5490, zb, HX, HT, HB, 5.0, 5, 0.0420), 'poly')
-    put(B, gk.loft_shell([(0.5492, zb, HT + 0.0004, HB + 0.0004, HX + 0.0004, 5.0), (0.5518, zb, HT + 0.0004, HB + 0.0004, HX + 0.0004, 5.0)], 32, 0.0040), 'gold')
-    put(B, ylathe([(0.0110, 0.2080), (0.0236, 0.2080), (0.0236, 0.2170), (0.0110, 0.2170), (0.0110, 0.2080)], 28, zb), 'dark')
+    put(B, slotted_hg(0.2140, 0.5490, zb, HX, HT, HB, 5.0, 5, 0.0420, segs=16), 'poly')   # M4c: 32 → 16 segmen (Elang ≤ 30k tris)
+    put(B, gk.loft_shell([(0.5492, zb, HT + 0.0004, HB + 0.0004, HX + 0.0004, 5.0), (0.5518, zb, HT + 0.0004, HB + 0.0004, HX + 0.0004, 5.0)], 16, 0.0040), 'gold')
+    put(B, ylathe([(0.0110, 0.2080), (0.0236, 0.2080), (0.0236, 0.2170), (0.0110, 0.2170), (0.0110, 0.2080)], 20, zb), 'dark')
     for y in (0.2260, 0.2380):
         put(B, zturret(gk.screw('torx', 0.0046, 0.0014), (-HX - 0.0002, y, zb - 0.0180), '-x'), 'steel')
-    put(B, gk.picatinny(0.0500, 0.4800, 0.0, -0.0075, 0.0150), 'dark', T(0, 0, zb - HB - 0.0050) @ Ry(180))   # rel pendek bawah (stud bipod)
+    put(B, gk.picatinny(0.0500, 0.4800, 0.0, -0.0075, 0.0150, hollow=True), 'dark', T(0, 0, zb - HB - 0.0050) @ Ry(180))   # rel pendek bawah (stud bipod)
     put(B, p_cylx(0.0030, 0.0200, 10), 'steel', T(0, 0.4700, zb - HB - 0.0070))
     # ---- laras medium, blok gas + tabung, rem moncong 2 port
     put(B, ylathe([(0.0, 0.2000), (0.0115, 0.2000), (0.0115, 0.3300), (0.0100, 0.3350), (0.0100, 0.5600), (0.0092, 0.5650), (0.0092, 0.7720),
                    (0.0080, 0.7750), (0.0080, 0.7900), (0.0, 0.7900)], 22, zb), 'dark')
     put(B, gk.plate([(0.4200, zb - 0.0130), (0.4520, zb - 0.0130), (0.4520, zb + 0.0225), (0.4200, zb + 0.0225)], 0.0230, 0.003, 0.0030), 'dark')
     put(B, p_cyly(0.0046, 0.2160, 12), 'steel', T(0, 0.3200, zb + 0.0170))
-    put(B, brake(0.7760, 0.0698, 0.0056, 0.0135, 2, zb), 'dark')
+    put(B, brake(0.7760, 0.0698, 0.0056, 0.0135, 2, zb, segs=16), 'dark')   # M4c: 24 → 16 segmen
     put(B, ylathe([(0.0080, 0.7690), (0.0112, 0.7690), (0.0112, 0.7730), (0.0080, 0.7730), (0.0080, 0.7690)], 24, zb), 'gold')
     # ---- popor presisi: tabung + badan dengan jendela, penyangga pipi di tiang, bantalan bersetelan
     put(B, ylathe([(0.0, -0.2000), (0.0148, -0.2000), (0.0148, -0.1180), (0.0, -0.1180)], 24, zb), 'dark')
-    put(B, yknurl(0.0190, -0.1330, -0.1235, zb, 28, 0.0014), 'dark')                                # mur kastil
+    put(B, yknurl(0.0190, -0.1330, -0.1235, zb, 20, 0.0014), 'dark')                                # mur kastil
     put(B, p_box(0.0350, 0.0026, 0.0460, 0.0040), 'dark', T(0, -0.1232, zb - 0.0040))
     st = gk.plate([(-0.1760, 0.0600), (-0.1760, 0.0890), (-0.4000, 0.0890), (-0.4000, -0.0120), (-0.3720, -0.0180), (-0.3000, 0.0300), (-0.2300, 0.0560)],
                   0.0360, [0.004, 0.006, 0.004, 0.004, 0.006, 0.014, 0.010], 0.0046, segs=3, tri=False)
@@ -1020,14 +1021,14 @@ def build_dmr():
     put(B, gk.plate([(-0.2280, 0.0915), (-0.2360, 0.1000), (-0.3620, 0.0985), (-0.3700, 0.0915)], 0.0330, [0.001, 0.005, 0.005, 0.001], 0.0085, segs=4), 'poly')   # penyangga pipi
     for yy in (-0.2600, -0.3400):
         put(B, p_cyl(0.0040, 0.0040, 0.0080, 12), 'steel', T(0, yy, 0.0900))
-    stock_knob(B, 0.0178, -0.3000, 0.0740)
-    stock_knob(B, 0.0178, -0.3860, 0.0640, 0.0062, 0.0050)
+    stock_knob(B, 0.0178, -0.3000, 0.0740, n=18)                                                   # M4c: gerigi 26 → 18
+    stock_knob(B, 0.0178, -0.3860, 0.0640, 0.0062, 0.0050, n=18)
     put(B, p_box(0.0340, 0.0080, 0.0980, 0.0020), 'dark', T(0, -0.4040, 0.0370))
     for zz in (0.0100, 0.0620):
         put(B, p_cyly(0.0034, 0.0120, 12), 'steel', T(0, -0.4130, zz))
     butt_pad(B, -0.4180, -0.0160, 0.0900, 0.0370, 0.0150)
-    side_disc(B, -0.2000, 0.0720, 0.0180, 0.0110, 'steel', 0.0008, 20)                              # soket tali QD
-    side_disc(B, -0.2000, 0.0720, 0.0180, 0.0064, 'rubber', 0.0011, 16)
+    side_disc(B, -0.2000, 0.0720, 0.0180, 0.0110, 'steel', 0.0008, 14)                              # soket tali QD
+    side_disc(B, -0.2000, 0.0720, 0.0180, 0.0064, 'rubber', 0.0011, 12)
     put(B, grip_bm(), 'grip')
     trigger_group(B, -0.025, 'steel')
     # ---- magasin lurus 10 butir
@@ -1265,44 +1266,61 @@ def build_lmg():
 
 
 def build_revolver():
-    """Kobra (v6 M3): revolver aksi ganda 6 peluru, laras 4" berlug penuh. Rangka dengan jendela silinder (potongan nyata),
-    perisai tolak-balik, rusuk berventilasi, pisir takik + pejera landai bersisipan merah, martil, kait silinder, baut
-    pelat samping, gagang kayu bermedali; silinder (node revolver_cyl, asal di sumbunya): 6 kamar tembus, alur, takik
-    pengunci, bintang ejektor + batang."""
+    """Kobra M4c (26 Nov): rangka dibangun ulang (kandidat G2e yang disetujui, .wt/_tools/kobra-m4c.py, bentuk tidak diubah).
+    Kontrak M3 tetap: revolver_sight, sumbu laras z 0,088, sumbu silinder z 0,075 (revolver_cyl), moncong y 0,2355."""
     B = bmesh.new()
     zbo = 0.088  # sumbu laras = kamar atas silinder
-    zc = 0.075   # sumbu silinder (orbit kamar 13 mm)
+    zc = 0.075   # sumbu silinder
     hw = 0.0130
-    fr = gk.plate([(-0.0200, 0.0480), (-0.0400, 0.0500), (-0.0460, 0.0660), (-0.0400, 0.0860), (-0.0300, 0.1000), (-0.0120, 0.1075), (0.0780, 0.1075),
-                   (0.0780, 0.0560), (0.0620, 0.0480)], 2 * hw, [0.004, 0.006, 0.008, 0.006, 0.006, 0.004, 0.0, 0.004, 0.004], 0.0040, segs=3, tri=False)
-    fr = gk.cut(fr, [gk.box(0.0600, 0.0450, 0.0450, 0.0, 0.0310, zc),                               # jendela silinder
-                     gk.box(0.0040, 0.0900, 0.0030, 0.0, 0.0350, 0.1075)])                          # alur bidik di jembatan atas
+    # ---- rangka: pelat sisi (setengah lebar hw) bersudut lunak, jendela silinder bersudut bulat, celah martil
+    out = [(-0.0185, 0.0470), (-0.0385, 0.0505), (-0.0440, 0.0620), (-0.0425, 0.0800), (-0.0345, 0.0930), (-0.0240, 0.1005),
+           (-0.0110, 0.1035), (0.0040, 0.1040), (0.0600, 0.1040), (0.0780, 0.1030), (0.0790, 0.0570), (0.0640, 0.0480)]
+    fr = gk.plate(out, 2 * hw, [0.003, 0.007, 0.009, 0.010, 0.010, 0.008, 0.006, 0.002, 0.002, 0.003, 0.004, 0.004], 0.0032, segs=3, tri=False)
+    win = gk.ext_x(gk.fillet2d([(0.0085, 0.0525), (0.0535, 0.0525), (0.0535, 0.0975), (0.0085, 0.0975)], [0.004, 0.004, 0.006, 0.006], 4), 0.06)[0]
+    slot = gk.ext_x([(-0.0480, 0.0860), (-0.0235, 0.0860), (-0.0235, 0.1120), (-0.0480, 0.1120)], 0.0082)[0]   # celah martil
+    fr = gk.cut(fr, [win, slot])
     put(B, fr, 'metal')
-    put(B, zturret(gk.cyl(0.0190, 0.0030, 28), (0, 0.0085, zc), '-y'), 'metal')                     # perisai tolak-balik
-    put(B, gk.prof_y([(-0.0070, 0.1070), (0.0070, 0.1070), (0.0070, 0.1122), (0.0023, 0.1122), (0.0023, 0.1095), (-0.0023, 0.1095), (-0.0023, 0.1122),
-                      (-0.0070, 0.1122)], -0.0240, -0.0120), 'dark')                                # pisir takik-U (±2,3 mm: kerucut 0,3° bebas)
-    put(B, gk.plate([(-0.0220, 0.1000), (-0.0340, 0.1040), (-0.0500, 0.1000), (-0.0600, 0.1050), (-0.0640, 0.1010), (-0.0520, 0.0920), (-0.0400, 0.0840),
-                     (-0.0260, 0.0880)], 0.0080, 0.002, 0.0014), 'dark')                           # martil (posisi turun, di bawah garis bidik)
-    for i in range(4):
-        put(B, p_box(0.0074, 0.0010, 0.0008), 'dark', T(0, -0.0540 - i * 0.0020, 0.1030 + i * 0.0010))
-    put(B, gk.plate([(-0.0300, 0.0780), (-0.0120, 0.0780), (-0.0100, 0.0880), (-0.0280, 0.0900)], 0.0035, 0.002, 0.0010, x0=-(hw + 0.0012)), 'dark')   # kait silinder
+    # jembatan atas: loft membulat di atas jendela (puncak 0,1070), parit bidik 3 mm
+    ts = gk.loft_se([(-0.0030, 0.1022, 0.0040, 0.0030, 0.0118, 2.6), (0.0040, 0.1025, 0.0045, 0.0030, 0.0122, 2.4),
+                     (0.0560, 0.1025, 0.0045, 0.0030, 0.0122, 2.4), (0.0640, 0.1022, 0.0040, 0.0030, 0.0118, 2.6)], 28)
+    ts = gk.cut(ts, [gk.box(0.0030, 0.0700, 0.0030, 0.0, 0.0300, 0.1072)])
+    put(B, ts, 'metal')
+    # perisai tolak-balik: cakram membulat di belakang silinder, menonjol di kedua sisi rangka
+    put(B, ylathe([(0.0, 0.0040), (0.0192, 0.0040), (0.0206, 0.0053), (0.0208, 0.0074), (0.0198, 0.0087), (0.0, 0.0087)], 32, zc), 'metal')
+    # pisir belakang takik-U (alas sampai rangka; takik ±2,3 mm, puncak 1,2 mm di atas garis bidik seperti hotfix)
+    put(B, gk.prof_y([(-0.0070, 0.0990), (0.0070, 0.0990), (0.0070, 0.1122), (0.0023, 0.1122), (0.0023, 0.1095), (-0.0023, 0.1095), (-0.0023, 0.1122),
+                      (-0.0070, 0.1122)], -0.0240, -0.0120), 'dark')
+    # martil bertaji (posisi turun, puncak taji 3,8 mm di bawah garis bidik) + gerigi taji
+    put(B, gk.plate([(-0.0300, 0.0820), (-0.0255, 0.0900), (-0.0248, 0.1000), (-0.0300, 0.1050), (-0.0420, 0.1072), (-0.0560, 0.1060),
+                     (-0.0645, 0.1030), (-0.0632, 0.0996), (-0.0530, 0.0990), (-0.0420, 0.0950), (-0.0360, 0.0840)], 0.0072,
+                    [0.002, 0.002, 0.003, 0.004, 0.006, 0.006, 0.003, 0.002, 0.006, 0.006, 0.003], 0.0010), 'dark')
+    for i in range(5):
+        put(B, p_box(0.0074, 0.0009, 0.0007), 'dark', T(0, -0.0470 - i * 0.0030, 0.1068 - i * 0.0004))
+    # kait silinder (kiri), baut pelat samping (kanan), lengan engsel silinder (kiri depan)
+    put(B, gk.plate([(-0.0300, 0.0780), (-0.0120, 0.0780), (-0.0100, 0.0880), (-0.0280, 0.0900)], 0.0035, 0.002, 0.0010, x0=-(hw + 0.0012)), 'dark')
     for i in range(3):
         put(B, p_box(0.0008, 0.0010, 0.0080), 'dark', T(-(hw + 0.0030), -0.0250 + i * 0.0040, 0.0835))
-    for (y, z) in ((-0.0340, 0.0660), (-0.0140, 0.0960), (0.0660, 0.0600)):
-        put(B, zturret(gk.screw('slot', 0.0044, 0.0010), (hw + 0.0002, y, z), '+x'), 'steel')       # baut pelat samping
-    put(B, gk.plate([(0.0535, 0.0500), (0.0760, 0.0500), (0.0760, 0.0640), (0.0535, 0.0640)], 0.0040, 0.002, 0.0010, x0=-(hw - 0.0010)), 'dark')       # lengan engsel silinder
-    # ---- laras + lug penuh + rusuk berventilasi + pejera
-    put(B, ylathe([(0.0, 0.0780), (0.0098, 0.0780), (0.0098, 0.2300), (0.0090, 0.2355), (0.0058, 0.2355), (0.0058, 0.2150), (0.0, 0.2150)], 22, zbo), 'metal')
-    put(B, gk.prof_y(gk.rrect(0.0088, 0.0125, 0.0060, 4, 0.0, 0.0705), 0.0780, 0.2300), 'metal')
-    put(B, p_cyly(0.0030, 0.0040, 12), 'steel', T(0, 0.2310, 0.0705))                               # ujung batang ejektor
-    rb = gk.plate([(0.0760, 0.0975), (0.2300, 0.0975), (0.2300, 0.1035), (0.0760, 0.1065)], 0.0085, 0.0, 0.0008, tri=False)
-    rb = gk.cut(rb, [gk.slot_x(0.0900 + i * 0.0330, 0.0900 + i * 0.0330 + 0.0220, 0.1003, 0.0026, 0.0200) for i in range(4)])
+    for (y, z) in ((-0.0330, 0.0660), (-0.0140, 0.0940), (0.0660, 0.0600)):
+        put(B, zturret(gk.screw('slot', 0.0044, 0.0010), (hw + 0.0002, y, z), '+x'), 'steel')
+    put(B, gk.plate([(0.0535, 0.0500), (0.0760, 0.0500), (0.0760, 0.0640), (0.0535, 0.0640)], 0.0040, 0.002, 0.0010, x0=-(hw - 0.0010)), 'dark')
+    # ---- laras + selubung batang ejektor (lug penuh) satu loft membulat; mahkota & lubang laras; rusuk berventilasi
+    zl = 0.0790
+    sh = gk.loft_se([(0.0760, zl, 0.0188, 0.0222, 0.0110, 3.0), (0.0870, zl, 0.0188, 0.0214, 0.0098, 2.8), (0.2240, zl, 0.0188, 0.0204, 0.0094, 2.8),
+                     (0.2320, zl, 0.0182, 0.0196, 0.0090, 2.6), (0.2355, zl, 0.0172, 0.0186, 0.0084, 2.4)], 32)
+    sh = gk.cut(sh, [gk.box(0.0012, 0.1300, 0.0012, sx * 0.0098, 0.1560, 0.0775) for sx in (-1, 1)])   # alur pisah laras / selubung ejektor
+    put(B, sh, 'metal')
+    put(B, ylathe([(0.0058, 0.2340), (0.0086, 0.2340), (0.0086, 0.2359), (0.0058, 0.2359), (0.0058, 0.2340)], 28, zbo), 'steel')   # mahkota
+    put(B, p_cyly(0.0058, 0.0012, 20), 'rubber', T(0, 0.2352, zbo))                                                            # lubang laras
+    put(B, p_cyly(0.0030, 0.0030, 14), 'steel', T(0, 0.2365, 0.0650))                                                           # ujung batang ejektor
+    for sx in (-1, 1):
+        put(B, p_box(0.0006, 0.0012, 0.0180), 'gold', T(sx * 0.0093, 0.2262, 0.0745))                                             # garis identitas
+    rb = gk.plate([(0.0760, 0.0960), (0.2300, 0.0960), (0.2300, 0.1030), (0.0760, 0.1045)], 0.0080, 0.0, 0.0008, tri=False)
+    rb = gk.cut(rb, [gk.slot_x(0.0900 + i * 0.0330, 0.0900 + i * 0.0330 + 0.0220, 0.1000, 0.0026, 0.0200) for i in range(4)])
     put(B, rb, 'metal')
-    put(B, gk.plate([(0.2050, 0.1035), (0.2300, 0.1035), (0.2290, 0.1108), (0.2200, 0.1108)], 0.0030, 0.0, 0.0004), 'dark')   # puncak 0,2 mm di bawah garis bidik
+    put(B, gk.plate([(0.2050, 0.1030), (0.2300, 0.1030), (0.2290, 0.1108), (0.2200, 0.1108)], 0.0030, 0.0, 0.0004), 'dark')   # pejera landai
     put(B, p_box(0.0031, 0.0040, 0.0030), 'red', T(0, 0.2225, 0.1092))
-    put(B, ylathe([(0.0098, 0.2240), (0.0103, 0.2240), (0.0103, 0.2270), (0.0098, 0.2270), (0.0098, 0.2240)], 22, zbo), 'gold')   # cincin identitas
-    engrave(B, 'KOBRA', -0.0090, 0.1500, 0.0700, 0.0058)
-    # ---- gagang kayu + medali + pelat alas
+    engrave(B, 'KOBRA', -0.0096, 0.1500, 0.0720, 0.0058)
+    # ---- gagang kayu + medali + pelat alas, pelindung pelatuk, pelatuk (sama dengan M3)
     put(B, grip_bm(), 'wood')
     side_disc(B, yc(0.0100) - 0.0010, 0.0100, 0.0162, 0.0085, 'gold', 0.0006, 18)
     put(B, p_box(0.0200, 0.0300, 0.0040, 0.0015), 'metal', T(0, yc(-0.0620) + 0.0010, -0.0630))
@@ -1311,23 +1329,23 @@ def build_revolver():
     tg = gk.cut(tg, [gk.ext_x(gk.fillet2d([(0.0300, 0.0195), (0.0735, 0.0195), (0.0730, 0.0470), (0.0280, 0.0470)], [0.007, 0.009, 0.004, 0.004], 5), 0.03)[0]])
     put(B, tg, 'metal')
     put(B, p_chain([(0, 0.053, 0.054), (0, 0.050, 0.044), (0, 0.044, 0.036)], [0.0032, 0.0028, 0.0024], 6), 'steel')
-    # ---- silinder 6 kamar (node terpisah, asal di sumbunya)
+    # ---- silinder 6 kamar (node terpisah, asal di sumbunya) — sama dengan M3
     co = (0, 0.031, zc)
     C = bmesh.new()
     cy = gk.lathe([(0.0, 0.0090), (0.0180, 0.0090), (0.0195, 0.0105), (0.0195, 0.0515), (0.0180, 0.0530), (0.0, 0.0530)], 36)
     cs = []
     for k in range(6):
         a = (90 + 60 * k) * D2R
-        cs.append(gk.xf(gk.cyl(0.0048, 0.0600, 14), T(0.0130 * math.cos(a), 0.0, 0.0130 * math.sin(a)) @ Rx(-90)))     # kamar tembus
+        cs.append(gk.xf(gk.cyl(0.0048, 0.0600, 14), T(0.0130 * math.cos(a), 0.0, 0.0130 * math.sin(a)) @ Rx(-90)))
         f = a + 30 * D2R
-        cs.append(gk.xf(gk.cyl(0.0062, 0.0400, 14), T(0.0228 * math.cos(f), 0.0300, 0.0228 * math.sin(f)) @ Rx(-90)))  # alur depan
-        cs.append(gk.xf(gk.box(0.0040, 0.0050, 0.0030, 0.0, 0.0150, 0.0195), Ry(60 * k + 12)))                         # takik pengunci
+        cs.append(gk.xf(gk.cyl(0.0062, 0.0400, 14), T(0.0228 * math.cos(f), 0.0300, 0.0228 * math.sin(f)) @ Rx(-90)))
+        cs.append(gk.xf(gk.box(0.0040, 0.0050, 0.0030, 0.0, 0.0150, 0.0195), Ry(60 * k + 12)))
     put(C, gk.xf(gk.cut(cy, cs), T(0, 0, zc)), 'metal')
     for k in range(6):
         a = (90 + 60 * k) * D2R
-        put(C, zturret(gk.cyl(0.0056, 0.0010, 14), (0.0130 * math.cos(a), 0.0090, zc + 0.0130 * math.sin(a)), '-y'), 'gold')   # pangkal selongsong
-    put(C, zturret(gk.cyl(0.0050, 0.0014, 12), (0, 0.0090, zc), '-y'), 'steel')                     # bintang ejektor
-    put(C, p_cyly(0.0030, 0.0200, 12), 'steel', T(0, 0.0630, zc))                                   # batang ejektor
+        put(C, zturret(gk.cyl(0.0056, 0.0010, 14), (0.0130 * math.cos(a), 0.0090, zc + 0.0130 * math.sin(a)), '-y'), 'gold')
+    put(C, zturret(gk.cyl(0.0050, 0.0014, 12), (0, 0.0090, zc), '-y'), 'steel')
+    put(C, p_cyly(0.0030, 0.0200, 12), 'steel', T(0, 0.0630, zc))
     shift(C, co)
     wear = [((0, 0.232, zbo), 0.05), ((0, 0.031, zc), 0.07), ((0, -0.060, 0.105), 0.04), ((0, 0.050, 0.030), 0.05), ((0, -0.020, -0.062), 0.05),
             ((0, 0.150, 0.100), 0.06)]
@@ -1456,9 +1474,10 @@ def build_pdw():
     for sx in (-1, 1):
         x = sx * 0.0175
         put(B, p_box(0.0090, 0.0500, 0.0110, 0.0020), 'dark', T(sx * 0.0215, -0.0450, 0.0960))     # rumah pemandu
-        put(B, p_tube((x, -0.0200, 0.0960), (x, -0.2500, 0.0960), 0.0036, 0.0036, 12), 'steel')
-    put(B, gk.plate([(-0.2480, 0.0380), (-0.2480, 0.1040), (-0.2600, 0.1040), (-0.2600, 0.0380)], 0.0460, 0.003, 0.0030, segs=2), 'dark')
-    butt_pad(B, -0.2600, 0.0360, 0.1060, 0.0470, 0.0090)
+        put(B, p_tube((x, -0.0200, 0.0960), (x, -0.2500, 0.0960), 0.0028, 0.0028, 12), 'steel')   # M4c: batang 7,2 → 5,6 mm
+    # M4c: pelat bahu rangka berlubang (dulu pelat penuh + bantalan = blok gelap di pinggul): bingkai + bantalan karet bingkai
+    put(B, gk.frame_y(gk.rrect(0.0225, 0.0330, 0.0060, 4, 0, 0.0710), gk.rrect(0.0185, 0.0290, 0.0035, 4, 0, 0.0710), -0.2600, -0.2500), 'dark')
+    put(B, gk.frame_y(gk.rrect(0.0230, 0.0345, 0.0070, 4, 0, 0.0710), gk.rrect(0.0185, 0.0290, 0.0035, 4, 0, 0.0710), -0.2660, -0.2600), 'rubber')
     put(B, grip_bm(), 'grip')
     trigger_group(B, 0.0, 'steel')
     # ---- magasin lurus, alas kuning
@@ -1483,7 +1502,10 @@ def build_dbs():
     hw = 0.0215
     ac = gk.plate([(-0.0420, 0.0520), (-0.0460, 0.0860), (-0.0340, 0.1030), (-0.0100, 0.1070), (0.0600, 0.1070), (0.0600, 0.0665), (0.1120, 0.0665),
                    (0.1180, 0.0600), (0.1120, 0.0520)], 2 * hw, [0.003, 0.008, 0.008, 0.004, 0.0, 0.0, 0.002, 0.003, 0.003], 0.0050, segs=3, tri=False)
-    ac = gk.cut(ac, [panel_cut([(-0.0340, 0.0600), (0.0520, 0.0600), (0.0520, 0.0980), (-0.0280, 0.0980)], sx * hw, 0.006, 0.0016) for sx in (-1, 1)])
+    # M4d: puncak rangka beratap miring 40° (bidang lewat |x| 8 mm, z 0,107 dan |x| 21,5 mm, z 0,0957): datar tinggal |x| ≤ 8 mm
+    # supaya puncak selebar 43 mm tidak menutup lingkaran bidik ADS (penutup terbesar, bukan manik)
+    roof = [gk.xf(gk.box(0.040, 0.120, 0.030, sx * 0.016, 0.0, 0.015), T(sx * 0.0080, 0.0100, 0.1070) @ Ry(sx * 40)) for sx in (-1, 1)]
+    ac = gk.cut(ac, [panel_cut([(-0.0340, 0.0600), (0.0520, 0.0600), (0.0520, 0.0980), (-0.0280, 0.0980)], sx * hw, 0.006, 0.0016) for sx in (-1, 1)] + roof)
     put(B, ac, 'metal')
     for sx in (-1, 1):   # pelat kunci samping + baut
         put(B, gk.plate([(-0.0270, 0.0640), (0.0420, 0.0640), (0.0460, 0.0800), (0.0360, 0.0940), (-0.0230, 0.0940)], 0.0012, 0.005, 0.0004,
@@ -1494,7 +1516,7 @@ def build_dbs():
     side_disc(B, 0.1000, 0.0600, hw - 0.0030, 0.0120, 'steel', 0.0010, 20)                          # pin engsel
     put(B, zturret(gk.cyl(0.0060, 0.0026, 18), (0, -0.0040, 0.1066), '+z'), 'dark')                 # poros tuas atas
     put(B, p_box(0.0070, 0.0340, 0.0034, 0.0012), 'dark', T(0.0030, -0.0200, 0.1078) @ Rz(-9))     # tuas atas
-    put(B, p_box(0.0100, 0.0100, 0.0040, 0.0015), 'dark', T(0.0060, -0.0370, 0.1050) @ Rz(-9))
+    put(B, p_box(0.0100, 0.0100, 0.0040, 0.0015), 'dark', T(0.0035, -0.0370, 0.1040) @ Rz(-9))   # bantalan tuas (M4d: di atap datar)
     put(B, p_box(0.0060, 0.0100, 0.0026, 0.0008), 'steel', T(0, -0.0440, 0.0900) @ Rx(-48))        # pengaman di ekor rangka
     engrave(B, 'GADA', -(hw + 0.0004), 0.0020, 0.0850, 0.0050)
     # ---- popor kayu: sisir turun (mata di atas sisir), pelat pangkal
@@ -1506,6 +1528,7 @@ def build_dbs():
     put(B, p_chain([(0.0045, 0.0400, 0.0540), (0.0045, 0.0370, 0.0440), (0.0045, 0.0310, 0.0370)], [0.0030, 0.0026, 0.0022], 6), 'steel')   # pelatuk kedua
     # ---- laras ganda + rusuk + manik + blok kait + forend kayu (node patah-buka, asal di engsel)
     ho = (0, 0.058, 0.06)
+    SL = 0.1198  # garis bidik (puncak manik 0,2 mm di bawahnya); M4c 0,1148, M4d +5 mm di atas ramp manik (ADS r<4° 26,0 %)
     BR = bmesh.new()
     for sx in (-1, 1):
         put(BR, gk.xf(gk.lathe([(0.0, 0.0600), (0.0128, 0.0600), (0.0128, 0.6120), (0.0122, 0.6205), (0.0096, 0.6205), (0.0096, 0.5900), (0.0, 0.5900)], 20),
@@ -1514,7 +1537,8 @@ def build_dbs():
         put(BR, ylathe([(0.0128, 0.0600), (0.0136, 0.0600), (0.0136, 0.0640), (0.0128, 0.0640), (0.0128, 0.0600)], 20, zb), 'steel', T(sx * 0.0128, 0, 0))
     put(BR, gk.plate([(0.0620, 0.0960), (0.6180, 0.0960), (0.6180, 0.1085), (0.0620, 0.1090)], 0.0070, 0.0, 0.0006), 'dark')      # rusuk atas
     put(BR, gk.plate([(0.1200, 0.0760), (0.6100, 0.0760), (0.6100, 0.0880), (0.1200, 0.0880)], 0.0060, 0.0, 0.0006), 'dark')      # rusuk bawah
-    put(BR, p_sphere(0.0022, 10, 6), 'gold', T(0, 0.6100, 0.1118 - 0.0002 - 0.0022))  # puncak manik 0,2 mm di bawah garis bidik
+    put(BR, gk.plate([(0.5900, 0.1085), (0.6160, 0.1085), (0.6140, SL - 0.0026), (0.6060, SL - 0.0026)], 0.0040, 0.0, 0.0006), 'dark')  # ramp manik (M4d)
+    put(BR, p_sphere(0.0022, 10, 6), 'gold', T(0, 0.6100, SL - 0.0002 - 0.0022))  # puncak manik 0,2 mm di bawah garis bidik, duduk di ramp
     put(BR, p_box(0.0240, 0.0560, 0.0150, 0.0020), 'metal', T(0, 0.0880, 0.0735))                  # blok kait (monoblok)
     put(BR, gk.loft_se([(0.1180, zb - 0.0220, 0.0120, 0.0220, 0.0230, 2.6), (0.1600, zb - 0.0240, 0.0140, 0.0260, 0.0255, 2.6),
                         (0.3000, zb - 0.0240, 0.0140, 0.0260, 0.0255, 2.6), (0.3350, zb - 0.0200, 0.0120, 0.0180, 0.0220, 2.6)], 20), 'wood')
@@ -1525,7 +1549,7 @@ def build_dbs():
     shift(BR, ho)
     wear = [((0, 0.615, zb), 0.06), ((0, 0.060, 0.092), 0.06), ((0, -0.020, 0.108), 0.05), ((0.020, 0.010, 0.080), 0.07), ((0, 0.230, 0.045), 0.10),
             ((0, -0.360, 0.010), 0.08), ((0, 0.100, 0.060), 0.05)]
-    return dict(body=B, parts=[('dbs_brk', BR, ho)], muzzle=(0, 0.6205, zb), sight=(0, -0.02, 0.1118), guard=(0, 0.23, 0.042 - 0.017), wear=wear, ironD=0.34)
+    return dict(body=B, parts=[('dbs_brk', BR, ho)], muzzle=(0, 0.6205, zb), sight=(0, -0.02, SL), guard=(0, 0.23, 0.042 - 0.017), wear=wear, ironD=0.34)
 
 
 
@@ -1893,12 +1917,12 @@ def buis_base(B, y, top):
 BUIS_HS = 0.0160  # tinggi garis bidik pisir lipat di atas puncak rel
 
 
-def add_rail_and_buis(d, B, top, y0, y1, rear=None, front=None, merged=False, base=-0.007, mount=None, iron=None, post=0.0016):
+def add_rail_and_buis(d, B, top, y0, y1, rear=None, front=None, merged=False, base=-0.007, mount=None, iron=None, post=0.0016, hollow=False):
     """Rel aksesori + BUIS (dasar di badan, daun di node <kind>_buis_up/_dn kecuali merged: daun rebah ikut badan).
     iron = (jenis, ironD): cincin belakang selebar ring_r(jenis, ironD) + gaya REAR_STYLE; None = RING_R0 (daun rebah
     senapan beroptik bawaan). post = lebar tiang pejera depan."""
     ring, style = (ring_r(*iron), REAR_STYLE.get(iron[0], 'ring')) if iron else (RING_R0, 'ring')
-    put(B, gk.picatinny(y1 - y0, y0, top, base), 'dark')
+    put(B, gk.picatinny(y1 - y0, y0, top, base, hollow=hollow), 'dark')
     rear = y0 + 0.012 if rear is None else rear
     front = y1 - 0.012 if front is None else front  # False = tanpa pejera depan di rel
     sights = [('rear', rear)] + ([('front', front)] if front is not False else [])
@@ -2067,6 +2091,56 @@ def build_hand_nade():
 ARM_L = (-0.33, -0.84, -0.43)
 FIT_HOLD = {'shotgun': ('shotgun_pump',), 'dbs': ('dbs_brk',)}  # bagian bergerak yang ikut digenggam
 FIT_ONLY = {'shotgun'}  # hanya bagian bergerak itu (pompa, bukan laras di atasnya)
+FINGER_GAP = {'pdw': 0.0016, 'shotgun': 0.0016}  # M4c C4: jarak jari kiri ke kulit per jenis (bawaan wrap_chain 0,8 mm)
+PUMP_BACK = 0.085  # langkah pompa Badai di runtime (weapons.js: pz 0,085), tangan kiri ikut pompa
+HAND_NV = {}
+THUMB_CLEAR = ('burst', 'pdw', 'dmr', 'smg')  # M4d: ibu jari kiri dilonggarkan dari rakitan (thumb_clear); jenis lain tidak berubah
+THUMB_MARGIN = 0.0006  # celah minimum ibu jari (pangkal, ruas, sendi, tenar) ke kulit rakitan
+
+
+def hand_pen(hb, objs, kind):
+    """Penetrasi maks (mm, > 0 = masuk) per bagian (telapak, jari, ibu jari) tangan kiri ke rakitan senjata. Di dalam = paritas
+    sinar (≥ 2 dari 3 sumbu ganjil; normal face rakitan tidak selalu konsisten), kedalaman = jarak ke face terdekat.
+    Bagian yang digenggam (FIT_HOLD, mis. pompa) ikut bergeser bersama tangan; dicek di kedua ujung langkahnya."""
+    from mathutils.bvhtree import BVHTree
+    bpy.context.view_layer.update()
+    held = set(FIT_HOLD.get(kind, ()))
+    out = []
+
+    def odd(bvh, p, d):
+        n, q = 0, p.copy()
+        for _ in range(64):
+            hit = bvh.ray_cast(q, d, 1.0)
+            if hit[0] is None:
+                break
+            n += 1
+            q = hit[0] + d * 1e-6
+        return n % 2 == 1
+    dirs = (Vector((1, 0, 0)), Vector((0, 0, 1)), Vector((-0.577, 0.577, -0.577)))
+    for t in ((0.0, PUMP_BACK) if held else (0.0,)):
+        V_, P_ = [], []
+        for ob in objs:
+            M = ob.matrix_world
+            sh = Vector((0, -t, 0)) if ob.name in held else Vector()
+            o0 = len(V_)
+            V_ += [M @ v.co + sh for v in ob.data.vertices]
+            P_ += [tuple(i + o0 for i in p.vertices) for p in ob.data.polygons]
+        bvh = BVHTree.FromPolygons(V_, P_, all_triangles=False, epsilon=0.0)
+        hb.verts.ensure_lookup_table()
+        a, b, c = HAND_NV.get(kind, (0, 0, len(hb.verts)))
+        row = {}
+        for nm, lo, hi in (('telapak', 0, a), ('jari', a, b), ('ibu jari', b, c)):
+            worst = -1e9
+            for v in hb.verts[lo:hi]:
+                q = v.co + Vector((0, -t, 0))
+                loc, _n, _i, d = bvh.find_nearest(q, 0.02)
+                if loc is None:
+                    continue
+                inside = sum(odd(bvh, q, dd) for dd in dirs) >= 2
+                worst = max(worst, d if inside else -d)
+            row[nm] = round(worst * 1000, 2)
+        out.append(row)
+    return out
 HAND_L_OF = {'revolver': 'pistol'}  # senjata yang memakai tangan kiri senjata lain (gagang sama)
 FINGERS_L = (  # (y relatif pusat telapak, ruas [proksimal, tengah, distal], jari-jari pangkal); telunjuk paling depan
     (0.0265, (0.040, 0.023, 0.019), 0.0094),
@@ -2088,6 +2162,119 @@ def hold_bvh(objs):
         V_ += [M @ v.co for v in ob.data.vertices]
         P_ += [tuple(i + o0 for i in p.vertices) for p in ob.data.polygons]
     return BVHTree.FromPolygons(V_, P_, all_triangles=False, epsilon=0.0)
+
+
+_SD_DIRS = (Vector((1, 0, 0)), Vector((0, 0, 1)), Vector((-0.577, 0.577, -0.577)))
+
+
+def signed_dist(bvh, p, rmax=0.05):
+    """M4d: jarak bertanda titik p ke rakitan (find_nearest + paritas sinar seperti hand_pen): < 0 = di dalam."""
+    loc, _n, _i, d = bvh.find_nearest(p, rmax)
+    if loc is None:
+        return rmax
+    k = 0
+    for dd in _SD_DIRS:
+        n, q = 0, p.copy()
+        for _ in range(64):
+            hit = bvh.ray_cast(q, dd, 1.0)
+            if hit[0] is None:
+                break
+            n += 1
+            q = hit[0] + dd * 1e-6
+        k += n % 2
+    return -d if k >= 2 else d
+
+
+_UNIT_SPHERE = []
+
+
+def thumb_clear(kind, bvh, c, ez, pts, rads, jr):
+    """M4d: ibu jari kiri dilonggarkan dari seluruh rakitan senjata (bvh, sama dengan hand_pen). pts = [cmc, mcp, ip, ujung],
+    rads = jari-jari ruas di tiap titik, jr = jari-jari bola sendi (jr[0] = bola pangkal cmc). Contoh: bola cmc, sendi 1–3, dan
+    t = 0,25/0,5/0,75 tiap ruas; kekurangan = r + THUMB_MARGIN − sd. Sendi ujung ruas (bukan cmc) digeser radial keluar dari
+    sumbu penampang c sejauh kekurangannya (≤ 12 putaran, ≤ 6 mm per sendi); ruas pertama yang masih kurang sesudah 3 putaran
+    diberi sendi sisipan di contoh terburuk; bola cmc yang masuk diturunkan sepanjang −ez (≤ 4 mm). Tenar di tengah cmc → sendi
+    berikutnya, lalu dikecilkan (rx, rz × 0,9; min 0,75) dan bila perlu digeser radial keluar (≤ 6 mm) sampai bebas.
+    Kembali (pts, rads, jr, tenar (pusat, sumbu, rx, ry, rz))."""
+    if not _UNIT_SPHERE:
+        bs = p_sphere(1.0, 12, 7)
+        _UNIT_SPHERE.extend(v.co.copy() for v in bs.verts)
+        bs.free()
+    pts, rads, jr = [Vector(p) for p in pts], list(rads), list(jr)
+    TS = (0.25, 0.5, 0.75)
+    sd = lambda p: signed_dist(bvh, p)
+
+    def radial(p):
+        u = Vector((p.x - c[0], 0.0, p.z - c[1]))
+        return u.normalized() if u.length > 1e-9 else Vector((-1.0, 0.0, 0.0))
+
+    def ten_verts(center, ax, rx, ry, rz):
+        ay = Vector(ax).normalized()
+        ax_ = ay.orthogonal().normalized()
+        M = T(*center) @ frame_m(ax_, ay, ax_.cross(ay)) @ Matrix.Diagonal((rx, ry, rz, 1.0))
+        return [M @ v for v in _UNIT_SPHERE]
+
+    def elements(ten):  # kedalaman maks per elemen (mm, > 0 = masuk; tanpa celah)
+        e = {'cmc': jr[0] - sd(pts[0])}
+        for k in range(len(pts) - 1):
+            e['ruas%d' % (k + 1)] = max(rads[k] + (rads[k + 1] - rads[k]) * t - sd(pts[k].lerp(pts[k + 1], t)) for t in TS)
+        for k in range(1, len(pts)):
+            e['sendi%d' % k] = jr[k] - sd(pts[k])
+        e['tenar'] = max(-sd(v) for v in ten_verts(*ten))
+        return ' '.join('%s %+.2f' % (k, v * 1000) for k, v in e.items())
+    ten0 = (pts[0].lerp(pts[1], 0.42) - ez * 0.002, pts[1] - pts[0], 0.0125, 0.024, 0.0135)  # tenar lama (pembanding)
+    log('ibu jari', kind, 'sebelum (mm)', elements(ten0))
+    moved, drop, ins, rounds = [0.0] * len(pts), 0.0, None, 0
+    for it in range(12):
+        need, w1 = [0.0] * len(pts), (0.0, None)
+        dc = jr[0] + THUMB_MARGIN - sd(pts[0])
+        for k in range(len(pts) - 1):
+            for t in TS:
+                dfc = rads[k] + (rads[k + 1] - rads[k]) * t + THUMB_MARGIN - sd(pts[k].lerp(pts[k + 1], t))
+                if dfc > 0.0:
+                    need[k + 1] = max(need[k + 1], dfc)
+                    if k == 0 and dfc > w1[0]:
+                        w1 = (dfc, t)
+        for k in range(1, len(pts)):
+            need[k] = max(need[k], jr[k] + THUMB_MARGIN - sd(pts[k]))
+        if dc <= 0.0 and max(need) <= 0.0:
+            break
+        if it == 3 and ins is None and w1[1] is not None:  # sendi sisipan di contoh terburuk ruas pertama
+            t = w1[1]
+            r = rads[0] + (rads[1] - rads[0]) * t
+            pts.insert(1, pts[0].lerp(pts[1], t))
+            rads.insert(1, r)
+            jr.insert(1, r * 1.06)
+            moved.insert(1, 0.0)
+            need.insert(1, w1[0])
+            ins = t
+        rounds += 1
+        if dc > 0.0 and drop < 0.004:
+            s_ = min(dc, 0.004 - drop)
+            pts[0] = pts[0] - ez * s_
+            drop += s_
+        for k in range(1, len(pts)):
+            if need[k] > 0.0 and moved[k] < 0.006:
+                s_ = min(need[k], 0.006 - moved[k])
+                pts[k] = pts[k] + radial(pts[k]) * s_
+                moved[k] += s_
+    center, ax, sc, sh = pts[0].lerp(pts[1], 0.5), pts[1] - pts[0], 1.0, 0.0
+    for _ in range(12):
+        pen = max(THUMB_MARGIN - sd(v) for v in ten_verts(center, ax, 0.0125 * sc, 0.024, 0.0135 * sc))
+        if pen <= 0.0:
+            break
+        if sc > 0.75 + 1e-9:
+            sc = max(0.75, sc * 0.9)
+        elif sh < 0.006:
+            s_ = min(pen, 0.006 - sh)
+            center = center + radial(center) * s_
+            sh += s_
+        else:
+            break
+    ten = (center, ax, 0.0125 * sc, 0.024, 0.0135 * sc)
+    log('ibu jari', kind, 'sesudah (mm)', elements(ten), '| putaran %d, geser sendi (mm) %s, cmc turun %.1f mm, sisipan %s, tenar x%.2f geser %.1f mm' % (
+        rounds, ' '.join('%.1f' % (m * 1000) for m in moved[1:]), drop * 1000, ('t=%.2f' % ins) if ins is not None else '-', sc, sh * 1000))
+    return pts, rads, jr, ten
 
 
 class Hull:
@@ -2184,7 +2371,7 @@ def ellipsoid(B, center, ax, rx, ry, rz, mat='glove'):
     put(B, p_sphere(1.0, 12, 7), mat, M)
 
 
-def build_hand_l_fit(kind, bvh, guard):
+def build_hand_l_fit(kind, bvh, guard, bvh_all=None):
     """Tangan kiri yang dipaskan ke pelindung tangan/pompa senjata kind (koordinat senjata). Kembali: (bmesh di koordinat
     senjata, pusat telapak). Telapak dimiringkan beta (normal menghadap kanan-atas) lalu ditempel ke kulit penampang;
     beta disetel sampai ujung jari tengah berhenti di sisi kanan atas (± 30–55°), tidak melewati punggung pelindung."""
@@ -2234,7 +2421,7 @@ def build_hand_l_fit(kind, bvh, guard):
             radii = [r0, r0 * 0.94, r0 * 0.87, r0 * 0.8]
             mcp = P + ex * (W / 2 - 0.007) + ey * oy + ez * 0.001
             H = hull(gy + oy)
-            pts, a_tip = wrap_chain(H, mcp, H.ang(mcp), lens, radii)
+            pts, a_tip = wrap_chain(H, mcp, H.ang(mcp), lens, radii, gap=FINGER_GAP.get(kind, 0.0008))
             out.append((pts, radii, a_tip))
         return out
 
@@ -2277,6 +2464,7 @@ def build_hand_l_fit(kind, bvh, guard):
     B = bmesh.new()
     put(B, p_box(W, Lp, Tp, 0.0095, 2), 'glove', T(*P) @ R)
     put(B, p_box(0.044, 0.046, 0.004, 0.0015, 1), 'grip', T(*(P - ez * (Tp / 2 + 0.0005) - ex * 0.004)) @ R)  # punggung
+    n_palm = len(B.verts)
     for (pts, radii, a_tip), (oy, lens, r0) in zip(fingers, FINGERS_L):
         put(B, p_chain(pts, radii, 8, False, False), 'glove')
         for k in range(1, 4):
@@ -2284,6 +2472,7 @@ def build_hand_l_fit(kind, bvh, guard):
         kn = P + ex * (W / 2 - 0.009) + ey * oy - ez * (Tp / 2 - 0.0015)  # pelindung buku jari (punggung, pangkal jari)
         put(B, p_box(0.016, 0.016, 0.007, 0.003, 2), 'poly', T(*kn) @ R @ Ry(-24))
     # ibu jari: pangkal di sisi kiri-belakang telapak, ruas rebah di sisi kiri pelindung tangan menghadap depan
+    n_fing = len(B.verts)
     cmc = P + ex * (-W / 2 + 0.012) + ey * (-0.017) + ez * 0.002
     # ibu jari: sinar radial dari pusat penampang (stabil di sisi tegak, tidak melompat ke bagian lain), sudut mulai sedikit
     # di atas pangkal ibu jari lalu naik pelan ke depan; 180° = sisi kiri setinggi pusat
@@ -2303,11 +2492,19 @@ def build_hand_l_fit(kind, bvh, guard):
     mcp_t = side(gy - 0.004, am, rt[1] + 0.0015)
     ip_t = side(gy + 0.027, am - 6.0, rt[2] + 0.0012)
     tip_t = side(gy + 0.051, am - 10.0, rt[3] + 0.0008)
-    put(B, p_chain([cmc, mcp_t, ip_t, tip_t], list(rt), 9, False, False), 'glove')
-    for p_, r_ in ((mcp_t, rt[1] * 1.06), (ip_t, rt[2] * 1.06), (tip_t, rt[3])):
-        put(B, p_sphere(r_, 9, 5), 'glove', T(*p_))
-    ellipsoid(B, cmc.lerp(mcp_t, 0.42) - ez * 0.002, mcp_t - cmc, 0.0125, 0.024, 0.0135)  # pangkal ibu jari (tenar)
+    if kind in THUMB_CLEAR and bvh_all is not None:  # M4d: ibu jari dilonggarkan dari seluruh rakitan (Petir, Lebah, Elang, Kilat)
+        tp, tr, tj, ten = thumb_clear(kind, bvh_all, c, ez, [cmc, mcp_t, ip_t, tip_t], rt, (rt[0], rt[1] * 1.06, rt[2] * 1.06, rt[3]))
+        put(B, p_chain(tp, tr, 9, False, False), 'glove')
+        for p_, r_ in zip(tp[1:], tj[1:]):
+            put(B, p_sphere(r_, 9, 5), 'glove', T(*p_))
+        ellipsoid(B, *ten)  # pangkal ibu jari (tenar)
+    else:
+        put(B, p_chain([cmc, mcp_t, ip_t, tip_t], list(rt), 9, False, False), 'glove')
+        for p_, r_ in ((mcp_t, rt[1] * 1.06), (ip_t, rt[2] * 1.06), (tip_t, rt[3])):
+            put(B, p_sphere(r_, 9, 5), 'glove', T(*p_))
+        ellipsoid(B, cmc.lerp(mcp_t, 0.42) - ez * 0.002, mcp_t - cmc, 0.0125, 0.024, 0.0135)  # pangkal ibu jari (tenar)
     wrist = P + ex * (-0.019) + ey * (-0.047) + ez * (-0.007)
+    HAND_NV[kind] = (n_palm, n_fing, len(B.verts))  # batas verteks telapak | jari | ibu jari (lengan sesudahnya), untuk hand_pen
     arm_parts(B, wrist, ARM_L, seed=2.3, length=SLEEVE_FIT)
     log('tangan kiri', kind, 'beta %.0f uc %.3f' % (beta, uc), 'ujung jari tengah %.0f°' % fingers[1][2],
         'lewat punggung %.1f mm' % (1000 * over_top(fingers[:2])), 'ibu jari %.0f°' % am, 'telapak', tuple(round(v, 4) for v in P))
@@ -2356,130 +2553,16 @@ def build_hand_l_pistol():
 
 # ---------------------------------------------------------------- LOD1 (≤ 350 segitiga, warna verteks)
 def build_lod1(kind):
+    """LOD1 granat (warna verteks, face datar). Senjata memakai make_lod sejak M4b."""
     L = bmesh.new()
-
-    def bx(sx, sy, sz, m, x=0, y=0, z=0, rx=0):
-        put(L, p_box(sx, sy, sz), m, T(x, y, z) @ Rx(rx), smooth=False)
-
-    def cy(r, d, m, y, z, segs=6, x=0):
-        put(L, p_cyly(r, d, segs), m, T(x, y, z), smooth=False)
-    if kind not in ('frag', 'smoke'):
-        bx(0.03, 0.05, 0.112, 'grip' if kind not in ('revolver', 'dbs') else 'wood', 0, -0.002, -0.004, -18)
-    if kind == 'pistol':
-        bx(0.026, 0.182, 0.032, 'dark', 0, 0.045, 0.078)
-        bx(0.023, 0.17, 0.012, 'poly', 0, 0.045, 0.056)
-        bx(0.004, 0.06, 0.016, 'poly', 0, 0.055, 0.03)
-        bx(0.034, 0.05, 0.007, 'poly', 0, -0.022, -0.066)
-        bx(0.004, 0.02, 0.002, 'gold', 0.0134, 0.06, 0.071)
-    elif kind == 'smg':
-        bx(0.044, 0.28, 0.056, 'dark', 0, 0.064, 0.092)
-        bx(0.04, 0.21, 0.02, 'poly', 0, 0.035, 0.056)
-        cy(0.021, 0.095, 'poly', 0.2525, 0.092, 6)
-        cy(0.011, 0.07, 'metal', 0.335, 0.092, 6)
-        bx(0.023, 0.032, 0.17, 'dark', 0, 0.12, -0.028, 6)
-        bx(0.012, 0.21, 0.035, 'metal', -0.031, 0.03, 0.089)
-        bx(0.022, 0.012, 0.024, 'dark', 0, -0.055, 0.135)
-        cy(0.0215, 0.006, 'gold', 0.209, 0.092, 6)
-    elif kind == 'ar':
-        bx(0.046, 0.28, 0.056, 'dark', 0, 0.035, 0.09)
-        bx(0.022, 0.56, 0.009, 'dark', 0, 0.177, 0.122)
-        bx(0.042, 0.23, 0.032, 'poly', 0, 0.02, 0.048)
-        cy(0.027, 0.285, 'poly', 0.3185, 0.088, 8)
-        cy(0.0275, 0.006, 'gold', 0.452, 0.088, 8)
-        cy(0.009, 0.115, 'dark', 0.512, 0.088, 6)
-        cy(0.012, 0.062, 'metal', 0.597, 0.088, 6)
-        cy(0.015, 0.17, 'metal', -0.19, 0.088, 6)
-        bx(0.042, 0.19, 0.12, 'poly', 0, -0.27, 0.058)
-        bx(0.026, 0.065, 0.2, 'dark', 0, 0.12, -0.04, 10)
-        bx(0.03, 0.05, 0.012, 'dark', 0, 0.034, 0.133)
-        put(L, p_torus(0.02, 0.0035, 8, 4, 'Y'), 'dark', T(0, 0.036, 0.163), smooth=False)
-    elif kind == 'shotgun':
-        bx(0.044, 0.278, 0.068, 'dark', 0, 0.077, 0.084)
-        cy(0.0125, 0.45, 'dark', 0.441, 0.102, 6)
-        cy(0.0112, 0.385, 'dark', 0.4075, 0.068, 6)
-        cy(0.026, 0.176, 'poly', 0.335, 0.068, 8)
-        cy(0.0122, 0.016, 'gold', 0.606, 0.068, 6)
-        bx(0.042, 0.33, 0.1, 'poly', 0, -0.225, 0.05, -4)
-        bx(0.008, 0.1, 0.042, 'poly', -0.026, 0.09, 0.084)
-    elif kind == 'sniper':
-        bx(0.042, 0.33, 0.04, 'dark', 0, 0.045, 0.066)
-        cy(0.0175, 0.25, 'metal', 0.035, 0.09, 6)
-        cy(0.027, 0.3, 'olive', 0.365, 0.086, 8)
-        cy(0.0118, 0.36, 'dark', 0.69, 0.09, 6)
-        cy(0.017, 0.08, 'metal', 0.905, 0.09, 6)
-        bx(0.045, 0.32, 0.12, 'olive', 0, -0.27, 0.06)
-        cy(0.016, 0.3, 'dark', 0.06, SN_ZS, 8)
-        cy(0.031, 0.06, 'dark', 0.24, SN_ZS, 8)
-        cy(0.021, 0.04, 'dark', -0.13, SN_ZS, 8)
-        bx(0.014, 0.16, 0.06, 'dark', 0, 0.04, 0.13)
-        bx(0.025, 0.07, 0.06, 'dark', 0, 0.075, 0.035)
-        bx(0.03, 0.01, 0.02, 'gold', 0.04, -0.035, 0.07)
-    elif kind == 'lmg':
-        bx(0.058, 0.33, 0.08, 'dark', 0, 0.035, 0.09)
-        bx(0.05, 0.2, 0.012, 'metal', 0, 0.02, 0.137)
-        cy(0.024, 0.34, 'dark', 0.37, 0.094, 8)
-        cy(0.012, 0.2, 'dark', 0.64, 0.094, 6)
-        cy(0.016, 0.07, 'metal', 0.765, 0.094, 6)
-        bx(0.072, 0.12, 0.11, 'olive', 0, 0.09, 0.044)
-        bx(0.044, 0.22, 0.1, 'poly', 0, -0.29, 0.07)
-        bx(0.012, 0.16, 0.05, 'grip', 0, 0.33, 0.14)
-        bx(0.09, 0.012, 0.16, 'metal', 0, 0.6, 0.0, 30)
-    elif kind == 'revolver':
-        bx(0.03, 0.12, 0.055, 'metal', 0, 0.015, 0.078)
-        cy(0.0195, 0.044, 'metal', 0.031, 0.072, 8)
-        cy(0.0105, 0.16, 'metal', 0.155, 0.088, 6)
-        bx(0.02, 0.16, 0.02, 'metal', 0, 0.155, 0.074)
-        bx(0.028, 0.012, 0.01, 'gold', 0, -0.055, 0.112)
-    elif kind == 'burst':
-        bx(0.05, 0.28, 0.066, 'poly', 0, 0.04, 0.09)
-        bx(0.044, 0.22, 0.026, 'dark', 0, 0.02, 0.047)
-        cy(0.029, 0.27, 'poly', 0.315, 0.088, 6)
-        cy(0.0295, 0.006, 'gold', 0.448, 0.088, 6)
-        cy(0.0088, 0.1, 'dark', 0.5, 0.088, 6)
-        cy(0.0135, 0.06, 'metal', 0.578, 0.088, 6)
-        bx(0.042, 0.24, 0.09, 'poly', 0, -0.22, 0.075)
-        bx(0.045, 0.05, 0.04, 'dark', 0, 0.02, 0.155)
-        bx(0.026, 0.065, 0.17, 'dark', 0, 0.11, -0.03, 6)
-    elif kind == 'pdw':
-        bx(0.046, 0.22, 0.064, 'dark', 0, 0.04, 0.09)
-        bx(0.048, 0.1, 0.064, 'yellow', 0, 0.03, 0.089)
-        cy(0.019, 0.08, 'poly', 0.2, 0.09, 6)
-        cy(0.014, 0.1, 'dark', 0.29, 0.09, 6)
-        bx(0.023, 0.03, 0.17, 'dark', 0, 0.1, -0.03, 4)
-        bx(0.012, 0.19, 0.045, 'metal', 0, -0.16, 0.075)
-        bx(0.012, 0.014, 0.065, 'yellow', 0, -0.258, 0.063)
-    elif kind == 'dbs':
-        bx(0.044, 0.1, 0.06, 'metal', 0, 0.01, 0.082)
-        cy(0.0128, 0.56, 'dark', 0.34, 0.092, 6, x=-0.0128)
-        cy(0.0128, 0.56, 'dark', 0.34, 0.092, 6, x=0.0128)
-        bx(0.046, 0.22, 0.034, 'wood', 0, 0.22, 0.07)
-        bx(0.043, 0.32, 0.1, 'wood', 0, -0.2, 0.05, -4)
-    elif kind == 'frag':
-        L.free()
-        L = bmesh.new()
+    if kind == 'frag':
         put(L, p_cyl(0.031, 0.026, 0.085, 8), 'olive', T(0, 0, 0.0), smooth=False)
         put(L, p_cyl(0.011, 0.011, 0.02, 6), 'metal', T(0, 0, 0.05), smooth=False)
         put(L, p_box(0.006, 0.006, 0.06), 'gold', T(0.03, 0, 0.025), smooth=False)
     elif kind == 'smoke':
-        L.free()
-        L = bmesh.new()
         put(L, p_cyl(0.029, 0.029, 0.11, 8), 'canister', T(0, 0, 0), smooth=False)
         put(L, p_cyl(0.0295, 0.0295, 0.018, 8), 'olive', T(0, 0, 0.02), smooth=False)
         put(L, p_cyl(0.011, 0.011, 0.016, 6), 'metal', T(0, 0, 0.063), smooth=False)
-    else:  # dmr
-        bx(0.046, 0.338, 0.057, 'metal', 0, 0.043, 0.092)
-        bx(0.022, 0.675, 0.009, 'dark', 0, 0.212, 0.125)
-        bx(0.042, 0.25, 0.032, 'poly', 0, 0.015, 0.05)
-        cy(0.029, 0.34, 'poly', 0.382, 0.092, 8)
-        cy(0.01, 0.235, 'dark', 0.6675, 0.092, 6)
-        cy(0.0135, 0.07, 'metal', 0.81, 0.092, 6)
-        bx(0.044, 0.245, 0.13, 'poly', 0, -0.32, 0.04)
-        bx(0.024, 0.07, 0.08, 'dark', 0, 0.10, 0.022)
-        cy(0.0165, 0.26, 'dark', 0.06, DMR_ZS, 8)
-        cy(0.025, 0.06, 'dark', 0.21, DMR_ZS, 8)
-        cy(0.0205, 0.035, 'dark', -0.085, DMR_ZS, 8)
-        bx(0.014, 0.14, 0.03, 'dark', 0, 0.065, 0.141)
-        cy(0.0228, 0.006, 'gold', 0.226, DMR_ZS, 8)
     return L
 
 
@@ -2491,12 +2574,15 @@ def build_lod1(kind):
 # remesh) gagal di uji M4a: LOD1 Gempa IoU 0,85, LOD2 tidak bisa turun di bawah ±700–1.400 segitiga (ratusan pulau).
 # lod_check() mencetak tabel: IoU siluet samping terhadap rakitan detail (LOD0), panjang bbox, kelas bahan
 # worldGunMaterial (game/skins.js), jarak telapak.
-LOD_NEW = ('pdw', 'burst', 'lmg')  # M4a: tiga perintis; senjata lain masih build_lod1 (runtime: _lod2 → _lod1)
+LOD_NEW = ('pistol', 'smg', 'ar', 'shotgun', 'dmr', 'sniper', 'lmg', 'revolver', 'burst', 'pdw', 'dbs')  # M4b: semua kunci BUILD (build_lod1 tinggal untuk granat)
 LOD_BUDGET = {1: (2000, 2800), 2: (300, 450)}           # senapan / SMG / shotgun
 LOD_BUDGET_PISTOL = {1: (900, 1200), 2: (150, 220)}     # P9 / Kobra
 LOD_TARGET = {1: 0.93, 2: 0.95}                         # sasaran segitiga = bagian dari batas atas anggaran
 LOD_ISLAND = {1: 0.006, 2: 0.020}                       # pulau lebih kecil dari ini (diagonal bbox) dibuang
 LOD_VOXEL = {1: 0.0012, 2: 0.004}
+LOD_VOXEL_KIND = {'revolver': {2: 0.003}}               # M4b: per jenis (LOD2 3–4 mm)
+LOD_ISLAND_KIND = {'revolver': {2: 0.006}}              # M4b: per jenis — bagian emas Kobra kecil (pulau < 20 mm) tetap ikut
+LOD_PLATE = {'dmr': (2,)}                               # M4b cadangan R25: jenis → level dari pelat siluet + laras 6 sisi
 LOD_IOU = {1: 0.93, 2: 0.85}
 LOD_BBOX = {1: 0.002, 2: 0.005}
 LOD_REPORT = []  # hasil lod_check() bangunan terakhir
@@ -2645,15 +2731,131 @@ def lod_paint(bm, ref):
 
 def make_lod(kind, level, src):
     """LOD1 / LOD2 model dunia `kind` dari lod_sources() → bmesh (indeks bahan global, siap make_vc_obj)."""
+    if level in LOD_PLATE.get(kind, ()):
+        return lod_plate(kind, level, src)
     bm = lod_merge(src['parts'] + src['opt_lo'])
-    drop_islands(bm, LOD_ISLAND[level])  # (las 0,2 mm rancangan tidak dipakai: merusak isi/luar remesh, IoU Gempa 0,98 → 0,86)
+    drop_islands(bm, LOD_ISLAND_KIND.get(kind, {}).get(level, LOD_ISLAND[level]))  # (las 0,2 mm rancangan tidak dipakai: merusak isi/luar remesh, IoU Gempa 0,98 → 0,86)
     ref = bm.copy()
     lo, hi = (LOD_BUDGET_PISTOL if kind in ('pistol', 'revolver') else LOD_BUDGET)[level]
     t = int(hi * LOD_TARGET[level])
-    out, n = lod_decimate(lod_remesh(bm, LOD_VOXEL[level]), max(lo, t - (hi - lo) // 10), t)
+    out, n = lod_decimate(lod_remesh(bm, LOD_VOXEL_KIND.get(kind, {}).get(level, LOD_VOXEL[level])), max(lo, t - (hi - lo) // 10), t)
     lod_paint(out, ref)
+    lod_keep_cls(out, ref)
     ref.free()
     return out
+
+
+def _dp(pts, eps):
+    """Douglas–Peucker polilinia terbuka [(y, z)]."""
+    if len(pts) < 3:
+        return list(pts)
+    (ay, az), (by, bz) = pts[0], pts[-1]
+    L = math.hypot(by - ay, bz - az) or 1e-12
+    k, dm = 0, -1.0
+    for i in range(1, len(pts) - 1):
+        d = abs((by - ay) * (az - pts[i][1]) - (ay - pts[i][0]) * (bz - az)) / L
+        if d > dm:
+            k, dm = i, d
+    if dm <= eps:
+        return [pts[0], pts[-1]]
+    return _dp(pts[:k + 1], eps)[:-1] + _dp(pts[k:], eps)
+
+
+def lod_plate(kind, level, src, res=0.002, bar_h=0.035):
+    """Cadangan R25 untuk LOD jauh yang rusak oleh remesh + decimate (laras/pelindung tangan panjang tipis): pelat siluet samping
+    (profil atas & bawah per kolom kisi `res`, lubang terisi) selebar badan + laras silinder 6 sisi di depan (kolom setinggi
+    ≤ bar_h dari moncong ke belakang). Titik siluet disederhanakan sampai segitiga masuk anggaran; bahan = rakitan terdekat."""
+    ref = lod_merge(src['parts'] + src['opt_lo'])
+    b = bbox_bm(ref)
+    box = (b[2] - res, b[3] + res, b[4] - res, b[5] + res)
+    M = side_mask(ref, box, res)
+    ny, nz = int((box[1] - box[0]) / res) + 1, int((box[3] - box[2]) / res) + 1
+    cols = []
+    for i in range(ny):
+        js = [j for j in range(nz) if M[j * ny + i]]
+        cols.append((box[2] + min(js) * res, box[2] + (max(js) + 1) * res) if js else None)
+    ib = ny - 1
+    while ib > 0 and (cols[ib] is None or cols[ib][1] - cols[ib][0] <= bar_h):
+        ib -= 1
+    bar = [c for c in cols[ib + 1:] if c]
+    y = lambda i: box[0] + (i + 0.5) * res
+    body = [(i, c) for i, c in enumerate(cols[:ib + 1]) if c]
+    top = [(y(i), c[1]) for i, c in body]
+    bot = [(y(i), c[0]) for i, c in body]
+    top = [(top[0][0] - res / 2, top[0][1])] + top + [(top[-1][0] + res / 2, top[-1][1])]
+    bot = [(bot[0][0] - res / 2, bot[0][1])] + bot + [(bot[-1][0] + res / 2, bot[-1][1])]
+    lo, hi = (LOD_BUDGET_PISTOL if kind in ('pistol', 'revolver') else LOD_BUDGET)[level]
+    xs = sorted(abs(v.co.x) for v in ref.verts)
+    w = max(0.03, min(0.05, 2 * xs[int(len(xs) * 0.9)]))
+    n_bar = 20 if bar else 0
+    e0, e1 = 0.0, 0.02
+    for _ in range(30):  # 4N − 4 segitiga pelat (N titik) + 20 laras → cari toleransi DP
+        e = (e0 + e1) / 2
+        out = _dp(top, e) + list(reversed(_dp(bot, e)))[1:-1]
+        t = 4 * len(out) - 4 + n_bar
+        if t > hi * LOD_TARGET[level]:
+            e0 = e
+        elif t < lo + (hi - lo) // 3:
+            e1 = e
+        else:
+            break
+    seen, poly = set(), []
+    for p in out:  # titik kembar (ujung profil atas/bawah sama) dibuang
+        k = (round(p[0], 6), round(p[1], 6))
+        if k not in seen:
+            seen.add(k)
+            poly.append(p)
+    bm = gk.plate(poly, w)
+    if bar:
+        zc = sorted((c[0] + c[1]) / 2 for c in bar)[len(bar) // 2]
+        r = sorted((c[1] - c[0]) / 2 for c in bar)[len(bar) // 2]
+        y0, y1 = y(ib + 1) - res, box[1] - res
+        put(bm, p_cyly(r, y1 - y0, 6), 'dark', T(0, (y0 + y1) / 2, zc), smooth=False)
+    bm.normal_update()
+    lod_paint(bm, ref)
+    lod_keep_cls(bm, ref)
+    ref.free()
+    log('LOD%d %s: pelat siluet %d titik (lebar %.1f mm) + laras 6 sisi %s' % (level, NAMES[kind], len(poly), w * 1000, 'ya' if bar else 'tidak'))
+    return bm
+
+
+def lod_keep_cls(bm, ref, near=0.003):
+    """Kelas bahan worldGunMaterial yang ≥ 0,5 % luas di rakitan tetapi hilang di LOD (bagian emas kecil tertelan suara
+    terbanyak lod_paint): face LOD yang pusatnya ≤ `near` dari face rakitan berbahan itu diberi bahan itu (minimal satu face,
+    yang terdekat)."""
+    from mathutils.bvhtree import BVHTree
+    cols = {i: srgb(MAT[n]['col']) for i, n in enumerate(MAT_NAMES)}
+    have = set(gun_cls(cols[f.material_index]) for f in bm.faces)
+    ca = cls_area(ref)
+    ref.faces.ensure_lookup_table()
+    for c, pct in ca.items():
+        if pct < 0.5 or c in have:
+            continue
+        mats = {}
+        for f in ref.faces:
+            if gun_cls(cols[f.material_index]) == c:
+                mats[f.material_index] = mats.get(f.material_index, 0.0) + f.calc_area()
+        mi = max(mats.items(), key=lambda kv: kv[1])[0]
+        sub = bmesh.new()
+        merge(sub, ref.copy())
+        bmesh.ops.delete(sub, geom=[f for f in sub.faces if gun_cls(cols[f.material_index]) != c], context='FACES')
+        sub.normal_update()
+        bvh = BVHTree.FromBMesh(sub)
+        best, bd, k = None, 1e9, 0
+        for f in bm.faces:
+            h = bvh.find_nearest(f.calc_center_median())
+            if h[0] is None:
+                continue
+            if h[3] <= near:
+                f.material_index = mi
+                k += 1
+            if h[3] < bd:
+                best, bd = f, h[3]
+        if not k and best is not None:
+            best.material_index = mi
+            k = 1
+        sub.free()
+        log('  kelas %d (%.1f %%) dipulihkan di %d face' % (c, pct, k))
 
 
 def gun_cls(c):
@@ -2869,11 +3071,13 @@ def bake_vwx(objs, maxd=0.03, rays=12, occ=(), hot=None):
                 uv.data[li].uv = (ao[0], w * (0.3 + 0.7 * ao[0] ** 1.5) * ao[1])
 
 
-def make_vc_obj(name, bm):
-    """LOD1: warna verteks (linear) dari warna material tiap face, tanpa material."""
+def make_vc_obj(name, bm, weld=False):
+    """LOD1: warna verteks (linear) dari warna material tiap face, tanpa material.
+    weld (M4b, LOD make_lod): face halus → eksportir berbagi verteks antar-face (hanya dipecah di batas warna), berkas
+    ±2,5× lebih kecil; normal datar dihitung ulang di runtime (weapons.js lodGeometry). Tanpa weld: face datar (granat, optik)."""
     bm.normal_update()
     for f in bm.faces:
-        f.smooth = False
+        f.smooth = weld
     tris = tris_bm(bm)
     cols = {i: (*srgb(MAT[n]['col']), 1.0) for i, n in enumerate(MAT_NAMES)}
     me = bpy.data.meshes.new(name)
@@ -2924,7 +3128,7 @@ def build_all():
         t0 = time.time()
         d = fn()
         n0 = len(objs)
-        src = lod_sources(kind, d) if kind in LOD_NEW else None  # M4: salinan rakitan sebelum make_obj membebaskannya
+        src = lod_sources(kind, d)  # M4: salinan rakitan sebelum make_obj membebaskannya (M4b: semua senjata, LOD_NEW)
         ob, tris = make_obj(kind, d['body'])
         objs.append(ob)
         w = dict(kind=kind, name=NAMES[kind], node=kind, tris=tris)
@@ -2961,28 +3165,26 @@ def build_all():
         if kind in HAND_L_OF:  # revolver: gagang sama dengan pistol → tangan penyangga yang sama
             d['guard'] = tuple(pistol_palm())
         else:
-            hb, hc = build_hand_l_pistol() if kind == 'pistol' else build_hand_l_fit(kind, hold_bvh(hold), Vector(d['guard']))
+            hb, hc = build_hand_l_pistol() if kind == 'pistol' else build_hand_l_fit(kind, hold_bvh(hold), Vector(d['guard']),
+                                                                                       hold_bvh(objs[n0:]) if kind in THUMB_CLEAR else None)
             d['guard'] = tuple(hc)
+            if kind != 'pistol':
+                log('tangan kiri', kind, 'tembus maks (mm, >0 masuk; pompa depan/belakang)', hand_pen(hb, objs[n0:], kind))
             hlo, hlt = make_obj(hl_name, hb, origin=hc, ang=50, fin=False)
             bake_vwx([hlo], maxd=0.02, rays=10, occ=hold)
             fit_hands.append(hlo)
             meta['hands'][hl_name] = dict(tris=hlt, note='tangan kiri menggenggam ' + ('gagang (dua tangan)' if kind == 'pistol' else 'pelindung tangan') + '; letakkan di <kind>_guard')
         w['handL'] = hl_name
-        if src:  # M4: LOD1 + LOD2 dari rakitan orang pertama (cek otomatis dicetak)
-            lods = {lv: make_lod(kind, lv, src) for lv in (1, 2)}
-            LOD_REPORT.append(lod_check(kind, src, lods, d['guard']))
-            for lv, lbm in lods.items():
-                lo, lt = make_vc_obj('%s_lod%d' % (kind, lv), lbm)
-                objs.append(lo)
-                w['lod%d' % lv] = lo.name
-                w['lod%dTris' % lv] = lt
-            for b, _ in src['parts'] + src['opt_lo'] + src['opt_hi']:
-                b.free()
-        else:
-            lo, lt = make_vc_obj(kind + '_lod1', build_lod1(kind))
+        # M4: LOD1 + LOD2 dari rakitan orang pertama (cek otomatis dicetak)
+        lods = {lv: make_lod(kind, lv, src) for lv in (1, 2)}
+        LOD_REPORT.append(lod_check(kind, src, lods, d['guard']))
+        for lv, lbm in lods.items():
+            lo, lt = make_vc_obj('%s_lod%d' % (kind, lv), lbm, weld=True)
             objs.append(lo)
-            w['lod1'] = kind + '_lod1'
-            w['lod1Tris'] = lt
+            w['lod%d' % lv] = lo.name
+            w['lod%dTris' % lv] = lt
+        for b, _ in src['parts'] + src['opt_lo'] + src['opt_hi']:
+            b.free()
         for k in ('muzzle', 'sight', 'guard'):
             objs.append(make_empty(kind + '_' + k, d[k]))
             w[k] = gl(d[k])
@@ -3047,7 +3249,7 @@ def build_all():
                           'fp_forearm': dict(tris=tf, note='lengan bawah 1 m sepanjang +Y glTF (pergelangan di +0,5), diskala ke panjang lengan'),
                           'fp_hand_open': dict(tris=to_, note='tangan terbuka: jari ke −Z glTF, ibu jari +X; origin = pusat telapak')})
     log('tangan', 'kanan', tr, 'kiri', tl, 'kiri per senjata', sum(meta['hands'][o.name]['tris'] for o in fit_hands))
-    meta['version'] = 8  # v7: hotfix pisir (optik tembus pandang, cincin BUIS, ironD Kilat 0,30); v8: M4a <jenis>_lod2 (+ LOD1 baru) tiga perintis
+    meta['version'] = 11  # v7: hotfix pisir (optik tembus pandang, cincin BUIS, ironD Kilat 0,30); v8: M4a <jenis>_lod2 (+ LOD1 baru) tiga perintis; v9: M4b make_lod 11 senjata, LOD dilas; v10: M4c Kobra, Elang, popor Lebah, jari kiri, ADS besi Badai/Gada; v11: M4d pelat P9, atap rangka + ramp manik Gada, ibu jari kiri
     meta['axes'] = 'glTF: +Y atas, laras −Z, kanan +X; origin senjata = titik genggam gagang pistol (condong 18°)'
     return objs, meta
 
@@ -3105,7 +3307,7 @@ def check_sightlines(meta):
     for w in meta['weapons']:
         kind, oid = w['kind'], OPTIC_DEFAULT.get(w['kind'])
         parts = [(ob, Matrix.Identity(4)) for n, ob in obj.items() if ob.type == 'MESH' and (n == kind or n.startswith(kind + '_'))
-                 and not n.endswith('_lod1') and not n.endswith('_buis_dn') and not (oid and n.endswith('_buis_up'))]
+                 and not n[:-1].endswith('_lod') and not n.endswith('_buis_dn') and not (oid and n.endswith('_buis_up'))]
         if oid:
             mount = obj[kind + '_optic'].location
             parts += [(obj[n], Matrix.Translation(mount)) for n in ('opt_' + oid, 'opt_' + oid + '_ring') if n in obj]

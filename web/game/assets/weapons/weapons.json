@@ -4,7 +4,7 @@
    "kind": "pistol",
    "name": "P9",
    "node": "pistol",
-   "tris": 8422,
+   "tris": 8394,
    "mag": {
     "node": "pistol_mag",
     "pos": [
@@ -12,7 +12,7 @@
      0.045,
      -0.01462
     ],
-    "tris": 516
+    "tris": 488
    },
    "parts": [
     {
@@ -27,7 +27,9 @@
    ],
    "handL": "fp_hand_l_pistol",
    "lod1": "pistol_lod1",
-   "lod1Tris": 72,
+   "lod1Tris": 1100,
+   "lod2": "pistol_lod2",
+   "lod2Tris": 204,
    "muzzle": [
     0,
     0.078,
@@ -93,7 +95,9 @@
    },
    "handL": "fp_hand_l_smg",
    "lod1": "smg_lod1",
-   "lod1Tris": 132,
+   "lod1Tris": 2564,
+   "lod2": "smg_lod2",
+   "lod2Tris": 418,
    "muzzle": [
     0,
     0.092,
@@ -162,7 +166,9 @@
    },
    "handL": "fp_hand_l_ar",
    "lod1": "ar_lod1",
-   "lod1Tris": 264,
+   "lod1Tris": 2564,
+   "lod2": "ar_lod2",
+   "lod2Tris": 418,
    "muzzle": [
     0,
     0.088,
@@ -231,7 +237,9 @@
    },
    "handL": "fp_hand_l_shotgun",
    "lod1": "shotgun_lod1",
-   "lod1Tris": 136,
+   "lod1Tris": 2564,
+   "lod2": "shotgun_lod2",
+   "lod2Tris": 418,
    "muzzle": [
     0,
     0.102,
@@ -239,12 +247,12 @@
    ],
    "sight": [
     0,
-    0.1222,
+    0.1252,
     0.045
    ],
    "guard": [
-    -0.03071,
-    0.03903,
+    -0.02661,
+    0.03363,
     -0.335
    ],
    "handR": [
@@ -254,7 +262,7 @@
    ],
    "sightIron": [
     0,
-    0.1222,
+    0.1252,
     0.045
    ],
    "ironD": 0.325,
@@ -265,8 +273,8 @@
      0.01
     ],
     "l": [
-     -0.03071,
-     0.03903,
+     -0.02661,
+     0.03363,
      -0.335
     ],
     "lNode": "fp_hand_l_shotgun"
@@ -276,7 +284,7 @@
    "kind": "dmr",
    "name": "Elang",
    "node": "dmr",
-   "tris": 35279,
+   "tris": 29998,
    "mag": {
     "node": "dmr_mag",
     "pos": [
@@ -298,7 +306,9 @@
    },
    "handL": "fp_hand_l_dmr",
    "lod1": "dmr_lod1",
-   "lod1Tris": 264,
+   "lod1Tris": 2564,
+   "lod2": "dmr_lod2",
+   "lod2Tris": 364,
    "muzzle": [
     0,
     0.092,
@@ -310,8 +320,8 @@
     0.1135
    ],
    "guard": [
-    -0.03269,
-    0.06165,
+    -0.02657,
+    0.05743,
     -0.39
    ],
    "handR": [
@@ -332,8 +342,8 @@
      0.01
     ],
     "l": [
-     -0.03269,
-     0.06165,
+     -0.02657,
+     0.05743,
      -0.39
     ],
     "lNode": "fp_hand_l_dmr"
@@ -388,7 +398,9 @@
    },
    "handL": "fp_hand_l_sniper",
    "lod1": "sniper_lod1",
-   "lod1Tris": 244,
+   "lod1Tris": 2564,
+   "lod2": "sniper_lod2",
+   "lod2Tris": 418,
    "muzzle": [
     0,
     0.09,
@@ -526,7 +538,7 @@
    "kind": "revolver",
    "name": "Kobra",
    "node": "revolver",
-   "tris": 9388,
+   "tris": 10836,
    "parts": [
     {
      "node": "revolver_cyl",
@@ -540,7 +552,9 @@
    ],
    "handL": "fp_hand_l_pistol",
    "lod1": "revolver_lod1",
-   "lod1Tris": 96,
+   "lod1Tris": 1100,
+   "lod2": "revolver_lod2",
+   "lod2Tris": 204,
    "muzzle": [
     0,
     0.088,
@@ -654,7 +668,7 @@
    "kind": "pdw",
    "name": "Lebah",
    "node": "pdw",
-   "tris": 15824,
+   "tris": 15732,
    "mag": {
     "node": "pdw_mag",
     "pos": [
@@ -735,7 +749,7 @@
    "kind": "dbs",
    "name": "Gada",
    "node": "dbs",
-   "tris": 8966,
+   "tris": 8990,
    "parts": [
     {
      "node": "dbs_brk",
@@ -744,12 +758,14 @@
       0.06,
       -0.058
      ],
-     "tris": 3036
+     "tris": 3128
     }
    ],
    "handL": "fp_hand_l_dbs",
    "lod1": "dbs_lod1",
-   "lod1Tris": 88,
+   "lod1Tris": 2564,
+   "lod2": "dbs_lod2",
+   "lod2Tris": 418,
    "muzzle": [
     0,
     0.092,
@@ -757,7 +773,7 @@
    ],
    "sight": [
     0,
-    0.1118,
+    0.1198,
     0.02
    ],
    "guard": [
@@ -772,7 +788,7 @@
    ],
    "sightIron": [
     0,
-    0.1118,
+    0.1198,
     0.02
    ],
    "ironD": 0.34,
@@ -821,7 +837,7 @@
    "note": "tangan kiri menggenggam pelindung tangan; letakkan di <kind>_guard"
   },
   "fp_hand_l_burst": {
-   "tris": 2834,
+   "tris": 2924,
    "note": "tangan kiri menggenggam pelindung tangan; letakkan di <kind>_guard"
   },
   "fp_hand_l_pdw": {
@@ -996,6 +1012,6 @@
    "lod1Tris": 144
   }
  },
- "version": 8,
+ "version": 11,
  "axes": "glTF: +Y atas, laras \u2212Z, kanan +X; origin senjata = titik genggam gagang pistol (condong 18\u00b0)"
 }

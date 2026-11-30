@@ -9,17 +9,17 @@ import { SKIN_COMMON, GUN_SKIN_GLSL, CHAR_SLEEVE_GLSL, SF_U, tickSkins, FLAME_VS
 
 // ---------- Model senjata dari Blender (tools/blender/weapons.py), opsional ----------
 // weapons.glb: <jenis> (model orang pertama), <jenis>_mag, shotgun_pump, <jenis>_lod1/_lod2 (warna verteks, untuk loot &
-// tangan karakter; _lod2 = jauh, M4), titik <jenis>_muzzle/_sight/_guard, tangan fp_hand_r/fp_hand_l, tangan kiri yang dipaskan per senjata
-// fp_hand_l_<jenis> (diletakkan di <jenis>_guard). Asal = pegangan tangan kanan, laras −Z.
+// tangan karakter; _lod2 = jauh, M4; v9 M4b: 11 senjata, verteks dilas → normal datar dihitung di lodGeometry), titik
+// <jenis>_muzzle/_sight/_guard, tangan fp_hand_r/fp_hand_l, tangan kiri yang dipaskan per senjata fp_hand_l_<jenis> (diletakkan di <jenis>_guard). Asal = pegangan tangan kanan, laras −Z.
 // Dimuat sebelum dunia dibangun (main.js); kalau gagal, model prosedural di bawah yang dipakai.
 // v6 (tools/blender/weapons.py): optik terpasang opt_<id> (+ _eye/_obj/_lod1, opt_s8_ring), titik pasang <jenis>_optic,
 // pisir lipat <jenis>_buis_up/_dn; weapons.json (data titik, optik, genggaman) dimuat paralel & opsional.
 let GLB = null, META = null;
 export async function loadWeaponModels(base = 'game/assets/weapons/') {
-  const meta = fetch(base + 'weapons.json?v=8').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const meta = fetch(base + 'weapons.json?v=11').then((r) => (r.ok ? r.json() : null)).catch(() => null);
   // weapons.glb terkompresi Draco; dekoder dari CDN yang sama dengan three (gagal → model prosedural lama)
   const draco = new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/');
-  const gltf = await new GLTFLoader().setDRACOLoader(draco).loadAsync(base + 'weapons.glb?v=8');
+  const gltf = await new GLTFLoader().setDRACOLoader(draco).loadAsync(base + 'weapons.glb?v=11');
   draco.dispose();
   gltf.scene.updateMatrixWorld(true);
   GLB = { root: gltf.scene };
@@ -163,10 +163,10 @@ function lodGeometry(lod) {
       if (!m.isMesh) return;
       let g = m.geometry.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld));
       if (g.index) g = g.toNonIndexed();
+      g.deleteAttribute('normal'); g.computeVertexNormals(); // normal datar per segitiga (M4b: LOD diekspor dengan verteks dilas)
       const n = g.attributes.position.count, c = g.attributes.color, rgb = new Float32Array(n * 3);
       for (let i = 0; i < n; i++) { rgb[i * 3] = c ? c.getX(i) : 0.3; rgb[i * 3 + 1] = c ? c.getY(i) : 0.3; rgb[i * 3 + 2] = c ? c.getZ(i) : 0.32; }
       for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
-      if (!g.attributes.normal) g.computeVertexNormals();
       g.setAttribute('color', new THREE.BufferAttribute(rgb, 3));
       geos.push(g);
     });
@@ -501,7 +501,7 @@ const LENS_ILL = { rds: [6, 0.25, 0.12], holo: [5, 0.5, 0.15], s2: [3.2, 0.25, 0
 // material lensa okuler satu optik (dibuat per pemasangan; uniform diisi update())
 function lensMaterial(id, lensR, win) {
   const mag = id === 's2' || id === 's4' || id === 's8';
-  const U = { uRes: { value: new THREE.Vector2(1280, 720) }, uFovT: { value: 0.5 }, uAds: { value: 0 }, uK: { value: id === 's2' ? 1.2 : id === 's4' ? 1.5 : 2.2 }, uMag: { value: mag ? 1 : 0 }, uRs: { value: LENS_RS[id] || 1 },
+  const U = { uRes: { value: new THREE.Vector2(1280, 720) }, uFovT: { value: 0.5 }, uAds: { value: 0 }, uK: { value: id === 's2' ? 0.8 : id === 's4' ? 1.5 : 2.2 }, uMag: { value: mag ? 1 : 0 }, uRs: { value: LENS_RS[id] || 1 },
     uSun: { value: 0 }, uLensR: { value: lensR }, uRet: { value: LENS_RET[id] | 0 }, uIll: { value: new THREE.Vector3(...(LENS_ILL[id] || LENS_ILL.rds)) }, uWin: { value: new THREE.Vector2(...(win || [0, 0])) } };
   const m = new THREE.ShaderMaterial({ uniforms: U, vertexShader: LENS_VS, fragmentShader: LENS_FS, transparent: !mag, depthWrite: false });
   if (mag) { // digambar paling awal (bukan antrian transparan) dengan campuran alfa manual, menulis stensil 1
@@ -1894,7 +1894,7 @@ export function createViewModel(props = {}) { // props: { kit, band } geometri b
     actQ();
     if (!G.handL) return;
     // tangan kiri menepuk magasin di tengah (senjata bermagasin), lainnya tetap di penyangga
-    const k = G.mag && G.mag0 && kind !== 'shotgun' ? ease(seg(u, 0.52, 0.6)) * (1 - ease(seg(u, 0.7, 0.8))) * w : 0;
+    const k = G.rp && G.mag && G.mag0 && kind !== 'shotgun' ? ease(seg(u, 0.52, 0.6)) * (1 - ease(seg(u, 0.7, 0.8))) * w : 0;
     if (k <= 0) { G.handL.position.copy(G.handL0); G.handL.quaternion.identity(); return; }
     const tap = Math.sin(seg(u, 0.61, 0.67) * Math.PI) * 0.012;
     hp.copy(G.handRest).lerp(tmp.set(G.rp.mg[0], G.rp.mg[1] - tap, G.rp.mg[2]), k);
@@ -1977,7 +1977,7 @@ export function createViewModel(props = {}) { // props: { kit, band } geometri b
     reload(sec, missing) {
       if (!st.kind) return;
       const G = guns[st.kind];
-      if (!G) return;
+      if (!G || !G.rp) return; // model prosedural (weapons.glb gagal dimuat): tanpa animasi isi ulang (rigGun butuh GLB)
       if (st.act) { if (st.act.type === 'reload' && st.act.kind === st.kind) endReload(st.act.kind); else fadeAct(); }
       if (st.fade && st.fade.type === 'reload' && st.fade.kind === st.kind) { endReload(st.fade.kind); st.fade = null; }
       heldPose(G);
