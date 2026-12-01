@@ -21,6 +21,9 @@ const CUES = {
   geram: (T, B, k, p) => { T({ f0: 92, f1: 68, dur: 0.55, gain: 0.26 * k, type: 'sawtooth', p }); B({ dur: 0.5, freq: 420, q: 0.6, gain: 0.12 * k, type: 'lowpass', p }); },
   cakar: (T, B, k, p) => { B({ dur: 0.09, freq: 2600, q: 1.4, gain: 0.3 * k, type: 'bandpass', p }); B({ t: 0.07, dur: 0.08, freq: 3100, q: 1.4, gain: 0.22 * k, type: 'bandpass', p }); },
   dobrak: (T, B, k, p) => { T({ f0: 78, f1: 40, dur: 0.22, gain: 0.6 * k, type: 'sine', p }); B({ dur: 0.12, freq: 600, q: 0.7, gain: 0.45 * k, type: 'lowpass', p }); },
+  // Ronda milestone 2: palu (ketuk paku saat memalang, tiap 0,5 dtk) dan patah (bilah palang lepas/hancur)
+  palu: (T, B, k, p) => { B({ dur: 0.035, freq: 2400, q: 2.5, gain: 0.32 * k, type: 'bandpass', p }); T({ f0: 420, f1: 300, dur: 0.07, gain: 0.22 * k, type: 'triangle', p }); },
+  patah: (T, B, k, p) => { B({ dur: 0.06, freq: 3000, q: 1.1, gain: 0.45 * k, type: 'bandpass', p }); B({ t: 0.04, dur: 0.16, freq: 900, q: 0.8, gain: 0.35 * k, type: 'bandpass', p }); T({ t: 0.02, f0: 180, f1: 70, dur: 0.2, gain: 0.3 * k, type: 'sine', p }); },
   jebol: (T, B, k, p) => { T({ f0: 70, f1: 32, dur: 0.4, gain: 0.7 * k, type: 'sine', p }); B({ dur: 0.3, freq: 1400, q: 0.6, gain: 0.55 * k, type: 'lowpass', p }); B({ t: 0.05, dur: 0.18, freq: 3800, q: 1.2, gain: 0.3 * k, type: 'bandpass', p }); },
 };
 export function cue(name, dist = 0, pan = 0) {
