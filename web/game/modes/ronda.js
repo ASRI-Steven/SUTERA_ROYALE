@@ -3,7 +3,13 @@
 //   gelombang 3), Gempal (mulai gelombang 5). Mereka mengejar manusia berdiri terdekat dan mendobrak pintu rumah yang
 //   tertutup (pintu 60 HP; jebol = tidak bisa ditutup lagi). Tumbang/pulih aktif (bawaan BR); kalah bila keempatnya
 //   tumbang atau gugur; menang setelah gelombang 10 bersih. Rekan yang gugur kembali di Pos Ronda saat gelombang bersih.
-//   Poin Ronda: kill 10 (kepala 15), pulihkan rekan 50, gelombang bersih 100 × n; belanja di Pos Ronda (F, ≤ 2,5 m).
+//   Poin Ronda: kill 10 (kepala 15), kill oleh rekan 5, pulihkan rekan 50, gelombang bersih 100 × n; belanja di Pos Ronda
+//   (F, ≤ 2,5 m).
+// Palang pintu (milestone 2): tahan F 2 dtk di pintu rumah yang tertutup & belum jebol (100 poin) → +120 HP di depan HP
+//   pintu, dua bilah `palang` bersilang di muka luar daun (satu InstancedMesh). Satu palang per pintu per gelombang (hitungan
+//   pulih saat gelombang bersih). Pukulan menghabiskan palang dulu (sisa pukulan terakhir diteruskan ke pintu); bilah
+//   pertama jatuh di ≤ 60, kedua di 0 (tergeletak di depan pintu). Ketuk F (< 0,25 dtk) tetap membuka pintu seperti biasa;
+//   pintu berpalang tidak bisa dibuka pemain maupun rekan bot (rekan diberi b.noDoor → RULES.door).
 // Mesin keadaan: siap (4 dtk, beku) → [ kentongan (8) → gelombang n (muncul bertahap sampai kuota; selesai saat semua
 //   lumpuh) → jeda (20) ] × 10 → selesai (3 dtk spanduk) → env.finish(win).
 // Keadaan mode terbuka lewat M.st (dibaca HUD & alat uji; tidak ada bendera uji).
@@ -12,6 +18,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { setupArena, createIntro, mmss, yawTo } from './core.js';
 import { createModeUi } from './ui.js';
 import { cue } from './sfx.js';
+import { houseDoor } from '../audio.js';
 import { giveWeapon } from '../loot.js';
 import { WEAPONS, AMMO_CAP } from '../weapons.js';
 import A from './arena/palma.js';
@@ -28,7 +35,8 @@ const Z = { // jenis Terjangkit: HP, laju (m/dtk), pukulan, dobrak pintu, skala,
 };
 const FIST_DMG = 18; // main.js melee: dasar pukulan Tinju (kepala × 1,5, kaki × 0,85)
 const DOOR_HP = 60, BASH_T = 0.9, BASH_R = 1.9;
-const PTS = { kill: 10, head: 15, revive: 50, wave: 100 };
+const PTS = { kill: 10, head: 15, mate: 5, revive: 50, wave: 100 };
+const BAR_HP = 120, BAR_T = 2, BAR_TAP = 0.25, BAR_COST = 100, BAR_MOVE = 0.6; // palang pintu
 const SPAWN_R = [38, 62], SEEN_R = 70, NEAR_MIN = 30, WATCH_T = 12, CORPSE_T = 6;
 const SEP = 0.7; // pemisah gerombolan: pasangan lebih dekat dari ini saling dorong
 const POST_R = 2.5;
@@ -55,10 +63,11 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 function create(env) {
   const { me, agents, bots, col, zone, player, camera } = env;
   const H = A.home, POST = A.posts.ronda;
-  let ui = null, intro = null, shopOn = false, endT = 0, kentT = 0, kentK = 0, jedaT = 0, spawnT = 0;
+  let ui = null, intro = null, shopOn = false, holdF = false, endT = 0, kentT = 0, kentK = 0, jedaT = 0, spawnT = 0;
   const S = { // keadaan (M.st)
     state: 'siap', wave: 0, cleared: 0, spawned: 0, killed: 0, live: 0, pts: 0, earned: 0, zKills: 0, win: false, elapsed: 0,
-    doors: new Map(), hits: new Map(), broken: new Set(), relocated: 0, bashes: 0, sfx: { dobrak: 0, jebol: 0, kentongan: 0, geram: 0, cakar: 0 },
+    doors: new Map(), hits: new Map(), broken: new Set(), relocated: 0, bashes: 0, sfx: { dobrak: 0, jebol: 0, kentongan: 0, geram: 0, cakar: 0, palu: 0, patah: 0 },
+    bars: new Map(), barUsed: new Set(), barN: 0, barHits: 0, hold: null, mateKills: 0, matePts: 0,
   };
   let squad = [], pool = [], revives0 = 0;
   const zs = []; // Terjangkit aktif (hidup + mayat yang belum kembali ke cadangan)
@@ -174,9 +183,21 @@ function create(env) {
     if (S.broken.has(D)) return;
     b.pose.punch = 1;
     S.bashes++;
-    const hp = (S.doors.has(D) ? S.doors.get(D) : DOOR_HP) - Z[b.z].door;
-    S.doors.set(D, hp); S.hits.set(D, (S.hits.get(D) || 0) + 1);
+    S.hits.set(D, (S.hits.get(D) || 0) + 1);
     const m = doorMid(D);
+    let dmg = Z[b.z].door;
+    const bar = S.bars.get(D) || 0;
+    if (bar > 0) { // palang menahan dulu; sisa pukulan yang menghabiskannya diteruskan ke pintu
+      S.barHits++;
+      const left = bar - dmg;
+      S.bars.set(D, Math.max(0, left)); barShow(D);
+      if (left > 0) { sound(bar > BAR_HP / 2 && left <= BAR_HP / 2 ? 'patah' : 'dobrak', m[0], m[1]); return; }
+      sound('patah', m[0], m[1]);
+      dmg = -left;
+      if (dmg <= 0) return;
+    }
+    const hp = (S.doors.has(D) ? S.doors.get(D) : DOOR_HP) - dmg;
+    S.doors.set(D, hp);
     if (hp > 0) { sound('dobrak', m[0], m[1]); return; }
     // jebol: daun tak tergambar & tanpa collider, celah terbuka selamanya
     S.broken.add(D);
@@ -187,20 +208,26 @@ function create(env) {
   }
   // pose Terjangkit di atas pose dasar rig (b.poseFx, bots.js draw): lengan menjulur ke depan dengan ayun kecil, dada
   // condong, kepala miring; Pelari condong lebih jauh. Pukulan (rig.m.punch) menambah sentakan lengan.
+  // Milestone 2: lengan atas sedikit ke dalam (z ∓0,14; dulu ±0,1 ke luar) dan siku lebih tertekuk (−0,35): tangan ±0,25 m
+  // dari garis tengah, bukan ±0,25 m di luar bahu. Lengan yang menunjuk ke kamera dengan bidang pandang 70° tampak melebar ke
+  // samping dari depan-serong bila tangan selebar bahu atau lebih.
   function pose(b, p, dt) {
     if (!b.alive) return;
     const R = b.rig.b, k = Z[b.z], t = (b.zT += dt), pk = b.rig.m.punch || 0;
     const f = b.z === 'lari' ? 8.5 : 3.1, sw = Math.sin(t * f) * (b.z === 'lari' ? 0.2 : 0.12);
-    const ax = -1.32 - pk * 0.4; // lengan menjulur ke depan ±setinggi dada (lebih dari ini sendi bahu rig berputar ke samping)
-    R.armL.rotation.set(ax + sw, 0, 0.1);
-    R.armR.rotation.set(ax - sw, 0, -0.1);
-    R.foreL.rotation.set(-0.2, 0, 0);
-    R.foreR.rotation.set(-0.2, 0, 0);
+    const ax = -1.2 - pk * 0.4; // lengan menjulur ke depan sedikit di bawah dada
+    R.armL.rotation.set(ax + sw, 0, -0.14);
+    R.armR.rotation.set(ax - sw, 0, 0.14);
+    R.foreL.rotation.set(-0.35, 0, 0);
+    R.foreR.rotation.set(-0.35, 0, 0);
     R.chest.rotation.x += k.lean;
     R.head.rotation.z += 0.22 * Math.sin(t * 0.6 + b.i);
     R.head.rotation.x += 0.12;
   }
-  // pemisah gerombolan: pasangan < 0,7 m saling dorong setengah selisihnya (n² ≤ 1.128 pasang), hasil divalidasi collider
+  // pemisah gerombolan: pasangan < 0,7 m saling dorong setengah selisihnya (n² ≤ 1.128 pasang), hasil divalidasi collider.
+  // Milestone 2 (anggaran ≤ 0,1 ms; terukur 0,14–0,19 ms pada 48 hidup, ±30 dorongan × col.resolve + col.guard per frame):
+  // dorongan < 1 cm dilewati tanpa uji collider (±0,07 ms, kasar). Menjalankan tiap frame kedua (±0,04 ms) dicoba lalu
+  // dibatalkan: dua dari dua simulasi 10 gelombang menyisakan sepasang Terjangkit menempel 48–91 dtk (main: 0).
   const push = new Float32Array(LIVE_MAX * 4 * 2);
   function separate() {
     let n = 0;
@@ -223,7 +250,7 @@ function create(env) {
     }
     for (let i = 0; i < n; i++) {
       const vx = push[i * 2], vz = push[i * 2 + 1];
-      if (!vx && !vz) continue;
+      if (vx * vx + vz * vz < 1e-4) continue;
       const b = L[i], x0 = b.pos.x, y0 = -b.pos.z, h = b.pos.y;
       const r = col.guard(x0, y0, col.resolve(x0 + vx, y0 - vz, 0.35, false, h), h, 0.35);
       b.pos.x = r.x; b.pos.z = -r.y;
@@ -261,7 +288,7 @@ function create(env) {
   function spawnHuman(h, i) {
     const p = A.spawns[i % A.spawns.length], f = col.findFree(p[0], p[1], 6, 0.5) || p;
     env.spawn(h, { x: f[0], y: f[1], z: 0, yaw: yawTo(f[0], f[1], f[0], f[1] - 10) }, h.isPlayer ? KIT_ME : KIT_MATE); // menghadap selatan (rumah)
-    if (!h.isPlayer) h.brain = rekanOtak;
+    if (!h.isPlayer) { h.brain = rekanOtak; h.noDoor = true; } // pintu lewat RULES.door (pintu berpalang tidak dibuka)
   }
   // otak rekan (b.brain): pikiran bot BR apa adanya, lalu untuk sasaran Terjangkit yang terlihat taktik berlindung /
   // mengintip / memburu / mendesak diganti baku tembak di tempat (steer 'engage' menjaga jarak senjata sendiri: mundur
@@ -338,6 +365,7 @@ function create(env) {
     S.pts += bonus; S.earned += bonus;
     if (S.wave >= WAVES) { end(true); return; }
     S.state = 'jeda'; jedaT = JEDA;
+    S.barUsed.clear(); // tiap pintu boleh dipalang lagi
     // yang gugur kembali di Pos Ronda; rekan diisi ulang
     squad.forEach((h, i) => { if (!h.alive) { spawnHuman(h, i); if (h.isPlayer) { ui.respawn(null); cue('muncul'); } } });
     refillMates();
@@ -347,7 +375,7 @@ function create(env) {
   function end(win) {
     if (S.state === 'selesai' || S.state === 'akhir') return;
     S.state = 'selesai'; S.win = win; endT = END_T;
-    setShop(false);
+    setShop(false); holdEnd('keadaan'); holdF = false;
     if (ui) { ui.respawn(null); ui.outside(false); ui.banner(win ? 'Ronda selesai' : 'Regu tumbang', win ? 'Sepuluh gelombang bertahan · Pos Ronda aman' : `Gugur di gelombang ${S.wave}`, win ? 'gold' : 'bad', END_T + 1); }
     cue(win ? 'menang' : 'kalah');
   }
@@ -369,8 +397,11 @@ function create(env) {
   function placeProp() {
     const at = new THREE.Vector3(POST[0], 0, -POST[1]);
     new GLTFLoader().loadAsync('game/assets/modes/modeprops.glb').then((g) => {
+      if (S.state === 'akhir') return;
+      const pl = g.scene.getObjectByName('palang');
+      if (pl && pl.isMesh) barMesh(pl.geometry, pl.material);
       const o = g.scene.getObjectByName('kentongan');
-      if (!o || S.state === 'akhir') return;
+      if (!o) return;
       prop = o; o.parent && o.parent.remove(o);
       o.position.copy(at); o.rotation.set(0, Math.PI * 0.5, 0);
       o.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
@@ -380,8 +411,110 @@ function create(env) {
       const pole = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.1, 0.12), mat); pole.position.y = 1.05; g.add(pole);
       const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.6, 8), new THREE.MeshLambertMaterial({ color: '#b8a060' })); tube.position.set(0.18, 1.5, 0); g.add(tube);
       g.position.copy(at); env.scene.add(g); g.updateMatrixWorld(true); prop = g;
+      barMesh(new THREE.BoxGeometry(1.8, 0.035, 0.2).translate(0, 0.0175, 0), new THREE.MeshLambertMaterial({ color: '#8a6a45' }));
     });
   }
+
+  // ---------- palang pintu ----------
+  // dua bilah per pintu rumah dalam satu InstancedMesh (bilah glTF: X panjang 1,8, Y tebal 0,035 dari 0, Z lebar 0,2). Bilah
+  // bersilang di muka luar daun pintu (daun ±0,035 m di tengah tebal dinding), tengah 1,1 m; sudut dipilih supaya ujungnya
+  // tetap di dalam kusen (pintu #783 1,7 m → ±27°). Keadaan bilah: 0 tak tampil, 1 terpasang, 2 tergeletak di depan pintu.
+  let homeDoors = [], bars = null;
+  const BAR_Y = 1.1, ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
+  const _m = new THREE.Matrix4(), _L = new THREE.Vector3(), _W = new THREE.Vector3(), _N = new THREE.Vector3(), _U = new THREE.Vector3(), _Y = new THREE.Vector3(0, 1, 0);
+  function barMesh(geo, mat) {
+    if (bars || !homeDoors.length) return;
+    bars = new THREE.InstancedMesh(geo, mat, homeDoors.length * 2);
+    bars.name = 'ronda_palang'; bars.frustumCulled = false; bars.castShadow = false; bars.receiveShadow = true;
+    const tint = new THREE.Color(1.45, 1.32, 1.1); // kayu baru lebih terang dari daun pintu (terbaca dari 10 m)
+    for (let i = 0; i < homeDoors.length * 2; i++) { bars.setMatrixAt(i, ZERO); bars.setColorAt(i, tint); }
+    env.scene.add(bars);
+    for (const D of homeDoors) barShow(D);
+  }
+  function barMatrix(D, j, st) {
+    _U.set(D.ux, 0, -D.uy); _N.set(-D.nx, 0, D.ny); // sepanjang pintu; normal ke LUAR (three)
+    const out = D.T / 2 - 0.037; // bilah menempel muka luar daun
+    if (st === 1) {
+      const a0 = Math.acos(Math.min(0.95, Math.max(0.3, (D.w - 0.12) / 1.8))), a = j ? -a0 : a0;
+      _L.copy(_U).multiplyScalar(Math.cos(a)).addScaledVector(_Y, Math.sin(a)); // panjang
+      _W.copy(_U).multiplyScalar(-Math.sin(a)).addScaledVector(_Y, Math.cos(a)); // lebar (di bidang pintu)
+      const th = new THREE.Vector3().crossVectors(_W, _L); // tebal = W × L (basis X, Y, Z tangan kanan)
+      if (th.dot(_N) < 0) { _L.negate(); th.negate(); }
+      _m.makeBasis(_L, th, _W);
+      const px = D.x + D.nx * out, py = D.y + D.ny * out;
+      _m.setPosition(px + th.x * 0.036 * j, BAR_Y, -py + th.z * 0.036 * j); // bilah kedua menumpang di atas yang pertama
+      return _m;
+    }
+    // tergeletak di tanah di depan pintu, sedikit serong
+    const a = j ? 0.35 : -0.2;
+    _L.copy(_U).multiplyScalar(Math.cos(a)).addScaledVector(_N, Math.sin(a));
+    _W.crossVectors(_L, _Y);
+    _m.makeBasis(_L, _Y, _W);
+    const v = j ? 0.75 : 0.45, s = j ? 0.25 : -0.3, gx = D.x - D.nx * v + D.ux * s, gy = D.y - D.ny * v + D.uy * s;
+    _m.setPosition(gx, (col.floorAt ? col.floorAt(gx, gy, D.z + 0.3) : 0) + 0.005 + j * 0.036, -gy); // di atas teras bila ada
+    return _m;
+  }
+  // bilah pintu D menurut sisa HP palang: > 60 keduanya terpasang, ≤ 60 bilah pertama jatuh, 0 keduanya tergeletak
+  function barShow(D) {
+    const k = homeDoors.indexOf(D);
+    if (k < 0) return;
+    const has = S.bars.has(D), hp = S.bars.get(D) || 0;
+    const want = [!has ? 0 : hp > BAR_HP / 2 ? 1 : 2, !has ? 0 : hp > 0 ? 1 : 2];
+    for (let j = 0; j < 2; j++) {
+      if (bars) bars.setMatrixAt(k * 2 + j, want[j] ? barMatrix(D, j, want[j]) : ZERO);
+    }
+    if (bars) bars.instanceMatrix.needsUpdate = true;
+  }
+  const isHome = (D) => !!D && homeDoors.includes(D);
+  const barOpen = () => S.state === 'kent' || S.state === 'gel' || S.state === 'jeda';
+  const canAct = () => me.alive && !me.down && me.state === 'ground';
+  const mateDownNear = () => squad.some((h) => h !== me && h.alive && h.down && Math.hypot(h.pos.x - me.pos.x, h.pos.z - me.pos.z) < 2.0);
+  const meDoor = () => col.doorNear(me.pos.x, -me.pos.z, me.pos.y, 1.9);
+  // pintu rumah yang bisa ditahan F: tertutup, belum jebol, tanpa palang (poin & batas per gelombang diperiksa setelah ketuk)
+  const holdable = (D) => isHome(D) && !D.open && !S.broken.has(D) && !(S.bars.get(D) > 0);
+  function holdStart(D) {
+    S.hold = { D, t: 0, x: me.pos.x, y: -me.pos.z, ok: false, knock: 0 };
+  }
+  function holdEnd(why) {
+    const h = S.hold;
+    if (!h) return;
+    S.hold = null;
+    if (ui) ui.hold(null);
+    if (why === 'luka') env.hud.toast('Memalang batal · kena serang');
+    else if (why === 'gerak') env.hud.toast('Memalang batal · jangan bergerak');
+  }
+  function holdTick(dt) {
+    const h = S.hold;
+    if (!h) return;
+    const D = h.D;
+    if (!canAct() || !barOpen() || !holdable(D)) { holdEnd('keadaan'); return; }
+    if (Math.hypot(me.pos.x - h.x, -me.pos.z - h.y) > BAR_MOVE) { holdEnd('gerak'); return; }
+    if (!holdF) { // dilepas: ketukan pendek = buka pintu seperti biasa (F milik mode selama ditekan)
+      const tap = h.t < BAR_TAP;
+      holdEnd('lepas');
+      if (tap && col.setDoor(D, true, agents, env.now(), me)) houseDoor(true, 0.9, 0, false);
+      return;
+    }
+    h.t += dt;
+    if (h.t < BAR_TAP) return;
+    if (!h.ok) {
+      if (S.barUsed.has(D)) { cue('tolak'); env.hud.toast('Pintu ini sudah dipalang gelombang ini'); S.hold = null; return; }
+      if (S.pts < BAR_COST) { cue('tolak'); env.hud.toast('Poin kurang · palang ' + BAR_COST); S.hold = null; return; }
+      h.ok = true;
+    }
+    const m = doorMid(D);
+    if (h.t >= BAR_TAP + h.knock * 0.5) { h.knock++; sound('palu', m[0], m[1]); }
+    if (ui) ui.hold('Memalang pintu', h.t / BAR_T);
+    if (h.t + 1e-6 >= BAR_T) {
+      S.hold = null; if (ui) ui.hold(null);
+      S.pts -= BAR_COST;
+      S.bars.set(D, BAR_HP); S.barUsed.add(D); S.barN++;
+      barShow(D);
+      env.hud.flash('Pintu dipalang · +' + BAR_HP + ' · −' + BAR_COST);
+    }
+  }
+  const onKeyUp = (e) => { if (e.code === 'KeyF') holdF = false; };
+  const onBlur = () => { holdF = false; };
 
   // ---------- penanda & pin (dipakai ulang tiap frame) ----------
   const postMark = { x: POST[0], y: POST[1], h: 2.6, text: 'Pos Ronda', c: 'obj', icon: 'chev', dist: 0 }, marks = [];
@@ -391,7 +524,13 @@ function create(env) {
     // rekan: jelajah di sekitar rumah (titik jaga A.hot) bila tidak mengikuti pemain
     roam: (b) => { const p = A.hot[Math.random() * A.hot.length | 0]; return [p[0] + rnd(-2, 2), p[1] + rnd(-2, 2)]; },
     // Terjangkit (b.noDoor) di depan pintu tertutup: tidak membuka; mulai mendobrak (otak). Pintu jebol selalu terbuka.
-    door: (b, D, now) => { if (S.broken.has(D)) { col.setDoor(D, true, null, now, b); return true; } if (b.z && !b.bash) { b.bash = D; b.bashAt = now + 0.25; b.ai.nav = null; } return false; },
+    // Rekan bot (b.noDoor juga) membuka pintu seperti biasa kecuali pintu berpalang.
+    door: (b, D, now) => {
+      if (S.broken.has(D)) { col.setDoor(D, true, null, now, b); return true; }
+      if (b.z) { if (!b.bash) { b.bash = D; b.bashAt = now + 0.25; b.ai.nav = null; } return false; }
+      if (S.bars.get(D) > 0) return false;
+      return col.setDoor(D, true, null, now, b);
+    },
   };
 
   const M = {
@@ -404,6 +543,8 @@ function create(env) {
       squad.forEach((h, i) => spawnHuman(h, i));
       revives0 = env.stat.revives;
       bots.setRules({ ...rules, freeze: true });
+      homeDoors = col.doors.filter((D) => D.b === H.b && !D.bath);
+      addEventListener('keyup', onKeyUp); addEventListener('blur', onBlur);
       placeProp();
       intro = createIntro(INTRO, (n) => {
         if (n === 4) ui.banner('Ronda Malam', `${A.name} · bertahan ${WAVES} gelombang`, 'gold', 1.05);
@@ -419,7 +560,7 @@ function create(env) {
     tick(dt, now) {
       const u = zone.wall.material.uniforms; if (u && u.uTime) u.uTime.value += dt;
       if (S.state === 'siap') { intro.tick(dt); return; }
-      if (S.state === 'selesai') { endT -= dt; if (endT <= 0) { S.state = 'akhir'; env.finish(S.win); } return; }
+      if (S.state === 'selesai') { endT -= dt; if (endT <= 0) { S.state = 'akhir'; removeEventListener('keyup', onKeyUp); removeEventListener('blur', onBlur); env.finish(S.win); } return; }
       if (S.state === 'akhir') return;
       S.elapsed += dt;
       // pulihkan rekan oleh pemain → poin
@@ -444,12 +585,14 @@ function create(env) {
       }
       if (live > 1) separate();
       growls(dt, now);
+      holdTick(dt);
       // kalah: tidak ada anggota regu yang berdiri
       if (S.state !== 'selesai' && !squad.some(standing)) end(false);
       if (shopOn && !nearPost()) setShop(false);
     },
     damage(t, amount, part, attacker, w) {
       if (S.state === 'siap' || S.state === 'selesai' || S.state === 'akhir') return 0;
+      if (t === me && S.hold && amount > 0) holdEnd('luka');
       if (attacker && attacker.z && w && w.def && w.def.short === 'Tinju') {
         amount = Z[attacker.z].hit * amount / FIST_DMG;
         sound('cakar', t.pos.x, -t.pos.z);
@@ -462,17 +605,26 @@ function create(env) {
         t.goneAt = now + CORPSE_T; t.bash = null;
         S.killed++;
         if (attacker === me) { const p = part === 'head' ? PTS.head : PTS.kill; S.pts += p; S.earned += p; S.zKills++; }
+        else if (attacker && attacker !== t && squad.includes(attacker)) { S.pts += PTS.mate; S.earned += PTS.mate; S.matePts += PTS.mate; S.mateKills++; } // kill rekan: poin regu
         return;
       }
       if (t.isPlayer) {
         player.onDead();
-        setShop(false);
+        setShop(false); holdEnd('keadaan'); holdF = false;
         const m = squad.find((h) => !h.isPlayer && h.alive && h.state === 'ground');
         env.spectate(m || null);
       }
     },
     specList: () => squad,
     key(e) {
+      if (e.code === 'KeyF' && !shopOn) { // tahan F di pintu rumah = palang; ketukan pendek tetap membuka pintu (holdTick)
+        if (S.hold) { holdF = true; return true; }
+        if (e.repeat || !canAct() || !barOpen() || mateDownNear() || nearPost()) return false;
+        const D = meDoor();
+        if (!holdable(D)) return false;
+        holdF = true; holdStart(D);
+        return true;
+      }
       if (!shopOn) return false;
       const d = /^Digit([1-7])$/.exec(e.code);
       if (d) { if (!e.repeat) buy(SHOP[+d[1] - 1]); return true; }
@@ -486,6 +638,7 @@ function create(env) {
       if (nearPost()) { setShop(true); cue('beli'); return true; }
       const D = col.doorNear(me.pos.x, -me.pos.z, me.pos.y, 1.9);
       if (D && S.broken.has(D)) { env.hud.toast('Pintu rusak · tidak bisa ditutup lagi'); cue('tolak'); return true; }
+      if (D && S.bars.get(D) > 0) { env.hud.toast('Pintu dipalang · tidak bisa dibuka'); cue('tolak'); return true; }
       return false;
     },
     prompt() {
@@ -494,6 +647,9 @@ function create(env) {
       if (nearPost()) return shopOn ? 'Tutup toko Pos Ronda' : 'Belanja di Pos Ronda · ' + S.pts + ' poin';
       const D = col.doorNear(me.pos.x, -me.pos.z, me.pos.y, 1.9);
       if (D && S.broken.has(D)) return 'Pintu rusak';
+      if (D && S.bars.get(D) > 0) return 'Pintu dipalang · ' + Math.ceil(S.bars.get(D)) + ' HP palang';
+      if (S.hold) return null;
+      if (barOpen() && holdable(D)) return S.barUsed.has(D) ? 'Buka pintu · sudah dipalang gelombang ini' : 'Buka pintu · tahan F: palang +' + BAR_HP + ' (' + BAR_COST + ' poin)';
       return null;
     },
     lock: () => (S.state === 'siap' || S.state === 'selesai' || S.state === 'akhir' ? 3 : shopOn ? 2 : 0),
