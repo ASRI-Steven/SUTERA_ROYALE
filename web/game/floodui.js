@@ -18,6 +18,13 @@ const CSS = `
 .h-flood .hf-feet[hidden] { display: none; }
 .h-flood.deep { border-color: rgba(255, 160, 120, .9); }
 @keyframes hf-bob { 0%, 100% { transform: translateY(.08em); } 50% { transform: translateY(-.12em); } }
+.h-flood-ban { justify-self: stretch; display: grid; gap: .1em; padding: .34em .65em .38em; border-radius: .55em; border-left: 3px solid #ffcf7a;
+  background: rgba(34, 28, 20, .86); color: rgba(255, 255, 255, .9); font-size: .74em; line-height: 1.25; pointer-events: none; animation: hf-in .35s ease both; }
+.h-flood-ban[hidden] { display: none; }
+.h-flood-ban b { color: #ffd894; font-weight: 800; letter-spacing: .02em; }
+.h-flood-ban.out { animation: hf-out .45s ease both; }
+@keyframes hf-in { from { opacity: 0; transform: translateY(-.35em); } to { opacity: 1; transform: none; } }
+@keyframes hf-out { from { opacity: 1; } to { opacity: 0; } }
 `;
 const IC_WAVE = '<svg class="hf-ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8c-2.6 3.3-4.6 5.9-4.6 8.2a4.6 4.6 0 0 0 9.2 0c0-2.3-2-4.9-4.6-8.2z" fill="currentColor" fill-opacity=".28"/><path d="M2.5 18.2c1.6 1.3 3.2 1.3 4.8 0s3.2-1.3 4.8 0 3.2 1.3 4.8 0 3.2-1.3 4.6 0"/><path d="M2.5 21.6c1.6 1.3 3.2 1.3 4.8 0s3.2-1.3 4.8 0 3.2 1.3 4.8 0 3.2-1.3 4.6 0" opacity=".6"/></svg>';
 const IC_UP = '<svg class="hf-up" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg>';
@@ -41,6 +48,13 @@ export function createFloodUI({ flood, hud, mapImg, D, cuacaText = '' }) {
   chip.className = 'h-flood';
   chip.innerHTML = IC_WAVE + '<div class="hf-tx"><span class="hf-l">Banjir +0,0 m</span><span class="hf-s"></span></div>' + IC_UP + '<div class="hf-feet" hidden></div>';
   host.appendChild(chip);
+  // spanduk kecil di bawah kepingan (pengganti pesan besar di tengah layar untuk "air naik")
+  const ban = document.createElement('div');
+  ban.className = 'h-flood-ban';
+  ban.hidden = true;
+  ban.innerHTML = '<b></b><span></span>';
+  chip.after(ban);
+  let banT = 0;
   const elL = chip.querySelector('.hf-l'), elS = chip.querySelector('.hf-s'), elFeet = chip.querySelector('.hf-feet');
   elS.textContent = cuacaText;
   let shownL = null, rise = null, feetTxt = null;
@@ -107,9 +121,15 @@ export function createFloodUI({ flood, hud, mapImg, D, cuacaText = '' }) {
 
   // ---------- pesan ----------
   let t = 0, startMsg = false, nextMark = 1, warnAt = -1e9, prevL = 0, riseT = 0;
+  function banner(big, small = '', sec = 6) {
+    ban.firstChild.textContent = big; ban.lastChild.textContent = small; ban.lastChild.hidden = !small;
+    ban.hidden = false; ban.classList.remove('out'); ban.style.animation = 'none'; void ban.offsetWidth; ban.style.animation = '';
+    banT = t + sec;
+  }
   const ui = {
-    chip, orig, get msDraw() { return msDraw; },
+    chip, ban, banner, orig, get msDraw() { return msDraw; },
     redraw: drawMap,
+    refreshPeil() { fillEs(); drawMap(); }, // peil berubah setempat (Titik Luapan, game/events.js)
     update(dt, x, y, feet) {
       t += dt;
       const L = sim.L;
@@ -126,14 +146,15 @@ export function createFloodUI({ flood, hud, mapImg, D, cuacaText = '' }) {
       if (ft !== feetTxt) { feetTxt = ft; elFeet.textContent = ft; elFeet.hidden = !ft; chip.classList.toggle('deep', feet >= 0.9); }
       // pesan besar: awal laga (setelah sapaan laga) dan tiap muka air melewati 1 / 2 / 3 m
       if (!startMsg && t > 7) { startMsg = true; hud.message('Hujan turun · air kanal mulai naik', 'Tanah rendah dekat kanal & danau tergenang lebih dulu', 'warn'); }
-      if (L >= nextMark && nextMark <= 3) {
-        hud.message('Air naik! Banjir +' + nextMark + ' m', nextMark === 1 ? 'Kendaraan mogok di genangan dalam · cari tanah tinggi' : nextMark === 2 ? 'Air sedada di dataran rendah · lantai 2 dan atap tetap kering' : 'Hanya tanah tinggi yang kering · ikuti lingkaran putih', 'warn');
+      if (L >= nextMark && nextMark <= 3) { // spanduk kecil di bawah kepingan banjir (bukan pesan besar di tengah layar)
+        banner('Air naik · banjir +' + nextMark + ' m', nextMark === 1 ? 'Kendaraan mogok di genangan dalam' : nextMark === 2 ? 'Lantai 2 dan atap tetap kering' : 'Hanya tanah tinggi yang kering');
         nextMark++;
       }
+      if (banT && t >= banT) { banT = 0; ban.classList.add('out'); setTimeout(() => { if (!banT) ban.hidden = true; }, 480); }
       // peringatan pribadi: 30 dtk lagi air di sini ≥ 0,5 m (sekarang belum)
       if (x === x && t - warnAt > 25 && flood.D(x, y) < 0.5 && flood.soon(x, y, 30) >= 0.5) { warnAt = t; hud.flash('Air naik ke sini · menjauh dari kanal'); }
     },
-    dispose() { chip.remove(); const g2 = cv.getContext('2d'); g2.drawImage(orig, 0, 0); },
+    dispose() { chip.remove(); ban.remove(); const g2 = cv.getContext('2d'); g2.drawImage(orig, 0, 0); },
   };
   return ui;
 }

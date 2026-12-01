@@ -311,7 +311,7 @@ void main() {
       U.uUnder.value = st.under ? 1 : 0;
       if (st.scope) U.uScope.value.copy(st.scope); else U.uScope.value.w = 0;
       U.uFogOn.value = st.fogOn === false || st.under ? 0 : 1;
-      U.uFog.value.x = (1 / 3000) / (1 + Math.max(0, U.uCamPos.value.y) / 450); // dari udara: kabut lebih tipis
+      U.uFog.value.x = (1 / 3000) / (1 + Math.max(0, U.uCamPos.value.y) / 450) * (st.fogK || 1); // dari udara: kabut lebih tipis; fogK: hujan (game/rainfx.js)
       const useAO = tier.ao > 0 && !st.under;
       if (useAO) {
         draw(aoMat(tier.ao), rtAO);
