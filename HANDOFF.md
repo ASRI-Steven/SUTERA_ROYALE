@@ -2142,3 +2142,72 @@ reboot, BELUM disalin ke `.wt/_shots/`. Alat baru di `.wt/_tools/` (di luar git)
   warna air banjir, `dryNode`, pesan "AIR NAIK!".
 - **Berikutnya**: banjir P5–P7; Ronda milestone 2; Skin v2 M5; kostum untuk empat bundel M4; Senjata C7b (butuh
   `arsip/senjata-c7` dari mesin Steven).
+
+## 60. Sesi 1 Des 2026 (Jason + Claude, mesin Jason) — perbaikan irisan atlas, rancangan Skin v2 M5, banjir P5–P7, Ronda milestone 2; SEMUA sudah di main, cap `?v=202612011805`
+
+Cara kerja sama dengan §59 (satu eksekutor Opus per alur, gabung `--no-ff`, cabang dihapus; batal: `git revert -m 1 <commit gabung>`).
+Hanya `main` yang ada. **Semua angka ms kasar.**
+
+- **PENTING — mesin Jason restart tiga kali hari ini saat Chrome headless dipakai** (±10:27 dengan `gpuEvent` dan
+  `WebGLRenderer: Context Lost`, sekali lagi siang, dan 17:55). Akibat dan aturan:
+  - Seluruh scratch sesi hilang tiap restart (lembar gerbang, patch, data ukur). Lembar §59 dan §60 **tidak ada lagi**; yang
+    tersisa hanya kode di main dan alat di `.wt/_tools/`.
+  - Uji headless kadang **menggantung tanpa keluaran**: uji tekanan banjir p4t (2 jam lebih), laga Gardu otomatis (2 dari 6
+    percobaan), laga Ronda otomatis (lihat bawah). Saat Gardu menggantung, proses halaman hampir diam (2,7 % CPU) dan proses
+    pembantu Chrome lain berputar 90 % → dugaan: proses GPU Chrome headless di mesin ini, bukan loop di game. **Tidak terbukti.**
+    Eksekutor banjir tidak bisa mengulang macet p4t dalam 55 muat lebih.
+  - Aturan sejak itu: satu Chrome headless pada satu waktu, tiap perintah dibungkus `timeout`, jeda ±6 dtk antar-muat. Itu
+    tidak mencegah restart ketiga. **Jangan lanjut uji headless di mesin ini sebelum sebabnya jelas**; coba di mesin Steven
+    atau di peramban sungguhan.
+- **Perbaikan irisan bangun atlas** (gabung `4463a5f`; menutup butir GAGAL §59): `fxshapes.js` `build` jadi generator langkah
+  (EDT dan tulis per pita), `fxlib.js` `buildSome(3)` → `buildSome(5)`. Piksel identik (hash halaman 1 `94888c21`, halaman 2
+  `aeb1993a`). p95 irisan lobi 13,2–14,7 → 5,9–6,5 ms (eksekutor), 4,3–5,0 ms (integrator). Sisa: jumlah frame lobi sampai
+  atlas siap naik sejak M4 (25–26 → 34–35).
+- **Rancangan Skin v2 M5** (`docs/rancangan/2026-12-01/skinv2-m5.md`, commit `dde6b53`; BELUM dieksekusi): Sasirangan (langka,
+  perintis), Ukir Jepara / Perak Filigri / Layang-layang (epik), Jalur Rempah (langka); 9 sel ≤ 256² di x 1024–1792 halaman 2;
+  usul `px10` dan cap dampak dua lapis. Temuan perancang yang belum dibuktikan: kartu `px6` M4 praktis tak tergambar.
+- **Zona Banjir P5–P7** (gabung `5c2719b`): `rainfx.js` (1 InstancedMesh garis hujan ≤ 1.400 garis / 2,8 rb segitiga, +1 call;
+  mendung lewat tambalan shader kubah langit Ultra; kabut `fogK` satu baris di `postfx.js`; kilat + guntur hanya badai; suara
+  `audio.rainLevel`), `events.js` (4–8 Posko Tanggap dari laporan cadangan/live, tiang + kerucut berinstans +2 call, peti per
+  kategori, pin di dua peta, Titik Luapan, maks 3 kejadian baru jeda ≥ 60 dtk), setelan lobi "Cuaca laga" (Cerah / Ikut Alam
+  Sutera / Gerimis / Hujan / Badai; hanya BR; tanpa kunci `royale.cuaca` = perilaku lama, 0 fetch). Perbaikan §59: warna air,
+  "AIR NAIK!" jadi spanduk kecil, bot mengungsi saat berenang atau air ≥ 0,55 m dan mengalahkan pertempuran, bot tumbang di air
+  ≥ 0,4 m merangkak ke dangkal (12 cincin × 16 arah, berbatas).
+  - Eksekutor: uji tekanan p4t (L dipaksa 3 m) waktu di air ≥ 1,2 m 4,19 % → 0,34 %, renang beruntun maks 198 → 81 dtk, mati
+    `drown` 6 → 0 dari 16 muat. N1, N3, N4, N6, N7 lulus; mode arena dengan `royale.cuaca='badai'` tanpa banjir/hujan/posko.
+  - **Tidak lulus / tidak terbukti**: uji alami benih 1 hidup120 hujan 87 lawan cerah 98 (batas ± 10); N5 kinerja cerah tidak
+    bisa dibuktikan ± 0 (draw call main sendiri bergoyang ±4–9 antar-muat; CPU +0,0–0,4 ms); N2 zona tidak diuji ulang; posko
+    dari 150 m tertutup pohon di lembar.
+  - Kekurangan: Hemat langit tetap biru dan air terlalu jingga; kilat Ultra hampir memutihkan layar 1–2 frame; air dalam datar
+    kelabu; pesan pembuka "HUJAN TURUN · AIR KANAL MULAI NAIK" masih besar di tengah; hasil bot tidak deterministik walau benih
+    sama. `/api/game/live` 404/502 di server uji tanpa BFF adalah log jaringan peramban; `live.js` diam-diam memakai cadangan.
+- **Ronda Malam milestone 2** (gabung `9ac72c7`): seluruhnya di `modes/ronda.js` + entri `palu`/`patah` di `modes/sfx.js`, tanpa
+  kait baru. **Palang pintu**: tahan F 2 dtk di pintu rumah #783 yang tertutup dan belum jebol (100 poin, ditagih saat selesai;
+  ketukan < 0,25 dtk tetap membuka), +120 HP di depan HP pintu, satu per pintu per gelombang, batal bila bergerak > 0,6 m /
+  diserang / tumbang; dua bilah bersilang (satu InstancedMesh 4 instans, 1 call, tanpa bayangan); bilah 1 jatuh di ≤ 60 HP;
+  pintu berpalang tidak bisa dibuka pemain atau rekan (`noDoor` + `RULES.door`). Kill rekan 5 poin. Lengan Terjangkit ke dalam
+  0,14 rad + siku −0,35 (melebar karena perspektif, rig benar; di tepi layar masih agak melebar). Pemisah melewati dorongan
+  < 1 cm: 0,10–0,16 → 0,03–0,09 ms (versi "tiap frame kedua" dibatalkan: pasangan menempel 48 dan 91 dtk).
+  - Eksekutor: Pejalan → bilah 1 jatuh pukulan 5, palang lepas 10, pintu jebol 15; 10 gelombang kebal menang, 0 pelanggaran
+    pemisah; nav dalam rumah 0 macet (15/14/7 masuk); laga Ronda penuh "Gugur di gelombang 5", 0 pesan.
+  - **PERINGATAN — uji integrator atas laga Ronda otomatis BELUM PERNAH LULUS setelah gabungan ini**: dua kali kena batas waktu
+    7 menit tanpa keluaran, lalu mesin restart di percobaan berikutnya. Sebelum gabungan (sore, main `3264181`) skenario yang sama
+    lulus dalam ±1 menit. Skenario palang pintu lulus di main gabungan (0 pesan). Belum jelas apakah ini macet headless/GPU di
+    atas atau cacat milestone 2. Jason memutuskan push dengan catatan ini. **Uji dulu Ronda di peramban sungguhan; bila membeku:
+    `git revert -m 1 9ac72c7`.**
+  - Tetap gagal: `bots.draw` 48 hidup 0,42–0,43 ms (main 0,36–0,43; batas 0,35). Tidak dikerjakan: **dorong perabot** (butuh
+    `col.moveFurn`, invalidasi cache `nav.js`, `furniture.moveItem`, `interiors.js` membuka `frec` → alur sendiri), bot rekan
+    memalang, animasi bilah jatuh. Dari dalam rumah palang tidak terlihat (hanya prompt).
+- **Uji integrator** (headless, waktu virtual, satu Chrome):
+  - Setelah gabung banjir (`3264181`): laga BR cerah 1.280 dtk 0 pesan; BR hujan 1.140 dtk, banjir +3,4 m, layar akhir; Ronda
+    "Gugur di gelombang 5"; Tarung Bebas dan Tim sampai layar akhir; Gardu 3 dari 4 percobaan lulus (satu menggantung).
+  - Setelah gabung Ronda M2 (`9ac72c7`): palang lulus; BR cerah 1.022 dtk 0 pesan; BR hujan 1.160 dtk layar akhir; Gardu
+    "Menang 5–3" (percobaan kedua); Tarung Bebas lulus; Tarung Tim selesai 0 pesan tetapi teks layar akhir `null` (cacat alat
+    yang sama dengan §58 belum dipastikan ulang karena mesin restart); **laga Ronda otomatis tidak lulus** (lihat atas).
+- **Belum diuji sama sekali**: ponsel/perangkat nyata, GPU nyata, laga oleh manusia, suara didengar, BFF dengan DB, BMKG nyata.
+  `sql/004_EXPORT_jenis_keluhan_read_only.sql` belum dijalankan siapa pun.
+- **Keputusan untuk Steven** (selain §57–§59): terima N5 "kasar" dan gagal tipis hidup120; langit mendung untuk Hemat; redam
+  kilat Ultra; pesan pembuka hujan jadi spanduk kecil; biaya palang 100 dan batas satu per pintu per gelombang; anggaran
+  `bots.draw` (naikkan ke ±0,45 ms atau batas hidup 40); dorong perabot sebagai alur sendiri; penilaian pose lengan.
+- **Berikutnya**: pastikan Ronda M2 di peramban sungguhan; cari sebab macet/restart headless; eksekusi Skin v2 M5; kostum empat
+  bundel M4; dorong perabot; Senjata C7b (butuh `arsip/senjata-c7` dari mesin Steven).
