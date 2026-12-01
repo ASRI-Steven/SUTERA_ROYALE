@@ -1304,7 +1304,9 @@ function make({ scene, camera }) {
         V.update(dt);
       }
       if (showObj && S.ok) { showObj.updateWorldMatrix(true, false); W.setAnchor(1, showObj.matrixWorld); }
-      if (!atlas.ready && !(V && A.ok)) atlas.buildSome(3); // sisa sel dibangun sedikit-sedikit di lobi, bukan saat bertanding
+      // sisa sel dibangun sedikit-sedikit di lobi, bukan saat bertanding. 5 ms: sel kini dicicil per langkah, jadi irisan ±5 ms
+      // (dulu 3 ms dengan sel utuh → irisan rata-rata ±5 ms, puncak 12–15 ms); jumlah frame sampai siap ± sama
+      if (!atlas.ready && !(V && A.ok)) atlas.buildSome(5);
       W.update(dt);
     },
     // atlas tema terpasang + program shader di muka (dipanggil saat memuat): kedua varian sasaran (HDR & layar)
