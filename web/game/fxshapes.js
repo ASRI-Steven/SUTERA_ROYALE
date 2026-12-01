@@ -8,6 +8,8 @@
 import * as THREE from 'three';
 
 const AW = 2048, AH = 1024, A2W = 2048, A2H = 512, SPREAD = 12, PAL_W = 64;
+// bangun bertahap: BAND = px per langkah edt/tulis (±0,3 ms); sel ≥ BIG px hanya dimulai di awal irisan buildSome
+const BAND = 32768, BIG = 256 * 256;
 // nama: [lebar, tinggi] sel. Kartu berdiri: pangkal di bawah sel, ujung di atas.
 const CELLS = {
   bulu_merak: [256, 512], bulu_kecil: [128, 256], mata_merak: [256, 256], serat: [64, 256], cincin: [256, 256], garis: [64, 256], kilau4: [128, 128], pilar: [64, 256],
@@ -94,12 +96,28 @@ function edt1(f, n, d, v, z) {
   k = 0;
   for (let q = 0; q < n; q++) { while (z[k + 1] < q) k++; const p = v[k]; d[q] = (q - p) * (q - p) + f[p]; }
 }
-function edt(mask, w, h, inside) { // → Float32Array jarak (px) ke piksel terdekat yang (inside ? di luar : di dalam) siluet
-  const g = new Float32Array(w * h), n = Math.max(w, h), f = new Float32Array(n), d = new Float32Array(n), v = new Int32Array(n), z = new Float32Array(n + 1);
+// edt dipecah: E = edtInit(mask, w, h, inside) → E.g = Float32Array jarak (px) ke piksel terdekat yang (inside ? di luar : di
+// dalam) siluet, setelah edtCols(E, 0, w) lalu edtRows(E, 0, h). Rentang kolom/baris boleh dicicil (bangun bertahap); hasil sama.
+function edtInit(mask, w, h, inside) {
+  const g = new Float32Array(w * h), n = Math.max(w, h);
   for (let i = 0; i < w * h; i++) g[i] = (mask[i] ? inside : !inside) ? 1e20 : 0;
-  for (let x = 0; x < w; x++) { for (let y = 0; y < h; y++) f[y] = g[y * w + x]; edt1(f, h, d, v, z); for (let y = 0; y < h; y++) g[y * w + x] = d[y]; }
-  for (let y = 0; y < h; y++) { for (let x = 0; x < w; x++) f[x] = g[y * w + x]; edt1(f, w, d, v, z); for (let x = 0; x < w; x++) g[y * w + x] = Math.sqrt(d[x]); }
-  return g;
+  return { g, w, h, f: new Float32Array(n), d: new Float32Array(n), v: new Int32Array(n), z: new Float32Array(n + 1) };
+}
+function edtCols({ g, w, h, f, d, v, z }, x0, x1) {
+  for (let x = x0; x < x1; x++) { for (let y = 0; y < h; y++) f[y] = g[y * w + x]; edt1(f, h, d, v, z); for (let y = 0; y < h; y++) g[y * w + x] = d[y]; }
+}
+function edtRows({ g, w, f, d, v, z }, y0, y1) {
+  for (let y = y0; y < y1; y++) { for (let x = 0; x < w; x++) f[x] = g[y * w + x]; edt1(f, w, d, v, z); for (let x = 0; x < w; x++) g[y * w + x] = Math.sqrt(d[x]); }
+}
+function maskOf(S, n) { const mask = new Uint8Array(n); for (let p = 0; p < n; p++) mask[p] = S[p * 4 + 3] >= 128 ? 1 : 0; return mask; }
+// tulis baris y0..y1 sel ke data atlas: R = jarak bertanda (dengan koreksi sub-piksel dari cakupan anti-alias), G/B/A dari kanvas
+function put({ D, RW, x, y, w, S, G, B, A, mask, din, dout }, y0, y1) {
+  for (let yy = y0; yy < y1; yy++) for (let xx = 0; xx < w; xx++) {
+    const p = yy * w + xx, o = ((y + yy) * RW + x + xx) * 4;
+    const cov = S[p * 4 + 3] / 255, sd = (mask[p] ? din[p] - 0.5 : -(dout[p] - 0.5)) + (cov - 0.5) * (din[p] <= 1 && dout[p] <= 1 ? 1 : 0);
+    D[o] = Math.max(0, Math.min(255, Math.round((0.5 + sd / (2 * SPREAD)) * 255)));
+    D[o + 1] = G[p * 4]; D[o + 2] = B[p * 4]; D[o + 3] = A[p * 4];
+  }
 }
 
 // ---------- penggambar ----------
@@ -1034,11 +1052,11 @@ export function createFxAtlas() {
     return K;
   }
   let warned = false;
-  function build(i) {
-    const c = rects[i];
-    if (!c || c.done) return;
-    c.done = true;
-    const { x, y, w, h } = c, K = ctxs(w, h), D = c.pg ? data2 : data, RW = c.pg ? A2W : AW;
+  // bangun satu sel sebagai rangkaian langkah (generator): langkah 1 = gambar + baca keempat kanvas (atomik: kanvas kerja dipakai
+  // bersama), lalu edt dan tulis per pita ±BAND px. build() menjalankan semua langkah sekaligus; buildSome() mencicilnya antar-frame.
+  // Urutan dan aritmetika sama dengan bangun utuh, jadi piksel identik.
+  function* job(c) {
+    const { x, y, w, h } = c, K = ctxs(w, h);
     try { DRAW[c.n](K, w, h); }
     catch (e) {
       if (!warned) { warned = true; console.warn('Bentuk efek gagal digambar:', c.n, e.message); }
@@ -1046,18 +1064,28 @@ export function createFxAtlas() {
       K.s.beginPath(); K.s.arc(w / 2, h / 2, Math.min(w, h) / 2 - SPREAD - 2, 0, Math.PI * 2); K.s.fill();
     }
     const S = K.s.getImageData(0, 0, w, h).data, G = K.g.getImageData(0, 0, w, h).data, B = K.b.getImageData(0, 0, w, h).data, A = K.a.getImageData(0, 0, w, h).data;
-    const mask = new Uint8Array(w * h);
-    for (let p = 0; p < w * h; p++) mask[p] = S[p * 4 + 3] >= 128 ? 1 : 0;
-    const din = edt(mask, w, h, true), dout = edt(mask, w, h, false);
-    for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) {
-      const p = yy * w + xx, o = ((y + yy) * RW + x + xx) * 4;
-      // jarak bertanda dengan koreksi sub-piksel dari cakupan anti-alias
-      const cov = S[p * 4 + 3] / 255, sd = (mask[p] ? din[p] - 0.5 : -(dout[p] - 0.5)) + (cov - 0.5) * (din[p] <= 1 && dout[p] <= 1 ? 1 : 0);
-      D[o] = Math.max(0, Math.min(255, Math.round((0.5 + sd / (2 * SPREAD)) * 255)));
-      D[o + 1] = G[p * 4]; D[o + 2] = B[p * 4]; D[o + 3] = A[p * 4];
+    const mask = maskOf(S, w * h); // simpul panas di luar generator
+    const P = { D: c.pg ? data2 : data, RW: c.pg ? A2W : AW, x, y, w, S, G, B, A, mask, din: null, dout: null };
+    yield;
+    const cs = Math.max(1, Math.floor(BAND / h)), rs = Math.max(1, Math.floor(BAND / w)), E = [];
+    for (const inside of [true, false]) {
+      const e = edtInit(mask, w, h, inside); E.push(e.g);
+      for (let x0 = 0; x0 < w; x0 += cs) { edtCols(e, x0, Math.min(w, x0 + cs)); yield; }
+      for (let y0 = 0; y0 < h; y0 += rs) { edtRows(e, y0, Math.min(h, y0 + rs)); yield; }
     }
+    [P.din, P.dout] = E;
+    for (let y0 = 0; y0 < h; y0 += rs) { put(P, y0, Math.min(h, y0 + rs)); if (y0 + rs < h) yield; }
     if (c.pg) tex2.needsUpdate = true; else tex.needsUpdate = true;
   }
+  // satu langkah sel c (mulai bila belum) → true bila sel selesai. Galat tak tertangkap: sel ditandai selesai (tidak diulang)
+  function step(c) {
+    if (!c.job) c.job = job(c);
+    let r;
+    try { r = c.job.next(); } catch (e) { c.job = null; c.done = true; throw e; }
+    if (r.done) { c.job = null; c.done = true; }
+    return c.done;
+  }
+  function build(i) { const c = rects[i]; if (c && !c.done) while (!step(c)); }
   const api = {
     tex, tex2, pal, palRows: PH, names,
     cell: (n) => (idx[n] === undefined ? 0 : idx[n]),
@@ -1066,8 +1094,18 @@ export function createFxAtlas() {
     rect(i, out, o = 0) { const c = rects[i] || rects[0], H = c.pg ? A2H : AH; out[o] = c.x / AW + (c.pg ? 2 : 0); out[o + 1] = (c.y + c.h) / H; out[o + 2] = c.w / AW; out[o + 3] = -c.h / H; return out; },
     palRow: (n) => (prow[n] === undefined ? 0 : prow[n]),
     get ready() { return rects.every((c) => c.done); },
-    // bangun sel yang belum jadi selama ≤ ms (minimal satu); → true bila semua selesai
-    buildSome(ms = 6) { const t0 = performance.now(); for (let i = 0; i < rects.length; i++) { if (rects[i].done) continue; build(i); if (performance.now() - t0 >= ms) break; } return api.ready; },
+    // cicil langkah sel yang belum jadi sampai ≥ ms (minimal satu langkah); → true bila semua selesai. Sel besar (≥ BIG px) hanya
+    // dimulai di awal irisan, karena langkah gambarnya tidak bisa dipecah (sampai ±6 ms); sementara itu sel lain yang dicicil
+    buildSome(ms = 6) {
+      const t0 = performance.now(); let did = false;
+      for (let i = 0; i < rects.length; i++) {
+        const c = rects[i];
+        if (c.done || (did && !c.job && c.w * c.h >= BIG)) continue;
+        do { did = true; if (step(c)) break; } while (performance.now() - t0 < ms);
+        if (performance.now() - t0 >= ms) break;
+      }
+      return api.ready;
+    },
     buildAll() { for (let i = 0; i < rects.length; i++) build(i); return true; },
     need(list) { for (const n of list) if (idx[n] !== undefined) build(idx[n]); }, // sel sebuah tema, sekarang juga
   };
