@@ -734,17 +734,44 @@ export function createBots(ctx, n = 50) {
     if (Math.hypot(a.goal[0] - x, a.goal[1] - y) < 0.6) { a.nav = null; return null; }
     return a.goal;
   }
-  // banjir: simpul jalan terdekat (≤ 250 m, di dalam lingkaran berikut) yang 30 dtk lagi tergenang ≤ 0,15 m
-  function dryNode(x, y) {
-    const z = zone.next || zone.cur;
-    let best = null, bd = 250;
+  // banjir: tempat mengungsi (simpul jalan), bertingkat supaya hampir selalu ada jawaban:
+  //  1) ≤ 250 m, di dalam lingkaran berikut, 30 dtk lagi tergenang ≤ 0,15 m (yang terdekat)
+  //  2) ≤ 450 m, di dalam lingkaran sekarang, ≤ 0,15 m (yang terdekat)
+  //  3) ≤ 450 m, di dalam lingkaran sekarang, paling dangkal: skor = genangan × 150 + jarak, harus ≥ 0,3 m lebih dangkal
+  //     dari tempat sekarang (air sangat tinggi: tanah tertinggi terdekat, minimal keluar dari air dalam)
+  // swim / air ≥ 0,55 m: yang dicari tempat terdekat yang dangkal (30 dtk lagi < 0,5 m), skor = jarak + 60 × genangan
+  function shallowNode(x, y) {
+    const zc = zone.cur || zone.next, here = FS(x, y);
+    let best = null, bs = Infinity;
     for (let i = 0; i < G.N; i++) {
       if (G.comp[i] !== G.main) continue;
-      const nx = G.X[i], ny = G.Y[i], d = Math.abs(nx - x) + Math.abs(ny - y);
-      if (d > bd * 1.42 || Math.hypot(nx - x, ny - y) >= bd || Math.hypot(nx - z.x, ny - z.y) > z.r * 0.9 || FS(nx, ny) > 0.15) continue;
-      bd = Math.hypot(nx - x, ny - y); best = [nx, ny];
+      const nx = G.X[i], ny = G.Y[i];
+      if (Math.abs(nx - x) > 300 || Math.abs(ny - y) > 300) continue;
+      const d = Math.hypot(nx - x, ny - y);
+      if (d >= 300 || Math.hypot(nx - zc.x, ny - zc.y) > zc.r * 0.97) continue;
+      const f = FS(nx, ny);
+      if (f >= 0.5 || f > here - 0.4) continue;
+      const sc = d + 60 * Math.max(0, f - 0.15);
+      if (sc < bs) { bs = sc; best = [nx, ny]; }
     }
     return best;
+  }
+  function dryNode(x, y) {
+    const zn = zone.next || zone.cur, zc = zone.cur || zn, here = FS(x, y);
+    let b1 = null, d1 = 250, b2 = null, d2 = 450, b3 = null, s3 = Infinity;
+    for (let i = 0; i < G.N; i++) {
+      if (G.comp[i] !== G.main) continue;
+      const nx = G.X[i], ny = G.Y[i];
+      if (Math.abs(nx - x) > 450 || Math.abs(ny - y) > 450) continue;
+      const d = Math.hypot(nx - x, ny - y);
+      if (d >= 450 || Math.hypot(nx - zc.x, ny - zc.y) > zc.r * 0.95) continue;
+      const f = FS(nx, ny);
+      if (f <= 0.15) {
+        if (d < d1 && Math.hypot(nx - zn.x, ny - zn.y) <= zn.r * 0.9) { d1 = d; b1 = [nx, ny]; }
+        else if (d < d2) { d2 = d; b2 = [nx, ny]; }
+      } else if (!b1 && !b2 && f < here - 0.3) { const sc = f * 150 + d; if (sc < s3) { s3 = sc; b3 = [nx, ny]; } }
+    }
+    return b1 || b2 || b3;
   }
   function roamDest(b) {
     if (RULES.roam) { const r = RULES.roam(b); if (r) return r; } // mode arena: tujuan jelajah dari arena
@@ -1479,6 +1506,19 @@ export function createBots(ctx, n = 50) {
     if (b.state === 'ground' && !nav.blockedAt(b.pos.x, -b.pos.z, lvOf(b))) { a.bcX = b.pos.x; a.bcY = -b.pos.z; a.bcH = b.pos.y; } // jejak titik bebas
     if (a.mode === 'ride') { thinkRide(b, now); return; }
     if (col.setDoor && b.state === 'ground') doorThink(b, now);
+    // banjir: berenang = tidak bisa menembak → mengungsi dulu (mengalahkan pertempuran dan ikut pemimpin), tujuan dihitung
+    // ulang tiap 2 dtk selama masih berenang. Juga saat mengarungi ≥ 0,55 m: tumbang di air ≥ 0,6 m berarti tenggelam (4 HP/dtk + darah)
+    if (b.state === 'ground' && FON() && (b.swim || FD(b.pos.x, -b.pos.z) - Math.max(0, b.pos.y) >= 0.55)) {
+      if (now > (a.floodAt || 0)) {
+        a.floodAt = now + 2;
+        // tujuan lama dipertahankan selama masih bisa diarungi (tidak berganti arah bolak-balik); kalau tidak: yang dangkal terdekat
+        const keep = a.evac && a.mode === 'zone' && FS(a.evac[0], a.evac[1]) < 0.5 && a.nav;
+        const d = keep ? null : shallowNode(b.pos.x, -b.pos.z) || dryNode(b.pos.x, -b.pos.z);
+        if (!keep) a.evac = d;
+        if (d) { if (a.mode === 'fight') endFight(b); if (a.item) { if (a.item.claim === b) a.item.claim = null; a.item = null; } a.mode = 'zone'; go(b, d[0], d[1], SKILL.sprint); }
+      }
+      if (a.evac) return;
+    }
     let enemy = perceive(b, now);
     const unarmed = !b.weapons.some(Boolean);
     // tangan kosong dan dipukul/ditembak dari jarak sangat dekat oleh yang tidak terlihat → berbalik melawan
@@ -1959,10 +1999,26 @@ export function createBots(ctx, n = 50) {
       let best = null, bd = 60;
       for (const m of b.sq.members) { if (m === b || !standing(m) || m.state !== 'ground') continue; const d = Math.hypot(m.pos.x - x, -m.pos.z - y); if (d < bd) { bd = d; best = m; } }
       a.crawlTo = best && bd > 2.4 ? best : null;
+      // banjir: jangan merangkak ke rekan yang berdiri di air ≥ 0,4 m (tumbang di ≥ 0,6 m = tenggelam); tunggu dia datang
+      if (a.crawlTo && FON() && FD(a.crawlTo.pos.x, -a.crawlTo.pos.z) >= 0.4 && FD(x, y) < 0.4) a.crawlTo = null;
+      // tumbang di banjir ≥ 0,4 m (luka 'drown' mulai 0,6 m): merangkak ke titik < 0,3 m terdekat ≤ 24 m (16 arah, cincin 2 m) lebih dulu
+      a.crawlDry = null;
+      if (FON() && FD(x, y) >= 0.4) {
+        let bdry = Infinity;
+        const f0 = FD(x, y); let lo = null, lf = f0 - 0.05;
+        for (let r = 2; r <= 24 && !a.crawlDry; r += 2) for (let k = 0; k < 16; k++) {
+          const ang = k / 16 * Math.PI * 2, px = x + Math.cos(ang) * r, py = y + Math.sin(ang) * r, f = FD(px, py);
+          if (f >= lf - 0.002 * r || col.blocked(px, py, 0.35)) continue;
+          if (f < 0.3 && f < bdry) { bdry = f; a.crawlDry = { x: px, y: py }; }
+          else if (f < lf) { lf = f; lo = { x: px, y: py }; } // tak ada yang < 0,3 m: yang paling dangkal (lebih dangkal ≥ 5 cm)
+        }
+        if (!a.crawlDry && lo) a.crawlDry = lo;
+        if (a.crawlDry) a.crawlTo = null;
+      }
     }
     let mx = 0, my = 0;
-    const m = a.crawlTo, held = b.reviver && b.reviver.reviving === b;
-    if (m && !held) { const dx = m.pos.x - x, dy = -m.pos.z - y, d = Math.hypot(dx, dy); if (d > 2) { mx = dx / d * 0.85; my = dy / d * 0.85; } }
+    const m = a.crawlDry ? { pos: { x: a.crawlDry.x, z: -a.crawlDry.y } } : a.crawlTo, held = b.reviver && b.reviver.reviving === b;
+    if (m && !held) { const dx = m.pos.x - x, dy = -m.pos.z - y, d = Math.hypot(dx, dy); if (d > 2) { mx = dx / d * 0.85; my = dy / d * 0.85; } else if (a.crawlDry) a.crawlDry = null; }
     const sp = b.vel, k = 1 - Math.exp(-dt * 6);
     sp.x += (mx - sp.x) * k;
     sp.y += (my - sp.y) * k;

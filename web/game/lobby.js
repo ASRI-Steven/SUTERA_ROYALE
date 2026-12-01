@@ -333,6 +333,12 @@ export function createLobby(o) {
   let diff = o.diff, panel = '', shopTab = 'char', selSkin = '', selSet = '', lastSummary = null, lastDeltas = [], shownCoins = profile.coins, coinAnim = 0, lookI = -1;
   let sens = 1;
   try { const v = parseFloat(localStorage.getItem('royale.sens')); if (v) sens = clamp(v, 0.3, 2.5); } catch (e) { /* abaikan */ }
+  // cuaca laga (zona banjir): o.cuaca = { get(), set(v), live() }; hanya Battle Royale. Cerah (bawaan) = lobi & laga lama persis:
+  // kartu cuaca tidak dibuat dan live.js tidak dipanggil (tanpa fetch)
+  const CU = o.cuaca || null;
+  const CU_OPTS = [['cerah', 'Cerah'], ['live', 'Ikut Alam Sutera'], ['gerimis', 'Gerimis'], ['hujan', 'Hujan'], ['badai', 'Badai']];
+  const CU_NAME = ['Cerah', 'Gerimis', 'Hujan', 'Badai'];
+  let wxSub = null;
   o.onSens(sens);
   let again = false;
   try { again = sessionStorage.getItem('royale.again') === '1'; sessionStorage.removeItem('royale.again'); } catch (e) { /* abaikan */ }
@@ -512,7 +518,10 @@ export function createLobby(o) {
         <div class="lb-career">${career().map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join('')}</div>`;
     },
     setelan() {
-      return `<div class="lb-set"><label for="lbSens">${ic('mouse')}<span><b>Sensitivitas mouse</b><small>Seberapa cepat bidikan mengikuti gerakan mouse.</small></span></label><div class="lb-range"><input id="lbSens" type="range" min="0.3" max="2.5" step="0.1" value="${sens}" data-sens><output data-sensval>${sens.toFixed(1)}</output></div></div>
+      const cu = CU ? CU.get() : 'cerah';
+      const wx = CU ? `<div class="lb-set lb-set-wx"><div class="lb-set-l">${ic('spark')}<span><b>Cuaca laga</b><small>Hanya Battle Royale. Selain Cerah: hujan turun, air kanal naik sehingga tanah rendah tergenang, dan Posko Tanggap muncul dari laporan warga (disamarkan). Ikut Alam Sutera = cuaca sekarang dari BMKG bila tersedia. <span data-wxnote>${cu === 'cerah' ? '' : esc(wxNow())}</span></small></span></div><div class="lb-seg lb-seg-wx" role="radiogroup" aria-label="Cuaca laga">${CU_OPTS.map(([v, t]) => `<button type="button" role="radio" data-cuaca="${v}" aria-checked="${cu === v}">${t}</button>`).join('')}</div></div>
+        ` : '';
+      return `${wx}<div class="lb-set"><label for="lbSens">${ic('mouse')}<span><b>Sensitivitas mouse</b><small>Seberapa cepat bidikan mengikuti gerakan mouse.</small></span></label><div class="lb-range"><input id="lbSens" type="range" min="0.3" max="2.5" step="0.1" value="${sens}" data-sens><output data-sensval>${sens.toFixed(1)}</output></div></div>
         <div class="lb-set"><div class="lb-set-l">${ic('eye')}<span><b>Grafik</b><small>Kualitas menyesuaikan sendiri supaya gerakan tetap mulus. <kbd>F3</kbd> menampilkan FPS, <kbd>F4</kbd> memilih kualitas secara manual.</small></span></div></div>
         <div class="lb-set"><div class="lb-set-l">${ic('eye')}<span><b>Cache grafis di awal</b><small>Semua skin senjata &amp; karakter disiapkan di latar begitu lobi terbuka, supaya toko dan pertandingan tidak tersendat saat skin pertama kali tampil. <span data-warmst>${warmText()}</span></small></span></div><button type="button" class="lb-btn ${warmOn() ? 'gold' : 'ghost'}" data-act="warm" aria-pressed="${warmOn()}">${warmOn() ? 'Aktif' : 'Nonaktif'}</button></div>
         ${o.sfx ? `<div class="lb-set"><div class="lb-set-l">${ic('spark')}<span><b>Efek skin</b><small>Efek berbentuk skin senjata: bulu saat menembak &amp; isi ulang, kipas di senjata dan finisher saat kill. Ringkas = jumlahnya setengah.</small></span></div><div class="lb-seg lb-seg-s" role="radiogroup" aria-label="Efek skin">${[[2, 'Penuh'], [1, 'Ringkas'], [0, 'Mati']].map(([v, t]) => `<button type="button" role="radio" data-skinfx="${v}" aria-checked="${o.sfx.level === v}">${t}</button>`).join('')}</div></div>` : ''}
@@ -555,6 +564,25 @@ export function createLobby(o) {
     $('[data-modee]').textContent = mi ? mi.sub : (n === 4 ? 25 : 26) + ' regu · 100 petarung';
     $('[data-startsub]').textContent = mi ? mi.start : n === 1 ? 'Terjun sendirian' : 'Terjun bersama regu';
     $('.lb-mode').dataset.mode = mode;
+    drawWx();
+  }
+  // kartu cuaca di atas chip mode: hanya bila cuaca ≠ cerah dan mode Battle Royale (selain itu elemennya tidak ada)
+  function wxNow() {
+    const st = CU.live().state, c = st.cuaca, k = st.kejadian;
+    const hm = /T(\d\d):(\d\d)/.exec(c.berlaku || '');
+    return 'Alam Sutera sekarang: ' + (c.desc || CU_NAME[c.intensitas] || 'Cerah') + (c.sumber === 'bmkg' ? ' (BMKG' + (hm ? ' ' + hm[1] + '.' + hm[2] : '') + ')' : ' · data cadangan')
+      + ' · ' + k.total + (k.sumber === 'townshipdb' ? ' laporan terbuka' : ' laporan contoh');
+  }
+  function drawWx() {
+    if (!CU) return;
+    const cu = CU.get();
+    let el = $('[data-wx]');
+    if (cu === 'cerah' || mode !== 'br') { if (el) el.remove(); return; }
+    const L = CU.live();
+    if (!wxSub) wxSub = L.on(() => { if (!lobbyAlive) return; drawWx(); const n = $('[data-wxnote]'); if (n && CU.get() !== 'cerah') n.textContent = wxNow(); });
+    if (!el) { el = document.createElement('div'); el.className = 'lb-wx'; el.dataset.wx = ''; const g = $('.lb-go'); g.insertBefore(el, g.firstChild); }
+    const name = cu === 'live' ? 'Ikut Alam Sutera · ' + (CU_NAME[L.state.cuaca.intensitas] || 'Cerah') : CU_OPTS.find((x) => x[0] === cu)[1];
+    el.innerHTML = `<span>Cuaca laga</span><b>${esc(name)}</b><em>${esc(wxNow())}</em>`;
   }
   function drawDiff() {
     for (const b of $$('[data-diff]')) b.setAttribute('aria-checked', String(b.dataset.diff === diff));
@@ -686,6 +714,7 @@ export function createLobby(o) {
     const d = t.dataset;
     if (t.id === 'playBtn') { o.onStart(); return; }
     if (d.diff) { setDiff(d.diff); return; }
+    if (d.cuaca && CU) { CU.set(d.cuaca); drawPanel(); drawWx(); return; }
     if (d.go !== undefined) { go(d.go === panel && d.go !== '' && t.closest('.lb-nav') ? '' : d.go); return; }
     if (d.tab) { shopTab = d.tab; selSkin = ''; drawPanel(); preview(); return; }
     if (d.skin) { selSkin = d.skin; killN = 0; drawPanel(); preview(); return; }

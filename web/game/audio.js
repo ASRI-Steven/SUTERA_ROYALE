@@ -568,6 +568,31 @@ export function airWind(speedK, tone = 0) {
   wnd.f.frequency.setTargetAtTime(420 + 1500 * tone, t, 0.3); wnd.f.Q.setTargetAtTime(0.5 + 0.5 * tone, t, 0.3);
   wnd.rg.gain.setTargetAtTime(0.2 * speedK, t, 0.3);
 }
+// hujan (zona banjir, game/rainfx.js): satu sumber derau berulang dibuat sekali — desis tetes (highpass 2,4 kHz + puncak
+// 5 kHz) + gemuruh lembut (lowpass 380 Hz). v 0..1; muffled = di dalam gedung / bawah air → desis diredam (atap)
+const rn = {};
+function rainNode() {
+  const src = ctx.createBufferSource(), hp = ctx.createBiquadFilter(), pk = ctx.createBiquadFilter(), g = ctx.createGain(), lp = ctx.createBiquadFilter(), lg = ctx.createGain();
+  src.buffer = noise; src.loop = true; src.playbackRate.value = 0.93;
+  hp.type = 'highpass'; hp.frequency.value = 2400; hp.Q.value = 0.4;
+  pk.type = 'peaking'; pk.frequency.value = 5200; pk.Q.value = 0.8; pk.gain.value = 4;
+  lp.type = 'lowpass'; lp.frequency.value = 380;
+  g.gain.value = 0; lg.gain.value = 0;
+  src.connect(hp).connect(pk).connect(g).connect(master);
+  src.connect(lp).connect(lg).connect(master);
+  src.start();
+  rn.hp = hp; rn.lg = lg;
+  return g;
+}
+export function rainLevel(v, muffled = false) {
+  if (!(v > 0) && !rn.node) return; // belum pernah hujan: tidak membuat simpul
+  const n = loop(rn, rainNode);
+  if (!n) return;
+  const t = ctx.currentTime;
+  n.gain.setTargetAtTime(v * (muffled ? 0.07 : 0.2), t, 0.4);
+  rn.hp.frequency.setTargetAtTime(muffled ? 900 : 2400, t, 0.4);
+  rn.lg.gain.setTargetAtTime(v * (muffled ? 0.3 : 0.16), t, 0.4);
+}
 
 // ---------- Kendaraan ----------
 // Mesin: 3 suara (slot 0..2) yang dipakai ulang. p = { kind: 'car'|'truck'|'bike'|'bus', rpm 0..1, load 0..1, dist (m, <0 = milik pemain), pan } atau null = mati.

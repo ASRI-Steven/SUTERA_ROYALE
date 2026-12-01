@@ -342,3 +342,11 @@
 .lb-fxd > span { font-size: .72em; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--dim); margin-right: .2em; }
 .lb-fxd .lb-btn { height: 2.1em; font-size: .82em; padding: 0 .9em; }
 .lb-seg-s { min-width: 15em; }
+/* cuaca laga (zona banjir): kartu di atas chip mode — hanya ada bila royale.cuaca ≠ cerah dan mode Battle Royale */
+.lb-wx { display: grid; grid-template-columns: auto 1fr; align-items: baseline; column-gap: .7em; row-gap: .15em; padding: .55em .9em; border-radius: var(--r); border: 1px solid rgba(120, 190, 220, .45); background: linear-gradient(180deg, rgba(40, 62, 78, .82), rgba(24, 34, 48, .82)); }
+.lb-wx span { font-size: .72em; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #9fd6ee; }
+.lb-wx b { font: 600 1.02em/1.15 var(--display); letter-spacing: .05em; }
+.lb-wx em { grid-column: 1 / -1; font-size: .76em; font-style: normal; color: var(--dim); line-height: 1.35; }
+.lb-set-wx { flex-wrap: wrap; }
+.lb-seg-wx { flex: 1 1 100%; }
+.lb-seg-wx button { font-size: .86em; }

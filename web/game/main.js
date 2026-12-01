@@ -17,6 +17,9 @@ import { WEAPONS, createEffects, spreadDir, falloff, AMMO_CAP, magCap } from './
 import { createZone } from './zone.js';
 import { createFlood, readCuaca, loadPeilOnce, peilLoaded, NAMES as CUACA_NAMES } from './flood.js'; // zona banjir (royale.cuaca ≠ cerah)
 import { createFloodUI } from './floodui.js';
+import { createEvents } from './events.js'; // Posko Tanggap + Titik Luapan (laporan tersamar dari live.js); hanya bila cuaca ≠ cerah
+import { createLive } from './live.js'; // Alam Sutera live: GET api/game/live + cadangan; dibuat hanya bila cuaca ≠ cerah
+import { createRain } from './rainfx.js'; // hujan laga (garis hujan, mendung, kilat, suara); hanya bila cuaca ≠ cerah
 import { createBorder } from './border.js';
 import { createLoot, bagWeight, bagCap, armorHp, armorPct, giveWeapon } from './loot.js';
 import { createBots, DIFFICULTY } from './bots.js';
@@ -182,7 +185,8 @@ function start(D, realAssets, envAssets, furnAssets) {
   // mode permainan (game/modes/): BR tetap di berkas ini; mode lain = aturan M dari MODES[id].create(env) saat laga mulai
   const BR = { id: 'br', br: true };
   let modeId = storedMode(), M = BR;
-  let flood = null, floodUI = null; // zona banjir: hanya laga BR dengan royale.cuaca ≠ cerah (startFlood)
+  let flood = null, floodUI = null, rain = null, events = null, live = null; // zona banjir + hujan + posko: hanya laga BR dengan royale.cuaca ≠ cerah (startFlood)
+  const getLive = () => live || (live = createLive({ meta: D.meta })); // dibuat saat pertama dibutuhkan (lobi: cuaca ≠ cerah; laga)
   if (readCuaca() !== 'cerah') loadPeilOnce();
   const fx = createEffects(scene, (() => { const v = createViewModelTex(); return v; })());
   function createViewModelTex() { // tekstur kilatan moncong untuk bot (sama seperti milik pemain)
@@ -783,7 +787,7 @@ function start(D, realAssets, envAssets, furnAssets) {
   // ---------- Peta besar (M) ----------
   const big = new BigMap(mapImg, {
     hint: 'Klik = tandai tujuan · scroll = zoom · seret = geser · <kbd>M</kbd> / <kbd>Esc</kbd> tutup',
-    getState: () => { const F = focusAgent(); return { x: F.pos.x, y: -F.pos.z, heading: player.st.yaw, circles: zoneCircles(), path: me.state === 'plane' && flight ? flight.path : null, marks: waypoint ? [{ ...waypoint, color: '#D29F52' }] : [], pins: me.state === 'plane' ? [] : matePins(vehicles.pins(F.pos.x, -F.pos.z, 700, F.vehicle)) }; },
+    getState: () => { const F = focusAgent(); return { x: F.pos.x, y: -F.pos.z, heading: player.st.yaw, circles: zoneCircles(), path: me.state === 'plane' && flight ? flight.path : null, marks: waypoint ? [{ ...waypoint, color: '#D29F52' }] : [], pins: (events ? events.pins : asIs)(me.state === 'plane' ? [] : matePins(vehicles.pins(F.pos.x, -F.pos.z, 700, F.vehicle))) }; },
     onPick: (x, y) => { waypoint = { x, y }; hud.toast('Tujuan ditandai'); },
   });
   // ---------- Regu di HUD: warna tiap anggota, titik di peta, penanda di dunia, baris panel regu ----------
@@ -853,6 +857,8 @@ function start(D, realAssets, envAssets, furnAssets) {
     modes: MODE_ORDER.map((id) => ({ id, label: MODES[id].label, tag: MODES[id].tag, soon: !!MODES[id].soon || (id !== 'br' && !MODES[id].create) })),
     modeInfo: (id, n) => (id === 'br' ? null : MODES[id].info(n)),
     onMode: (id) => { if (ctx.setMode(id)) saveMode(id); },
+    // Setelan "Cuaca laga" (zona banjir): royale.cuaca; live.js dibuat hanya saat cuaca ≠ cerah
+    cuaca: { get: readCuaca, set: (v) => { try { localStorage.setItem('royale.cuaca', v); } catch (e) { /* abaikan */ } }, live: getLive },
   });
   $('resumeBtn').addEventListener('click', () => { ctx.lock(); });
   $('lobbyBtn').addEventListener('click', () => { if ((specAll || M.leave) && phase === 'play') { pause.hidden = true; paused = false; leaveMatch(); } });
@@ -913,14 +919,24 @@ function start(D, realAssets, envAssets, furnAssets) {
     hud.message('SUTERA ROYALE', (mySquad.members.length > 1 ? 'Regu ' + mySquad.members.length + ' orang' : 'Solo') + ' · bot ' + DIFFICULTY[diff].label.toLowerCase() + ' · tekan F untuk terjun · M = peta');
   }
   // zona banjir (game/flood.js): cuaca dikunci saat laga mulai; peil belum termuat → banjir dibuat begitu tiba selama zona
-  // masih 'pre' (startMatch tidak pernah menunggu jaringan). 'live' (ikut BFF) belum disambung: laga cerah.
+  // masih 'pre' (startMatch tidak pernah menunggu jaringan). 'live' = intensitas dari live.state saat itu (BMKG bila BFF
+  // menyediakannya, selain itu cadangan); intensitas 0 = laga tanpa banjir/hujan, posko tetap ada.
   function startFlood() {
-    const n = CUACA_NAMES.indexOf(readCuaca());
+    const cu = readCuaca();
+    if (cu === 'cerah' || !M.br) return;
+    const L = getLive(), lc = L.state.cuaca;
+    const n = cu === 'live' ? Math.max(0, Math.min(3, lc.intensitas | 0)) : CUACA_NAMES.indexOf(cu);
+    events = createEvents({ scene, state: L.state, col, inArea, loot, placeAt, notify: (a, b) => { if (floodUI) floodUI.banner(a, b); else hud.toast(a); } });
+    L.on((st) => { if (events && phase === 'play') events.onLive(st, now); });
     if (n < 1) return;
+    rain = createRain({ scene, intensity: n, post, sky, sun, hemi, audio, col });
+    const hhmm = (s) => { const m = /T(\d\d):(\d\d)/.exec(s || ''); return m ? m[1] + '.' + m[2] : ''; };
+    const cuacaText = ['', 'Gerimis', 'Hujan', 'Badai'][n] + ' · ' + (cu !== 'live' ? 'cuaca laga' : lc.sumber === 'bmkg' ? 'BMKG ' + hhmm(lc.berlaku) : 'cuaca cadangan');
     const make = (peil) => {
       if (!peil || flood || phase !== 'play' || !M.br || zone.mode !== 'pre') return;
       flood = createFlood({ scene, inArea, boundary: W.boundary, zone, peil, intensity: n, real: R, horizon, col, camera });
-      floodUI = createFloodUI({ flood, hud, mapImg, D, cuacaText: ['', 'Gerimis', 'Hujan', 'Badai'][n] + ' · cuaca laga' });
+      floodUI = createFloodUI({ flood, hud, mapImg, D, cuacaText });
+      if (events) events.attachFlood(flood, floodUI);
     };
     if (peilLoaded()) make(peilLoaded()); else loadPeilOnce().then(make);
   }
@@ -941,7 +957,7 @@ function start(D, realAssets, envAssets, furnAssets) {
       kills: me.kills, knocks: stat.knocks, assists: stat.assists, revives: stat.revives, headshots: stat.headshots, damage: Math.round(me.dmg),
       surviveSec: Math.round((me.alive ? endAt : (me.diedAt || endAt)) - startedAt), matchSec: Math.round(endAt - startedAt), longestKillM: Math.round(stat.longestKillM),
       lootCount: me.looted || 0, onFootM: Math.round(stat.onFootM), drivenM: Math.round(stat.drivenM), healsUsed: stat.healsUsed, roadKills: stat.roadKills, nadeKills: stat.nadeKills, weaponKills: { ...stat.weaponKills },
-      squadKills: mySquad.members.reduce((n, m) => n + m.kills, 0), timesDowned: me.downN || 0, alive: me.alive, mode: 'br', cuaca: flood ? flood.name : 'cerah',
+      squadKills: mySquad.members.reduce((n, m) => n + m.kills, 0), timesDowned: me.downN || 0, alive: me.alive, mode: 'br', cuaca: rain ? rain.name : 'cerah',
     });
   }
   // quick = kembali ke lobi dari kartu tersingkir / menu Esc saat menonton (layar akhir langsung)
@@ -1052,6 +1068,7 @@ function start(D, realAssets, envAssets, furnAssets) {
       if (ev === 'next') { hud.message('Zona berhenti menyusut', 'Lingkaran berikutnya ditandai · menyusut lagi dalam ' + mmss(zone.timeLeft)); audio.beep(); }
       if (ev === 'final') { hud.message('Zona habis', 'Bertahan sampai jadi yang terakhir', 'warn'); audio.beep(true); }
       if (flood) { flood.update(dt, ev); const Fa = focusAgent(); floodUI.update(dt, Fa.pos.x, -Fa.pos.z, Fa.state === 'ground' ? flood.S(Fa.pos.x, -Fa.pos.z) - Fa.pos.y : 0); } // zona banjir
+      if (events) events.update(dt); // Posko Tanggap (tiang cahaya berdenyut)
       if (me.alive && (me.state === 'ground' || me.state === 'chute' || me.state === 'drive') && zone.outside(me.pos.x, -me.pos.z) > 0) damage(me, zone.def.dps * dt, 'zone', null, null);
       if (flight) flightView.t = flight.t;
       if (M.tick) M.tick(dt, now);
@@ -1100,7 +1117,7 @@ function start(D, realAssets, envAssets, furnAssets) {
           prompt: (M.prompt && M.prompt()) || (me.state === 'ground' && me.alive && !me.down ? pst.prompt : null), vehArmed: vArmed,
           hidden: me.state === 'ground' && (me.prone || me.crouch) && grass.at(me.pos.x, -me.pos.z) > 0.35 ? (me.prone ? 'prone' : 'crouch') : '',
           veh: mv ? { fuel: mv.fuel, fueling: pst.fuelEnd ? Math.max(0, Math.min(1, 1 - (pst.fuelEnd - now) / 3)) : 0, cans: me.fuel | 0, name: mv.def.name, kmh: Math.round(Math.abs(mv.speed) * 3.6), max: mv.def.maxSpeed * 3.6, hp: mv.hp, hpMax: mv.def.hp, boost: pst.sprint && mv.driver === me && mv.input.throttle > 0, burning: !mv.alive, seat: me.seat, occ: mv.occ, seats: mv.tpl.seats, cz: mv.cz, L: mv.L, W: mv.W } : null,
-          pins: (M.pins || asIs)(F.state === 'ground' || F.state === 'drive' ? matePins(vehicles.pins(F.pos.x, -F.pos.z, 260, F.vehicle)) : matePins([])),
+          pins: (events ? events.pins : asIs)((M.pins || asIs)(F.state === 'ground' || F.state === 'drive' ? matePins(vehicles.pins(F.pos.x, -F.pos.z, 260, F.vehicle)) : matePins([]))),
           planeT: flight ? flight.t : 0, planeOpen: flight ? flight.open : 0, planeClose: flight ? flight.close : 0, alt: me.pos.y, drop: me.state === 'plane' && liveMates().length ? DROP[me.dropMode || 'lead'] : '',
           x: F.pos.x, y: -F.pos.z, heading: pst.yaw, mapRange: F.state === 'ground' ? 240 : F.state === 'drive' ? 380 : F.state === 'dead' ? 240 : 900, circles: zoneCircles(), marks: waypoint ? [{ ...waypoint, color: '#D29F52' }] : [],
         }, mapImg);
@@ -1113,6 +1130,7 @@ function start(D, realAssets, envAssets, furnAssets) {
     const alt = Math.max(0, camera.position.y), fC = flood && phase === 'play' ? flood.S(camera.position.x, -camera.position.z) : 0; // banjir di kamera
     const fUnder = fC > 0.08 && camera.position.y < fC - 0.02;
     const under = fUnder || camera.position.y < 0.06 && phase === 'play' && col.waterAt(camera.position.x, -camera.position.z);
+    if (rain) rain.update(dt, camera, under || phase !== 'play'); // hujan: garis di sekitar kamera, kilat, suara (diam di luar laga)
     if (fUnder) { // di bawah air banjir: keruh cokelat, pandang pendek
       const k = Math.min(1, Math.max(0, (fC - camera.position.y) / 3));
       scene.fog.color.set('#5f5236').lerp(FLOOD_DEEP, k);
@@ -1125,6 +1143,7 @@ function start(D, realAssets, envAssets, furnAssets) {
       if (scene.background && scene.background.isColor) scene.background.copy(scene.fog.color);
     }
     else if (postOn) { scene.fog.near = 1e6; scene.fog.far = 2e6; } // kabut atmosfer dikerjakan post-processing (warna = langit di arah itu)
+    else if (rain) { scene.fog.color.set(horizon); scene.fog.near = (260 + alt * 1.6) / rain.fogK; scene.fog.far = (2500 + alt * 6) / rain.fogK; } // hujan: kabut lebih dekat (tingkat Hemat)
     else { scene.fog.color.set(horizon); scene.fog.near = 260 + alt * 1.6; scene.fog.far = 2500 + alt * 6; }
     if (under !== !!scene.userData.under) { // di bawah air: pandang ≤ 90 m (kabut menutup sisanya) → gedung jauh tidak digambar
       scene.userData.under = under; sky.visible = sunDisc.visible = !under; scene.background = under ? scene.fog.color.clone() : null;
@@ -1162,7 +1181,7 @@ function start(D, realAssets, envAssets, furnAssets) {
       if (view.fp) { camQ.copy(camera.quaternion).invert(); player.vm.setSun(sunCam.copy(sunDir).applyQuaternion(camQ), shade, dt); } // senjata disinari dari arah matahari sebenarnya
     }
     player.vm.setPost(postOn);
-    if (postOn) post.render(scene, camera, view.fp ? player.vm : null, { sunDir, exposure, under, time: t / 1000, scope: view.fp ? player.vm.scopeMask : null });
+    if (postOn) post.render(scene, camera, view.fp ? player.vm : null, rain ? { sunDir, exposure: exposure * rain.exposure, fogK: rain.fogK, under, time: t / 1000, scope: view.fp ? player.vm.scopeMask : null } : { sunDir, exposure, under, time: t / 1000, scope: view.fp ? player.vm.scopeMask : null });
     else {
       renderer.render(scene, camera);
       if (view.fp) {

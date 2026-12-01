@@ -103,12 +103,12 @@ export function createFlood({ scene, inArea, boundary = null, zone, peil, intens
   const geo = buildGeometry(peil, inArea, sim.cap, boundary);
   const U = {
     uLevel: { value: 0 }, uTime: { value: 0 }, uRain: { value: RAIN[sim.intensity] || 0 },
-    uShallow: { value: new THREE.Color('#6a5536') }, uDeep: { value: new THREE.Color('#2c2a1b') }, uFoam: { value: new THREE.Color('#cfc6ae') },
+    uShallow: { value: new THREE.Color('#8c7a58') }, uDeep: { value: new THREE.Color('#6b5839') }, uFoam: { value: new THREE.Color('#d6ceb8') },
     uHorizon: { value: new THREE.Color(horizon) }, uIndoor: { value: 0 },
     ...(real ? { tSky: { value: real.dome }, uSkyP: { value: new THREE.Vector3(real.skyV0, real.skyGain, 0) } } : {}),
   };
   const mat = new THREE.MeshStandardMaterial({
-    color: '#ffffff', roughness: 0.06, metalness: 0, transparent: true, depthWrite: false,
+    color: '#ffffff', roughness: 0.22, metalness: 0, transparent: true, depthWrite: false,
     polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8,
   });
   mat.name = 'banjir';
@@ -135,10 +135,14 @@ export function createFlood({ scene, inArea, boundary = null, zone, peil, intens
   float foam = (1.0 - smoothstep(0.05, fw, fd)) * mix(0.35, 1.0, smoothstep(0.3, 0.75, fnoise(fp * 1.6 + vec2(uTime * 0.16, -uTime * 0.11))));
   // sampah apung tipis di air yang lebih dalam (bercak terang jarang)
   float debris = smoothstep(0.82, 0.9, fnoise(fp * 0.9 + vec2(uTime * 0.05, uTime * 0.03))) * smoothstep(0.3, 0.8, fd) * 0.35;
-  fcol = mix(fcol, uFoam, max(foam * 0.8, debris));
+  fcol = mix(fcol, uFoam, max(foam * 0.5, debris));
   diffuseColor.rgb = fcol;
-  // keruh: tepi memudar (0,03–0,18 m), lalu makin pekat; ±0,7 m hampir tak tembus pandang (marka & rumput hilang)
-  diffuseColor.a = clamp(smoothstep(0.05, 0.16, fd) * (0.6 + 0.37 * smoothstep(0.15, 0.7, fd)) + foam * 0.55, 0.0, 0.97);`)
+  // keruh: tepi = lapisan air tipis yang tembus pandang (kilap langit di emissive, bukan cokelat lumpur), lalu makin pekat;
+  // ±0,7 m hampir tak tembus pandang (marka & rumput hilang)
+  float fsh = smoothstep(0.06, 0.4, fd);
+  diffuseColor.a = clamp(smoothstep(0.05, 0.16, fd) * (0.22 + 0.4 * fsh + 0.33 * smoothstep(0.4, 0.8, fd)) + foam * 0.45, 0.0, 0.95);
+  // di dalam rumah: cahaya langit (hemi) tidak terhalang atap untuk air ini → diredupkan supaya tidak lebih terang dari luar
+  diffuseColor.rgb *= 1.0 - 0.55 * uIndoor;`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
   roughnessFactor = mix(roughnessFactor, 0.75, foam);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
@@ -160,16 +164,21 @@ export function createFlood({ scene, inArea, boundary = null, zone, peil, intens
   { // pantulan langit (Fresnel air, F0 2 %): dari mata orang berdiri hampir semua permukaan terlihat landai → air memantulkan
     // langit dan awan; buih dan sampah tidak memantul
     vec3 Vw = normalize(cameraPosition - vFW);
-    float F = (0.02 + 0.98 * pow(1.0 - max(dot(Vw, fN), 0.0), 5.0)) * (1.0 - foam * 0.85) * (1.0 - 0.85 * uIndoor);
+    // air keruh beriak bukan cermin: Fresnel dibatasi 0,45 dan langit diambil buram (mip 4); lapisan tipis di tepi tetap
+    // berkilap (minimal 0,16) supaya terbaca sebagai air, bukan tanah becek
+    float F0 = 0.02 + 0.98 * pow(1.0 - max(dot(Vw, fN), 0.0), 5.0);
+    float F = min(max(F0, 0.16 * (1.0 - fsh)), 0.45) * (1.0 - foam * 0.85) * (1.0 - 0.85 * uIndoor);
     vec3 rdir = reflect(-Vw, fN);
     rdir.y = abs(rdir.y);
 #ifdef FREAL
-    totalEmissiveRadiance += min(skyAt(rdir, 1.5), vec3(3.0)) * F;
+    vec3 sk = min(skyAt(rdir, 4.0), vec3(2.2));
+    sk = mix(sk, vec3(dot(sk, vec3(0.2126, 0.7152, 0.0722))) * 0.85, min(1.0, uRain * 1.1)); // hujan: langit mendung kelabu (game/rainfx.js)
+    totalEmissiveRadiance += sk * F;
 #else
     totalEmissiveRadiance += mix(uHorizon, uHorizon * vec3(0.75, 0.85, 1.1), rdir.y) * F * 0.9;
 #endif
     diffuseColor.rgb *= 1.0 - F;
-    diffuseColor.a = mix(diffuseColor.a, 0.97, F * smoothstep(0.05, 0.25, fd));
+    diffuseColor.a = mix(diffuseColor.a, 0.95, F * smoothstep(0.05, 0.25, fd));
   }`);
   };
   const mesh = new THREE.Mesh(geo, mat);
