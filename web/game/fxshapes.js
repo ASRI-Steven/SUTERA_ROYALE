@@ -36,6 +36,7 @@ const CELLS2 = {
   celup: [1664, 0, 128, 128], // M5 Sasirangan (dampak lite v2: percik celup bertepi gerigi, tiga pita zigzag)
   gebyok: [1024, 0, 256, 256], ukir: [1280, 256, 128, 256], serutan: [1536, 256, 128, 128], // M5 Jepara (gerbang berlubang pintu = siluet pahlawan; daun ukir berulir; serutan kayu)
   renda: [1024, 256, 256, 256], filigri: [1408, 256, 128, 256], // M5 Perak (bunga renda enam lobus berlubang = siluet pahlawan; sulur kawat S berbutir)
+  layang: [1280, 0, 256, 256], ekor: [1536, 0, 64, 256], // M5 Layang (layangan KEPALA DI ATAS = siluet pahlawan; pita ekor, sambungan di ATAS)
 };
 // palet: [ramp albedo, ramp emisi] (hex, merata 0..1)
 const PALETTES = {
@@ -94,6 +95,9 @@ const PALETTES = {
   // perak: kawat terang → abu → hitam oksidasi. kilap: kilau dingin Perak (palet aksen)
   perak: [['#ffffff', '#dfe6ee', '#a9b4c2', '#5e6875', '#23272e', '#0b0d10'], ['#f4f9ff', '#c4d4e8', '#7e90a8', '#2c3644', '#0a0d12', '#000000']],
   kilap: [['#ffffff', '#e6f1ff', '#a8c8f0', '#5a7fb8'], ['#ffffff', '#d8eaff', '#8fb8f0', '#2c4c88']],
+  // layang: putih, kuning, merah, biru, nila, bambu (blok datar: B tepat k/5). pita: ekor & kilas Layang (palet aksen)
+  layang: [['#ffffff', '#ffd23a', '#e8372c', '#1f5fd0', '#152a66', '#c8a25a'], ['#fff8e0', '#ffc420', '#e02a20', '#1848b0', '#0a1438', '#8a6a2a']],
+  pita: [['#fff3b0', '#ffc83a', '#ff7a1e', '#e0322a'], ['#fff0a0', '#ffb820', '#ff6a10', '#c02018']],
 };
 
 // ---------- jarak Euclid kuadrat (Felzenszwalb & Huttenlocher), per baris lalu per kolom ----------
@@ -1150,6 +1154,39 @@ DRAW.filigri = function (K, w, h) {
   fillAll(K.b, 0.2, w, h); fillAll(K.a, 0.5, w, h);
   K.b.strokeStyle = K.b.fillStyle = gray(0.02); line(K.b, S1, 4); line(K.b, S2, 3.5); dots(K.b);
   K.g.strokeStyle = gray(0.62); K.g.setLineDash([3, 3]); line(K.g, S1, 9); line(K.g, S2, 8); K.g.setLineDash([]);
+};
+
+// layang (Layang, 256², siluet pahlawan): layangan tampak depan, KEPALA DI ATAS (mode 7 `helix`: ujung atas memimpin). Wajik melebar
+// di bahu dengan dua sirip kecil di ujung bahu dan ekor walet (takik V, puncak takik y 205 = v 0,2: titik sambung ekor, fxlib kite()).
+// Tiga panel warna datar berbatas CHEVRON (bukan pita lurus → bukan bendera): atas merah B 0,4, tengah kuning 0,2, bawah biru 0,6;
+// tepi putih B 0 (7 px); rangka bambu silang B 1,0 bertepi G. A 0,2. Bentuk rancangan sendiri, tanpa wajah/tulisan
+DRAW.layang = function (K, w, h) {
+  const m = SPREAD + 3, T = [128, m], Lb = [22, 100], Rb = [234, 100], N = [128, 205], BL = [104, h - m], BR = [152, h - m];
+  const kite = (ctx) => { ctx.beginPath(); ctx.moveTo(...T); ctx.quadraticCurveTo(178, 40, ...Rb); ctx.lineTo(...BR); ctx.lineTo(...N); ctx.lineTo(...BL); ctx.lineTo(...Lb); ctx.quadraticCurveTo(78, 40, ...T); ctx.closePath(); };
+  const fins = [[[30, 92], [15, 74], [24, 108]], [[226, 92], [241, 74], [232, 108]]];
+  K.s.fillStyle = '#fff'; kite(K.s); K.s.fill(); for (const f of fins) { poly(K.s, f); K.s.fill(); }
+  fillAll(K.a, 0.2, w, h); fillAll(K.b, 0.6, w, h);
+  K.b.save(); kite(K.b); K.b.clip();
+  K.b.fillStyle = gray(0.2); poly(K.b, [[0, 0], [256, 0], [256, 150], [128, 178], [0, 150]]); K.b.fill();
+  K.b.fillStyle = gray(0.4); poly(K.b, [[0, 0], [256, 0], [256, 96], [128, 124], [0, 96]]); K.b.fill();
+  K.b.restore();
+  K.b.strokeStyle = gray(0); K.b.lineWidth = 14; K.b.lineJoin = 'round'; kite(K.b); K.b.stroke(); for (const f of fins) { K.b.fillStyle = gray(0); poly(K.b, f); K.b.fill(); }
+  K.g.strokeStyle = gray(0.55); K.g.lineWidth = 2; K.g.setLineDash([5, 4]); for (const y of [124, 178]) { K.g.beginPath(); K.g.moveTo(24, y - 28); K.g.lineTo(128, y); K.g.lineTo(232, y - 28); K.g.stroke(); } K.g.setLineDash([]);
+  const bam = (pts) => { for (const [ctx, v, lw] of [[K.g, 0.5, 9], [K.b, 1, 6]]) { ctx.strokeStyle = gray(v); ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke(); } };
+  bam([[128, m + 6], [128, N[1] - 4]]); bam([[28, 100], [80, 92], [128, 90], [176, 92], [228, 100]]);
+};
+// ekor (Layang, 64×256): pita ekor, sambungan di ATAS (y 15 = v 0,94, x 16: menutup lengkung `bend` mode 7 sehingga ujung atas
+// tampak tepat di bawah takik layangan); pita bergelombang lebar 16 → 14 px dengan tiga simpul kupu-kupu berjarak sama; B 0 → 1 ke bawah
+DRAW.ekor = function (K, w, h) {
+  const m = SPREAD + 3, P = [], X = (y) => 32 + 8 * Math.sin((y - m) / 28) - 16 * Math.max(0, 1 - (y - m) / 60) ** 2;
+  for (let y = m; y <= h - m; y += 4) P.push([X(y), y]);
+  const L = P.map(([x, y], i) => [x - 8 + i * 0.03, y]), R = P.map(([x, y], i) => [x + 8 - i * 0.03, y]);
+  K.s.fillStyle = '#fff'; poly(K.s, [...L, ...R.reverse()]); K.s.fill();
+  const bows = [80, 145, 210].map((y) => [X(y), y]);
+  for (const [x, y] of bows) { for (const sg of [-1, 1]) poly(K.s, [[x, y], [x + sg * 17, y - 9], [x + sg * 17, y + 9]]), K.s.fill(); K.s.beginPath(); K.s.arc(x, y, 5, 0, Math.PI * 2); K.s.fill(); }
+  vgrad(K.b, w, h, [[0, 0], [1, 1]]); fillAll(K.a, 0.3, w, h);
+  K.g.fillStyle = gray(0.5); for (const [x, y] of bows) { K.g.beginPath(); K.g.arc(x, y, 4.5, 0, Math.PI * 2); K.g.fill(); }
+  K.g.strokeStyle = gray(0.7); K.g.lineWidth = 1.5; K.g.beginPath(); P.forEach(([x, y], i) => (i ? K.g.lineTo(x, y) : K.g.moveTo(x, y))); K.g.stroke();
 };
 
 export function createFxAtlas() {

@@ -154,6 +154,8 @@ export const GUN_SKINS = [
     { tracer: [7.5, 5.2, 2.4], flash: [7.2, 5, 2.4], flame: { style: 'glint', c1: '#e8a63c', c2: '#fff6d8' }, glow: true, voice: 'pahat', emblem: 'jepara', color: '#a06a30', color2: '#ffd98a', fx: { id: 'jepara' } }),
   G('gun_perak', 'Perak Filigri', 'epik', 'kriya', 'Hitam oksidasi berhias kawat filigri perak yang timbul: sulur bergulung selang-seling dan butir granulasi di tiap simpul. Tembakan berdenting kawat; kill ditutup bunga renda perak berlubang yang mekar di belakang lawan.', GUN_FX.perak,
     { coat: true, tracer: [6.5, 7.2, 8.5], flash: [6.5, 7, 8], flame: { style: 'glint', c1: '#a8c8f0', c2: '#ffffff' }, glow: true, voice: 'perak', emblem: 'perak', color: '#dfe6ee', color2: '#23272e', fx: { id: 'perak' } }),
+  G('gun_layang', 'Layang-layang', 'epik', 'panggung', 'Kain layangan merah, kuning, dan biru dalam panel miring berjahit putih, berbilah bambu di punggung senjata. Tembakan berdengung seperti busur layangan; kill menerbangkan layangan berekor tinggi ke langit.', GUN_FX.layang,
+    { tracer: [8, 5.6, 1.6], flash: [8, 5.4, 2], flame: { style: 'glint', c1: '#ffc83a', c2: '#fff3b0' }, glow: true, voice: 'sendaren', emblem: 'layang', color: '#e8372c', color2: '#1f5fd0', fx: { id: 'layang' } }),
 ];
 const BY = new Map([...CHAR_SKINS, ...GUN_SKINS].map((s) => [s.id, s]));
 export const skinById = (id) => BY.get(id) || null;
