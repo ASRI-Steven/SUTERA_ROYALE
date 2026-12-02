@@ -436,9 +436,9 @@ vec3 sfSleeve(int fx, vec3 p, vec3 n, vec3 base, inout vec3 emis) {
 // nomor skin senjata (define SF_GUN): 1 karbon · 2 rimba · 3 debu merapi · 4 senja · 5 naga · 6 mega mendung · 7 kawung ·
 // 8 wayang · 9 ondel-ondel · 10 marmer · 11 kristal es · 12 neon · 13 songket · 14 pamor keris · 15 petir · 16 holografik ·
 // 17 mutiara · 18 garuda · 19 dadak merak · 20 magma · 21 plasma · 22 kayon blencong · 23 terumbu raja · 24 layar phinisi · 25 cendrawasih ·
-// 26 loreng maung · 27 bambu angklung · 28 api biru · 29 tari piring ·
+// 26 loreng maung · 27 bambu angklung · 28 api biru · 29 tari piring · 30 ukir jepara ·
 // 34 sisik komodo · 35 anyam rotan · 36 sasirangan · 37 lurik
-export const GUN_FX = { none: 0, karbon: 1, rimba: 2, gurun: 3, senja: 4, naga: 5, mendung: 6, kawung: 7, wayang: 8, ondel: 9, marmer: 10, es: 11, neon: 12, songket: 13, keris: 14, petir: 15, holo: 16, mutiara: 17, garuda: 18, reog: 19, magma: 20, plasma: 21, kayon: 22, terumbu: 23, phinisi: 24, cendrawasih: 25, maung: 26, angklung: 27, ijen: 28, piring: 29, komodo: 34, rotan: 35, sasirangan: 36, lurik: 37 }; // 22–37 dipesan untuk 16 skin Skin v2 M3–M5 (urutan rancangan §4.2)
+export const GUN_FX = { none: 0, karbon: 1, rimba: 2, gurun: 3, senja: 4, naga: 5, mendung: 6, kawung: 7, wayang: 8, ondel: 9, marmer: 10, es: 11, neon: 12, songket: 13, keris: 14, petir: 15, holo: 16, mutiara: 17, garuda: 18, reog: 19, magma: 20, plasma: 21, kayon: 22, terumbu: 23, phinisi: 24, cendrawasih: 25, maung: 26, angklung: 27, ijen: 28, piring: 29, jepara: 30, komodo: 34, rotan: 35, sasirangan: 36, lurik: 37 }; // 22–37 dipesan untuk 16 skin Skin v2 M3–M5 (urutan rancangan §4.2)
 // cls = kelas bahan (dari nama material GLB): 1 logam telanjang (laras, bolt) · 4 logam berlapis (badan) · 2 polimer ·
 // 3 karet/gagang/magasin · 5 kayu · 9 aksen (bidikan emas dsb.)
 // p, n = posisi & normal ruang objek senjata (m; laras ke −Z). col masuk = warna asli. vdn = |N·V|.
@@ -883,6 +883,34 @@ void sfGun(int cls, vec3 p, vec3 n, float vdn, inout vec3 col, inout float metal
   else if (cls == 1) { col = ${L('#c8a050')}; metal = 1.0; rough = 0.3; }                  // emas pucat
   else if (cls == 9) { col = ${L('#e0b040')}; metal = 1.0; rough = 0.2; emis = ${L('#ffd56a')} * 0.25 * gb; }
   emis += ${L('#9fb4ee')} * sw;
+#elif SF_GUN == 30 // ukir jepara (epik): jati tua berukir — relief sulur MENGALIR sepanjang laras (sinus terpilin, lebar batang berubah
+                   // oleh sfFbm) dengan daun berselang kiri-kanan bertulang & berujung ulir, celah gelap di sekeliling relief, serat searah
+                   // relief. metal 0, tanpa pernis, tanpa emisi diam; kilap lilin HANYA di puncak relief (rough 0,35 vs 0,7 di celah).
+                   // cls 3 sonokeling gelap beralur; cls 1 besi hitam doff; cls 9 kuningan tua. Relief & serat luruh ke jati rata dari jauh
+  float kRel = 0.0;
+  if (body) {
+    float ac = abs(n.y) > max(abs(n.x), abs(n.z)) ? p.x : p.y, u = ac / 0.03 + 0.5 * floor(p.z / 0.6);
+    float ph = p.z * 75.0 + 1.2 * sin(p.z * 19.0 + floor(u) * 2.1), wv = sfFbm(p * vec3(38.0, 38.0, 14.0));
+    float c = fract(u + 0.2 * sin(ph)) - 0.5;                                                              // sulur meliuk sepanjang laras
+    float lp = fract(ph / 3.14159) - 0.5, sg = mod(floor(ph / 3.14159), 2.0) * 2.0 - 1.0;                   // daun berselang kiri-kanan
+    vec2 q = vec2(lp * 1.25, c - sg * 0.21); q = mat2(0.8, -0.6 * sg, 0.6 * sg, 0.8) * q;
+    float lf = length(q / vec2(0.44, 0.16 + 0.03 * wv)), tip = length((q - vec2(0.38, 0.09 * sg)) / vec2(0.14, 0.08)); // daun + ujung ulir
+    float ws = 0.07 + 0.04 * wv, aa = fwidth(u), fw = smoothstep(0.12, 0.3, aa);
+    float stem = 1.0 - smoothstep(ws * 0.4, ws + aa, abs(c)), leaf = 1.0 - smoothstep(0.55, 1.0 + aa * 8.0, min(lf, tip));
+    float r = max(stem, leaf);                                                                              // relief (bevel)
+    float cv = sfAA(abs(abs(c) - ws - 0.02), 0.014) * (1.0 - leaf) + sfAA(abs(lf - 1.12), 0.07) * (1.0 - stem);  // celah ukir
+    cv *= 1.0 - r; float vein = sfAA(abs(q.y), 0.012) * step(lf, 0.9);                                      // tulang daun
+    float peak = smoothstep(0.35, 1.0, max(1.0 - abs(c) / max(ws, 1e-3), 1.0 - lf)) * r * (1.0 - vein), gr = mix(sfN2(vec2(c * 260.0, p.z * 40.0)), 0.5, fw);
+    vec3 rel = mix(${L('#8a5428')}, ${L('#c89a5c')}, peak), gnd = mix(${L('#4a2a14')}, ${L('#2e190b')}, sfN3(p * vec3(90.0, 90.0, 30.0)));
+    col = mix(mix(mix(gnd, rel, r), ${L('#6e4120')}, vein * 0.7), ${L('#1c0f07')}, cv * 0.9) * (0.88 + 0.24 * gr);
+    col = mix(col, ${L('#6e4424')}, fw);
+    metal = 0.0; rough = mix(mix(0.7, 0.55, r), 0.35, peak * (1.0 - fw)); coat = 0.0; hgt = (r * 0.85 + gr * 0.1) * (1.0 - fw);
+    emis = ${L('#ffd98a')} * sw * 0.35;
+    kRel = peak * (1.0 - fw); }
+  else if (cls == 3) { float g = p.z / 0.006, gw = smoothstep(0.25, 0.5, fwidth(g)), grv = sfAA(abs(fract(g) - 0.5), 0.12) * (1.0 - gw); // sonokeling beralur
+    col = mix(${L('#3a2014')}, ${L('#24120a')}, sfN3(p * vec3(200.0, 200.0, 40.0)) * 0.6) * (1.0 - 0.5 * grv); metal = 0.0; rough = 0.6; coat = 0.0; hgt = (1.0 - grv) * 0.4; }
+  else if (cls == 1) { col = ${L('#1a1816')}; metal = 0.7; rough = 0.65; }                                    // besi hitam doff
+  else if (cls == 9) { col = ${L('#8a6a30')}; metal = 1.0; rough = 0.45; }                                    // kuningan tua
 #elif SF_GUN == 34 // sisik komodo (langka): manik kecil berkubah tumpul abu-zaitun (sfScale4 uv·60, ±1,7 cm), variasi per manik, ±7 %
                    // manik kuning pudar, celah gelap; kasar, tanpa emas, tanpa pendar (pembeda Naga: sisik uv·46 merah bertepi emas).
                    // Dari jauh (fwidth > ½ manik) manik luruh ke warna rata-rata (tanpa bintik)
@@ -1005,6 +1033,8 @@ void sfGun(int cls, vec3 p, vec3 n, float vdn, inout vec3 col, inout float metal
     k = front * 1.8 + done * ke * 1.6 * kMed; kc = mix(${L('#ffe08a')}, ${L('#5a80ff')}, kMed);
 #elif SF_GUN == 23 // terumbu: kaustik menyala menyapu pegangan → moncong, ikan di badan melesat ke moncong (pola bergeser saat amplop naik)
     k = front * (0.8 + 2.5 * kFish + 1.5 * kCau) + done * ke * (1.6 * kCau + 1.2 * kFish); kc = mix(${L('#19c9c0')}, ${L('#e8fffa')}, clamp(front + kFish * 0.3, 0.0, 1.0));
+#elif SF_GUN == 30 // ukir jepara: garis kilap emas menyapu pegangan → moncong, puncak relief berpendar lilin sesaat
+    k = front * 2.2 + done * ke * 1.8 * kRel; kc = mix(${L('#e8a63c')}, ${L('#fff6d8')}, clamp(front, 0.0, 1.0));
 #elif SF_GUN == 27 // angklung: buku menyala kuning hangat bergiliran pegangan → moncong, lalu tiga denyut (tiga nada)
     float tri = pow(0.5 + 0.5 * cos(15.708 * (1.0 - ke)), 6.0);
     k = front * (0.5 + 3.0 * kNode) + done * ke * kNode * (0.3 + 2.8 * tri); kc = mix(${L('#ffb84a')}, ${L('#fff4c0')}, clamp(front, 0.0, 1.0));

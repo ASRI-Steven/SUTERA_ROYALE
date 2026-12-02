@@ -270,6 +270,12 @@ export const VOICES = {
     vBell(c, o, t + 0.09, 1870, [[1, 1, 0.12], [2.32, 0.4, 0.07]], 0.2);
     vNoise(c, N, o, t, { type: 'highpass', f: 5000, q: 0.8, dur: 0.012, g: 0.3, a: 0.0008 });
   } },
+  pahat: { base: [0.8, 0.9, 1.1], gain: 0.62, len: 0.35, layer(c, N, o, t) { // ukir jepara: dua ketukan pahat kering berjarak 70 ms — sinus 520 → 380 Hz 25 ms + klik noise bandpass 2,4 kHz; ketukan kedua −4 dB dan 12 % lebih tinggi
+    for (const [dt, k, g] of [[0, 1, 1], [0.07, 1.12, 0.63]]) {
+      vOsc(c, o, t + dt, { f0: 520 * k, f1: 380 * k, dur: 0.025, g: 0.55 * g, a: 0.001 });
+      vNoise(c, N, o, t + dt, { f: 2400 * k, q: 3, dur: 0.012, g: 0.45 * g, a: 0.0006, off: 0.2 + dt });
+    }
+  } },
 };
 let VOICE = null;
 const VBUF = new Map(); // nama suara → AudioBuffer (pra-render) | Promise (sedang dibuat)
@@ -441,12 +447,17 @@ const FINISH = {
     for (let i = 0; i < (n >= 5 ? 3 : 2); i++) { tone({ t: t + 0.7 + i * 0.32, f0: 880, f1: 878, dur: 0.9, gain: 0.1 * g, type: 'sine', p }); tone({ t: t + 0.7 + i * 0.32, f0: 2112, f1: 2108, dur: 0.4, gain: 0.04 * g, type: 'sine', p }); }
     tone({ t: t + 0.05, f0: 80, f1: 46, dur: 0.5, gain: 0.3 * g, type: 'sine', p });
   },
+  jepara(t, g, p, n) { // gebyok mekar: lima ketukan pahat makin rapat + gesek serut (noise bandpass naik 1,2 → 3 kHz, 0,3 dtk) + ketuk rendah 180 Hz saat gerbang berdiri (beruntun ≥ 5: dua)
+    let dt = 0; for (let i = 0; i < 5; i++) { tone({ t: t + dt, f0: 520 + i * 25, f1: 380 + i * 18, dur: 0.03, gain: 0.16 * g, type: 'sine', p }); burst({ t: t + dt, dur: 0.015, freq: 2400, q: 3, gain: 0.14 * g, type: 'bandpass', p }); dt += 0.13 - i * 0.02; }
+    for (const [k, f] of [[0, 1200], [1, 2000], [2, 3000]]) burst({ t: t + 0.55 + k * 0.1, dur: 0.12, freq: f, q: 2, gain: 0.09 * g, type: 'bandpass', p });
+    for (let i = 0; i < (n >= 5 ? 2 : 1); i++) tone({ t: t + 0.1 + i * 0.22, f0: 180, f1: 120, dur: 0.18, gain: 0.32 * g, type: 'sine', p });
+  },
 };
 
 // ---------- Kill: denting bertingkat (1 → 5+), bertema suara skin ----------
 // n = kill beruntun ke-n (nada naik tiap kill, kill ke-5+ jadi akor penuh); knock = melumpuhkan (versi pendek & redup)
 const KSTEP = [0, 3, 5, 7, 10, 12];
-const KFAM = { crystal: 'bell', chime: 'bell', pulse: 'synth', glitch: 'synth', plasma: 'synth', bonang: 'gamelan', gong: 'gamelan', garuda: 'gamelan', reog: 'gamelan', dragon: 'fire', thunder: 'storm', wayang: 'wood', auman: 'fire', angklung: 'wood', gelembung: 'water', ombak: 'water', tifa: 'fire', desis: 'storm', piring: 'bell' };
+const KFAM = { crystal: 'bell', chime: 'bell', pulse: 'synth', glitch: 'synth', plasma: 'synth', bonang: 'gamelan', gong: 'gamelan', garuda: 'gamelan', reog: 'gamelan', dragon: 'fire', thunder: 'storm', wayang: 'wood', auman: 'fire', angklung: 'wood', gelembung: 'water', ombak: 'water', tifa: 'fire', desis: 'storm', piring: 'bell', pahat: 'wood' };
 export function killSting(n = 1, voice = null, knock = false, c = ctx, out = null, N = noise, t = null) {
   if (c === ctx && !ok()) return;
   const k = Math.max(1, Math.min(6, n | 0)), up = Math.pow(2, KSTEP[k - 1] / 12), t0 = t ?? c.currentTime;

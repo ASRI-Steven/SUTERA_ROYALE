@@ -150,6 +150,8 @@ export const GUN_SKINS = [
   // ---- Skin v2 M5 (rancangan 2026-12-01) ----
   G('gun_sasirangan', 'Sasirangan', 'langka', 'wastra', 'Kain celup ikat bergaris zigzag magenta, kuning, dan hijau di atas nila, dijelujur benang putih, doff seperti kain. Peluru yang mengenai sasaran meninggalkan cap celup tiga warna.', GUN_FX.sasirangan,
     { tracer: [7.5, 3.2, 5.6], color: '#e8328a', color2: '#ffd23a', fx: { id: 'dampak', shape: 'celup', pal: 'sasirangan', lite: true, v: 2 } }),
+  G('gun_jepara', 'Ukir Jepara', 'epik', 'kriya', 'Jati tua berukir sulur-daun yang timbul, celah ukiran gelap, kilap lilin hanya di puncak relief; gagang sonokeling beralur. Tembakan berketuk pahat; kill ditutup gerbang kayu berukir yang tumbuh di belakang lawan.', GUN_FX.jepara,
+    { tracer: [7.5, 5.2, 2.4], flash: [7.2, 5, 2.4], flame: { style: 'glint', c1: '#e8a63c', c2: '#fff6d8' }, glow: true, voice: 'pahat', emblem: 'jepara', color: '#a06a30', color2: '#ffd98a', fx: { id: 'jepara' } }),
 ];
 const BY = new Map([...CHAR_SKINS, ...GUN_SKINS].map((s) => [s.id, s]));
 export const skinById = (id) => BY.get(id) || null;
