@@ -2291,3 +2291,38 @@ Perak, Layang, Rempah, bundel (langkah 5–8) BELUM dikerjakan. **Semua angka ms
   (sekarang ±40 px pada 45 m); lanjut langkah 5–8 atau perbaiki dulu.
 - **Berikutnya**: jawaban gerbang (perbaikan Jepara/Sasirangan bila diminta) → Perak, Layang, Rempah, bundel di cabang yang
   sama (tarik main dulu) → gabung `--no-ff` + cap `?v=`.
+
+## 63. Uji integrator di Chrome sungguhan (2 Des 2026 siang, Jason + Claude, mesin Jason) — main `4671ce5`, cap `?v=202612021250`; SEMUA LULUS, 0 galat; tanpa perubahan kode
+
+Pengganti uji integrator headless §59/§60 (headless tetap dilarang di mesin ini). Menutup butir "TIDAK DIUKUR" §62 untuk Hemat,
+efek Mati, mode Ronda/Gardu dengan skin M5, dan uji 13 `pahat`. **Semua angka ms kasar.**
+
+- **Cara uji**: Chrome 158 biasa lewat ekstensi Claude in Chrome, satu tab ke `127.0.0.1:8832`, waktu virtual 30 Hz dengan render
+  tiap langkah (GPU nyata), kunci mouse dipalsukan di halaman uji, perangkap `error` / `unhandledrejection` / `console.warn|error`.
+  Skenario berjalan sebagai pekerjaan async di halaman (tanpa loop sinkron panjang). Alat baru di `.wt/_tools/` (di luar git):
+  `uji6-serve.mjs` (pegangan mode + flood, POST `/__save`), `t/uji6.js`, `t/u6/{palang,gardu,tarung,br,skinmode,skinfp,suara}.js`.
+- **Hasil** (konteks WebGL tidak pernah hilang, mesin tidak restart):
+  - **Ronda, palang pintu**: bilah 1 jatuh pukulan 5, palang lepas 10, pintu jebol 15 (sama dengan §60); poin kurang ditolak,
+    bergerak membatalkan, tahan 2,2 dtk memalang (+120 HP, 500 → 400 poin), pintu berpalang tak bisa dibuka, palang kedua ditolak.
+  - **Sabotase Gardu**: laga otomatis "Menang 5–3", 8 ronde, tukar sisi setelah ronde 4, lama 14:21.
+  - **Tarung Bebas**: "Juara Tarung Bebas" (akhir dipaksa seperti alat lama). **Tarung Tim**: layar akhir tampil lengkap ("Tim
+    menang", 60–1). → teks `null` di §58/§60 adalah **cacat alat lama**, bukan cacat game (dugaan: alat membaca sebelum
+    `setTimeout` 1.200 ms di `finish()`, `main.js:976`).
+  - **BR cerah** penuh: "Juara #1" pada 1.100 dtk; ms/frame median 17,3, p95 38,6 (mesin sedang dibebani iOS Simulator; ±100 dtk
+    terakhir tab tersembunyi, tanpa tangkapan layar akhir).
+  - **BR hujan** (`royale.cuaca = hujan`) penuh: "Juara #1" pada 1.030 dtk, banjir akhir 3,07 m, hujan 1.000 garis, 8 posko;
+    ms/frame median 13,3, p95 15,8.
+  - **Skin v2 M5**: `gun_jepara` di `br, dm, tim, ronda, gardu` (tembak, isi ulang, kill/finisher) 5/5; grafis Hemat dengan
+    `gun_jepara` (kartu pahlawan finisher 18,6 % tinggi layar, `SF_GUN` 30 = 15 program) dan `gun_sasirangan` (dampak saja,
+    sesuai lite); efek Mati (`royale.skinfx = mati`): 0 kartu terpancar; uji 13 `pahat` lulus terhadap 19/19 suara lain (terdekat
+    `pulse`: beda pusat spektrum 16,3 %, korelasi amplop 0,64).
+- **Cacat game ditemukan**: tidak ada.
+- **Pengamatan**: di lobi pengatur kualitas otomatis turun sendiri beberapa detik setelah muat pada jendela 2560×1318 dpr 2
+  (sekali sampai Hemat skala 0,65, dua kali Tinggi skala 1,1); belum diselidiki.
+- **Batas uji**: pemain adalah skrip; satu jalan per butir; akhir Tarung Bebas/Tim dan kill finisher dipaksa; tampilan efek di
+  Hemat tidak dinilai dengan mata; suara tidak didengar; BR badai, Hemat/efek Mati di luar BR, ponsel: belum.
+- **Kejadian**: putaran pertama terputus (grup tab uji hilang saat beban mesin melonjak karena iOS Simulator); dilanjutkan
+  dengan tab baru tanpa masalah.
+- **Keluaran** (di luar git): `.wt/_shots/2026-12-02/uji-chrome/` → `hasil.txt`, JSON per skenario, tangkapan layar.
+- **Berikutnya**: tidak berubah dari §62 (jawaban gerbang M5 → langkah 5–8). Tanpa menunggu siapa pun tetapi butuh rancangan
+  dulu: dorong perabot Ronda; anggaran `bots.draw`.
