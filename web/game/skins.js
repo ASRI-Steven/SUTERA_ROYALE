@@ -152,6 +152,8 @@ export const GUN_SKINS = [
     { tracer: [7.5, 3.2, 5.6], color: '#e8328a', color2: '#ffd23a', fx: { id: 'dampak', shape: 'celup', pal: 'sasirangan', lite: true, v: 2 } }),
   G('gun_jepara', 'Ukir Jepara', 'epik', 'kriya', 'Jati tua berukir sulur-daun yang timbul, celah ukiran gelap, kilap lilin hanya di puncak relief; gagang sonokeling beralur. Tembakan berketuk pahat; kill ditutup gerbang kayu berukir yang tumbuh di belakang lawan.', GUN_FX.jepara,
     { tracer: [7.5, 5.2, 2.4], flash: [7.2, 5, 2.4], flame: { style: 'glint', c1: '#e8a63c', c2: '#fff6d8' }, glow: true, voice: 'pahat', emblem: 'jepara', color: '#a06a30', color2: '#ffd98a', fx: { id: 'jepara' } }),
+  G('gun_perak', 'Perak Filigri', 'epik', 'kriya', 'Hitam oksidasi berhias kawat filigri perak yang timbul: sulur bergulung selang-seling dan butir granulasi di tiap simpul. Tembakan berdenting kawat; kill ditutup bunga renda perak berlubang yang mekar di belakang lawan.', GUN_FX.perak,
+    { coat: true, tracer: [6.5, 7.2, 8.5], flash: [6.5, 7, 8], flame: { style: 'glint', c1: '#a8c8f0', c2: '#ffffff' }, glow: true, voice: 'perak', emblem: 'perak', color: '#dfe6ee', color2: '#23272e', fx: { id: 'perak' } }),
 ];
 const BY = new Map([...CHAR_SKINS, ...GUN_SKINS].map((s) => [s.id, s]));
 export const skinById = (id) => BY.get(id) || null;

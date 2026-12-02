@@ -276,6 +276,10 @@ export const VOICES = {
       vNoise(c, N, o, t + dt, { f: 2400 * k, q: 3, dur: 0.012, g: 0.45 * g, a: 0.0006, off: 0.2 + dt });
     }
   } },
+  perak: { base: [0.85, 0.9, 1.2], gain: 0.6, len: 0.3, layer(c, N, o, t) { // perak filigri: denting kawat tipis — segitiga 2637 + 3520 Hz (kuint, bukan parsial lonceng), 90 ms, sekali + desis logam highpass 7 kHz 30 ms
+    vOsc(c, o, t, { type: 'triangle', f0: 2637, dur: 0.09, g: 0.34, a: 0.001 }); vOsc(c, o, t, { type: 'triangle', f0: 3520, dur: 0.075, g: 0.22, a: 0.001 });
+    vNoise(c, N, o, t, { type: 'highpass', f: 7000, q: 0.7, dur: 0.03, g: 0.26, a: 0.0006 });
+  } },
 };
 let VOICE = null;
 const VBUF = new Map(); // nama suara → AudioBuffer (pra-render) | Promise (sedang dibuat)
@@ -452,12 +456,17 @@ const FINISH = {
     for (const [k, f] of [[0, 1200], [1, 2000], [2, 3000]]) burst({ t: t + 0.55 + k * 0.1, dur: 0.12, freq: f, q: 2, gain: 0.09 * g, type: 'bandpass', p });
     for (let i = 0; i < (n >= 5 ? 2 : 1); i++) tone({ t: t + 0.1 + i * 0.22, f0: 180, f1: 120, dur: 0.18, gain: 0.32 * g, type: 'sine', p });
   },
+  perak(t, g, p, n) { // kembang renda: arpeggio naik empat denting kawat selang 90 ms + getar panjang 3520 Hz 0,6 dtk saat bunga mengerut
+    [2093, 2637, 3136, 3520].forEach((f, i) => tone({ t: t + 0.3 + i * 0.09, f0: f, f1: f, dur: 0.16, gain: 0.08 * g, type: 'triangle', p }));
+    tone({ t: t + 1.35, f0: 3520, f1: 3500, dur: 0.6, gain: 0.06 * g, type: 'triangle', p }); burst({ t: t + 1.35, dur: 0.05, freq: 7000, q: 0.7, gain: 0.08 * g, type: 'highpass', p });
+    if (n >= 5) tone({ t: t + 1.38, f0: 2637, f1: 2630, dur: 0.5, gain: 0.04 * g, type: 'triangle', p });
+  },
 };
 
 // ---------- Kill: denting bertingkat (1 → 5+), bertema suara skin ----------
 // n = kill beruntun ke-n (nada naik tiap kill, kill ke-5+ jadi akor penuh); knock = melumpuhkan (versi pendek & redup)
 const KSTEP = [0, 3, 5, 7, 10, 12];
-const KFAM = { crystal: 'bell', chime: 'bell', pulse: 'synth', glitch: 'synth', plasma: 'synth', bonang: 'gamelan', gong: 'gamelan', garuda: 'gamelan', reog: 'gamelan', dragon: 'fire', thunder: 'storm', wayang: 'wood', auman: 'fire', angklung: 'wood', gelembung: 'water', ombak: 'water', tifa: 'fire', desis: 'storm', piring: 'bell', pahat: 'wood' };
+const KFAM = { crystal: 'bell', chime: 'bell', pulse: 'synth', glitch: 'synth', plasma: 'synth', bonang: 'gamelan', gong: 'gamelan', garuda: 'gamelan', reog: 'gamelan', dragon: 'fire', thunder: 'storm', wayang: 'wood', auman: 'fire', angklung: 'wood', gelembung: 'water', ombak: 'water', tifa: 'fire', desis: 'storm', piring: 'bell', pahat: 'wood', perak: 'bell' };
 export function killSting(n = 1, voice = null, knock = false, c = ctx, out = null, N = noise, t = null) {
   if (c === ctx && !ok()) return;
   const k = Math.max(1, Math.min(6, n | 0)), up = Math.pow(2, KSTEP[k - 1] / 12), t0 = t ?? c.currentTime;
