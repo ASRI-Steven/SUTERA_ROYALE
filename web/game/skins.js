@@ -147,6 +147,11 @@ export const GUN_SKINS = [
     { tracer: [1.6, 4.2, 10], flash: [2, 5, 10], flame: { style: 'fire', c1: '#1a5cff', c2: '#9fe8ff', size: 0.05 }, glow: true, voice: 'desis', emblem: 'ijen', color: '#2a7bff', color2: '#f2d21e', fx: { id: 'ijen' } }),
   G('gun_piring', 'Tari Piring', 'epik', 'panggung', 'Porselen putih berglasir dengan medali kobalt delapan kelopak dan pusat emas. Tembakan berdenting; kill memutar piring mengelilingi korban lalu satu piring agung pecah berderai.', GUN_FX.piring,
     { coat: true, tracer: [6.5, 7, 9], flash: [7, 7, 8], flame: { style: 'glint', c1: '#ffffff', c2: '#4a6ad8' }, glow: true, voice: 'piring', emblem: 'piring', color: '#f4f6fb', color2: '#1f3fb0', fx: { id: 'piring' } }),
+  // ---- Skin v2 M5 (rancangan 2026-12-01) ----
+  G('gun_sasirangan', 'Sasirangan', 'langka', 'wastra', 'Kain celup ikat bergaris zigzag magenta, kuning, dan hijau di atas nila, dijelujur benang putih, doff seperti kain. Peluru yang mengenai sasaran meninggalkan cap celup tiga warna.', GUN_FX.sasirangan,
+    { tracer: [7.5, 3.2, 5.6], color: '#e8328a', color2: '#ffd23a', fx: { id: 'dampak', shape: 'celup', pal: 'sasirangan', lite: true, v: 2 } }),
+  G('gun_jepara', 'Ukir Jepara', 'epik', 'kriya', 'Jati tua berukir sulur-daun yang timbul, celah ukiran gelap, kilap lilin hanya di puncak relief; gagang sonokeling beralur. Tembakan berketuk pahat; kill ditutup gerbang kayu berukir yang tumbuh di belakang lawan.', GUN_FX.jepara,
+    { tracer: [7.5, 5.2, 2.4], flash: [7.2, 5, 2.4], flame: { style: 'glint', c1: '#e8a63c', c2: '#fff6d8' }, glow: true, voice: 'pahat', emblem: 'jepara', color: '#a06a30', color2: '#ffd98a', fx: { id: 'jepara' } }),
 ];
 const BY = new Map([...CHAR_SKINS, ...GUN_SKINS].map((s) => [s.id, s]));
 export const skinById = (id) => BY.get(id) || null;

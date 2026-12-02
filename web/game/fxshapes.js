@@ -33,6 +33,8 @@ const CELLS2 = {
   bulu_surai: [384, 0, 256, 512], cendrawasih: [640, 0, 256, 256], // M4 Cendrawasih (surai melengkung ke KANAN sel; burung = siluet pahlawan, KEPALA DI ATAS)
   piring: [640, 256, 256, 256], // M4 Tari Piring (piring porselen tampak depan: pita kobalt bersulur, medali, bibir emas)
   api_biru: [896, 256, 128, 256], belerang: [128, 384, 128, 128], // M4 Api Biru (tiga lidah tipis; gugus kristal belerang, pangkal di tengah-bawah)
+  celup: [1664, 0, 128, 128], // M5 Sasirangan (dampak lite v2: percik celup bertepi gerigi, tiga pita zigzag)
+  gebyok: [1024, 0, 256, 256], ukir: [1280, 256, 128, 256], serutan: [1536, 256, 128, 128], // M5 Jepara (gerbang berlubang pintu = siluet pahlawan; daun ukir berulir; serutan kayu)
 };
 // palet: [ramp albedo, ramp emisi] (hex, merata 0..1)
 const PALETTES = {
@@ -83,6 +85,11 @@ const PALETTES = {
   // piring: putih glasir → putih kebiruan → biru pucat → kobalt → kobalt tua → emas (bibir, B 1,0)
   piring: [['#ffffff', '#eef2fb', '#9fb4ee', '#1f3fb0', '#0c1c66', '#d8a83a'], ['#f4f6ff', '#c8d4f4', '#4a6ad8', '#142a80', '#060e33', '#c8922a']],
   cendrawasih: [['#ffffff', '#fff3c0', '#ffd24a', '#f29a1e', '#7a1c2a', '#0f8a5a'], ['#fffbe8', '#ffe890', '#ffb830', '#a85a0a', '#2a0608', '#0ac880']],
+  // M5 (rancangan 2026-12-01 §3.2). sasirangan: putih kain → kuning → magenta → ungu → hijau → nila (blok datar: B tepat k/5)
+  // jepara: serutan pucat → madu → jati → jati tua → gelap → celah ukir. lilin: kilap lilin (cincin & kilau Jepara, palet aksen)
+  jepara: [['#f3dcae', '#d2a25c', '#a06a30', '#6e4120', '#3d2311', '#1c0f07'], ['#ffe2a8', '#d89a44', '#8a5420', '#3a1e0a', '#160a03', '#000000']],
+  lilin: [['#fff6d8', '#ffd98a', '#e8a63c', '#a8661a'], ['#fff0c0', '#ffc85a', '#d0841a', '#5a2c00']],
+  sasirangan: [['#fff4e0', '#ffd23a', '#e8328a', '#8a1c8a', '#1f8a5a', '#12305a'], ['#fff0c8', '#ffc420', '#e02a80', '#7a1480', '#189a5a', '#0a2048']],
 };
 
 // ---------- jarak Euclid kuadrat (Felzenszwalb & Huttenlocher), per baris lalu per kolom ----------
@@ -991,6 +998,115 @@ DRAW.piring = function (K, w, h) {
   // G: sorot glasir (lengkung terang kiri-atas) + garis tepi pita
   K.g.strokeStyle = gray(0.5); K.g.lineWidth = 2; for (const r of [rb, r1]) { K.g.beginPath(); K.g.arc(cx, cy, r, 0, TAU); K.g.stroke(); }
   K.g.strokeStyle = gray(0.8); K.g.lineWidth = 6; K.g.beginPath(); K.g.arc(cx, cy, r1 * 0.8, Math.PI * 1.1, Math.PI * 1.45); K.g.stroke();
+};
+
+// ---------- M5 ----------
+// celup (Sasirangan, 128², dampak lite v2): percik zat warna tampak depan — gumpal tak beraturan bertepi gerigi lancip TAK sama
+// besar (8 gigi, dalam ≥ 10 px) + dua cipratan lepas; di dalamnya tiga pita zigzag melintang (gigi acak rancangan sendiri, lebar
+// ≥ 13 px): B 0,2 kuning, 0,4 magenta, 0,8 hijau di atas dasar nila B 1,0. G: jelujur putus-putus di tepi pita. A 0,5 merata
+DRAW.celup = function (K, w, h) {
+  SEED = 137;
+  const cx = w / 2, cy = h / 2, TAU = Math.PI * 2, N = 8, P = [], drops = [];
+  for (let i = 0; i < N; i++) {
+    const a0 = i / N * TAU + (rnd() - 0.5) * 0.25, a1 = a0 + TAU / N * (0.42 + 0.16 * rnd()), rv = 31 + 3 * rnd(), rt = 43 + 7 * rnd();
+    P.push([cx + Math.cos(a0) * rv, cy + Math.sin(a0) * rv], [cx + Math.cos(a1) * rt, cy + Math.sin(a1) * rt]);
+    if (i === 2 || i === 6) drops.push([cx + Math.cos(a0) * 45, cy + Math.sin(a0) * 45, 4 + 1.5 * rnd()]);
+  }
+  K.s.fillStyle = '#fff'; poly(K.s, P); K.s.fill();
+  for (const [x, y, r] of drops) { K.s.beginPath(); K.s.arc(x, y, r, 0, TAU); K.s.fill(); }
+  fillAll(K.b, 1.0, w, h); fillAll(K.a, 0.5, w, h);
+  // pita zigzag: tepi atas & bawah berupa gigi acak (lebar gigi 9–17 px, tinggi 4–7 px), lebar pita 13–16 px
+  const zig = (y0) => { const pts = []; let x = -4, up = rnd() < 0.5; while (x < w + 8) { pts.push([x, y0 + (up ? -1 : 1) * (2 + 3.5 * rnd())]); x += 9 + 8 * rnd(); up = !up; } return pts; };
+  for (const [yc, bv] of [[38, 0.2], [64, 0.4], [90, 0.8]]) {
+    const top = zig(yc - 7), wd = 13 + 3 * rnd(), bot = top.map(([x, y]) => [x, y + wd]);
+    K.b.fillStyle = gray(bv); poly(K.b, [...top, ...bot.reverse()]); K.b.fill(); bot.reverse();
+    K.g.strokeStyle = gray(0.45); K.g.lineWidth = 2; K.g.setLineDash([4, 4]);
+    for (const L of [top, bot]) { K.g.beginPath(); L.forEach(([x, y], i) => { const yy = y + (L === top ? -3 : 3); i ? K.g.lineTo(x, yy) : K.g.moveTo(x, yy); }); K.g.stroke(); }
+    K.g.setLineDash([]);
+  }
+};
+
+// gebyok (Jepara, 256², siluet pahlawan): gerbang kayu tampak depan — dua tiang (34 px) berpangkal di bawah sel, ambang atas
+// tebal, mahkota tiga daun ukir di atas ambang (tengah tertinggi), LUBANG PINTU tembus di tengah (50 % lebar, 51 % tinggi sel,
+// terbuka ke bawah). Tiang & ambang berlubang kerawang tetes (≥ 12 px). B: tiang 0,5, relief puncak 0,2, celah 0,9–1,0, tepi
+// luar 0,25 (garis luar terang di depan tanah/tembok cokelat). A 0,25 hanya di puncak relief. G: serat tegak + tepi relief.
+// Ukiran sulur-daun rancangan sendiri; tanpa tokoh, kaligrafi, atau motif keraton tertentu
+DRAW.gebyok = function (K, w, h) {
+  SEED = 151;
+  const m = SPREAD + 3, bot = h - m, x0 = 30, x1 = w - 30, pw = 34, lt = 86, lb = 110, cx = w / 2, TAU = Math.PI * 2;
+  // daun mahkota: tetes runcing ke atas, ujung sedikit menggulung keluar (sg), pangkal di ambang
+  const leaf = (ctx, bx, hw, top, sg) => { ctx.beginPath(); ctx.moveTo(bx - hw, lt + 2);
+    ctx.bezierCurveTo(bx - hw * 1.15, lt - (lt - top) * 0.55, bx - hw * 0.2 + sg * 6, top + 10, bx + sg * hw * 0.35, top);
+    ctx.bezierCurveTo(bx + hw * 0.35 + sg * 4, top + 14, bx + hw * 1.15, lt - (lt - top) * 0.5, bx + hw, lt + 2); ctx.closePath(); };
+  const L3 = [[cx, 38, m, 0], [cx - 62, 30, 38, -1], [cx + 62, 30, 38, 1]];
+  const body = (ctx) => { ctx.fillRect(x0, lt, x1 - x0, lb - lt); ctx.fillRect(x0, lb - 2, pw, bot - lb + 2); ctx.fillRect(x1 - pw, lb - 2, pw, bot - lb + 2);
+    ctx.fillRect(x0 - 5, bot - 14, pw + 10, 14); ctx.fillRect(x1 - pw - 5, bot - 14, pw + 10, 14); ctx.fillRect(x0 - 6, lt - 6, x1 - x0 + 12, 10); // umpak & lis ambang
+    for (const [bx, hw, top, sg] of L3) { leaf(ctx, bx, hw, top, sg); ctx.fill(); } };
+  K.s.fillStyle = '#fff'; body(K.s);
+  // ramp: tepi luar terang, badan jati, relief madu, celah gelap
+  fillAll(K.b, 0.25, w, h); K.b.fillStyle = gray(0.5);
+  K.b.fillRect(x0 + 4, lt + 4, x1 - x0 - 8, lb - lt - 8); K.b.fillRect(x0 + 4, lb - 4, pw - 8, bot - lb); K.b.fillRect(x1 - pw + 4, lb - 4, pw - 8, bot - lb);
+  for (const [bx, hw, top, sg] of L3) { K.b.fillStyle = gray(0.42); leaf(K.b, bx, hw * 0.8, top + 9, sg); K.b.fill(); }
+  // relief sulur: tiang = batang meliuk naik + daun kecil; ambang = gelombang mendatar; daun mahkota = tulang + dua urat
+  const vine = (pts, lw) => { for (const [ctx, v, k] of [[K.b, 0.95, 1.7], [K.b, 0.2, 1], [K.a, 0.25, 0.8]]) { ctx.strokeStyle = gray(v); ctx.lineWidth = lw * k; ctx.lineCap = 'round'; ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke(); } };
+  for (const px of [x0 + pw / 2, x1 - pw / 2]) {
+    const P = []; for (let y = bot - 18; y > lb; y -= 4) P.push([px + 8 * Math.sin((y - lb) / 15), y]); vine(P, 4);
+    for (let y = bot - 30; y > lb + 10; y -= 30) { const sg = Math.sin((y - lb) / 15) > 0 ? -1 : 1, lx = px + 8 * Math.sin((y - lb) / 15) + sg * 6;
+      for (const [ctx, v] of [[K.b, 0.2], [K.a, 0.25]]) { ctx.fillStyle = gray(v); ctx.beginPath(); ctx.ellipse(lx, y - 4, 3.5, 7, sg * 0.6, 0, TAU); ctx.fill(); } }
+  }
+  { const P = []; for (let x = x0 + 8; x < x1 - 8; x += 4) P.push([x, (lt + lb) / 2 + 6 * Math.sin((x - x0) / 11)]); vine(P, 4); }
+  for (const [bx, hw, top, sg] of L3) { const P = []; for (let k = 0; k <= 12; k++) { const u = k / 12; P.push([bx + sg * hw * 0.3 * u * u, lt - (lt - top - 12) * u]); } vine(P, 3.5);
+    for (const sd of [-1, 1]) vine([[bx, lt - (lt - top) * 0.3], [bx + sd * hw * 0.45, lt - (lt - top) * 0.5], [bx + sd * hw * 0.55, lt - (lt - top) * 0.62]], 2.5); }
+  // G: serat tegak di tiang, mendatar di ambang + garis tepi relief
+  K.g.strokeStyle = gray(0.7); K.g.lineWidth = 1.2;
+  for (let i = 0; i < 26; i++) { const x = (i < 13 ? x0 : x1 - pw) + 3 + (i % 13) * 2.4 + rnd(); K.g.beginPath(); K.g.moveTo(x, lb); K.g.lineTo(x + rnd() * 2 - 1, bot); K.g.stroke(); }
+  for (let i = 0; i < 6; i++) { const y = lt + 3 + i * 4; K.g.beginPath(); K.g.moveTo(x0, y); K.g.lineTo(x1, y + rnd() * 2 - 1); K.g.stroke(); }
+  K.g.strokeStyle = gray(0.45); K.g.lineWidth = 2; K.g.strokeRect(x0 + 4, lt + 4, x1 - x0 - 8, lb - lt - 8);
+  // kerawang: lubang tetes tembus di tiang (berselang dengan daun relief) & di ambang; lubang di tiap daun mahkota
+  const holes = [];
+  for (const px of [x0 + pw / 2, x1 - pw / 2]) for (let y = lb + 22; y < bot - 26; y += 30) holes.push([px - 4 * Math.sin((y - lb) / 15), y, 6.5, 0]);
+  for (let x = x0 + 46; x < x1 - 40; x += 33) holes.push([x, (lt + lb) / 2 + 0.5, 6, 1.5708]);
+  for (const [bx, hw, top] of L3) holes.push([bx, lt - (lt - top) * 0.42, hw > 30 ? 7 : 6, 0]);
+  const drop = (ctx, x, y, r, rot) => { ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.beginPath(); ctx.moveTo(0, -r * 1.6); ctx.bezierCurveTo(r * 0.9, -r * 0.5, r, r * 0.9, 0, r); ctx.bezierCurveTo(-r, r * 0.9, -r * 0.9, -r * 0.5, 0, -r * 1.6); ctx.fill(); ctx.restore(); };
+  cut(K.s, () => { for (const [x, y, r, rot] of holes) drop(K.s, x, y, r, rot); }, 1);
+  K.b.fillStyle = gray(0.92); for (const [x, y, r, rot] of holes) drop(K.b, x, y, r + 2.5, rot); // bibir lubang gelap
+};
+// ukir (Jepara, 128×256): satu daun ukir melengkung, pangkal di bawah-tengah, ujung menggulung jadi ULIR satu putaran ke kanan
+// sel; tulang daun timbul (B 0,15 + A), tepi beralur gelap, dua anak daun di sisi cekung. Batang ≥ 14 px
+DRAW.ukir = function (K, w, h) {
+  const m = SPREAD + 3, TAU = Math.PI * 2, P = [], W = [];
+  const B = (t, a, b, c, d) => { const u = 1 - t; return u * u * u * a + 3 * u * u * t * b + 3 * u * t * t * c + t * t * t * d; };
+  const pA = [w / 2, h - m], pB = [26, 168], pC = [30, 74], pD = [70, 58];
+  for (let i = 0; i <= 40; i++) { const t = i / 40; P.push([B(t, pA[0], pB[0], pC[0], pD[0]), B(t, pA[1], pB[1], pC[1], pD[1])]); W.push(7 + 9 * Math.sin(Math.PI * Math.min(1, t * 1.15))); }
+  // ulir: satu putaran searah jarum jam mengelilingi pusat (80, 82), jari-jari menyusut 24 → 8
+  const C = [82, 82], a0 = Math.atan2(pD[1] - C[1], pD[0] - C[0]), r0 = Math.hypot(pD[0] - C[0], pD[1] - C[1]);
+  for (let i = 1; i <= 36; i++) { const t = i / 36, a = a0 + t * TAU, r = r0 * (1 - 0.65 * t); P.push([C[0] + Math.cos(a) * r, C[1] + Math.sin(a) * r]); W.push(8 - 3 * t); }
+  const L = [], R = [];
+  for (let i = 0; i < P.length; i++) { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l;
+    L.push([P[i][0] + nx * W[i], P[i][1] + ny * W[i]]); R.push([P[i][0] - nx * W[i], P[i][1] - ny * W[i]]); }
+  const shape = (ctx) => { poly(ctx, [...L, ...R.slice().reverse()]); };
+  K.s.fillStyle = '#fff'; shape(K.s); K.s.fill(); K.s.beginPath(); K.s.arc(...P[P.length - 1], 5, 0, TAU); K.s.fill();
+  // anak daun di sisi cekung (kanan batang)
+  const kid = (ctx, i, len, ang) => { const [x, y] = P[i]; ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(len * 0.5, -len * 0.45, len, -len * 0.1); ctx.quadraticCurveTo(len * 0.45, len * 0.25, 0, 0); ctx.fill(); ctx.restore(); };
+  for (const [i, len, ang] of [[12, 30, -0.5], [22, 26, -0.15]]) kid(K.s, i, len, ang);
+  fillAll(K.b, 0.42, w, h);
+  K.b.fillStyle = gray(0.3); for (const [i, len, ang] of [[12, 30, -0.5], [22, 26, -0.15]]) kid(K.b, i, len * 0.8, ang);
+  K.b.strokeStyle = gray(0.9); K.b.lineWidth = 3.5; K.b.lineJoin = 'round'; shape(K.b); K.b.stroke(); // tepi beralur
+  for (const [ctx, v, lw] of [[K.b, 0.15, 3.5], [K.a, 0.25, 3], [K.g, 0.6, 1.2]]) { ctx.strokeStyle = gray(v); ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.beginPath(); P.slice(2, -4).forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke(); }
+  K.g.strokeStyle = gray(0.55); K.g.lineWidth = 1.5; for (let i = 6; i < 38; i += 4) { const [x, y] = P[i], [lx, ly] = L[i]; K.g.beginPath(); K.g.moveTo(x, y); K.g.lineTo(lx * 0.8 + x * 0.2, ly * 0.8 + y * 0.2 - 4); K.g.stroke(); }
+};
+// serutan (Jepara, 128²): pita kayu tipis menggulung 1,75 putaran (lebar pita 11 px), ujung luar terurai jadi tiga helai.
+// B pucat 0,05–0,2 + bayang sisi dalam gulungan B 0,7 (cap dampak: warna gelap wajib, §1.3); G serat
+DRAW.serutan = function (K, w, h) {
+  const cx = w / 2, cy = h / 2, TAU = Math.PI * 2, N = 70, P = [];
+  for (let i = 0; i <= N; i++) { const t = i / N, a = 0.4 + t * 1.75 * TAU; P.push([cx + Math.cos(a) * (9 + 33 * t), cy + Math.sin(a) * (9 + 33 * t), t]); }
+  const run = (ctx, lw, off = 0, from = 0, to = N) => { ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.beginPath(); for (let i = from; i <= to; i++) { const [x, y] = P[i], dx = x - cx, dy = y - cy, l = Math.hypot(dx, dy) || 1; const X = x + dx / l * off, Y = y + dy / l * off; i > from ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); } ctx.stroke(); };
+  K.s.strokeStyle = '#fff'; run(K.s, 11, 0, 0, N - 6);
+  const [ex, ey] = P[N - 6]; // ujung terurai: tiga helai meruncing
+  for (const k of [-1, 0, 1]) { const a = Math.atan2(ey - cy, ex - cx) + 1.4 + k * 0.28, L = 12 + 4 * (1 - Math.abs(k)); K.s.lineWidth = 3; K.s.beginPath(); K.s.moveTo(ex + k * 3, ey + k * 3); K.s.lineTo(ex + Math.cos(a) * L + k * 3, ey + Math.sin(a) * L + k * 3); K.s.stroke(); }
+  const g = K.b.createRadialGradient(cx, cy, 0, cx, cy, 46); g.addColorStop(0, gray(0.2)); g.addColorStop(1, gray(0.05)); K.b.fillStyle = g; K.b.fillRect(0, 0, w, h);
+  K.b.strokeStyle = gray(0.7); run(K.b, 3.5, -4.5, 0, N - 6); // sisi dalam gulungan
+  K.g.strokeStyle = gray(0.62); for (const off of [-1.5, 2.5]) { K.g.setLineDash([7, 5]); run(K.g, 1, off, 0, N - 6); } K.g.setLineDash([]);
 };
 
 export function createFxAtlas() {

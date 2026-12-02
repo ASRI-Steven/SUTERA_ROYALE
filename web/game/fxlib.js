@@ -34,7 +34,7 @@ function make({ scene, camera }) {
   let V = null, vm = null, theme = null, level = 2, shots = 0, impacts = 0, casN = 0, LQ = 1, pendEquip = 0;
   try { const s = localStorage.getItem('royale.skinfx'), i = SKINFX_LEVELS.indexOf(s); if (i >= 0) level = i; } catch (e) { /* abaikan */ }
   const cell = {}; for (const n of atlas.names) cell[n] = atlas.cell(n);
-  const pal = {}; for (const n of ['merak', 'emas', 'garuda', 'magma', 'abu', 'plasma', 'es', 'neon', 'songket', 'keris', 'petir', 'holoC', 'holoM', 'holoY', 'spektrum', 'mutiara', 'laut', 'senja', 'naga', 'mendung', 'kawung', 'wayang', 'ondel', 'marmer', 'kayon', 'maung', 'komodo', 'angklung', 'terumbu', 'rotan', 'phinisi', 'cendrawasih', 'ijen', 'belerang', 'piring']) pal[n] = atlas.palRow(n);
+  const pal = {}; for (const n of ['merak', 'emas', 'garuda', 'magma', 'abu', 'plasma', 'es', 'neon', 'songket', 'keris', 'petir', 'holoC', 'holoM', 'holoY', 'spektrum', 'mutiara', 'laut', 'senja', 'naga', 'mendung', 'kawung', 'wayang', 'ondel', 'marmer', 'kayon', 'maung', 'komodo', 'angklung', 'terumbu', 'rotan', 'phinisi', 'cendrawasih', 'ijen', 'belerang', 'piring', 'sasirangan', 'jepara', 'lilin']) pal[n] = atlas.palRow(n);
   const HOLO = [pal.holoC, pal.holoM, pal.holoY];
   // jangkar senjata: A = orang pertama (diisi vm.anchors tiap frame), S = etalase lobi. a = "atas", b = "samping" di ruang
   // senjata, dipilih supaya bidang (a, b) menghadap kamera: A → sumbu layar (kipas selalu condong ke kanan-luar layar,
@@ -890,6 +890,17 @@ function make({ scene, camera }) {
   const ikOf = (p) => Math.min(4, Math.max(1, Math.sqrt(dist2(p)) / 12));
   // anti-titik: kartu kecil (tetes, layar lepas, ombak) tidak lebih kecil dari jarak/75 m (≈ 6,3 px tinggi pada 720p, FOV 75°)
   const px6 = (s, d) => Math.max(s, d / 75);
+  // M5 (rancangan 2026-12-01 §1.1, §1.3): px10 = minimum jarak/46 m (≈ 10,2 px: shader shapefx menggambar penuh mulai 10 px;
+  // kartu px6 hanya ±1 % terlihat). capM5 = cap dampak dua lapis pada sel & sudut yang sama: lapis potong (terbaca di permukaan
+  // terang) + lapis aditif 1,25× sedikit di depannya (terbaca di permukaan gelap); ukuran clamp(d/26, 0,36, 2,2) m = ±18 px dari
+  // 9,4 m sampai 57 m. o = { aCell, aPal, aGain } lapis aditif lain (mis. kilau4). → jarak (m)
+  const px10 = (s, d) => Math.max(s, d / 46);
+  function capM5(p, d, sel, pl, o = null) {
+    const dd = Math.sqrt(dist2(p)), s = Math.min(2.2, Math.max(0.36, dd / 26)), ang = W.rand() * TAU;
+    W.emit(p.x - d.x * 0.04, p.y - d.y * 0.04, p.z - d.z * 0.04, 0, 0, 0, 0, 1, 0, ang, s, 1, P.bloomC, W.rand(), pl, 1.2, 0, 0, sel, 0.6);
+    W.emit(p.x - d.x * 0.07, p.y - d.y * 0.07, p.z - d.z * 0.07, 0, 0, 0, 0, 1, 0, ang, s * 1.25, 1, P.bloom, W.rand(), o && o.aPal !== undefined ? o.aPal : pl, (o && o.aGain) || 2.4, 0, 0, o && o.aCell !== undefined ? o.aCell : sel, 0.3);
+    return dd;
+  }
   THEMES.phinisi = {
     name: 'Layar Phinisi', finisher: 'Layar Terkembang', brass: '#d8a83a',
     cells: ['phinisi', 'layar', 'tali', 'ombak', 'tetes', 'cincin2'], cas: [cell.layar, pal.phinisi, 0.045, P.dropVm, 3, 0.5], kn: [cell.cincin2, cell.layar, pal.phinisi, 1.8, P.drift, 0.5],
@@ -1136,13 +1147,75 @@ function make({ scene, camera }) {
     },
   };
 
+  // ===== Ukir Jepara (epik, M5, rancangan 2026-12-01 §4.2): daun ukir berulir (ukir), serutan kayu (serutan), kilap lilin (cincin &
+  // kilau4 berpalet lilin); finisher "Gebyok Mekar" = gerbang kayu berukir berlubang pintu (gebyok, sel halaman 2) di belakang korban,
+  // korban terlihat di lubang pintunya. Hanya palet jepara + lilin (§1.4). Kartu kecil px10; kartu terbesar dk = max(1, d/39) =====
+  THEMES.jepara = {
+    name: 'Ukir Jepara', finisher: 'Gebyok Mekar', brass: '#d2a25c',
+    cells: ['gebyok', 'ukir', 'serutan', 'cincin', 'kilau4'], cas: [cell.serutan, pal.jepara, 0.04, P.dropVm, 3, 1], kn: [cell.cincin, cell.serutan, pal.lilin, 1.8, P.flip, 1],
+    fire(L, R, n) { // kilau lilin 4,5 cm di moncong + 1 serutan 4 cm terlempar; otomatis: tiap tembakan ke-3 satu daun ukir 8 cm melesat; ADS: kilau 3 cm
+      const ads = R.ads > 0.5, s = R.show ? 1.5 : 1;
+      pop(L, R.muzzle, cell.kilau4, (ads ? 0.03 : 0.045) * s, pal.lilin, 2.2, 0.12, P.pop, 0, ZERO, 1, L.rand() * TAU);
+      if (ads) return;
+      spray(L, R, R.muzzle, cell.serutan, 1, 0.04 * s, 1.2, 2.0, pal.jepara, P.flip, 0.45, 1.2, 1, 0.4);
+      if (!R.auto || n % 3 === 0) spray(L, R, R.muzzle, cell.ukir, 1, 0.08 * (R.show ? 1.3 : 1), 1.4, 2.2, pal.jepara, P.dart, 0.4, 1.3, 0.5, 0.3);
+    },
+    fireWorld(p, d, n, k, floorY, sp) { wShed(p, d, Math.min(2, Math.max(1, n)), cell.serutan, 0.14, 0.2, pal.jepara, P.drift, 1.2, k, floorY, sp, 1.2, 1); },
+    impact(p, d, full) { const dd = capM5(p, d, cell.serutan, pal.jepara, { aPal: pal.lilin }); if (full) ricochet(p, d, cell.serutan, 2, px10(0.08, dd), px10(0.12, dd), pal.jepara, P.flip, 0.6, 1.3, 1); },
+    cue(L, R, ev, k) { // keluar: 3 serutan jatuh dari magasin; masuk: daun ukir 7 cm tumbuh di magasin + kilau lilin; kokang: 2 serutan dari lubang lontar
+      const s = vmL(L) ? 1 : 1.4;
+      if (ev === 'out') gunShed(L, R.mag, cell.serutan, Math.max(1, cnt(L, 3 * k)), 0.03 * s, 0, -0.2, 0, 0.12, dropP(L), 0.6, 1.2, 0.03, pal.jepara, 1);
+      else if (ev === 'in') { gunUp(L, R.mag, R.a.x, R.a.y, R.a.z, cell.ukir, 0.07 * s, pal.jepara, P.grow, 0.5, 1.3, 0.5); pop(L, R.mag, cell.kilau4, 0.035 * s, pal.lilin, 2.4, 0.25, P.glint, 0.12); }
+      else if (ev === 'bolt') gunShed(L, R.port, cell.serutan, 2, 0.03 * s, 0, 0.25, 0, 0.3, P.flip, 0.5, 1.2, 0, pal.jepara, 1);
+    },
+    equip(L, R) { gunRun(L, R, cell.ukir, 3, 0.08, pal.jepara, P.grow, 0.7, 0.08, 1.3, 0.5, 0, 0, 0.01, 0.1, 0.6); },
+    inspect(L, R) { // lima daun ukir naik-turun bergiliran sepanjang laras + satu serutan lepas dari moncong
+      const k = R.show ? 1.4 : 1;
+      gunRun(L, R, cell.ukir, qn(5, 3), 0.08, pal.jepara, P.wave, 0.7, 0.13, 1.3, 0.5, 0, 0.1, 0);
+      spray(L, R, R.muzzle, cell.serutan, 1, 0.04 * k, 0.8, 1.3, pal.jepara, P.flip, 0.5, 1.2, 1, 0.3, 0.6);
+    },
+    // kill di senjata: 3/5/5 daun ukir 8–11 cm tumbuh berurutan pegangan → moncong, tiap daun melepas 1 serutan; ≥ 3: cincin lilin di
+    // moncong; ≥ 5: gebyok 12 cm berdiri di atas receiver. ADS: 2 serutan ke samping moncong
+    killGun(L, R, tier) {
+      if (R.ads > 0.5) { spray(L, R, R.muzzle, cell.serutan, 2, 0.035, 1.0, 1.6, pal.jepara, P.flip, 0.45, 1.2, 1); return; }
+      const k = R.show ? 1.35 : 1, N = qn([3, 5, 5][tier], 3);
+      gunRun(L, R, cell.ukir, N, (0.08 + 0.015 * tier) * k, pal.jepara, P.grow, 0.95, 0.07, 1.3, 0.5, 0, 0, 0.01);
+      gunShed(L, R.top, cell.serutan, N, 0.03 * k, 0, 0.3, 0, 0.25, P.flip, 0.6, 1.2, 0.15, pal.jepara, 1, 0.07);
+      if (tier >= 1) pop(L, R.muzzle, cell.cincin, 0.08 * k, pal.lilin, 1.8, 0.5, P.ring, 0.1);
+      if (tier >= 2) { const p = v3.copy(R.top).addScaledVector(R.a, 0.02); L.emit(p.x, p.y, p.z, R.b.x, R.b.y, R.b.z, R.a.x, R.a.y, R.a.z, 0, R.show ? 0.16 : 0.12, 1, P.hero, L.rand(), pal.jepara, 1.4, 1, 0, cell.gebyok, 1.5, 0.15); }
+    },
+    // "Gebyok Mekar" (2,0 dtk): cincin lilin r 0,3 → 1,6 m; t 0,08 gebyok 3,0 m × dk tumbuh 0,5 m di belakang korban (hero; korban di
+    // lubang pintu); t 0,35 lima daun ukir 1,0–1,4 m × dk tumbuh dari kaki & mahkota gerbang condong keluar (sedikit & lebar: bukan
+    // kipas); t 0,5 sepuluh serutan naik berpilin (lewati bila lod ≥ 1); t 1,5 gerbang larut dari pucuk + 3 kilau lilin di mahkota.
+    // ≥ 3: dua daun 1,8 m × dk mengapit; ≥ 5: gebyok kedua 2,0 m × dk 1,2 m di belakang + cincin kedua. LOD 2: gerbang + cincin
+    finisher(p, F, tier) {
+      const far = F.lod >= 2, dd = Math.sqrt(dist2(p)), dk = Math.max(1, dd / 39);
+      const at = (ox, back) => VZ.set(F.cx + F.sx * ox + F.bx * back, p.y, F.cz + F.sz * ox + F.bz * back);
+      const gate = (ox, back, size, dl) => { const q = at(ox, back); W.emit(q.x, p.y, q.z, F.sx, 0, F.sz, 0, 1, 0, 0, size, 1, P.hero, W.rand(), pal.jepara, 1.3, 0, 0, cell.gebyok, 2.0 - dl, dl); };
+      const leaf = (ox, y, lx, size, dl, life = 1.5) => { const q = at(ox, -0.05); W.emit(q.x, p.y + y, q.z, 0, 0, 0, F.sx * lx, 1, F.sz * lx, 0, size, 0.5, P.grow, W.rand(), pal.jepara, 1.3, 0, 0, cell.ukir, life, dl); };
+      stamp(p, 0.04, cell.cincin, 3.2, pal.lilin, 1.6, 0.9, P.ring, 0.1);
+      gate(0, 0, 3.0 * dk, 0.08);
+      if (tier >= 2) { gate(0, 1.2, 2.0 * dk, 0.2); stamp(p, 0.05, cell.cincin, 4.4, pal.lilin, 1.5, 0.9, P.ring, 0.1, 0.3); }
+      if (far) return;
+      const G = 3.0 * dk; // kaki gerbang ±0,32 G, mahkota 0,62–0,94 G
+      leaf(-0.33 * G, 0, -0.7, 1.0 * dk, 0.35); leaf(0.33 * G, 0, 0.7, 1.0 * dk, 0.4);
+      leaf(-0.24 * G, 0.6 * G, -0.9, 1.2 * dk, 0.45); leaf(0.24 * G, 0.6 * G, 0.9, 1.2 * dk, 0.5); leaf(0, 0.86 * G, 0, 1.4 * dk, 0.55);
+      if (tier >= 1) { leaf(-0.5 * G, 0, -0.25, 1.8 * dk, 0.3, 1.6); leaf(0.5 * G, 0, 0.25, 1.8 * dk, 0.33, 1.6); }
+      if (F.lod < 1) helix(at(0, 0), 0.1, cell.serutan, 10, 0.9, 1.6, 6, 0.22, pal.jepara, P.helix, 1.2, 1.2, 1, 0, 0.5, 0.02);
+      for (let i = 0; i < 3; i++) wpop(at((i - 1) * 0.22 * G, -0.1), 0.8 * G, cell.kilau4, px10(0.35, dd), pal.lilin, 2.4, 0.45, P.glint, 1.5 + 0.06 * i);
+    },
+  };
+
   // ===== Dampak bertema 7 skin langka (lite): hanya cap di titik kena peluru pemain + kilas kecil berputar (tiap dampak ke-2
   // dalam 25 m); tanpa tembak, isi ulang, cabut/periksa, kill, finisher, dan tanpa tombol "Lihat efek" (has() = false).
   // Bentuk & palet dari data skin: GUN_SKINS th.fx = { id: 'dampak', shape: sel atlas, pal: palet, lite: true } =====
-  const LITE = { cell: 0, pal: 0 };
+  // v: 2 (M5, rancangan 2026-12-01 §1.3) = cap dua lapis capM5 + 2 pentalan px10; tanpa v = resep lama (tidak berubah)
+  const LITE = { cell: 0, pal: 0, v: 0 };
   THEMES.dampak = {
     name: 'Dampak bertema', lite: true, cells: [],
-    impact(p, d, full) { hit(p, d, LITE.cell, 0.28, LITE.pal, 2.0, 0.36); if (full) hit(p, d, LITE.cell, 0.15, LITE.pal, 2.0, 0.3, P.spinPop, 0.05); },
+    impact(p, d, full) {
+      if (LITE.v === 2) { const dd = capM5(p, d, LITE.cell, LITE.pal); if (full) ricochet(p, d, LITE.cell, 2, px10(0.08, dd), px10(0.12, dd), LITE.pal, P.flip, 0.6, 1.4, 1); return; }
+      hit(p, d, LITE.cell, 0.28, LITE.pal, 2.0, 0.36); if (full) hit(p, d, LITE.cell, 0.15, LITE.pal, 2.0, 0.3, P.spinPop, 0.05); },
   };
 
   // titik kerja magasin: titik lubang magasin (dari weapons.js / lobi) ada DI DALAM magasin, jadi kartu potong di sana
@@ -1203,7 +1276,7 @@ function make({ scene, camera }) {
     // tema dari skin yang dipakai: gs = entri GUN_SKINS (atau null)
     setThemes(gs) {
       const fx = gs && gs.th && gs.th.fx; theme = fx && THEMES[fx.id] ? THEMES[fx.id] : null; shots = impacts = casN = 0; pendEquip = 0;
-      if (theme && theme.lite) { LITE.cell = cell[fx.shape] ?? cell.kilau4; LITE.pal = pal[fx.pal] ?? pal.emas; atlas.need([cell[fx.shape] !== undefined ? fx.shape : 'kilau4']); }
+      if (theme && theme.lite) { LITE.cell = cell[fx.shape] ?? cell.kilau4; LITE.pal = pal[fx.pal] ?? pal.emas; LITE.v = fx.v | 0; atlas.need([cell[fx.shape] !== undefined ? fx.shape : 'kilau4']); }
       else if (theme) atlas.need(theme.cells);
     },
     brass: () => (full() ? theme.brass : null),
