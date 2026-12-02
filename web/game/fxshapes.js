@@ -33,6 +33,7 @@ const CELLS2 = {
   bulu_surai: [384, 0, 256, 512], cendrawasih: [640, 0, 256, 256], // M4 Cendrawasih (surai melengkung ke KANAN sel; burung = siluet pahlawan, KEPALA DI ATAS)
   piring: [640, 256, 256, 256], // M4 Tari Piring (piring porselen tampak depan: pita kobalt bersulur, medali, bibir emas)
   api_biru: [896, 256, 128, 256], belerang: [128, 384, 128, 128], // M4 Api Biru (tiga lidah tipis; gugus kristal belerang, pangkal di tengah-bawah)
+  celup: [1664, 0, 128, 128], // M5 Sasirangan (dampak lite v2: percik celup bertepi gerigi, tiga pita zigzag)
 };
 // palet: [ramp albedo, ramp emisi] (hex, merata 0..1)
 const PALETTES = {
@@ -83,6 +84,8 @@ const PALETTES = {
   // piring: putih glasir → putih kebiruan → biru pucat → kobalt → kobalt tua → emas (bibir, B 1,0)
   piring: [['#ffffff', '#eef2fb', '#9fb4ee', '#1f3fb0', '#0c1c66', '#d8a83a'], ['#f4f6ff', '#c8d4f4', '#4a6ad8', '#142a80', '#060e33', '#c8922a']],
   cendrawasih: [['#ffffff', '#fff3c0', '#ffd24a', '#f29a1e', '#7a1c2a', '#0f8a5a'], ['#fffbe8', '#ffe890', '#ffb830', '#a85a0a', '#2a0608', '#0ac880']],
+  // M5 (rancangan 2026-12-01 §3.2). sasirangan: putih kain → kuning → magenta → ungu → hijau → nila (blok datar: B tepat k/5)
+  sasirangan: [['#fff4e0', '#ffd23a', '#e8328a', '#8a1c8a', '#1f8a5a', '#12305a'], ['#fff0c8', '#ffc420', '#e02a80', '#7a1480', '#189a5a', '#0a2048']],
 };
 
 // ---------- jarak Euclid kuadrat (Felzenszwalb & Huttenlocher), per baris lalu per kolom ----------
@@ -991,6 +994,32 @@ DRAW.piring = function (K, w, h) {
   // G: sorot glasir (lengkung terang kiri-atas) + garis tepi pita
   K.g.strokeStyle = gray(0.5); K.g.lineWidth = 2; for (const r of [rb, r1]) { K.g.beginPath(); K.g.arc(cx, cy, r, 0, TAU); K.g.stroke(); }
   K.g.strokeStyle = gray(0.8); K.g.lineWidth = 6; K.g.beginPath(); K.g.arc(cx, cy, r1 * 0.8, Math.PI * 1.1, Math.PI * 1.45); K.g.stroke();
+};
+
+// ---------- M5 ----------
+// celup (Sasirangan, 128², dampak lite v2): percik zat warna tampak depan — gumpal tak beraturan bertepi gerigi lancip TAK sama
+// besar (8 gigi, dalam ≥ 10 px) + dua cipratan lepas; di dalamnya tiga pita zigzag melintang (gigi acak rancangan sendiri, lebar
+// ≥ 13 px): B 0,2 kuning, 0,4 magenta, 0,8 hijau di atas dasar nila B 1,0. G: jelujur putus-putus di tepi pita. A 0,5 merata
+DRAW.celup = function (K, w, h) {
+  SEED = 137;
+  const cx = w / 2, cy = h / 2, TAU = Math.PI * 2, N = 8, P = [], drops = [];
+  for (let i = 0; i < N; i++) {
+    const a0 = i / N * TAU + (rnd() - 0.5) * 0.25, a1 = a0 + TAU / N * (0.42 + 0.16 * rnd()), rv = 31 + 3 * rnd(), rt = 43 + 7 * rnd();
+    P.push([cx + Math.cos(a0) * rv, cy + Math.sin(a0) * rv], [cx + Math.cos(a1) * rt, cy + Math.sin(a1) * rt]);
+    if (i === 2 || i === 6) drops.push([cx + Math.cos(a0) * 45, cy + Math.sin(a0) * 45, 4 + 1.5 * rnd()]);
+  }
+  K.s.fillStyle = '#fff'; poly(K.s, P); K.s.fill();
+  for (const [x, y, r] of drops) { K.s.beginPath(); K.s.arc(x, y, r, 0, TAU); K.s.fill(); }
+  fillAll(K.b, 1.0, w, h); fillAll(K.a, 0.5, w, h);
+  // pita zigzag: tepi atas & bawah berupa gigi acak (lebar gigi 9–17 px, tinggi 4–7 px), lebar pita 13–16 px
+  const zig = (y0) => { const pts = []; let x = -4, up = rnd() < 0.5; while (x < w + 8) { pts.push([x, y0 + (up ? -1 : 1) * (2 + 3.5 * rnd())]); x += 9 + 8 * rnd(); up = !up; } return pts; };
+  for (const [yc, bv] of [[38, 0.2], [64, 0.4], [90, 0.8]]) {
+    const top = zig(yc - 7), wd = 13 + 3 * rnd(), bot = top.map(([x, y]) => [x, y + wd]);
+    K.b.fillStyle = gray(bv); poly(K.b, [...top, ...bot.reverse()]); K.b.fill(); bot.reverse();
+    K.g.strokeStyle = gray(0.45); K.g.lineWidth = 2; K.g.setLineDash([4, 4]);
+    for (const L of [top, bot]) { K.g.beginPath(); L.forEach(([x, y], i) => { const yy = y + (L === top ? -3 : 3); i ? K.g.lineTo(x, yy) : K.g.moveTo(x, yy); }); K.g.stroke(); }
+    K.g.setLineDash([]);
+  }
 };
 
 export function createFxAtlas() {
