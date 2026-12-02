@@ -436,9 +436,9 @@ vec3 sfSleeve(int fx, vec3 p, vec3 n, vec3 base, inout vec3 emis) {
 // nomor skin senjata (define SF_GUN): 1 karbon · 2 rimba · 3 debu merapi · 4 senja · 5 naga · 6 mega mendung · 7 kawung ·
 // 8 wayang · 9 ondel-ondel · 10 marmer · 11 kristal es · 12 neon · 13 songket · 14 pamor keris · 15 petir · 16 holografik ·
 // 17 mutiara · 18 garuda · 19 dadak merak · 20 magma · 21 plasma · 22 kayon blencong · 23 terumbu raja · 24 layar phinisi · 25 cendrawasih ·
-// 26 loreng maung · 27 bambu angklung · 28 api biru · 29 tari piring · 30 ukir jepara · 31 perak filigri · 32 layang-layang ·
+// 26 loreng maung · 27 bambu angklung · 28 api biru · 29 tari piring · 30 ukir jepara · 31 perak filigri · 32 layang-layang · 33 jalur rempah ·
 // 34 sisik komodo · 35 anyam rotan · 36 sasirangan · 37 lurik
-export const GUN_FX = { none: 0, karbon: 1, rimba: 2, gurun: 3, senja: 4, naga: 5, mendung: 6, kawung: 7, wayang: 8, ondel: 9, marmer: 10, es: 11, neon: 12, songket: 13, keris: 14, petir: 15, holo: 16, mutiara: 17, garuda: 18, reog: 19, magma: 20, plasma: 21, kayon: 22, terumbu: 23, phinisi: 24, cendrawasih: 25, maung: 26, angklung: 27, ijen: 28, piring: 29, jepara: 30, perak: 31, layang: 32, komodo: 34, rotan: 35, sasirangan: 36, lurik: 37 }; // 22–37 dipesan untuk 16 skin Skin v2 M3–M5 (urutan rancangan §4.2)
+export const GUN_FX = { none: 0, karbon: 1, rimba: 2, gurun: 3, senja: 4, naga: 5, mendung: 6, kawung: 7, wayang: 8, ondel: 9, marmer: 10, es: 11, neon: 12, songket: 13, keris: 14, petir: 15, holo: 16, mutiara: 17, garuda: 18, reog: 19, magma: 20, plasma: 21, kayon: 22, terumbu: 23, phinisi: 24, cendrawasih: 25, maung: 26, angklung: 27, ijen: 28, piring: 29, jepara: 30, perak: 31, layang: 32, rempah: 33, komodo: 34, rotan: 35, sasirangan: 36, lurik: 37 }; // 22–37 untuk 16 skin Skin v2 M3–M5 (urutan rancangan §4.2): habis
 // cls = kelas bahan (dari nama material GLB): 1 logam telanjang (laras, bolt) · 4 logam berlapis (badan) · 2 polimer ·
 // 3 karet/gagang/magasin · 5 kayu · 9 aksen (bidikan emas dsb.)
 // p, n = posisi & normal ruang objek senjata (m; laras ke −Z). col masuk = warna asli. vdn = |N·V|.
@@ -990,6 +990,24 @@ void sfGun(int cls, vec3 p, vec3 n, float vdn, inout vec3 col, inout float metal
     metal = 0.0; rough = 0.62; coat = 0.0; hgt = bump * (1.0 - wr) * 0.7; }
   else if (cls == 1) { col = ${L('#3a2a1e')}; metal = 0.75; rough = 0.6; }   // baja cokelat doff
   else if (cls == 9) { col = ${L('#b08a3a')}; metal = 1.0; rough = 0.35; }   // kuningan
+#elif SF_GUN == 33 // jalur rempah (langka): karung goni cokelat-kunyit (anyaman kasar 2 mm: benang lusi & pakan bergantian, luruh fwidth)
+                   // ditutup ±30 % JARING FULI merah (urat bercabang tebal-tipis dari satu sfFbm: |fbm − 0,5| tipis = urat);
+                   // stensil = tiga garis miring polos hitam pudar di sisi receiver (tanpa huruf/angka). cls 3 cokelat pala halus
+                   // berurat; cls 1 kuningan kusam; cls 9 kuningan. Doff, tanpa emisi
+  if (body) {
+    float ac = abs(n.y) > max(abs(n.x), abs(n.z)) ? p.x : p.y;
+    vec2 q = vec2(ac, p.z) / 0.002; vec2 f = fract(q), ci = floor(q); float aw = smoothstep(0.25, 0.5, fwidth(q.x) + fwidth(q.y));
+    float ch = mod(ci.x + ci.y, 2.0), th = ch < 0.5 ? sin(3.14159 * f.x) : sin(3.14159 * f.y);
+    vec3 gn = mix(${L('#5e3c1e')}, ${L('#a07434')}, th) * (0.85 + 0.3 * sfH2(ci)); gn = mix(gn, ${L('#80592a')}, aw);
+    float fb = sfFbm(p * 32.0), vw = fwidth(fb), vein = 1.0 - smoothstep(0.02 + 0.04 * sfN3(p * 60.0) + vw, 0.045 + 0.05 * sfN3(p * 60.0) + 2.0 * vw, abs(fb - 0.5));
+    float net = vein * smoothstep(0.3, 0.48, sfN3(p * 9.0));
+    float sx = (p.z + p.y * 0.6) / 0.012, sk = floor(sx), sb = step(0.6, abs(n.x)) * step(abs(p.y), 0.014) * step(0.5, sk) * step(sk, 3.5);
+    float stn = sb * (1.0 - smoothstep(0.16, 0.2, abs(fract(sx) - 0.5))) * (0.7 + 0.3 * sfN3(p * 400.0));
+    col = mix(mix(gn, ${L('#a3261b')} * (0.9 + 0.2 * th), net * (1.0 - 0.5 * aw)), ${L('#2a1a10')}, stn * 0.8);
+    metal = 0.0; rough = 0.95; coat = 0.0; hgt = th * (1.0 - aw) * 0.4 + net * 0.3; }
+  else if (cls == 3) { float g = sfN3(p * vec3(500.0, 500.0, 40.0)); col = mix(${L('#4a2a16')}, ${L('#6e3e20')}, g); metal = 0.0; rough = 0.55; coat = 0.15; } // pala halus berurat
+  else if (cls == 1) { col = ${L('#8a7444')}; metal = 0.9; rough = 0.6; }                                            // kuningan kusam
+  else if (cls == 9) { col = ${L('#c8a04a')}; metal = 1.0; rough = 0.35; }                                           // kuningan
 #elif SF_GUN == 36 // sasirangan (langka): kain celup ikat — pita zigzag memanjang searah laras (magenta, kuning, hijau) di atas nila;
                    // gigi zigzag tak seragam (tinggi & lebar per gigi dari hash), tepi pita MEMBAUR (noise satu oktaf menggeser ±2 mm),
                    // lebar pita berubah sepanjang laras; jelujur putih putus-putus di luar tepi pita. cls 3 nila polos, cls 1 baja

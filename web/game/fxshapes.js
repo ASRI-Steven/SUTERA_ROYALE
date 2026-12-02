@@ -37,6 +37,7 @@ const CELLS2 = {
   gebyok: [1024, 0, 256, 256], ukir: [1280, 256, 128, 256], serutan: [1536, 256, 128, 128], // M5 Jepara (gerbang berlubang pintu = siluet pahlawan; daun ukir berulir; serutan kayu)
   renda: [1024, 256, 256, 256], filigri: [1408, 256, 128, 256], // M5 Perak (bunga renda enam lobus berlubang = siluet pahlawan; sulur kawat S berbutir)
   layang: [1280, 0, 256, 256], ekor: [1536, 0, 64, 256], // M5 Layang (layangan KEPALA DI ATAS = siluet pahlawan; pita ekor, sambungan di ATAS)
+  lawang: [1536, 384, 128, 128], // M5 Rempah (dampak lite v2: bunga lawang delapan kelopak perahu berbiji, bukan sinar bintang8)
 };
 // palet: [ramp albedo, ramp emisi] (hex, merata 0..1)
 const PALETTES = {
@@ -98,6 +99,7 @@ const PALETTES = {
   // layang: putih, kuning, merah, biru, nila, bambu (blok datar: B tepat k/5). pita: ekor & kilas Layang (palet aksen)
   layang: [['#ffffff', '#ffd23a', '#e8372c', '#1f5fd0', '#152a66', '#c8a25a'], ['#fff8e0', '#ffc420', '#e02a20', '#1848b0', '#0a1438', '#8a6a2a']],
   pita: [['#fff3b0', '#ffc83a', '#ff7a1e', '#e0322a'], ['#fff0a0', '#ffb820', '#ff6a10', '#c02018']],
+  rempah: [['#ffe9a8', '#f2b33a', '#d9682a', '#a3261b', '#5a2c14', '#24120a'], ['#ffe090', '#f0a020', '#d0501a', '#8a180e', '#2a1206', '#0a0402']], // kunyit → jingga → fuli → pala → cengkeh
 };
 
 // ---------- jarak Euclid kuadrat (Felzenszwalb & Huttenlocher), per baris lalu per kolom ----------
@@ -1187,6 +1189,27 @@ DRAW.ekor = function (K, w, h) {
   vgrad(K.b, w, h, [[0, 0], [1, 1]]); fillAll(K.a, 0.3, w, h);
   K.g.fillStyle = gray(0.5); for (const [x, y] of bows) { K.g.beginPath(); K.g.arc(x, y, 4.5, 0, Math.PI * 2); K.g.fill(); }
   K.g.strokeStyle = gray(0.7); K.g.lineWidth = 1.5; K.g.beginPath(); P.forEach(([x, y], i) => (i ? K.g.lineTo(x, y) : K.g.moveTo(x, y))); K.g.stroke();
+};
+
+// lawang (Rempah, 128²): bunga lawang tampak atas — delapan kelopak PERAHU gemuk (lebar 0,6 panjang, ujung tumpul membulat; bukan sinar
+// lancip bintang8), dua kelopak (indeks 2 & 5) lebih pendek; tiap kelopak terbelah celah memanjang dengan satu biji bulat (B 0,2, A 0,35).
+// B kelopak 0,6–0,8 berselang, tepi 1,0; pusat bintang kecil gelap. G: urat kerut melintang tiap kelopak
+DRAW.lawang = function (K, w, h) {
+  const cx = w / 2, cy = h / 2, TAU = Math.PI * 2;
+  const boat = (ctx, a, r0, L, W) => { ctx.save(); ctx.translate(cx, cy); ctx.rotate(a); ctx.beginPath(); ctx.moveTo(r0, 0);
+    ctx.bezierCurveTo(r0 + L * 0.15, -W, r0 + L * 0.85, -W, r0 + L, -W * 0.15); ctx.quadraticCurveTo(r0 + L + W * 0.35, 0, r0 + L, W * 0.15);
+    ctx.bezierCurveTo(r0 + L * 0.85, W, r0 + L * 0.15, W, r0, 0); ctx.closePath(); ctx.restore(); };
+  const P = []; for (let i = 0; i < 8; i++) { const L = i === 2 || i === 5 ? 33 : 41; P.push([i / 8 * TAU + 0.2, L]); }
+  K.s.fillStyle = '#fff'; K.s.beginPath(); K.s.arc(cx, cy, 13, 0, TAU); K.s.fill();
+  for (const [a, L] of P) { boat(K.s, a, 6, L, L * 0.3); K.s.fill(); }
+  fillAll(K.b, 1.0, w, h); fillAll(K.a, 0, w, h);
+  P.forEach(([a, L], i) => { K.b.fillStyle = gray(i & 1 ? 0.8 : 0.6); boat(K.b, a, 9, L - 4, L * 0.3 - 3); K.b.fill(); });
+  for (const [a, L] of P) { const c = Math.cos(a), s2 = Math.sin(a), rr = 9 + L * 0.55;
+    K.b.strokeStyle = gray(1); K.b.lineWidth = 2.2; K.b.beginPath(); K.b.moveTo(cx + c * 12, cy + s2 * 12); K.b.lineTo(cx + c * (6 + L - 3), cy + s2 * (6 + L - 3)); K.b.stroke();
+    K.b.fillStyle = gray(0.2); K.b.beginPath(); K.b.arc(cx + c * rr, cy + s2 * rr, 4.6, 0, TAU); K.b.fill();
+    K.a.fillStyle = gray(0.35); K.a.beginPath(); K.a.arc(cx + c * rr, cy + s2 * rr, 4.6, 0, TAU); K.a.fill();
+    K.g.strokeStyle = gray(0.5); K.g.lineWidth = 1.2; for (const t of [0.3, 0.75, 0.9]) { const r = 6 + L * t, nx = -s2 * L * 0.12, ny = c * L * 0.12; K.g.beginPath(); K.g.moveTo(cx + c * r - nx, cy + s2 * r - ny); K.g.lineTo(cx + c * r + nx, cy + s2 * r + ny); K.g.stroke(); } }
+  K.b.fillStyle = gray(0.95); K.b.beginPath(); K.b.arc(cx, cy, 8, 0, TAU); K.b.fill();
 };
 
 export function createFxAtlas() {
