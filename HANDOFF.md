@@ -2327,7 +2327,7 @@ efek Mati, mode Ronda/Gardu dengan skin M5, dan uji 13 `pahat`. **Semua angka ms
 - **Berikutnya**: tidak berubah dari §62 (jawaban gerbang M5 → langkah 5–8). Tanpa menunggu siapa pun tetapi butuh rancangan
   dulu: dorong perabot Ronda; anggaran `bots.draw`.
 
-## 64. Skin v2 M5 langkah 5–9 — Perak Filigri, Layang-layang, Jalur Rempah, tiga bundel (2 Des 2026 sore, Jason + Claude, mesin Jason) — di cabang `wip/skinv2-m5` (sudah push), BELUM di main; gerbang Steven untuk seluruh M5 BELUM dijawab
+## 64. Skin v2 M5 langkah 5–9 — Perak Filigri, Layang-layang, Jalur Rempah, tiga bundel (2 Des 2026 sore, Jason + Claude, mesin Jason) — SUDAH di main (gabung `cd01411`), cap `?v=202612021745`; hanya `main` yang ada; gerbang Steven untuk seluruh M5 BELUM dijawab
 
 Lanjutan §62, rancangan `docs/rancangan/2026-12-01/skinv2-m5.md`. Dikerjakan tanpa menunggu gerbang langkah 4 atas keputusan
 Jason. Satu eksekutor Opus di worktree `.wt/skinv2-m5` (cabang dimajukan ke main `1625711` lebih dulu). Uji di Chrome sungguhan
@@ -2336,7 +2336,10 @@ Jason. Satu eksekutor Opus di worktree `.wt/skinv2-m5` (cabang dimajukan ke main
 - **Commit** (cabang `wip/skinv2-m5`, di atas `1625711`): `d848171` M5-4 `gun_perak` (epik, `SF_GUN` 31) · `60ebe39` M5-5
   `gun_layang` (epik, `SF_GUN` 32) · `7154b25` M5-6 `gun_rempah` (langka, lite v2, `SF_GUN` 33) · `8418953` M5-7 tiga bundel.
   Lima berkas `web/game/`, +325 baris; tidak ada berkas baru di `web/`. `SF_GUN` 22–37 habis; skin berikutnya mulai 38.
-- **Gabung ke main** (belum; butuh izin Jason): `git merge --no-ff wip/skinv2-m5`, lalu cap `?v=` baru di `web/royale.html`.
+- **Digabung ke main** atas keputusan Jason (2 Des sore), tanpa menunggu gerbang: `cd01411` (`--no-ff`), cap `?v=202612021745`. Batal:
+  `git revert -m 1 cd01411`. Pohon `web/` hasil gabung identik dengan ujung cabang yang diuji (`8418953`) selain cap `?v=`;
+  **tidak ada uji integrator ulang di main setelah gabung**. Cabang `wip/skinv2-m5` (lokal dan `origin`) dan worktree
+  `.wt/skinv2-m5` dihapus; hanya `main` yang ada. Kelima skin M5 sekarang tampil di toko.
 - **Atlas**: sel baru `renda`, `filigri`, `layang`, `ekor`, `lawang`; halaman 1 tetap `94888c21`, 13 sel lama identik, 0
   peringatan; halaman 2 terpakai 81,25 %; palet 64×86 (43 palet). Bangun sel: renda 5,9 / layang 4,8 / filigri 3,4 / ekor 2,1 /
   lawang 1,3 ms.
@@ -2374,4 +2377,5 @@ Jason. Satu eksekutor Opus di worktree `.wt/skinv2-m5` (cabang dimajukan ke main
 - **Keputusan untuk Steven** (tambahan atas §62): corak badan Perak, Layang, Rempah; celah ekor layangan (izin menyentuh
   `shapefx.js` atau panggang ekor ke sel `layang`, cadangan §9); penyetelan M4 dengan aturan M5 (keputusan 5 rancangan).
 - **Antrean ke Kostum**: `char_gebyok`, `char_perak`, `char_layang` (+ `char_saudagar` tanpa bundel).
-- **Berikutnya**: gabung ke main (izin Jason) + asap integrator singkat; jawaban gerbang Steven; sisa halaman 2 18,75 %.
+- **Berikutnya**: jawaban gerbang Steven (perbaikan di cabang baru dari main); asap integrator singkat di main; kostum untuk
+  bundel M4 dan M5; sisa halaman 2 18,75 %.
