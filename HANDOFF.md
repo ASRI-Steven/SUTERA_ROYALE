@@ -2326,3 +2326,52 @@ efek Mati, mode Ronda/Gardu dengan skin M5, dan uji 13 `pahat`. **Semua angka ms
 - **Keluaran** (di luar git): `.wt/_shots/2026-12-02/uji-chrome/` → `hasil.txt`, JSON per skenario, tangkapan layar.
 - **Berikutnya**: tidak berubah dari §62 (jawaban gerbang M5 → langkah 5–8). Tanpa menunggu siapa pun tetapi butuh rancangan
   dulu: dorong perabot Ronda; anggaran `bots.draw`.
+
+## 64. Skin v2 M5 langkah 5–9 — Perak Filigri, Layang-layang, Jalur Rempah, tiga bundel (2 Des 2026 sore, Jason + Claude, mesin Jason) — di cabang `wip/skinv2-m5` (sudah push), BELUM di main; gerbang Steven untuk seluruh M5 BELUM dijawab
+
+Lanjutan §62, rancangan `docs/rancangan/2026-12-01/skinv2-m5.md`. Dikerjakan tanpa menunggu gerbang langkah 4 atas keputusan
+Jason. Satu eksekutor Opus di worktree `.wt/skinv2-m5` (cabang dimajukan ke main `1625711` lebih dulu). Uji di Chrome sungguhan
+(cara §62/§63), tanpa headless. Jepara dan Sasirangan tidak disentuh. **Semua angka ms kasar.**
+
+- **Commit** (cabang `wip/skinv2-m5`, di atas `1625711`): `d848171` M5-4 `gun_perak` (epik, `SF_GUN` 31) · `60ebe39` M5-5
+  `gun_layang` (epik, `SF_GUN` 32) · `7154b25` M5-6 `gun_rempah` (langka, lite v2, `SF_GUN` 33) · `8418953` M5-7 tiga bundel.
+  Lima berkas `web/game/`, +325 baris; tidak ada berkas baru di `web/`. `SF_GUN` 22–37 habis; skin berikutnya mulai 38.
+- **Gabung ke main** (belum; butuh izin Jason): `git merge --no-ff wip/skinv2-m5`, lalu cap `?v=` baru di `web/royale.html`.
+- **Atlas**: sel baru `renda`, `filigri`, `layang`, `ekor`, `lawang`; halaman 1 tetap `94888c21`, 13 sel lama identik, 0
+  peringatan; halaman 2 terpakai 81,25 %; palet 64×86 (43 palet). Bangun sel: renda 5,9 / layang 4,8 / filigri 3,4 / ekor 2,1 /
+  lawang 1,3 ms.
+- **Katalog**: 38 skin senjata (biasa 5, langka 11, epik 14, legendaris 8). Bundel `set_jepara`, `set_perak`, `set_layang`
+  terdaftar (`kostum: true`, belum tampil); `bundles().length` tetap 9.
+- **Ukuran JS 6 berkas**: 503.714 B mentah / 146.053 B gzip (dasar sebelum M5 440.284 / 128.929 → M5 total +63.430 / +17.124;
+  batas +70 KB / +21 KB).
+- **Shader**: `SF_GUN` 31, 32, 33 terkompilasi, 0 gagal tautan. Lint tetap 10 pelanggaran warisan.
+- **Keterbacaan**: finisher Perak (kartu `renda`) 17,4 / 6,0 / 5,0 % tinggi layar pada 10 / 30 / 60 m, lubang renda 31,2 % kotak
+  siluet; finisher Layang (layangan terbesar) 28,7 / 9,6 / 4,9 %, layangan induk tetap di layar dari 5 m; 0 kartu < 10 px di
+  semua jarak. Cap dampak Rempah 40 px pada 15 dan 45 m (Rotan 15 / 5).
+- **Suara**: `perak` (`bell`) dan `sendaren` (`synth`) + `FINISH.perak`, `FINISH.layang`; uji 13 lulus terhadap semua suara lain.
+  Belum didengar.
+- **Asap 0 galat**: toko (klik "Lihat efek" sungguhan untuk Perak dan Layang, tab Bundel), orang pertama, grafis Hemat (Layang),
+  efek Mati (Perak: 0 kartu), tema lama Merak, Phinisi, Jepara, Sasirangan.
+- **Menyimpang dari rancangan**:
+  - Layang: ayunan seperempat putaran diganti gerak lurus (laju sudut apa pun membuat ekor lepas); layangan kill di senjata
+    dikecilkan ke 4–5,6 cm dan 0,9 dtk (versi 6–8 cm menutup tengah layar).
+  - Perak: lapis dampak kedua memakai `kilau4`, bukan `cincin2` (ramp `cincin2` datar tanpa ujung gelap); arah filigri
+    selang-seling atas-bawah saat kill tidak dibuat.
+  - Rempah: kelopak `lawang` dilebarkan (0,21 → 0,3); jaring fuli diperkuat, goni digelapkan.
+- **Kekurangan tampilan** (penilaian integrator dari lembar):
+  - Badan Perak dari jarak etalase terbaca hitam bertekstur abu, hampir tanpa kesan perak; dari dekat spiral rapat seperti
+    pusaran, bukan kawat filigri.
+  - Badan Layang: panel merah-kuning-biru miring terbaca seperti garis-garis pangkas rambut (layangan finisher-nya jelas).
+  - Rempah: jaring fuli terbaca sebagai bercak merah; tiga garis stensil tidak tampak di tangkapan mana pun; cap dampak samar
+    pada 3 m; `lawang` vs `bintang8` pada 16 px hanya beda warna.
+  - Layang: pada 0,15 dtk pertama ekor terpisah 34–40 % tinggi layangan (kedua kartu tumbuh dari pangkal masing-masing;
+    perbaikannya butuh mengubah `shapefx.js`, di luar batas alur).
+  - Lembar `tinjau-perak.jpg`: panel kill masih versi shader sebelum diredam.
+- **TIDAK DIUKUR**: ms per frame dan GPU; beda piksel §6.3 terhadap main; "≥ 4 dari 6 lubang renda pada 30 m" hanya dinilai
+  mata; mode Ronda/Gardu dengan Perak/Layang/Rempah; ponsel.
+- **Gerbang / lembar** (di luar git, mesin Jason): `.wt/_shots/2026-12-02/skinv2-m5/` → `tinjau-perak.jpg`, `tinjau-layang.jpg`,
+  `tinjau-rempah.jpg`, `atlas-hal2.jpg` (yang lama: `atlas-hal2-langkah3.jpg`), `penilaian.txt`, patch `m5-4..7-*.patch`.
+- **Keputusan untuk Steven** (tambahan atas §62): corak badan Perak, Layang, Rempah; celah ekor layangan (izin menyentuh
+  `shapefx.js` atau panggang ekor ke sel `layang`, cadangan §9); penyetelan M4 dengan aturan M5 (keputusan 5 rancangan).
+- **Antrean ke Kostum**: `char_gebyok`, `char_perak`, `char_layang` (+ `char_saudagar` tanpa bundel).
+- **Berikutnya**: gabung ke main (izin Jason) + asap integrator singkat; jawaban gerbang Steven; sisa halaman 2 18,75 %.
