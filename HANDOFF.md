@@ -2211,3 +2211,27 @@ Hanya `main` yang ada. **Semua angka ms kasar.**
   `bots.draw` (naikkan ke ±0,45 ms atau batas hidup 40); dorong perabot sebagai alur sendiri; penilaian pose lengan.
 - **Berikutnya**: pastikan Ronda M2 di peramban sungguhan; cari sebab macet/restart headless; eksekusi Skin v2 M5; kostum empat
   bundel M4; dorong perabot; Senjata C7b (butuh `arsip/senjata-c7` dari mesin Steven).
+
+## 61. Sesi 2 Des 2026 (Jason + Claude, mesin Jason) — Ronda M2 diuji di Chrome sungguhan: LULUS; tanpa perubahan kode, main tetap `327e9a7`
+
+Menutup butir pertama "Berikutnya" §60 dan peringatan "laga Ronda otomatis belum pernah lulus" di sana.
+
+- **Cara uji**: Chrome sungguhan (bukan headless) lewat ekstensi Claude in Chrome, **waktu nyata** (rAF asli, GPU nyata, WebGL 2),
+  server uji `.wt/_tools/mode-serve.mjs` di port 8831 menyajikan `web/` main. Pemain otomatis sama dengan
+  `.wt/_tools/mode-ronda-s/laga.js` (diam di Pos Ronda, menembak Terjangkit terdekat yang terlihat), tetapi dijalankan dengan
+  `setInterval` 33 ms, bukan `__step` waktu virtual. `royale.diff='hard'`, regu 3 bot.
+- **Hasil**: "Gugur di gelombang 8" — 7/10 gelombang bersih, 64 Terjangkit, 4.355 poin, 6.177 kerusakan, lama 9:22; layar akhir
+  tampil lengkap. 0 galat, 0 unhandled rejection, konteks WebGL tidak hilang, mesin tidak restart. ±60 fps ke atas; jeda
+  antar-frame terpanjang 517 ms; 569 dari ±70 rb frame > 50 ms. Kill rekan 181, pukulan pintu 105, relokasi 5.
+- **Kesimpulan**: `git revert -m 1 9ac72c7` **tidak diperlukan**. Macet uji integrator §60 lebih mungkin berasal dari Chrome
+  headless di mesin ini daripada cacat milestone 2. **Sebab macet/restart headless tetap belum diketahui**; aturan §60 (jangan
+  uji headless di mesin ini) masih berlaku. Uji lewat Chrome sungguhan bisa dipakai sebagai pengganti gerbang.
+- **Tidak tercakup**:
+  - **Palang pintu tidak terpakai** di laga ini (`barN` 0). Bukti palang tetap hanya skenario headless §60.
+  - **Menu Jeda terbuka sekali di 494 dtk** (gelombang 7). Render tetap jalan (bukan beku). Pemicu tidak dipastikan; dugaan: ada
+    klik di tab sehingga mouse terkunci lalu lepas (`pointerlockchange`, `main.js:865`). Dilanjutkan dengan memalsukan
+    `document.pointerLockElement` di halaman uji. Bila terulang tanpa klik, periksa jalur `pointerlockchange`.
+  - Dimainkan skrip, bukan manusia; suara tidak didengar; ponsel belum.
+- **Vault Obsidian** (`~/ObsidianVaults/{personal,ASRI,GWK}`): tidak ada catatan proyek ini.
+- **Berikutnya** (urutan usul): eksekusi Skin v2 M5 (`docs/rancangan/2026-12-01/skinv2-m5.md`) di cabang `wip/` pola §59 dengan
+  gerbang di Chrome sungguhan; cari sebab macet headless; kostum empat bundel M4; dorong perabot; Senjata C7b.
