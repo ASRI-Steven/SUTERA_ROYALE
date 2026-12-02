@@ -890,6 +890,17 @@ function make({ scene, camera }) {
   const ikOf = (p) => Math.min(4, Math.max(1, Math.sqrt(dist2(p)) / 12));
   // anti-titik: kartu kecil (tetes, layar lepas, ombak) tidak lebih kecil dari jarak/75 m (≈ 6,3 px tinggi pada 720p, FOV 75°)
   const px6 = (s, d) => Math.max(s, d / 75);
+  // M5 (rancangan 2026-12-01 §1.1, §1.3): px10 = minimum jarak/46 m (≈ 10,2 px: shader shapefx menggambar penuh mulai 10 px;
+  // kartu px6 hanya ±1 % terlihat). capM5 = cap dampak dua lapis pada sel & sudut yang sama: lapis potong (terbaca di permukaan
+  // terang) + lapis aditif 1,25× sedikit di depannya (terbaca di permukaan gelap); ukuran clamp(d/26, 0,36, 2,2) m = ±18 px dari
+  // 9,4 m sampai 57 m. o = { aCell, aPal, aGain } lapis aditif lain (mis. kilau4). → jarak (m)
+  const px10 = (s, d) => Math.max(s, d / 46);
+  function capM5(p, d, sel, pl, o = null) {
+    const dd = Math.sqrt(dist2(p)), s = Math.min(2.2, Math.max(0.36, dd / 26)), ang = W.rand() * TAU;
+    W.emit(p.x - d.x * 0.04, p.y - d.y * 0.04, p.z - d.z * 0.04, 0, 0, 0, 0, 1, 0, ang, s, 1, P.bloomC, W.rand(), pl, 1.2, 0, 0, sel, 0.6);
+    W.emit(p.x - d.x * 0.07, p.y - d.y * 0.07, p.z - d.z * 0.07, 0, 0, 0, 0, 1, 0, ang, s * 1.25, 1, P.bloom, W.rand(), o && o.aPal !== undefined ? o.aPal : pl, (o && o.aGain) || 2.4, 0, 0, o && o.aCell !== undefined ? o.aCell : sel, 0.3);
+    return dd;
+  }
   THEMES.phinisi = {
     name: 'Layar Phinisi', finisher: 'Layar Terkembang', brass: '#d8a83a',
     cells: ['phinisi', 'layar', 'tali', 'ombak', 'tetes', 'cincin2'], cas: [cell.layar, pal.phinisi, 0.045, P.dropVm, 3, 0.5], kn: [cell.cincin2, cell.layar, pal.phinisi, 1.8, P.drift, 0.5],
@@ -1139,10 +1150,13 @@ function make({ scene, camera }) {
   // ===== Dampak bertema 7 skin langka (lite): hanya cap di titik kena peluru pemain + kilas kecil berputar (tiap dampak ke-2
   // dalam 25 m); tanpa tembak, isi ulang, cabut/periksa, kill, finisher, dan tanpa tombol "Lihat efek" (has() = false).
   // Bentuk & palet dari data skin: GUN_SKINS th.fx = { id: 'dampak', shape: sel atlas, pal: palet, lite: true } =====
-  const LITE = { cell: 0, pal: 0 };
+  // v: 2 (M5, rancangan 2026-12-01 §1.3) = cap dua lapis capM5 + 2 pentalan px10; tanpa v = resep lama (tidak berubah)
+  const LITE = { cell: 0, pal: 0, v: 0 };
   THEMES.dampak = {
     name: 'Dampak bertema', lite: true, cells: [],
-    impact(p, d, full) { hit(p, d, LITE.cell, 0.28, LITE.pal, 2.0, 0.36); if (full) hit(p, d, LITE.cell, 0.15, LITE.pal, 2.0, 0.3, P.spinPop, 0.05); },
+    impact(p, d, full) {
+      if (LITE.v === 2) { const dd = capM5(p, d, LITE.cell, LITE.pal); if (full) ricochet(p, d, LITE.cell, 2, px10(0.08, dd), px10(0.12, dd), LITE.pal, P.flip, 0.6, 1.4, 1); return; }
+      hit(p, d, LITE.cell, 0.28, LITE.pal, 2.0, 0.36); if (full) hit(p, d, LITE.cell, 0.15, LITE.pal, 2.0, 0.3, P.spinPop, 0.05); },
   };
 
   // titik kerja magasin: titik lubang magasin (dari weapons.js / lobi) ada DI DALAM magasin, jadi kartu potong di sana
@@ -1203,7 +1217,7 @@ function make({ scene, camera }) {
     // tema dari skin yang dipakai: gs = entri GUN_SKINS (atau null)
     setThemes(gs) {
       const fx = gs && gs.th && gs.th.fx; theme = fx && THEMES[fx.id] ? THEMES[fx.id] : null; shots = impacts = casN = 0; pendEquip = 0;
-      if (theme && theme.lite) { LITE.cell = cell[fx.shape] ?? cell.kilau4; LITE.pal = pal[fx.pal] ?? pal.emas; atlas.need([cell[fx.shape] !== undefined ? fx.shape : 'kilau4']); }
+      if (theme && theme.lite) { LITE.cell = cell[fx.shape] ?? cell.kilau4; LITE.pal = pal[fx.pal] ?? pal.emas; LITE.v = fx.v | 0; atlas.need([cell[fx.shape] !== undefined ? fx.shape : 'kilau4']); }
       else if (theme) atlas.need(theme.cells);
     },
     brass: () => (full() ? theme.brass : null),
