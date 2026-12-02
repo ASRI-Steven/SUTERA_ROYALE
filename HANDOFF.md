@@ -2236,10 +2236,17 @@ Menutup butir pertama "Berikutnya" §60 dan peringatan "laga Ronda otomatis belu
 - **Berikutnya** (urutan usul): eksekusi Skin v2 M5 (`docs/rancangan/2026-12-01/skinv2-m5.md`) di cabang `wip/` pola §59 dengan
   gerbang di Chrome sungguhan; cari sebab macet headless; kostum empat bundel M4; dorong perabot; Senjata C7b.
 
-## 62. Skin v2 M5 langkah 0–3 — Sasirangan + Ukir Jepara (2 Des 2026, Jason + Claude, mesin Jason) — di cabang `wip/skinv2-m5`, BELUM di main; MENUNGGU gerbang visual Steven (langkah 4)
+## 62. Skin v2 M5 langkah 0–3 — Sasirangan + Ukir Jepara (2 Des 2026, Jason + Claude, mesin Jason) — SUDAH di main (gabung `86f6ee6`), cap `?v=202612021250`; gerbang visual Steven (langkah 4) BELUM dijawab
 
 Rancangan `docs/rancangan/2026-12-01/skinv2-m5.md`. Satu eksekutor Opus di worktree `.wt/skinv2-m5` (dari main `00d9bab`).
-Perak, Layang, Rempah, bundel (langkah 5–8) BELUM dikerjakan. `?v=` tidak diubah. **Semua angka ms kasar.**
+Perak, Layang, Rempah, bundel (langkah 5–8) BELUM dikerjakan. **Semua angka ms kasar.**
+
+- **Digabung tanpa menunggu gerbang** atas keputusan Jason (2 Des siang): `git merge --no-ff wip/skinv2-m5` → `86f6ee6`, cap
+  `?v=202612021250`. Batal: `git revert -m 1 86f6ee6`. Pohon `web/` hasil gabung identik dengan ujung cabang yang diuji
+  (`750776c`) selain cap `?v=`; **tidak ada uji integrator ulang di main setelah gabung**. Cabang `wip/skinv2-m5` (lokal dan
+  `origin`) dan worktree `.wt/skinv2-m5` dibiarkan untuk langkah 5–8.
+- **Yang masih menunggu Steven** (tidak menghalangi main, tetapi menentukan langkah 5–8): lihat "Keputusan untuk Steven" di
+  bawah. Kedua skin sudah tampil di toko (Sasirangan 800, Ukir Jepara 1800) dengan kekurangan yang tercatat di bawah.
 
 - **Cara uji berubah**: tanpa Chrome headless (aturan §60). Semua uji di Chrome sungguhan lewat ekstensi Claude in Chrome, satu
   tab ke `127.0.0.1:8871`, rAF manual per potong pendek. Alat baru di `.wt/_tools/` (di luar git): `skin5-serve.mjs` (salinan
@@ -2282,4 +2289,5 @@ Perak, Layang, Rempah, bundel (langkah 5–8) BELUM dikerjakan. `?v=` tidak diub
   diambil dengan versi shader sebelum penyetelan terakhir.
 - **Keputusan untuk Steven**: corak badan Jepara; ukuran gebyok di senjata; kriteria beda piksel dampak; plafon cap dampak
   (sekarang ±40 px pada 45 m); lanjut langkah 5–8 atau perbaiki dulu.
-- **Berikutnya**: jawaban gerbang → Perak, Layang, Rempah, bundel di cabang yang sama → gabung `--no-ff` + cap `?v=`.
+- **Berikutnya**: jawaban gerbang (perbaikan Jepara/Sasirangan bila diminta) → Perak, Layang, Rempah, bundel di cabang yang
+  sama (tarik main dulu) → gabung `--no-ff` + cap `?v=`.
