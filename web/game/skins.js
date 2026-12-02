@@ -150,8 +150,14 @@ export const GUN_SKINS = [
   // ---- Skin v2 M5 (rancangan 2026-12-01) ----
   G('gun_sasirangan', 'Sasirangan', 'langka', 'wastra', 'Kain celup ikat bergaris zigzag magenta, kuning, dan hijau di atas nila, dijelujur benang putih, doff seperti kain. Peluru yang mengenai sasaran meninggalkan cap celup tiga warna.', GUN_FX.sasirangan,
     { tracer: [7.5, 3.2, 5.6], color: '#e8328a', color2: '#ffd23a', fx: { id: 'dampak', shape: 'celup', pal: 'sasirangan', lite: true, v: 2 } }),
+  G('gun_rempah', 'Jalur Rempah', 'langka', 'bahari', 'Karung goni cokelat kunyit berselimut jaring fuli merah, bergaris stensil miring di sisi receiver. Peluru yang mengenai sasaran meninggalkan cap bunga lawang.', GUN_FX.rempah,
+    { tracer: [7.5, 4.4, 1.6], color: '#d9682a', color2: '#f2b33a', fx: { id: 'dampak', shape: 'lawang', pal: 'rempah', lite: true, v: 2 } }),
   G('gun_jepara', 'Ukir Jepara', 'epik', 'kriya', 'Jati tua berukir sulur-daun yang timbul, celah ukiran gelap, kilap lilin hanya di puncak relief; gagang sonokeling beralur. Tembakan berketuk pahat; kill ditutup gerbang kayu berukir yang tumbuh di belakang lawan.', GUN_FX.jepara,
     { tracer: [7.5, 5.2, 2.4], flash: [7.2, 5, 2.4], flame: { style: 'glint', c1: '#e8a63c', c2: '#fff6d8' }, glow: true, voice: 'pahat', emblem: 'jepara', color: '#a06a30', color2: '#ffd98a', fx: { id: 'jepara' } }),
+  G('gun_perak', 'Perak Filigri', 'epik', 'kriya', 'Hitam oksidasi berhias kawat filigri perak yang timbul: sulur bergulung selang-seling dan butir granulasi di tiap simpul. Tembakan berdenting kawat; kill ditutup bunga renda perak berlubang yang mekar di belakang lawan.', GUN_FX.perak,
+    { coat: true, tracer: [6.5, 7.2, 8.5], flash: [6.5, 7, 8], flame: { style: 'glint', c1: '#a8c8f0', c2: '#ffffff' }, glow: true, voice: 'perak', emblem: 'perak', color: '#dfe6ee', color2: '#23272e', fx: { id: 'perak' } }),
+  G('gun_layang', 'Layang-layang', 'epik', 'panggung', 'Kain layangan merah, kuning, dan biru dalam panel miring berjahit putih, berbilah bambu di punggung senjata. Tembakan berdengung seperti busur layangan; kill menerbangkan layangan berekor tinggi ke langit.', GUN_FX.layang,
+    { tracer: [8, 5.6, 1.6], flash: [8, 5.4, 2], flame: { style: 'glint', c1: '#ffc83a', c2: '#fff3b0' }, glow: true, voice: 'sendaren', emblem: 'layang', color: '#e8372c', color2: '#1f5fd0', fx: { id: 'layang' } }),
 ];
 const BY = new Map([...CHAR_SKINS, ...GUN_SKINS].map((s) => [s.id, s]));
 export const skinById = (id) => BY.get(id) || null;
@@ -182,6 +188,10 @@ export const BUNDLES = [
   { id: 'set_cendrawasih', name: 'Set Cendrawasih', gun: 'gun_cendrawasih', char: 'char_cendrawasih', kostum: true },
   { id: 'set_ijen', name: 'Set Api Biru', gun: 'gun_ijen', char: 'char_kawah', kostum: true },
   { id: 'set_piring', name: 'Set Tari Piring', gun: 'gun_piring', char: 'char_piring', kostum: true },
+  // Skin v2 M5 (rancangan 2026-12-01 §5.1): kostum pasangannya diantrekan ke alur Kostum → terdaftar tapi belum tampil
+  { id: 'set_jepara', name: 'Set Ukir Jepara', gun: 'gun_jepara', char: 'char_gebyok', kostum: true },
+  { id: 'set_perak', name: 'Set Perak', gun: 'gun_perak', char: 'char_perak', kostum: true },
+  { id: 'set_layang', name: 'Set Layangan', gun: 'gun_layang', char: 'char_layang', kostum: true },
 ];
 export const bundles = () => BUNDLES.filter((b) => BY.has(b.gun) && BY.has(b.char) && (!b.kostum || BY.get(b.char).costume));
 export const bundleById = (id) => bundles().find((b) => b.id === id) || null;

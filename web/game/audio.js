@@ -276,6 +276,16 @@ export const VOICES = {
       vNoise(c, N, o, t + dt, { f: 2400 * k, q: 3, dur: 0.012, g: 0.45 * g, a: 0.0006, off: 0.2 + dt });
     }
   } },
+  perak: { base: [0.85, 0.9, 1.2], gain: 0.6, len: 0.3, layer(c, N, o, t) { // perak filigri: denting kawat tipis — segitiga 2637 + 3520 Hz (kuint, bukan parsial lonceng), 90 ms, sekali + desis logam highpass 7 kHz 30 ms
+    vOsc(c, o, t, { type: 'triangle', f0: 2637, dur: 0.09, g: 0.34, a: 0.001 }); vOsc(c, o, t, { type: 'triangle', f0: 3520, dur: 0.075, g: 0.22, a: 0.001 });
+    vNoise(c, N, o, t, { type: 'highpass', f: 7000, q: 0.7, dur: 0.03, g: 0.26, a: 0.0006 });
+  } },
+  sendaren: { base: [0.75, 0.85, 0.9], gain: 0.6, len: 0.4, layer(c, N, o, t) { // layang-layang: dengung busur layangan — dua gergaji 330 / 333 Hz lewat bandpass 900 Hz Q 4, vibrato 6 Hz ±2 %, 0,25 dtk + sentak benang (klik 1,8 kHz 8 ms)
+    const bp = c.createBiquadFilter(), lfo = c.createOscillator(), lg = c.createGain(); bp.type = 'bandpass'; bp.frequency.value = 900; bp.Q.value = 4; bp.connect(o);
+    lfo.frequency.value = 6; lg.gain.value = 6.6; lfo.connect(lg); lfo.start(t); lfo.stop(t + 0.3);
+    for (const f of [330, 333]) lg.connect(vOsc(c, bp, t, { type: 'sawtooth', f0: f, dur: 0.25, g: 0.6, a: 0.02 }).frequency);
+    vNoise(c, N, o, t, { f: 1800, q: 5, dur: 0.008, g: 0.45, a: 0.0005 });
+  } },
 };
 let VOICE = null;
 const VBUF = new Map(); // nama suara → AudioBuffer (pra-render) | Promise (sedang dibuat)
@@ -452,12 +462,22 @@ const FINISH = {
     for (const [k, f] of [[0, 1200], [1, 2000], [2, 3000]]) burst({ t: t + 0.55 + k * 0.1, dur: 0.12, freq: f, q: 2, gain: 0.09 * g, type: 'bandpass', p });
     for (let i = 0; i < (n >= 5 ? 2 : 1); i++) tone({ t: t + 0.1 + i * 0.22, f0: 180, f1: 120, dur: 0.18, gain: 0.32 * g, type: 'sine', p });
   },
+  perak(t, g, p, n) { // kembang renda: arpeggio naik empat denting kawat selang 90 ms + getar panjang 3520 Hz 0,6 dtk saat bunga mengerut
+    [2093, 2637, 3136, 3520].forEach((f, i) => tone({ t: t + 0.3 + i * 0.09, f0: f, f1: f, dur: 0.16, gain: 0.08 * g, type: 'triangle', p }));
+    tone({ t: t + 1.35, f0: 3520, f1: 3500, dur: 0.6, gain: 0.06 * g, type: 'triangle', p }); burst({ t: t + 1.35, dur: 0.05, freq: 7000, q: 0.7, gain: 0.08 * g, type: 'highpass', p });
+    if (n >= 5) tone({ t: t + 1.38, f0: 2637, f1: 2630, dur: 0.5, gain: 0.04 * g, type: 'triangle', p });
+  },
+  layang(t, g, p, n) { // naik layangan: dengung naik 330 → 495 Hz 1,2 dtk + tiga kepak kain (noise lowpass 600 Hz 60 ms) + sentak benang (beruntun ≥ 5: dua dengung bertumpuk kuint)
+    burst({ t, dur: 0.012, freq: 1800, q: 5, gain: 0.2 * g, type: 'bandpass', p });
+    for (const k of n >= 5 ? [1, 1.5] : [1]) tone({ t: t + 0.05, f0: 330 * k, f1: 495 * k, dur: 1.2, gain: 0.07 * g, type: 'sawtooth', p });
+    for (let i = 0; i < 3; i++) burst({ t: t + 0.3 + i * 0.22, dur: 0.06, freq: 600, q: 0.8, gain: 0.25 * g, type: 'lowpass', p });
+  },
 };
 
 // ---------- Kill: denting bertingkat (1 → 5+), bertema suara skin ----------
 // n = kill beruntun ke-n (nada naik tiap kill, kill ke-5+ jadi akor penuh); knock = melumpuhkan (versi pendek & redup)
 const KSTEP = [0, 3, 5, 7, 10, 12];
-const KFAM = { crystal: 'bell', chime: 'bell', pulse: 'synth', glitch: 'synth', plasma: 'synth', bonang: 'gamelan', gong: 'gamelan', garuda: 'gamelan', reog: 'gamelan', dragon: 'fire', thunder: 'storm', wayang: 'wood', auman: 'fire', angklung: 'wood', gelembung: 'water', ombak: 'water', tifa: 'fire', desis: 'storm', piring: 'bell', pahat: 'wood' };
+const KFAM = { crystal: 'bell', chime: 'bell', pulse: 'synth', glitch: 'synth', plasma: 'synth', bonang: 'gamelan', gong: 'gamelan', garuda: 'gamelan', reog: 'gamelan', dragon: 'fire', thunder: 'storm', wayang: 'wood', auman: 'fire', angklung: 'wood', gelembung: 'water', ombak: 'water', tifa: 'fire', desis: 'storm', piring: 'bell', pahat: 'wood', perak: 'bell', sendaren: 'synth' };
 export function killSting(n = 1, voice = null, knock = false, c = ctx, out = null, N = noise, t = null) {
   if (c === ctx && !ok()) return;
   const k = Math.max(1, Math.min(6, n | 0)), up = Math.pow(2, KSTEP[k - 1] / 12), t0 = t ?? c.currentTime;
