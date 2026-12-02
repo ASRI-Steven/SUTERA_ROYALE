@@ -2235,3 +2235,51 @@ Menutup butir pertama "Berikutnya" §60 dan peringatan "laga Ronda otomatis belu
 - **Vault Obsidian** (`~/ObsidianVaults/{personal,ASRI,GWK}`): tidak ada catatan proyek ini.
 - **Berikutnya** (urutan usul): eksekusi Skin v2 M5 (`docs/rancangan/2026-12-01/skinv2-m5.md`) di cabang `wip/` pola §59 dengan
   gerbang di Chrome sungguhan; cari sebab macet headless; kostum empat bundel M4; dorong perabot; Senjata C7b.
+
+## 62. Skin v2 M5 langkah 0–3 — Sasirangan + Ukir Jepara (2 Des 2026, Jason + Claude, mesin Jason) — di cabang `wip/skinv2-m5`, BELUM di main; MENUNGGU gerbang visual Steven (langkah 4)
+
+Rancangan `docs/rancangan/2026-12-01/skinv2-m5.md`. Satu eksekutor Opus di worktree `.wt/skinv2-m5` (dari main `00d9bab`).
+Perak, Layang, Rempah, bundel (langkah 5–8) BELUM dikerjakan. `?v=` tidak diubah. **Semua angka ms kasar.**
+
+- **Cara uji berubah**: tanpa Chrome headless (aturan §60). Semua uji di Chrome sungguhan lewat ekstensi Claude in Chrome, satu
+  tab ke `127.0.0.1:8871`, rAF manual per potong pendek. Alat baru di `.wt/_tools/` (di luar git): `skin5-serve.mjs` (salinan
+  server uji + POST `/__save` untuk menyimpan PNG), `t/skin5.js` (pembantu di halaman). `skin4-lib.mjs`, `skin4-lint.mjs`,
+  `skin4-fp.mjs` diperbarui untuk M5 (+5 id, `ORDER` 30–33/36, lint palet §1.4, hitungan `px < 10`) tetapi **hanya lewat
+  `node --check`, tidak dijalankan** (butuh headless); cadangan `*.pra-m5`.
+- **Commit** (cabang `wip/skinv2-m5`): `61d3cfc` M5-1 `px10`, dampak dua lapis `capM5`, dampak lite `v: 2` · `462bf33` M5-2
+  `gun_sasirangan` (langka, lite v2, `SF_GUN` 36) · `750776c` M5-3 `gun_jepara` (epik, `SF_GUN` 30). Lima berkas, +267 baris;
+  tidak ada berkas baru di `web/`.
+- **Basis**: perbaikan irisan atlas ada (`4463a5f`), `buildSome(5)`. Dasar diukur di Chrome: 59 rects, halaman 1 `94888c21`,
+  halaman 2 `aeb1993a`, lint 10 pelanggaran warisan.
+- **Atlas**: sel baru `celup`, `gebyok`, `ukir`, `serutan`; halaman 1 tetap `94888c21`, 9 sel M4 identik, 0 peringatan; halaman 2
+  `f61748b4`, terpakai 62,5 %; palet 64×76 (`sasirangan`, `jepara`, `lilin`). Bangun sel: gebyok 5,3 / ukir 3,5 / serutan 1,5 /
+  celup 1,4 ms.
+- **Ukuran JS 6 berkas**: 440.284 → 468.141 B mentah (+27.857), gzip 128.929 → 136.932 (+8.003); batas M5 +70 KB / +21 KB.
+- **Shader**: `SF_GUN` 36 13 program, `SF_GUN` 30 14–20 program, 0 gagal tautan.
+- **Keterbacaan**: finisher Jepara (gerbang gebyok) 18,6 / 6,41 / 4,97 % tinggi layar pada 10 / 30 / 60 m (sasaran ≥ 4,5 %), 0
+  kartu < 10 px, ≤ 22 kartu dunia; korban terlihat di lubang pintu pada 10 dan 30 m. Cap dampak terbesar pada 3 / 15 / 45 m
+  (layar 1262 px): M5 126 / 40 / 40 px, Api Biru 83 / 21 / 21, Rotan 78 / 15 / 5.
+- **Asap 0 galat**: tembak, isi ulang, cabut, periksa, `KeyV`, kill 1/3/5, finisher, toko (klik "Lihat efek" sungguhan), tema
+  lama Merak (`gun_reog`) dan Phinisi.
+- **Suara**: `VOICES.pahat`, `KFAM.pahat = 'wood'`, `FINISH.jepara` ada; render luring 2 ketukan jeda 70 ms, ketukan 2 −4,9 dB.
+  Uji 13 terhadap suara lain TIDAK dijalankan; belum didengar.
+- **GAGAL**: kriteria §1.3 "≥ 4 % piksel beda Penuh/Mati" untuk dampak: 0,1–1,0 % siang, paling tinggi 3,5 % malam 45 m. Cap
+  18–40 px tidak bisa mengisi 4 % potongan uji; kriterianya perlu ditinjau.
+- **Ragu / kekurangan**:
+  - Badan Jepara dari jarak etalase: sulur madu di atas cokelat gelap lebih terbaca sebagai corak belang daripada ukiran kayu
+    (penilaian integrator; eksekutor menilai lulus).
+  - Gebyok 12 cm di atas receiver (kill ≥ 5, atau n berapa pun bila bonus set aktif) menutupi kanan atas layar orang pertama
+    ±1,5 dtk (pola sama dengan kapal Phinisi).
+  - Finisher 60 m: lubang pintu kurang jelas karena daun dan serutan berdempet.
+  - Sasirangan di lobi: pita zigzag membaur jadi biru-teal, nila lemah; cap dampak agak pastel karena lapis aditif.
+  - Sapuan cabut/periksa memutihkan senjata sesaat (emisi sudah diturunkan 0,6 → 0,35).
+- **Menyimpang dari rancangan**: shader Jepara = satu sulur bergelombang berdaun selang-seling (bukan dua lapis sinus terpilin;
+  versi pertama terbaca corak jerapah).
+- **TIDAK DIUKUR**: ms per frame dan GPU; beda piksel skin lama (Rotan/Komodo) terhadap main; filmstrip waktu virtual; grafis
+  Hemat; efek Mati sebagai asap tersendiri; mode Ronda/Gardu dengan skin M5; ponsel.
+- **Gerbang** (di luar git, hanya di mesin Jason): `.wt/_shots/2026-12-02/skinv2-m5/` → `gerbang-jepara.jpg`,
+  `gerbang-sasirangan.jpg`, `atlas-hal2.jpg`, `penilaian.txt`, `dasar.txt`. Di `gerbang-jepara.jpg` tiga dari empat sudut etalase
+  diambil dengan versi shader sebelum penyetelan terakhir.
+- **Keputusan untuk Steven**: corak badan Jepara; ukuran gebyok di senjata; kriteria beda piksel dampak; plafon cap dampak
+  (sekarang ±40 px pada 45 m); lanjut langkah 5–8 atau perbaiki dulu.
+- **Berikutnya**: jawaban gerbang → Perak, Layang, Rempah, bundel di cabang yang sama → gabung `--no-ff` + cap `?v=`.
