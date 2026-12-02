@@ -188,6 +188,10 @@ export const BUNDLES = [
   { id: 'set_cendrawasih', name: 'Set Cendrawasih', gun: 'gun_cendrawasih', char: 'char_cendrawasih', kostum: true },
   { id: 'set_ijen', name: 'Set Api Biru', gun: 'gun_ijen', char: 'char_kawah', kostum: true },
   { id: 'set_piring', name: 'Set Tari Piring', gun: 'gun_piring', char: 'char_piring', kostum: true },
+  // Skin v2 M5 (rancangan 2026-12-01 §5.1): kostum pasangannya diantrekan ke alur Kostum → terdaftar tapi belum tampil
+  { id: 'set_jepara', name: 'Set Ukir Jepara', gun: 'gun_jepara', char: 'char_gebyok', kostum: true },
+  { id: 'set_perak', name: 'Set Perak', gun: 'gun_perak', char: 'char_perak', kostum: true },
+  { id: 'set_layang', name: 'Set Layangan', gun: 'gun_layang', char: 'char_layang', kostum: true },
 ];
 export const bundles = () => BUNDLES.filter((b) => BY.has(b.gun) && BY.has(b.char) && (!b.kostum || BY.get(b.char).costume));
 export const bundleById = (id) => bundles().find((b) => b.id === id) || null;
