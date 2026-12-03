@@ -12,9 +12,11 @@ const HZ = [240, 165, 144, 120, 100, 90, 75, 60, 50];
 
 // n: jumlah langkah (0 = terbaik); floor: langkah terendah demi laju layar penuh; apply(i): terapkan langkah;
 // changed(): simpan keadaan (langkah / setengah laju berubah); ri: selang layar hasil ukur awal (ms), 0 = belum tahu
-export function createGovernor({ n, floor = n - 1, start = 0, half = false, ri = 0, apply = () => {}, changed = () => {} }) {
-  const snap = (ms) => { const hz = 1000 / ms, near = HZ.find((h) => Math.abs(h - hz) / h < 0.06); return 1000 / (near || hz); };
-  const g = { step: Math.max(0, Math.min(n - 1, start)), half, ri: ri > 3.5 && ri < 22 ? snap(ri) : 1000 / 60, bad: 0, good: 0, settle: 0, probeUntil: 0, halfBlocked: 0, halfBackoff: 30, skipNext: false };
+// grace: detik pertama sejak tick pertama yang tidak dinilai (frame muat / kompilasi shader pertama)
+export function createGovernor({ n, floor = n - 1, start = 0, half = false, ri = 0, grace = 0, apply = () => {}, changed = () => {} }) {
+  const near = (ms) => HZ.find((h) => Math.abs(h - 1000 / ms) / h < 0.06);
+  const snap = (ms) => 1000 / (near(ms) || 1000 / ms);
+  const g = { step: Math.max(0, Math.min(n - 1, start)), half, ri: ri > 3.5 && ri < 22 ? snap(ri) : 1000 / 60, bad: 0, good: 0, settle: 0, probeUntil: 0, halfBlocked: 0, halfBackoff: 30, lastDraw: -1e9, t0: null };
   const blocked = new Array(n).fill(0), backoff = new Array(n).fill(20), win = [];
   let acc = 0;
   const setStep = (i, tNow) => { g.step = i; g.settle = tNow + 1; g.bad = 0; g.good = 0; apply(i); changed(); };
@@ -22,19 +24,22 @@ export function createGovernor({ n, floor = n - 1, start = 0, half = false, ri =
   return {
     get step() { return g.step; }, get half() { return g.half; }, get hz() { return 1000 / g.ri; },
     // true = lewati frame ini (setengah laju layar: frame genap tidak digambar)
-    skip() { if (!g.half) { g.skipNext = false; return false; } g.skipNext = !g.skipNext; return g.skipNext; },
+    // berdasarkan waktu, bukan selang-seling per panggilan: frame yang molor lebih dari satu refresh tidak menggeser fase
+    // (dulu: frame gambar 9–14 ms di layar 120 Hz → panggilan berikutnya jatuh 2 refresh kemudian dan dilewati → selang 25 ms = "telat")
+    skip(tMs) { if (!g.half) return false; if (tMs - g.lastDraw < g.ri * 1.5) return true; g.lastDraw = tMs; return false; },
     // paksa langkah (pilihan manual / awal)
     force(i, tNow = 0) { g.half = false; g.probeUntil = 0; setStep(Math.max(0, Math.min(n - 1, i)), tNow); },
     // dtMs: selang sejak frame sebelumnya; tNow: detik; active: pengatur boleh mengubah kualitas (sedang main, tab terlihat)
     // → tiap ±0,5 dtk mengembalikan { fps, ms, late }, selain itu null
     tick(dtMs, tNow, active = true) {
+      if (g.t0 === null) { g.t0 = tNow; g.settle = Math.max(g.settle, tNow + grace); }
       if (!(dtMs > 0) || dtMs > 1000) return null;
       win.push(dtMs); acc += dtMs;
       if (acc < 500) return null;
       const cnt = win.length, fps = cnt * 1000 / acc, ms = acc / cnt;
       // selang layar = selang frame terpendek yang konsisten (persentil ke-10); hanya boleh mengecil
       const sorted = win.slice().sort((a, b) => a - b), p10 = sorted[Math.floor(cnt * 0.1)] / (g.half ? 2 : 1);
-      if (cnt >= 8 && p10 > 3.5 && p10 < g.ri * 0.93) g.ri = snap(p10);
+      if (cnt >= 8 && p10 > 3.5 && p10 < g.ri * 0.93 && near(p10)) g.ri = snap(p10); // hanya laju layar yang dikenal (jitter 7,6 ms di 120 Hz bukan 131,6 Hz)
       const target = g.ri * (g.half ? 2 : 1);
       let late = 0;
       for (const v of win) if (v > target * 1.5) late++;

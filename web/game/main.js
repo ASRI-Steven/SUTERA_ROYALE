@@ -32,7 +32,7 @@ import { loadRealism, useHemisphereAmbientOnly, useCheapShadowFilter, createDynS
 import { createPostFX, TIERS } from './postfx.js';
 import { createGovernor } from './governor.js';
 import { matchHooks } from './hooks.js';
-import { initSkins } from './skins.js';
+import { initSkins, warmState } from './skins.js';
 import { createKillFx } from './killfx.js';
 import { createAirFx } from './airfx.js';
 import { createSkinFx } from './fxlib.js';
@@ -1007,7 +1007,7 @@ function start(D, realAssets, envAssets, furnAssets) {
   try { const s = (localStorage.getItem('royale.gfx2') || '').split(','); if (s.length === 2 && +s[0] >= 0 && +s[0] < STEPS.length) { gfx0 = Math.min(+s[0], FLOOR0); half0 = false; } } catch (e) { /* abaikan */ }
   const applyStep = (i) => { if (post) post.setTier(STEPS[i][0]); if (renderer.getPixelRatio() !== STEPS[i][1]) renderer.setPixelRatio(STEPS[i][1]); if (furniture) furniture.setDetail(post && TIERS[STEPS[i][0]].id === 'off'); }; // Hemat: perabot 3D LOD1 saja
   const gov = createGovernor({
-    n: STEPS.length, start: gfx0, half: half0, ri: refreshProbe.stop(), apply: applyStep,
+    n: STEPS.length, start: gfx0, half: half0, ri: refreshProbe.stop(), grace: 3, apply: applyStep,
     floor: post ? STEPS.reduce((a, st, i) => (st[0] <= 1 ? i : a), 0) : Math.min(STEPS.length - 1, 2), // demi laju layar penuh paling rendah "Tinggi"; di bawah itu lebih baik setengah laju
     changed: () => { try { localStorage.setItem('royale.gfx2', gov.step + ',' + (gov.half ? 1 : 0)); } catch (e) { /* abaikan */ } },
   });
@@ -1023,7 +1023,8 @@ function start(D, realAssets, envAssets, furnAssets) {
   });
   function fpsTick(dtMs, tNow) {
     // pengatur juga aktif di lobi (adegan lobi = pemandangan dari darat, sama beratnya dengan permainan) supaya home tetap mulus
-    const st = gov.tick(dtMs, tNow, manual < 0 && document.visibilityState === 'visible' && ((phase === 'play' && !paused) || phase === 'menu'));
+    // cache grafis di lobi (skins.js warmSkinCache) mengompilasi ±530 program di latar selama ±15 dtk: frame-nya bukan ukuran beban adegan
+    const st = gov.tick(dtMs, tNow, manual < 0 && document.visibilityState === 'visible' && ((phase === 'play' && !paused) || (phase === 'menu' && !warmState.running)));
     if (st && !fpsEl.hidden) fpsEl.textContent = `${Math.round(st.fps)} FPS · ${st.ms.toFixed(1)} ms · ${post ? post.tier.label + (manual < 0 ? ' (otomatis)' : '') + ' · ' : ''}skala ${renderer.getPixelRatio().toFixed(2)}×${gov.half ? ' · ½ laju layar' : ''}`;
   }
   const UW_DEEP = new THREE.Color('#1c5a63'); // warna kabut air terdalam (8 m)
@@ -1031,7 +1032,7 @@ function start(D, realAssets, envAssets, furnAssets) {
   const asIs = (l) => l; // pins tanpa kait mode
   function frame(t) {
     requestAnimationFrame(frame);
-    if (gov.skip()) return; // setengah laju layar: frame genap dilewati → selang frame rata
+    if (gov.skip(t)) return; // setengah laju layar: frame genap dilewati → selang frame rata
     fpsTick(t - lastT, t / 1000);
     const dt = Math.min(0.05, (t - lastT) / 1000);
     lastT = t;

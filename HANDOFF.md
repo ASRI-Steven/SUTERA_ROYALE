@@ -2402,3 +2402,57 @@ waktu virtual 30 Hz, tanpa headless). **Angka ms kasar.**
   baru `.wt/_tools/t/u7/skinmode.js`.
 - **Berikutnya**: tidak berubah dari §64 — jawaban gerbang Steven untuk seluruh M5; kostum bundel M4/M5; tanpa menunggu tetapi
   butuh rancangan dulu: dorong perabot Ronda, anggaran `bots.draw`.
+
+## 66. Kerja tanpa menunggu (3 Des 2026, Jason + Claude, mesin Jason) — perbaikan pengatur kualitas + kilau toko di main, cap `?v=202612031700`; dua rancangan baru; potret gerbang M5 diambil ulang
+
+Semua uji di Chrome sungguhan lewat ekstensi (tab sendiri, tanpa headless). **Angka ms kasar.**
+
+- **Temuan penting untuk membaca potret gerbang M5 (§62, §64)**: semua potret 2 Des berukuran 1664×856 = kanvas skala 0,65 =
+  tingkat **Hemat** (tanpa post-processing), bukan Ultra. Sebab: rAF virtual 60 Hz di alat uji dinilai pengatur kualitas
+  sebagai frame "telat" terhadap layar 120 Hz, jadi pengatur turun sendiri selama uji. Mulai sekarang alat uji harus
+  mematikan pengatur (`gov.tick(..., active=false)`) dan memaksa tingkat (`gov.force(i)`).
+- **Potret ulang** (`.wt/_shots/2026-12-03/tanpa-tunggu/`, lembar lama di 2026-12-02 tidak ditimpa):
+  - `per_c_kill{1,3,5}_{10,25,45,70}` Hemat + `_ultra`; `tinjau-perak.jpg` baru. Beda dengan panel lama kecil: kill 5 masih
+    memutihkan sebagian besar badan senjata (piksel > 235: 15,2 → 14,3 % pada frame 10) — peredaman shader hampir tak terlihat.
+  - `jep_a_etalase_0..3` Hemat + `_ultra`; `gerbang-jepara.jpg` baru. Corak badan sekarang sulur tipis bersambung + daun
+    kecil (lama: bercak lebar). `jep_fx_kill5_45` di lembar masih versi lama.
+- **Lubang renda Perak 30 m (finisher n5)**: **gagal** kriteria "≥ 4 dari 6 lobus". Hemat 4/3/4, Tinggi 3/3/2 (frame 30/50/70).
+  Kartu renda terisolasi 4–6/6 → bukan soal resolusi; lubang tertutup renda kedua + korban, diisi bintang kilau (sengaja di
+  dalam lobus), kawat putih hilang di langit/dinding pucat. Satu titik & satu arah pandang saja. → keputusan Steven.
+- **Perak & Rempah di Hemat dan efek Mati**: lulus, 0 galat, 0 kehilangan konteks WebGL; Mati = 0 kartu; Rempah kill 0 kartu (lite).
+- **Perbaikan pengatur kualitas** (`web/game/governor.js`, `web/game/main.js`). Gejala §63/§65: lobi turun sendiri sampai
+  Hemat 0,65 + ½ laju dalam ±22 dtk (42 FPS; ditahan di Tinggi 1,0 = 82 FPS). Sebab dan perbaikan:
+  - a. ½ laju berselang-seling per panggilan rAF (`skip()`), frame > 1 refresh menggeser fase → selang 25 ms = "telat".
+    Sekarang berdasarkan waktu (`skip(t)`, gambar bila ≥ 1,5 × selang layar sejak gambar terakhir).
+  - b. Tanpa masa tenggang setelah muat → `grace: 3` dtk sejak tick pertama.
+  - c. Pemanasan cache shader lobi (±530 program, ±15 dtk, `skins.js` `warmState`) ikut dinilai → di lobi pengatur tidak
+    aktif selama `warmState.running`.
+  - d. Taksiran laju layar melayang 120 → 131,6 Hz → hanya laju layar yang dikenal (`HZ`) diterima.
+  - **Hasil verifikasi** (`.wt/_shots/2026-12-03/verifikasi-perbaikan/hasil.txt`): pacing ½ laju **lulus** (selang 2 refresh
+    90–98 %, dulu ±35 % ≥ 3 refresh; slip 0–3); laju penuh tak terpengaruh (1108/1108 frame); asap BR 74 dtk 0 galat; c dan d
+    terbukti bekerja (144 Hz terdeteksi benar). **Lobi masih turun** — tetapi lebih lambat dan tidak sejauh dulu: muat dengan
+    cache sampai Hemat 0,65 pada 51,3 dtk (dulu 22 dtk), tanpa cache berhenti di langkah 5. Sisa sebab: stall CPU sungguhan
+    (43/966 callback ≥ 3 refresh; lobi terikat CPU, `renderer.render` ±8,4 ms, 1,68 juta segitiga, 197 draw call); tenggang
+    3 dtk habis ±0,2 dtk sebelum lobi tampil (loader selesai 3,77 dtk); di ½ laju lantai langkah = n−1 sehingga stall CPU
+    tetap menurunkan resolusi yang tidak membantu.
+  - Pengamatan: `refreshProbe.stop()` mengembalikan 0 di ketiga muat (dasar: 7,9/8,1 ms) → pengatur mulai 60 Hz; belum diselidiki.
+- **Goresan putih di toko (§65)**: bukan kartu layangan dunia. Kilau kartu legendaris `.lb-thumb::before` (z-index 1,
+  `lobby.css:267`) dilukis di atas panel detail lengket karena `.lb-thumb` tidak membuat konteks tumpuk. Perbaikan:
+  `isolation: isolate` di `.lb-thumb`. Verifikasi **lulus**: 0 piksel beda > 8 level dengan perbaikan; kontrol tanpa
+  perbaikan 156 px (kilau merah uji); kilau di kartu legendaris sendiri tetap tampil.
+- **Cap cache**: `?v=202612031700` (23 tempat) + **3 tautan CSS kini ikut bercap** (`alsut3d.css`, `royale.css`, `lobby.css`;
+  dulu tanpa cap sehingga perubahan CSS bisa tertahan cache). Total 26 tempat.
+- **Rancangan baru** (belum dikodekan, menunggu keputusan Steven; tiap butir punya bawaan):
+  - `docs/rancangan/2026-12-03/dorong-perabot.md`: tahan F 0,4 dtk → W/S dorong/tarik perabot lantai bawah #783; ganjal
+    pintu = lapis HP ketiga (palang → pintu → ganjal), bisa menutup pintu jebol; zombi memukul perabot yang pernah digeser.
+    Butuh kait baru (`col.moveFurn`, `nav.forget(bbox)`, `interiors.refresh(i)`). Langkah 0 memastikan dulu #783 punya
+    perabot cukup lebar. 10 keputusan terbuka.
+  - `docs/rancangan/2026-12-03/anggaran-bots-draw.md`: biaya Ronda = jumlah pose per frame (zombi selalu < 60 m,
+    `updateWorld` dua kali per zombi termasuk mayat, zombi di belakang kamera < 30 m dipose demi bayangan). Opsi: A hapus
+    `updateWorld` ganda (identik, perkiraan −0,03–0,06 ms) → B pose tiap 2 frame 25–60 m khusus Ronda (−0,06–0,12) → C luar
+    layar < 30 m tiap 3 frame → D cadangan batas 0,45 / hidup 40. 6 keputusan terbuka. Semua angka perkiraan.
+- **Tidak diuji**: layar 60 Hz; peramban lain; dpr 1; ponsel; profil CPU di dalam `renderer.render`.
+- **Berikutnya**: (1) pengatur lobi: mulai tenggang saat loader selesai, dan jangan turunkan resolusi bila stall di sisi CPU
+  (atau longgarkan ambang 10 % di ½ laju) — perlu keputusan perilaku; selidiki `refreshProbe` = 0. (2) Jawaban Steven untuk
+  gerbang M5 (termasuk renda 30 m dan putih kill 5 Perak), dua rancangan di atas, kostum bundel M4/M5. (3) Senjata C7b
+  (butuh `arsip/senjata-c7`).
