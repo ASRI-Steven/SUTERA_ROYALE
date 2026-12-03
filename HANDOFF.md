@@ -2379,3 +2379,26 @@ Jason. Satu eksekutor Opus di worktree `.wt/skinv2-m5` (cabang dimajukan ke main
 - **Antrean ke Kostum**: `char_gebyok`, `char_perak`, `char_layang` (+ `char_saudagar` tanpa bundel).
 - **Berikutnya**: jawaban gerbang Steven (perbaikan di cabang baru dari main); asap integrator singkat di main; kostum untuk
   bundel M4 dan M5; sisa halaman 2 18,75 %.
+
+## 65. Asap integrator di main setelah gabung M5 (3 Des 2026, Jason + Claude, mesin Jason) — main `c672a5e`, cap `?v=202612021745`; SEMUA LULUS, 0 galat; tanpa perubahan kode
+
+Menutup butir "asap integrator singkat di main" §64. Cara uji sama dengan §63 (Chrome sungguhan, `uji6-serve.mjs` port 8832,
+waktu virtual 30 Hz, tanpa headless). **Angka ms kasar.**
+
+- **Lima skin M5 di BR** (`sasirangan`, `jepara`, `perak`, `layang`, `rempah`): 30 peluru, isi ulang, 1 kill/finisher; `SF_GUN`
+  36/30/31/32/33 masing-masing 15 program, 0 gagal tautan. Kartu terpancar dunia/senjata: 90/0, 140/93, 165/67, 119/58, 90/0
+  (0 kartu senjata untuk lite sesuai rancangan, `fxlib.js:1255`).
+- **Perak, Layang, Rempah di Ronda (`gel`) dan Gardu (`aksi`)**: 6/6 lulus, 0 galat.
+- **Toko** (klik sungguhan): tab "Senjata · 38" berisi 38 kartu; harga Sasirangan/Rempah 800, Jepara/Perak/Layang 1.800; tab
+  Bundel 9; "Lihat efek" → Finisher untuk Perak (15 kartu dunia) dan Layang (14).
+- **Atlas**: halaman 1 `94888c21`, halaman 2 `da3f2079`, terpakai 81,25 %, 68 sel, 0 peringatan; lint 10 warisan.
+- **BR penuh dengan `gun_layang`**: "Juara #1" pada 960 dtk, Ultra sepanjang laga; ms/frame median 14,2, p95 20,1. Percobaan
+  pertama terputus pada ±208 dtk karena grup tab uji hilang (0 galat sampai titik itu); diulang dari awal di tab baru, lulus.
+- **Cacat game**: tidak ada.
+- **Pengamatan (belum diselidiki)**: pengatur kualitas otomatis di lobi turun sendiri sesaat setelah muat (sama dengan §63);
+  di toko Layang ada goresan putih samar di atas panel detail, dugaan kartu layangan dunia tembus panel semi-transparan.
+- **Tidak diuji**: suara didengar; Hemat/efek Mati untuk Perak dan Rempah di main; ponsel.
+- **Keluaran** (di luar git): `.wt/_shots/2026-12-03/asap-main/` → `hasil.txt`, JSON per skenario, tangkapan layar. Alat
+  baru `.wt/_tools/t/u7/skinmode.js`.
+- **Berikutnya**: tidak berubah dari §64 — jawaban gerbang Steven untuk seluruh M5; kostum bundel M4/M5; tanpa menunggu tetapi
+  butuh rancangan dulu: dorong perabot Ronda, anggaran `bots.draw`.
