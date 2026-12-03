@@ -2403,9 +2403,10 @@ waktu virtual 30 Hz, tanpa headless). **Angka ms kasar.**
 - **Berikutnya**: tidak berubah dari §64 — jawaban gerbang Steven untuk seluruh M5; kostum bundel M4/M5; tanpa menunggu tetapi
   butuh rancangan dulu: dorong perabot Ronda, anggaran `bots.draw`.
 
-## 66. Kerja tanpa menunggu (3 Des 2026, Jason + Claude, mesin Jason) — perbaikan pengatur kualitas + kilau toko di main, cap `?v=202612031700`; dua rancangan baru; potret gerbang M5 diambil ulang
+## 66. Kerja tanpa menunggu (3 Des 2026, Jason + Claude, mesin Jason) — SUDAH di main (commit `b1edab9`, langsung di main tanpa cabang, sudah di-push), cap `?v=202612031700`; hanya `main` yang ada; perbaikan pengatur kualitas + kilau toko; dua rancangan baru; potret gerbang M5 diambil ulang
 
-Semua uji di Chrome sungguhan lewat ekstensi (tab sendiri, tanpa headless). **Angka ms kasar.**
+Semua uji di Chrome sungguhan lewat ekstensi (tab sendiri, tanpa headless). **Angka ms kasar.** Batal: `git revert b1edab9`
+(mengembalikan pengatur, CSS, cap, rancangan, dan §66 sekaligus; untuk pengatur saja: `git checkout b1edab9^ -- web/game/governor.js web/game/main.js` lalu naikkan cap).
 
 - **Temuan penting untuk membaca potret gerbang M5 (§62, §64)**: semua potret 2 Des berukuran 1664×856 = kanvas skala 0,65 =
   tingkat **Hemat** (tanpa post-processing), bukan Ultra. Sebab: rAF virtual 60 Hz di alat uji dinilai pengatur kualitas
