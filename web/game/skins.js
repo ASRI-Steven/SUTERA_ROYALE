@@ -218,7 +218,7 @@ export function skinFeatures(s) {
   } else {
     if (s.costume) f.push(['model', 'Kostum bermodel']);
     if (s.costume && s.spring) f.push(['spring', 'Kain & rumbai bergerak']); // ringkasan costume.json (spring) di katalog
-    if (RARITY[s.rarity].rank >= 2 || s.fx === CHAR_FX.samudra) f.push(['anim', 'Pola beranimasi']);
+    if ((RARITY[s.rarity].rank >= 2 && s.fx) || s.fx === CHAR_FX.samudra) f.push(['anim', 'Pola beranimasi']);
     if (s.cuffGlow) f.push(['glow', 'Manset menyala']);
     if (s.aura) f.push(['aura', 'Aura api / energi beranimasi']);
     const b = bundleOf(s.id); if (b) f.push(['set', 'Bagian dari ' + b.name]);
