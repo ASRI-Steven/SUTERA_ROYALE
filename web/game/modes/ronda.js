@@ -504,7 +504,8 @@ function create(env) {
     if (!holdF) { // dilepas: ketukan pendek = buka pintu seperti biasa (F milik mode selama ditekan)
       const tap = h.t < BAR_TAP;
       holdEnd('lepas');
-      if (tap && col.setDoor(D, true, agents, env.now(), me)) houseDoor(true, 0.9, 0, false);
+      if (tap && S.plugs.has(D)) { cue('tolak'); env.hud.toast('Pintu terganjal · geser perabotnya dulu'); }
+      else if (tap && col.setDoor(D, true, agents, env.now(), me)) houseDoor(true, 0.9, 0, false);
       return;
     }
     h.t += dt;
@@ -534,10 +535,12 @@ function create(env) {
   // interiors.refresh); mode menggambar pengganti (rekaman perabot 3D sendiri; pose asal f.p0 → biji motif tetap) dan
   // collider dipindah tiap langkah (col.moveFurn). Tiap langkah diuji persis: persegi vs poligon padat, busur daun pintu,
   // agen, kaki tangga, tapak rumah; langkah pemain sendiri lewat col.step.
-  let HM = null, HP0 = null, movable = [], furnDoors = [], rep = null, repBox = null;
+  let HM = null, HP0 = null, movable = [], furnDoors = [], rep = null, repBox = null, zoneD = null;
   const furnPi = new Set(), seen = new Set(), sectC = new Map();
   const RA = { x: 0, y: 0, c: 1, s: 0, hw: 0, hd: 0 }, RB = { x: 0, y: 0, c: 1, s: 0, hw: 0, hd: 0 }, LB = [0, 1];
-  const WHY = { dinding: 'Terhalang dinding', perabot: 'Terhalang perabot', pintu: 'Terhalang pintu', tangga: 'Terhalang tangga', orang: 'Terhalang orang', keluar: 'Tidak bisa keluar rumah', ambang: 'Terhalang ayunan pintu' };
+  const WHY = { dinding: 'Terhalang dinding', perabot: 'Terhalang perabot', pintu: 'Terhalang pintu', tangga: 'Terhalang tangga', orang: 'Terhalang orang', keluar: 'Tidak bisa keluar rumah', ambang: 'Terhalang ayunan pintu',
+    kecil: 'Terlalu kecil untuk mengganjal', buka: 'Tutup pintu dulu', ada: 'Sudah ada ganjal', reyot: 'Reyot · pulih saat gelombang bersih' };
+  const doorName = (D) => 'Pintu ' + (Math.abs(D.ny) >= Math.abs(D.nx) ? (D.ny < 0 ? 'utara' : 'selatan') : D.nx < 0 ? 'timur' : 'barat'); // sisi luar = −n
   const hdOf = (f) => f.d / 2 + (f.kind === 'table' ? 0.51 : 0); // meja makan: persegi collider termasuk kursi (collide.js furnPts)
   function rectAt(R, f, x, y, rot, e = 0) { R.x = x; R.y = y; R.c = Math.cos(rot); R.s = Math.sin(rot); R.hw = f.w / 2 - e; R.hd = hdOf(f) - e; return R; }
   function rectBox(f, x, y, rot) { const c = Math.abs(Math.cos(rot)), s = Math.abs(Math.sin(rot)), hw = f.w / 2, hd = hdOf(f), ex = hw * c + hd * s, ey = hw * s + hd * c; return [x - ex, y - ey, x + ex, y + ey]; }
@@ -597,10 +600,11 @@ function create(env) {
     sectC.set(D, C);
     return C.list;
   }
-  // Pose (x, y, rot) perabot f: null = sah, atau sebab (kunci WHY). Poligon f sendiri dimatikan selama uji. Sebab yang sudah
-  // ada di pose lama (ox, oy, orot) dan tidak memburuk (pusat tidak mendekatinya) diabaikan: perabot yang terlanjur menempel
-  // tetap bisa ditarik menjauh.
-  function poseBad(f, x, y, rot, ox = x, oy = y, orot = rot) {
+  // Pose (x, y, rot) perabot f: null = sah, atau sebab (kunci WHY; pintu/busur yang ditabrak → zoneD). Poligon f sendiri
+  // dimatikan selama uji. Sebab yang sudah ada di pose lama (ox, oy, orot) dan tidak memburuk (pusat tidak mendekatinya)
+  // diabaikan: perabot yang terlanjur menempel tetap bisa ditarik menjauh. plugD: busur pintu itu boleh (pose ganjal).
+  function poseBad(f, x, y, rot, ox = x, oy = y, orot = rot, plugD = null) {
+    zoneD = null;
     const R = rectAt(RA, f, x, y, rot, FURN_E), O = rectAt(RB, f, ox, oy, orot, FURN_E);
     for (let k = 0; k < 4; k++) { const a = k & 1 ? 1 : -1, b = k & 2 ? 1 : -1; if (!pipFlat(x + a * R.hw * R.c - b * R.hd * R.s, y + a * R.hw * R.s + b * R.hd * R.c, HP0)) return 'keluar'; }
     const st = A.home.stair, ds = rectDist(R, st[0], st[1]);
@@ -618,15 +622,17 @@ function create(env) {
         if (!(G.h >= 0.35) || G.z0 >= f.h || G.b === -1 || G.x1 < x - rr || G.x0 > x + rr || G.y1 < y - rr || G.y0 > y + rr || !rectPoly(R, G.pts)) continue;
         if (rectPoly(O, G.pts) && polyDist(x, y, G.pts) >= polyDist(ox, oy, G.pts) - 1e-4) continue;
         why = G.stair ? 'tangga' : G.leaf || G.door ? 'pintu' : furnPi.has(pi) ? 'perabot' : 'dinding';
+        zoneD = G.leaf || G.door || null;
         return;
       }
     });
     col.furnSolid(f, true);
     if (why) return why;
     for (const D of furnDoors) {
-      if (S.broken.has(D)) continue; // pintu jebol tidak berayun lagi
+      if (S.broken.has(D) || D === plugD) continue; // pintu jebol tidak berayun lagi
       for (const a of sectors(D)) {
         if (!rectPoly(R, a) || (rectPoly(O, a) && Math.hypot(x - D.x, y - D.y) >= Math.hypot(ox - D.x, oy - D.y) - 1e-4)) continue;
+        zoneD = D;
         return 'ambang';
       }
     }
@@ -638,6 +644,56 @@ function create(env) {
     }
     return null;
   }
+  const inZone = (f, x, y, rot, D) => { const R = rectAt(RA, f, x, y, rot, FURN_E); return sectors(D).some((a) => rectPoly(R, a)); };
+  // Ganjal (§3.2): perabot yang didorong ke busur pintu rumah D searah normalnya meluncur 0,25 dtk ke pose ganjal — pusat
+  // D + n·(T + d/2 + 0,03), sumbu w sejajar pintu, muka depan ke dalam (diputar bila perlu) — bila lebarnya cukup, pintu
+  // tertutup/jebol, belum ada ganjal lain, tidak reyot, dan pose itu sah. Pemain tetap memegang dari sisi dalam. → sebab / null
+  function plugTry(g, f, D) {
+    if (f.w < D.w - 0.8) return 'kecil';
+    if (D.open && !S.broken.has(D)) return 'buka';
+    if (S.plugs.has(D) && S.plugs.get(D) !== f) return 'ada';
+    if (f.reyot) return 'reyot';
+    const hd = hdOf(f), rot = Math.atan2(-D.nx, D.ny), k = D.T + hd + 0.03, x = D.x + D.nx * k, y = D.y + D.ny * k;
+    const why = poseBad(f, x, y, rot, f.x, f.y, f.rot, D);
+    if (why) return why;
+    const lat = Math.max(-f.w / 2, Math.min(f.w / 2, (g.px - x) * D.ux + (g.py - y) * D.uy)), px = x + D.ux * lat + D.nx * (hd + GRIP), py = y + D.uy * lat + D.ny * (hd + GRIP);
+    const o = [f.x, f.y, f.rot];
+    f.x = x; f.y = y; f.rot = rot; col.moveFurn(f);
+    if (col.blocked(px, py, 0.33) || col.crossed(g.px, g.py, px, py, 0)) { f.x = o[0]; f.y = o[1]; f.rot = o[2]; col.moveFurn(f); return 'dinding'; }
+    slideTo(g, o, px, py);
+    g.nx = -D.nx; g.ny = -D.ny;
+    f.plug = D; S.plugs.set(D, f); S.plugN++;
+    if (f.hp === undefined) f.hp = FURN[f.kind].hp;
+    S.moved.add(f);
+    sound('seret', x, y); sound('tok', x, y);
+    env.hud.flash(doorName(D) + ' terganjal · ' + FURN[f.kind].name + ' ' + Math.ceil(f.hp));
+    return null;
+  }
+  // tarik ganjal (S): meluncur ke dalam rumah sampai lepas dari busur ayun pintunya (tidak pernah berhenti di dalam busur)
+  function plugPull(g, f, D) {
+    for (let k = 0.05; k <= 1.5; k += 0.05) {
+      const x = f.x + D.nx * k, y = f.y + D.ny * k;
+      if (inZone(f, x, y, f.rot, D)) continue;
+      const why = poseBad(f, x, y, f.rot, f.x, f.y, f.rot, D);
+      if (why) return why;
+      const tx = g.px + D.nx * k, ty = g.py + D.ny * k;
+      col.furnSolid(f, false);
+      const r = col.step(g.px, g.py, tx, ty, 0.35, false, 0);
+      col.furnSolid(f, true);
+      if (Math.hypot(r.x - tx, r.y - ty) > 0.02) return 'dinding';
+      const o = [f.x, f.y, f.rot];
+      f.x = x; f.y = y; col.moveFurn(f);
+      slideTo(g, o, tx, ty);
+      f.plug = null; S.plugs.delete(D);
+      S.pushM += k;
+      sound('seret', x, y);
+      return null;
+    }
+    return 'dinding';
+  }
+  // luncur 0,25 dtk: collider sudah di pose akhir tetapi tembus selama meluncur (ganjal yang ditarik menimpa tempat pemain
+  // yang belum mundur); pengganti & pemain diinterpolasi dari pose lama o / tempat pemain lama
+  function slideTo(g, o, px, py) { g.slide = { t: 0, x0: o[0], y0: o[1], r0: o[2], px0: g.px, py0: g.py }; g.px = px; g.py = py; col.furnSolid(g.f, false); }
   // perabot geser yang dibidik: pemain berdiri di rumah (teras ikut), sinar datar searah pandang ≤ 1,35 m, tidak terhalang
   // sekat / perabot lain (ruas badan → titik kena, poligon sasaran dimatikan)
   function aimFurn() {
@@ -653,18 +709,18 @@ function create(env) {
   }
   // pengganti perabot f di pose kini: rekaman perabot 3D sendiri (interiors.addFurn: pose asal f.p0 → model, warna, biji
   // motif sama dengan aslinya), dibuat ulang tiap langkah; cadangan tanpa perabot 3D: kotak Lambert seukuran perabot
-  function repShow(f) {
+  function repShow(f, x = f.x, y = f.y, rot = f.rot) {
     const F = env.furniture;
     if (rep) { F.hide(rep); rep = null; }
     if (F && !F.disabled) {
       const B = F.begin(HM);
-      if (B && env.interiors.addFurn(B, f, 0)) { rep = F.commit(B); F.show(rep); if (repBox) repBox.visible = false; return; }
+      if (B && env.interiors.addFurn(B, x === f.x && y === f.y && rot === f.rot ? f : { ...f, x, y, rot }, 0)) { rep = F.commit(B); F.show(rep); if (repBox) repBox.visible = false; return; }
     }
     if (!repBox) { repBox = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: '#8a6a45' })); repBox.name = 'ronda_perabot'; env.scene.add(repBox); }
     repBox.visible = true;
     repBox.scale.set(f.w, f.h, f.d);
-    repBox.position.set(f.x, f.h / 2, -f.y);
-    repBox.rotation.set(0, f.rot, 0);
+    repBox.position.set(x, f.h / 2, -y);
+    repBox.rotation.set(0, rot, 0);
   }
   function repHide() {
     if (rep) { env.furniture.hide(rep); rep = null; }
@@ -684,7 +740,7 @@ function create(env) {
     return null;
   }
   function grabStart(f) {
-    S.grab = { f, st: 'tahan', t: 0, x: me.pos.x, y: -me.pos.z, x0: f.x, y0: f.y, r0: f.rot, req: false, swap: false, why: null, whyT: 0, tokT: 0, seretT: 0, nx: 0, ny: 0, px: 0, py: 0 };
+    S.grab = { f, st: 'tahan', t: 0, x: me.pos.x, y: -me.pos.z, x0: f.x, y0: f.y, r0: f.rot, req: false, swap: false, why: null, whyT: 0, tokT: 0, seretT: 0, nx: 0, ny: 0, px: 0, py: 0, ax: 0, ay: 0, slide: null };
   }
   // pegangan selesai: perabot tinggal di pose kini. Sudah ditukar (req) → kembali digambar interior, pengganti dibuang saat
   // pertukaran selesai; bergeser → nav dikosongkan di kotak lama ∪ baru + 1 m, bayangan diperbarui, masuk S.moved
@@ -693,6 +749,7 @@ function create(env) {
     if (!g) return;
     S.grab = null;
     if (ui) ui.hold(null);
+    if (g.slide) col.furnSolid(g.f, true);
     if (why === 'luka') env.hud.toast(g.st === 'tahan' ? 'Memegang batal · kena serang' : 'Perabot lepas · kena serang');
     else if (why === 'gerak') env.hud.toast('Memegang batal · jangan bergerak');
     if (!g.req) return;
@@ -724,37 +781,51 @@ function create(env) {
       if (g.t < GRAB_T || !g.swap) return;
       const q = gripAt(f);
       if (!q) { cue('tolak'); env.hud.toast('Tidak ada tempat untuk memegang ' + K.name); grabEnd('tempat'); return; }
-      Object.assign(g, q, { st: 'pegang' });
+      Object.assign(g, q, { st: 'pegang', ax: q.px, ay: q.py });
       if (ui) ui.hold(null);
       me.pos.x = g.px; me.pos.z = -g.py; me.vel.set(0, 0);
       return;
     }
     if (!holdF) { grabEnd('lepas'); return; }
-    if (Math.hypot(me.pos.x - g.px, -me.pos.z - g.py) > SHOVE) { grabEnd('terdorong'); return; }
+    if (Math.hypot(me.pos.x - g.ax, -me.pos.z - g.ay) > SHOVE) { grabEnd('terdorong'); return; }
     if (Math.sin(player.st.yaw) * g.nx - Math.cos(player.st.yaw) * g.ny < Math.cos(LOOK_MAX)) { grabEnd('pandang'); return; }
     if (now >= g.whyT) g.why = null;
     const thr = player.input().throttle;
-    if (thr) {
-      const d = thr * K.v * Math.min(dt, 0.05), x = f.x + g.nx * d, y = f.y + g.ny * d, tx = g.px + g.nx * d, ty = g.py + g.ny * d;
-      let why = poseBad(f, x, y, f.rot, f.x, f.y, f.rot);
-      if (!why) { // langkah pemain: tarik ke dinding berhenti
-        col.furnSolid(f, false);
-        const r = col.step(g.px, g.py, tx, ty, 0.35, false, 0);
-        col.furnSolid(f, true);
-        if (Math.hypot(r.x - tx, r.y - ty) > 0.02) why = 'dinding';
+    if (g.slide) { // luncur ganjal masuk / keluar
+      const L = g.slide, k = Math.min(1, (L.t += dt) / 0.25), e = k * (2 - k);
+      let dr = f.rot - L.r0; dr -= Math.round(dr / (Math.PI * 2)) * Math.PI * 2;
+      repShow(f, L.x0 + (f.x - L.x0) * e, L.y0 + (f.y - L.y0) * e, L.r0 + dr * e);
+      g.ax = L.px0 + (g.px - L.px0) * e; g.ay = L.py0 + (g.py - L.py0) * e;
+      if (k >= 1) { g.slide = null; col.furnSolid(f, true); }
+    } else if (thr) {
+      const mx = g.nx * thr, my = g.ny * thr; // arah gerak perabot
+      let why = null, done = false;
+      if (f.plug) why = mx * f.plug.nx + my * f.plug.ny > 0.9 ? plugPull(g, f, f.plug) : 'ganjal'; // ganjal hanya bisa ditarik ke dalam
+      else {
+        const d = thr * K.v * Math.min(dt, 0.05), x = f.x + g.nx * d, y = f.y + g.ny * d, tx = g.px + g.nx * d, ty = g.py + g.ny * d;
+        why = poseBad(f, x, y, f.rot, f.x, f.y, f.rot);
+        const D = zoneD;
+        if ((why === 'ambang' || why === 'pintu') && D && homeDoors.includes(D) && mx * D.nx + my * D.ny < -0.9) { why = plugTry(g, f, D); done = !why; }
+        if (!why && !done) { // langkah pemain: tarik ke dinding berhenti
+          col.furnSolid(f, false);
+          const r = col.step(g.px, g.py, tx, ty, 0.35, false, 0);
+          col.furnSolid(f, true);
+          if (Math.hypot(r.x - tx, r.y - ty) > 0.02) why = 'dinding';
+          else {
+            f.x = x; f.y = y; col.moveFurn(f);
+            g.px = g.ax = tx; g.py = g.ay = ty;
+            S.pushM += Math.abs(d);
+            repShow(f);
+            if (now >= g.seretT) { g.seretT = now + SERET_T; sound('seret', f.x, f.y); }
+          }
+        }
       }
       if (why) {
         g.why = why; g.whyT = now + 0.6;
         if (now >= g.tokT) { g.tokT = now + TOK_T; sound('tok', f.x, f.y); }
-      } else {
-        f.x = x; f.y = y; col.moveFurn(f);
-        g.px = tx; g.py = ty;
-        S.pushM += Math.abs(d);
-        repShow(f);
-        if (now >= g.seretT) { g.seretT = now + SERET_T; sound('seret', f.x, f.y); }
       }
     }
-    me.pos.x = g.px; me.pos.z = -g.py; me.vel.set(0, 0);
+    me.pos.x = g.ax; me.pos.z = -g.ay; me.vel.set(0, 0);
   }
 
   // ---------- penanda & pin (dipakai ulang tiap frame) ----------
@@ -769,7 +840,7 @@ function create(env) {
     door: (b, D, now) => {
       if (S.broken.has(D)) { col.setDoor(D, true, null, now, b); return true; }
       if (b.z) { if (!b.bash) { b.bash = D; b.bashAt = now + 0.25; b.ai.nav = null; } return false; }
-      if (S.bars.get(D) > 0) return false;
+      if (S.bars.get(D) > 0 || S.plugs.has(D)) return false;
       return col.setDoor(D, true, null, now, b);
     },
   };
@@ -890,16 +961,23 @@ function create(env) {
       const D = col.doorNear(me.pos.x, -me.pos.z, me.pos.y, 1.9);
       if (D && S.broken.has(D)) { env.hud.toast('Pintu rusak · tidak bisa ditutup lagi'); cue('tolak'); return true; }
       if (D && S.bars.get(D) > 0) { env.hud.toast('Pintu dipalang · tidak bisa dibuka'); cue('tolak'); return true; }
+      if (D && S.plugs.has(D)) { env.hud.toast('Pintu terganjal · geser perabotnya dulu'); cue('tolak'); return true; }
       return false;
     },
     prompt() {
       if (!me.alive || me.down || S.state === 'siap') return null;
       for (const h of squad) if (h !== me && h.alive && h.down && Math.hypot(h.pos.x - me.pos.x, h.pos.z - me.pos.z) < 2.0) return null;
       if (nearPost()) return shopOn ? 'Tutup toko Pos Ronda' : 'Belanja di Pos Ronda · ' + S.pts + ' poin';
-      if (S.grab) return S.grab.st !== 'pegang' ? null : S.grab.why ? WHY[S.grab.why] : 'W dorong · S tarik · lepas F letakkan';
+      if (S.grab) {
+        const g = S.grab;
+        if (g.st !== 'pegang') return null;
+        if (g.why && g.why !== 'ganjal') return WHY[g.why];
+        return g.f.plug ? doorName(g.f.plug) + ' terganjal · lepas F' : 'W dorong · S tarik · lepas F letakkan';
+      }
       const af = aimFurn();
-      if (af) return 'Tahan F: geser ' + FURN[af.kind].name;
+      if (af) return 'Tahan F: geser ' + FURN[af.kind].name + (homeDoors.some((D) => af.w >= D.w - 0.8) ? ' · ganjal ' + Math.ceil(af.hp ?? FURN[af.kind].hp) : '');
       const D = col.doorNear(me.pos.x, -me.pos.z, me.pos.y, 1.9);
+      if (D && S.plugs.has(D)) { const f = S.plugs.get(D); return 'Pintu terganjal · ' + FURN[f.kind].name + ' ' + Math.ceil(f.hp) + ' HP'; }
       if (D && S.broken.has(D)) return 'Pintu rusak';
       if (D && S.bars.get(D) > 0) return 'Pintu dipalang · ' + Math.ceil(S.bars.get(D)) + ' HP palang';
       if (S.hold) return null;
@@ -920,7 +998,7 @@ function create(env) {
       const time = S.state === 'gel' ? String(zl) : S.state === 'jeda' ? mmss(jedaT) : S.state === 'kent' ? mmss(KENT - kentT) : S.state === 'siap' ? mmss(intro.left) : '–';
       const label = S.state === 'gel' ? 'Terjangkit tersisa' : S.state === 'jeda' ? 'Jeda' : S.state === 'kent' ? 'Kentongan' : S.state === 'siap' ? 'Bersiap' : '';
       ui.top({ left: { k: 'Gelombang', v: `${Math.max(1, S.wave)}/${WAVES}`, p: S.cleared / WAVES, c: 'a' }, right: { k: 'Poin', v: S.pts, p: 0, c: 'me' }, time, label, tone: S.state === 'gel' && zl <= 5 ? 'warn' : '' });
-      if (S.state === 'siap') ui.respawn({ k: 'Bersiap', tone: 'ready', by: 'Jaga Pos Ronda', when: 'Mulai dalam', whenNow: 'Mulai!', left: intro.left, total: INTRO, kits: [], sel: -1, hint: 'Terjangkit datang dari segala arah · pintu rumah bisa didobrak' });
+      if (S.state === 'siap') ui.respawn({ k: 'Bersiap', tone: 'ready', by: 'Jaga Pos Ronda', when: 'Mulai dalam', whenNow: 'Mulai!', left: intro.left, total: INTRO, kits: [], sel: -1, hint: 'Terjangkit datang dari segala arah · pintu rumah bisa didobrak · geser lemari untuk mengganjal pintu' });
       else if (!me.alive && S.state !== 'selesai' && S.state !== 'akhir') ui.respawn({ k: 'Gugur', by: 'Menonton rekan · Spasi / klik ganti', when: '', whenNow: 'Kembali di Pos Ronda saat gelombang bersih', left: 0, total: 1, kits: [], sel: -1, hint: 'Rekan masih bertahan' });
       else ui.respawn(null);
       ui.outside(me.alive && S.state !== 'akhir' && zone.outside(me.pos.x, -me.pos.z) > 0, A.dps);
