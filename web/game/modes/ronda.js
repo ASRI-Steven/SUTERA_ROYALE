@@ -49,8 +49,9 @@ const FURN = {
 const GRAB_T = 0.4, AIM_R = 1.35, GRIP = 0.4, LOOK_MAX = 75 * Math.PI / 180, SHOVE = 0.3, TOK_T = 0.5, SERET_T = 0.35;
 const STAIR_R = 1.2, AGENT_R = 0.35, LEAF_M = 0.1, FURN_E = 0.01; // kaki tangga, badan agen, marjin busur daun, toleransi tempel
 // Terjangkit vs perabot geser: luncur terdorong (maks, minimal agar tidak hancur, lama) dan deteksi menempel (jarak ke persegi,
-// laju, lama, pelebar persegi untuk ruas ke sasaran)
-const PUSH_D = 0.9, PUSH_MIN = 0.5, PUSH_T = 0.3, BLK_R = 0.55, BLK_V = 0.6, BLK_T = 1.2, BLK_W = 0.35;
+// laju, lama, pelebar persegi untuk ruas ke sasaran). Laju 1,0 (cadangan rancangan §11; 0,6 terlalu ketat: Terjangkit yang
+// melihat sasaran di balik perabot rendah meluncur di mukanya ±0,6 m/dtk sehingga hitungan menempel terus terulang)
+const PUSH_D = 0.9, PUSH_MIN = 0.5, PUSH_T = 0.3, BLK_R = 0.55, BLK_V = 1.0, BLK_T = 1.2, BLK_W = 0.35;
 const SPAWN_R = [38, 62], SEEN_R = 70, NEAR_MIN = 30, WATCH_T = 12, CORPSE_T = 6;
 const SEP = 0.7; // pemisah gerombolan: pasangan lebih dekat dari ini saling dorong
 const POST_R = 2.5;
@@ -612,6 +613,22 @@ function create(env) {
     }
     return best;
   }
+  // sebab langkah pemain terpotong saat menarik: poligon padat terdekat dari badan di tujuan (x, y); bawaan dinding
+  function stepWhy(x, y) {
+    let why = 'dinding', best = 0.38;
+    seen.clear();
+    col.near(x, y, 0.5, (c) => {
+      for (const pi of c.p) {
+        if (seen.has(pi)) continue;
+        seen.add(pi);
+        const G = col.polys[pi];
+        if (!(G.h >= 0.35) || G.z0 > 1.9 || G.b === -1) continue;
+        const d = pipFlat(x, y, G.pts) ? 0 : polyDist(x, y, G.pts);
+        if (d < best) { best = d; why = G.stair ? 'tangga' : G.leaf || G.door ? 'pintu' : furnPi.has(pi) ? 'perabot' : 'dinding'; }
+      }
+    });
+    return why;
+  }
   function rayRect(R, x, y, dx, dy) { // jarak sinar (x, y) + t·(dx, dy) ke persegi R; Infinity bila meleset
     const px = x - R.x, py = y - R.y, ou = px * R.c + py * R.s, ov = py * R.c - px * R.s, du = dx * R.c + dy * R.s, dv = dy * R.c - dx * R.s;
     let t0 = 0, t1 = Infinity;
@@ -713,9 +730,9 @@ function create(env) {
       if (why) return why;
       const tx = g.px + D.nx * k, ty = g.py + D.ny * k;
       col.furnSolid(f, false);
-      const r = col.step(g.px, g.py, tx, ty, 0.35, false, 0);
+      const r = col.step(g.px, g.py, tx, ty, 0.35, false, 0), blk = Math.hypot(r.x - tx, r.y - ty) > 0.02 ? stepWhy(tx, ty) : null;
       col.furnSolid(f, true);
-      if (Math.hypot(r.x - tx, r.y - ty) > 0.02) return 'dinding';
+      if (blk) return blk;
       const o = [f.x, f.y, f.rot];
       f.x = x; f.y = y; col.moveFurn(f);
       slideTo(g, o, tx, ty);
@@ -849,9 +866,9 @@ function create(env) {
         if (D && homeDoors.includes(D) && mx * D.nx + my * D.ny < -0.9) { why = plugTry(g, f, D); done = !why; }
         if (!why && !done) { // langkah pemain: tarik ke dinding berhenti
           col.furnSolid(f, false);
-          const r = col.step(g.px, g.py, tx, ty, 0.35, false, 0);
+          const r = col.step(g.px, g.py, tx, ty, 0.35, false, 0), blk = Math.hypot(r.x - tx, r.y - ty) > 0.02 ? stepWhy(tx, ty) : null;
           col.furnSolid(f, true);
-          if (Math.hypot(r.x - tx, r.y - ty) > 0.02) why = 'dinding';
+          if (blk) why = blk;
           else {
             f.x = x; f.y = y; col.moveFurn(f);
             g.px = g.ax = tx; g.py = g.ay = ty;
@@ -880,7 +897,7 @@ function create(env) {
     const dx = px - R.x, dy = py - R.y, u = Math.max(-R.hw, Math.min(R.hw, dx * R.c + dy * R.s)), v = Math.max(-R.hd, Math.min(R.hd, dy * R.c - dx * R.s));
     return [R.x + u * R.c - v * R.s, R.y + u * R.s + v * R.c];
   }
-  // perabot yang ditempeli Terjangkit di (x, y) menuju sasaran (tx, ty): pusat ≤ 0,55 m dari persegi, laju < 0,6, ruas ke
+  // perabot yang ditempeli Terjangkit di (x, y) menuju sasaran (tx, ty): pusat ≤ 0,55 m dari persegi, laju < 1,0, ruas ke
   // sasaran memotong persegi yang diperlebar 0,35. Yang reyot (HP 0) ikut: satu pukulan merobohkannya lagi.
   function blocker(b, x, y, tx, ty) {
     if (!(b.moveSpeed < BLK_V)) return null;
@@ -996,6 +1013,7 @@ function create(env) {
     },
     tick(dt, now) {
       const u = zone.wall.material.uniforms; if (u && u.uTime) u.uTime.value += dt;
+      fallTick(dt); // perabot terdorong tetap selesai meluncur walau laga sudah berakhir
       if (S.state === 'siap') { intro.tick(dt); return; }
       if (S.state === 'selesai') { endT -= dt; if (endT <= 0) { S.state = 'akhir'; removeEventListener('keyup', onKeyUp); removeEventListener('blur', onBlur); env.finish(S.win); } return; }
       if (S.state === 'akhir') return;
@@ -1024,7 +1042,6 @@ function create(env) {
       growls(dt, now);
       holdTick(dt);
       grabTick(dt, now);
-      fallTick(dt);
       // kalah: tidak ada anggota regu yang berdiri
       if (S.state !== 'selesai' && !squad.some(standing)) end(false);
       if (shopOn && !nearPost()) setShop(false);
