@@ -2489,3 +2489,22 @@ dpr 2), jadi angka lobi tidak bisa dibandingkan 1:1 dengan §66. **Angka ms kasa
 - **Berikutnya**: (1) ulang muat lobi di layar 120 Hz dpr 2; bila masih turun sampai Hemat, putuskan "jangan turunkan resolusi bila
   stall di sisi CPU" / ambang ½ laju. (2) Tetap menunggu Steven: gerbang M5 (renda 30 m, putih kill 5 Perak), dua rancangan §66,
   kostum bundel M4/M5. (3) Senjata C7b (butuh `arsip/senjata-c7`).
+
+## 68. Lanjutan 4 Des sore (Jason + Claude, mesin Jason) — tanpa perubahan kode; main `906593d`, cap `?v=202612041345`; lobi di layar 120 Hz dpr 2 MASIH turun sampai Hemat; bukti bahwa menurunkan resolusi tidak membantu
+
+Chrome sungguhan, rAF asli, jendela uji di layar 120 Hz dpr 2 (2560×1318) = kondisi §66. **Mesin sedang sibuk berat (load average
+10–11,6: simulator iOS + proses lain), jadi angka FPS mutlak tidak mewakili**; yang dipakai hanya perbandingan dalam sesi yang sama.
+
+- **Lobi masih turun sampai Hemat** dengan pengatur §67: setelah cache grafis selesai (29,9 dtk) 1→2→3 → ½ laju (35,1 dtk) → 4 (50,4)
+  → 5 (66,7) → 6 (68,8) → 7 (72,0 dtk). Butir "ulang di layar 120 Hz dpr 2" §67 terjawab: perbaikan §67 tidak mencegahnya.
+- **Menurunkan resolusi tidak membantu** (pengatur dibekukan, laju penuh, 7 dtk per langkah, lobi): Ultra 1,25 = 52,7 fps;
+  Tinggi 1,0 = 55,7 fps; Hemat 0,65 = 47,7 fps; porsi selang > 20,8 ms 28,7 / 26,9 / 24,3 %. Sendat dari CPU/utas utama.
+- **Probe 0 sampel** terjadi lagi sekali: jendela/tab baru belum digambar, rAF tidak jalan sampai 7,0 dtk. Pengatur mulai 60 Hz dan
+  `tick` mengoreksi ke 120 Hz (16,3 dtk) — jalur cadangan bekerja. Muat berikutnya (tab sudah tampil): 32 sampel → 120 Hz langsung.
+- **Asap laga BR 80 dtk dengan pengatur baru**: 0 galat, 0 kehilangan konteks. Pengatur turun ke Hemat ½ laju dalam 18 dtk, akhir
+  29 FPS (mesin sibuk). Tembakan tidak diverifikasi kena.
+- **Keluaran**: `.wt/_shots/2026-12-04/tanpa-tunggu/hasil.txt` butir 6–8, `v3_laga_br_gov.json`.
+- **Berikutnya (perlu keputusan Jason)**: pengatur jangan menurunkan resolusi bila tidak menolong. Usulan: setelah turun satu
+  langkah, bila porsi telat tidak membaik, kembalikan langkah itu dan tahan (blokir turun) selama jeda berlipat; ½ laju tetap boleh.
+  Ulangi ukuran saat mesin tidak sibuk sebelum menilai FPS. Sisa lain tidak berubah dari §67 (Steven: gerbang M5, dua rancangan,
+  kostum bundel; Senjata C7b).
