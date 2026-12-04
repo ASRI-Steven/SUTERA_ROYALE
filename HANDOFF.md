@@ -2457,3 +2457,36 @@ Semua uji di Chrome sungguhan lewat ekstensi (tab sendiri, tanpa headless). **An
   (atau longgarkan ambang 10 % di ½ laju) — perlu keputusan perilaku; selidiki `refreshProbe` = 0. (2) Jawaban Steven untuk
   gerbang M5 (termasuk renda 30 m dan putih kill 5 Perak), dua rancangan di atas, kostum bundel M4/M5. (3) Senjata C7b
   (butuh `arsip/senjata-c7`).
+
+## 67. Kerja tanpa menunggu, lanjutan (4 Des 2026, Jason + Claude, mesin Jason) — di pohon kerja `main`, BELUM dikomit; cap `?v=202612041345`; `refreshProbe` + tenggang pengatur diperbaiki; langkah 0 dorong perabot lulus; potret kill 5 Jepara diambil ulang
+
+Uji di Chrome sungguhan lewat ekstensi (tab sendiri, tanpa headless). **Layar hari ini 144 Hz, dpr 1, 2560×1262** (§66: 120 Hz,
+dpr 2), jadi angka lobi tidak bisa dibandingkan 1:1 dengan §66. **Angka ms kasar.** Batal: `git checkout HEAD -- web/game/governor.js
+web/game/main.js web/royale.html` (sebelum dikomit).
+
+- **`refreshProbe.stop()` = 0 (§66) — sebab ditemukan dan diperbaiki** (`web/game/governor.js`, `web/game/main.js:52–60`):
+  - Probe hanya sempat mengumpulkan 34–47 sampel sebelum utas utama terblokir menyusun kota; ambang lama 30 → mudah jadi 0.
+  - Cacat kedua yang baru ketahuan di 144 Hz: persentil ke-10 = 6,5 ms dibaca "153,8 Hz" (tidak dikenal), diterima mentah dan
+    tidak pernah terkoreksi (tetap 153,8 selama 55 dtk).
+  - Perbaikan: `refreshMs()` baru di `governor.js` = median kelompok selang terpendek (≤ 1,3 × p10); dipakai probe (minimal 12
+    sampel) dan `tick`. Laju awal yang tidak dikenal → 60 Hz lalu dikoreksi `tick`. Sesudah: 144 Hz sejak frame pertama (3 muat).
+- **Tenggang pengatur**: stempel rAF frame pertama basi (0,87 dtk) dan frame itu makan 4,4–6,1 dtk, jadi tenggang 3 dtk habis
+  sebelum lobi tampil (lebih parah dari catatan §66). Perbaikan: jeda > 1 dtk antar-`tick` memulai ulang tenggang (berlaku juga
+  saat kembali dari tab lain).
+- **Verifikasi**: `uji-governor.mjs` 10/10 lulus; `sim-governor.mjs` lama → baru: langkah akhir 7 → 0/1. Muat bersih 61 dtk: 0→1
+  pada 20,7 dtk (1,4 dtk setelah cache grafis selesai; telat 0,44–0,49 di laju penuh), ½ laju 22,7 dtk, kembali ke langkah 0 pada
+  43,5 dtk; akhir "72 FPS · Ultra · skala 1,00× · ½ laju layar", telat rata-rata 0,05. 0 galat. Lobi memang tidak sanggup 144 FPS
+  (±45 % frame telat), jadi ½ laju di sini perilaku yang benar.
+- **Dorong perabot langkah 0: lulus.** Lantai dasar #783 punya 7 perabot ≥ 0,9 m: sofa 2,0; shelf 1,0; counter 2,2; table 1,4;
+  bed 1,6; wardrobe 1,2; desk 1,2. Dua pintu, 2 daun, lebar 1,70 m (cocok dengan komentar `ronda.js:421`). Belum diukur: waktu
+  bangun ulang interior (butuh kait `interiors.refresh` yang belum ada).
+- **Potret ulang `jep_fx_kill5_45`**: Toko → Lihat efek → Kill (klik ke-5), frame 10/25/45/70, Hemat 0,65 (1664×820) dan Ultra 1,0.
+  Corak sekarang sulur tipis (lama: bercak lebar). `gerbang-jepara.jpg` baru: panel 4 baris 2 diganti + 2 baris tambahan.
+- **Cap cache**: `?v=202612041345` (26 tempat).
+- **Keluaran** (di luar git): `.wt/_shots/2026-12-04/tanpa-tunggu/` → `hasil.txt`, `v1_muat_gov.json`, `v2_muat_bersih_gov.json`,
+  `langkah0_783.json`, potret, `gerbang-jepara.jpg`; alat di `alat/` (`gov-serve.mjs` + log probe, `uji-governor.mjs`).
+- **Tidak diuji**: layar 120 Hz dpr 2 (kondisi §66 yang turun sampai Hemat) — perlu diulang di layar itu; 60 Hz; peramban lain;
+  ponsel; profil CPU di dalam `renderer.render`; laga BR dengan pengatur baru (hanya lobi + laga uji waktu virtual).
+- **Berikutnya**: (1) ulang muat lobi di layar 120 Hz dpr 2; bila masih turun sampai Hemat, putuskan "jangan turunkan resolusi bila
+  stall di sisi CPU" / ambang ½ laju. (2) Tetap menunggu Steven: gerbang M5 (renda 30 m, putih kill 5 Perak), dua rancangan §66,
+  kostum bundel M4/M5. (3) Senjata C7b (butuh `arsip/senjata-c7`).
