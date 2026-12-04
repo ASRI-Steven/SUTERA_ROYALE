@@ -2458,11 +2458,10 @@ Semua uji di Chrome sungguhan lewat ekstensi (tab sendiri, tanpa headless). **An
   gerbang M5 (termasuk renda 30 m dan putih kill 5 Perak), dua rancangan di atas, kostum bundel M4/M5. (3) Senjata C7b
   (butuh `arsip/senjata-c7`).
 
-## 67. Kerja tanpa menunggu, lanjutan (4 Des 2026, Jason + Claude, mesin Jason) — di pohon kerja `main`, BELUM dikomit; cap `?v=202612041345`; `refreshProbe` + tenggang pengatur diperbaiki; langkah 0 dorong perabot lulus; potret kill 5 Jepara diambil ulang
+## 67. Kerja tanpa menunggu, lanjutan (4 Des 2026, Jason + Claude, mesin Jason) — SUDAH di main (commit `ba5ccaa`, langsung di main tanpa cabang, sudah di-push); cap `?v=202612041345`; `refreshProbe` + tenggang pengatur diperbaiki; langkah 0 dorong perabot lulus; potret kill 5 Jepara diambil ulang
 
 Uji di Chrome sungguhan lewat ekstensi (tab sendiri, tanpa headless). **Layar hari ini 144 Hz, dpr 1, 2560×1262** (§66: 120 Hz,
-dpr 2), jadi angka lobi tidak bisa dibandingkan 1:1 dengan §66. **Angka ms kasar.** Batal: `git checkout HEAD -- web/game/governor.js
-web/game/main.js web/royale.html` (sebelum dikomit).
+dpr 2), jadi angka lobi tidak bisa dibandingkan 1:1 dengan §66. **Angka ms kasar.** Batal: `git revert ba5ccaa`.
 
 - **`refreshProbe.stop()` = 0 (§66) — sebab ditemukan dan diperbaiki** (`web/game/governor.js`, `web/game/main.js:52–60`):
   - Probe hanya sempat mengumpulkan 34–47 sampel sebelum utas utama terblokir menyusun kota; ambang lama 30 → mudah jadi 0.
