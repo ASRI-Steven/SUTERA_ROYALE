@@ -186,6 +186,7 @@ const VM_FS_PARS = `varying vec2 vWx;
 varying vec3 vObjP;
 varying vec3 vObjN;
 uniform vec4 uVm; // x = aus tepi, y = tinggi tonjolan (m), z = frekuensi pola kain
+uniform float uVmSh; // isi bahan gelap di tempat teduh 0..1 (VM_FS_LIGHT; hanya saat adegan view-model pemain digambar)
 // vWx: x = oklusi ambien hasil bake (1 − x = cekungan → kotoran), y = aus kontinu 0..1 (bidang bevel × keterbukaan × titik panas)
 float vmHash(vec3 p) { p = fract(p * 0.3183099 + vec3(0.1, 0.2, 0.3)); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float vmNoise(vec3 x) {
@@ -265,16 +266,18 @@ const VM_FS_BUMP = `
 `;
 const VM_FS_LIGHT = `
   { float vmAo = vWx.x, vmD = mix(1.0, vmAo, 0.5);
-#if NUM_HEMI_LIGHTS > 0 && !defined(VM_GLASS)
-    { // bahan gelap (luminans albedo < 0,12) tidak jadi siluet di tempat teduh: isi belahan langit/tanah + tepi fresnel berwarna
-      // langit. Warna dari cahaya belahan adegan (setLight), dinormalkan ke luminans langit 1 → kuatnya tetap; albedo terang tetap
-      float vmDk = 1.0 - smoothstep(0.03, 0.12, dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)));
+    reflectedLight.indirectDiffuse *= vmAo; reflectedLight.indirectSpecular *= mix(1.0, vmAo, 0.85);
+#if NUM_HEMI_LIGHTS > 0 && !defined(VM_GLASS) && !defined(SF_GUN)
+    if (uVmSh > 0.0) { // bahan gelap tidak jadi siluet di tempat teduh (uVmSh 0 di matahari → 1 di teduh): isi belahan langit/tanah +
+      // tepi fresnel berwarna langit (dinormalkan ke luminans langit 1). Gelap = kanal terbesar albedo, bukan luminans → warna jenuh
+      // tidak ikut; isi diwarnai albedo dengan luminans tetap → kayu/merah tidak bergeser ke ungu; AO bake separuh. Skin (SF_GUN) tetap
+      vec3 vmC = diffuseColor.rgb; float vmL = dot(vmC, vec3(0.2126, 0.7152, 0.0722));
+      float vmDk = uVmSh * (1.0 - smoothstep(0.04, 0.14, max(vmC.r, max(vmC.g, vmC.b))));
       float vmSl = max(dot(hemisphereLights[0].skyColor, vec3(0.2126, 0.7152, 0.0722)), 1e-3);
       vec3 vmSky = hemisphereLights[0].skyColor / vmSl, vmGnd = hemisphereLights[0].groundColor / vmSl;
-      reflectedLight.indirectDiffuse += vmDk * 0.048 * mix(vmGnd, vmSky, 0.5 + 0.5 * dot(geometryNormal, hemisphereLights[0].direction));
-      reflectedLight.indirectSpecular += vmDk * 0.1 * pow(1.0 - saturate(dot(geometryNormal, geometryViewDir)), 4.0) * vmSky; }
+      reflectedLight.indirectDiffuse += vmDk * 0.048 * mix(1.0, vmAo, 0.5) * mix(vmGnd, vmSky, 0.5 + 0.5 * dot(geometryNormal, hemisphereLights[0].direction)) * (vmC + 0.01) / (vmL + 0.01);
+      reflectedLight.indirectSpecular += vmDk * 0.1 * mix(1.0, vmAo, 0.85) * pow(1.0 - saturate(dot(geometryNormal, geometryViewDir)), 4.0) * vmSky; }
 #endif
-    reflectedLight.indirectDiffuse *= vmAo; reflectedLight.indirectSpecular *= mix(1.0, vmAo, 0.85);
     reflectedLight.directDiffuse *= vmD; reflectedLight.directSpecular *= vmD; }
 `;
 const VM_FS_GLASS = `
@@ -335,6 +338,9 @@ const VM_LOOK = {
   rubber: { color: '#1d1e21', metalness: 0, roughness: 0.92, kind: 7, wear: 0.05, bump: 0.00022, env: 0.12 }, // v6: eyecup, bantalan
 };
 const VM_MATS = new Map();
+// isi bahan gelap di tempat teduh (uVmSh, VM_FS_LIGHT), dipakai bersama semua material orang pertama. Diisi adegan view-model
+// pemain tepat sebelum digambar dan dinolkan sesudahnya → etalase lobi & gambar kecil skin (material yang sama) tidak ikut
+const VM_SH = { value: 0 };
 function vmPatch(m, L) {
   const U = { uVm: { value: new THREE.Vector4(L.wear || 0, L.bump || 0, L.weave || 1400, 0) } };
   m.defines = Object.assign(m.defines || {}, { VM_KIND: L.kind || 0 });
@@ -347,6 +353,7 @@ function vmPatch(m, L) {
   m.userData.env0 = m.envMapIntensity;
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
+    sh.uniforms.uVmSh = VM_SH;
     sh.uniforms.uSfT = SF_U.uSfT; sh.uniforms.uSfG = VM_G; sh.uniforms.uSfK = VM_K; // skin (lengan bisa berganti pola tanpa material baru); uSfK = animasi kill
     sh.vertexShader = VM_VS_PARS + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>' + VM_VS);
     sh.fragmentShader = VM_FS_PARS + VM_SKIN_PARS + sh.fragmentShader
@@ -359,7 +366,7 @@ function vmPatch(m, L) {
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>' + VM_FS_LIGHT)
       .replace('#include <opaque_fragment>', VM_FS_GLASS + '#include <opaque_fragment>');
   };
-  m.customProgramCacheKey = () => 'vm7';
+  m.customProgramCacheKey = () => 'vm8';
   return m;
 }
 // material orang pertama untuk satu nama material GLB (dipakai bersama semua senjata & tangan)
@@ -691,7 +698,9 @@ export function createViewModel(props = {}) { // props: { kit, band } geometri b
   const key = new THREE.DirectionalLight(0xfff1dc, 2.2);
   key.position.set(0.6, 1, 0.4);
   scene.add(key);
-  let keyBase = 2.2, keyK = 1, worldLit = false, hemiBase = 2.1, envNow = 1;
+  let keyBase = 2.2, keyK = 1, worldLit = false, hemiBase = 2.1, envNow = 1, shK = 0;
+  scene.onBeforeRender = () => { VM_SH.value = shK; }; // isi teduh hanya untuk adegan ini (lihat VM_SH)
+  scene.onAfterRender = () => { VM_SH.value = 0; };
   const flashLight = new THREE.PointLight(0xffc070, 0, 1.6);
   scene.add(flashLight);
   const mats = {};
@@ -1948,6 +1957,7 @@ export function createViewModel(props = {}) { // props: { kit, band } geometri b
       sunGlare = 0.12 * Math.max(0, (-dirCam.z / (dirCam.length() || 1) - 0.94) / 0.06) * shade; // silau di lensa bila matahari di depan
       keyK += (shade - keyK) * (1 - Math.exp(-dt * 5));
       key.intensity = keyBase * keyK;
+      shK = 1 - THREE.MathUtils.smoothstep(keyK, 0.2, 0.9); // isi bahan gelap: teduh (keyK 0,12) → 1, matahari (keyK ≥ 0,9) → 0
       // teduh / dalam ruangan: cahaya langit yang sampai ke senjata & pantulan langit di logam ikut berkurang
       const amb = 0.55 + 0.45 * keyK, envK = 0.4 + 0.6 * keyK;
       hemiVM.intensity = hemiBase * amb;
