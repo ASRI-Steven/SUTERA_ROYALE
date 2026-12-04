@@ -693,6 +693,7 @@ function start(D, realAssets, envAssets, furnAssets) {
   // API host untuk mode arena (game/modes/*: create(env)); dirakit sekali, setelah player & post ada
   const env = {
     D, W, scene, camera, col, zone, loot, bots, vehicles, nades, hud, audio, fx, agents, me, player, combat, homes, inArea, post, sun, hemi, stat,
+    interiors, furniture, // mode Ronda (dorong perabot): bangun ulang interior + pengganti perabot 3D; furniture null = perabot kotak
     now: () => now, diff: () => diff, skill: () => DIFFICULTY[diff],
     setTeams, spawn: spawnAgent,
     dress: (b, palet) => bots.crowd.setOutfit(b.i, { ...b.outfit, ...palet }, b.look || undefined), // look kosong → bawaan (lihat bots.js)

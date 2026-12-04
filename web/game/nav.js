@@ -410,5 +410,18 @@ export function createNav(col, homes = null) {
     }
     return best;
   }
-  return { path, walkable, blockedAt, cover, cellBlocked, segFree };
+  // Rintangan di kotak (x0, y0)–(x1, y1) berpindah tanpa mengubah jumlah poligon (col.moveFurn, mode Ronda): nilai sel di
+  // kotak ± 2 sel (bit langkah disimpan di sel asal arah baku; lapang = 1,05 m) dan titik wakil celahnya kembali "belum
+  // dihitung". Indeks halus dibangun ulang malas seluruhnya: sel halus dibagi antar-induk lewat cincin FM (lihat indexParent),
+  // jadi tidak aman dikosongkan per sel.
+  function forget(x0, y0, x1, y1) {
+    const ix0 = Math.floor(x0 / CS) - 2, ix1 = Math.floor(x1 / CS) + 2, iy0 = Math.floor(y0 / CS) - 2, iy1 = Math.floor(y1 / CS) + 2;
+    for (let li = 0; li < 2; li++) for (let ix = ix0; ix <= ix1; ix++) for (let iy = iy0; iy <= iy1; iy++) {
+      const p = pages[li].get(((ix >> 6) + 1024) * 2048 + ((iy >> 6) + 1024));
+      if (p) p[((ix & 63) << 6) | (iy & 63)] = UNK;
+      reps[li].delete(ckey(ix, iy));
+    }
+    fine.clear(); indexed.clear();
+  }
+  return { path, walkable, blockedAt, cover, cellBlocked, segFree, forget };
 }
