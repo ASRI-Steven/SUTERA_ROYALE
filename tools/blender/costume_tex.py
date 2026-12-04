@@ -71,6 +71,27 @@ def wrap_coords(ctx, R=0.17, arm_r=0.05):
     return np.where(arm > 0.5, a_arm, a_body), P[:, 1]
 
 
+def wrap_int(ctx, period, R=0.17, arm_r=0.05):
+    """wrap_coords dengan jumlah periode BULAT di keliling (kostum bundel §2.6): busur = sudut × R', R' = n·period/2π dengan
+    n = round(2πR/period), jadi motif berperiode `period` menyambung di garis tengah punggung (θ = ±π) dan di sisi dalam lengan.
+    Assert: n ≥ 2 dan R' tidak bergeser > 25 % dari R (motif tidak terdistorsi)."""
+    def fit(r):
+        n = int(round(2 * math.pi * r / period))
+        r2 = n * period / (2 * math.pi)
+        assert n >= 2 and abs(r2 / r - 1) <= 0.25, f'wrap_int: periode {period} m tidak bisa bulat di keliling 2π·{r:.3f} m'
+        assert abs(2 * math.pi * r2 / period - n) < 1e-9
+        return r2
+    Rb, Ra = fit(R), fit(arm_r * 1.6)
+    P = ctx['P']
+    a_body = np.arctan2(P[:, 0], P[:, 2]) * Rb
+    sx = np.sign(P[:, 0])
+    a_arm = np.arctan2((P[:, 0] - sx * 0.2) * sx, P[:, 2]) * Ra + sx * 0.3
+    arm = ctx.get('arm')
+    if arm is None:
+        return a_body, P[:, 1]
+    return np.where(arm > 0.5, a_arm, a_body), P[:, 1]
+
+
 def shade(ctx, k=0.6, norm=True):
     """bayangan lipatan dari kecerahan diffuse sumber (dinormalkan ke rata-rata 1) × AO; tanpa sumber → AO saja"""
     s = ctx['src']('diffuse')

@@ -39,7 +39,7 @@ RES = 2048
 
 # ---------- Katalog (M2: tiga perintis) ----------
 # layers: urutan dalam → luar. src 'SYS:<nama>' (aset sistem) | 'PK:<nama>' (paket komunitas). keep: 'top' | 'pants' | None.
-# delete: 'all' (hapus tubuh di bawah pakaian) | 'above_hip' | 'none'. pre: decimate awal (segitiga) untuk sumber padat.
+# delete: 'all' (hapus tubuh di bawah pakaian) | 'above_hip' | ('above_y', y) | 'none'. pre: decimate awal (segitiga) untuk sumber padat.
 # bl(B) → daftar Mesh buatan sendiri. glove: warna sarung tangan (None = tangan telanjang).
 M = lambda name, **kw: (name, kw)
 
@@ -490,6 +490,8 @@ def build_base(a, mh, cid, key):
         d = c['delete']
         if mode == 'above_hip':
             d = d[P[d, 1] > hip_y + 0.03]
+        elif isinstance(mode, tuple) and mode[0] == 'above_y':  # celana pendek / 3/4: kulit di bawah kelim (y pose-A, kaki ≈ pose diam) dipertahankan
+            d = d[P[d, 1] > mode[1]]
         dele[d] = True
     body_faces = [f for f, g in zip(mh.F, mh.G) if g == 'body' and not dele[f[:, 0]].all()]
     pos, W, uv, faces, _ = C3.compact(P, mh.W, mh.UV, body_faces)
@@ -806,6 +808,8 @@ def apply_seams(parts, pid, alb, rough, hgt, Pmap):
     bagian buatan ber-seams): alur 2–3 texel dari tepi + jahitan putus-putus 5,5 mm (benang lebih terang, timbul), tepi 0–1 texel
     sedikit gelap (lipatan). Logam/kulit: tepi 0–1 texel lebih terang & kasar (aus)."""
     for pi, p in enumerate(parts):
+        if (p.get('spec') or {}).get('seams') is False:  # lapisan mhclo ber-seams=False (kostum bundel): tanpa jahit & aus
+            continue
         mat = p.get('mat') if isinstance(p.get('mat'), tuple) else None
         name = mat[0] if mat else ''
         want = bool(p.get('seams')) if p.get('bl') else (p['kind'] in ('cloth', 'shoe') and name not in ('rubber',))
