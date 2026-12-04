@@ -83,12 +83,18 @@ export function createCollider(D, inArea, homes) {
   const strip = (ax, ay, ux, uy, nx, ny, s0, s1, t0, t1) => [ax + ux * s0 + nx * t0, ay + uy * s0 + ny * t0, ax + ux * s1 + nx * t0, ay + uy * s1 + ny * t0, ax + ux * s1 + nx * t1, ay + uy * s1 + ny * t1, ax + ux * s0 + nx * t1, ay + uy * s0 + ny * t1];
   const rectFlat = (cx, cy, ux, uy, w, d) => { const vx = -uy, vy = ux, hw = w / 2, hd = d / 2; return [cx - ux * hw - vx * hd, cy - uy * hw - vy * hd, cx + ux * hw - vx * hd, cy + uy * hw - vy * hd, cx + ux * hw + vx * hd, cy + uy * hw + vy * hd, cx - ux * hw + vx * hd, cy - uy * hw + vy * hd]; };
   // perabot: menghalangi jalan & jadi perlindungan (meja makan/kafe: termasuk kursinya; meja kantor: kursi di belakangnya)
-  function furnAdd(f, z0, b, ids) {
+  function furnPts(f) {
     const c = Math.cos(f.rot), sn = Math.sin(f.rot), hw = f.w / 2, hd = f.d / 2 + (f.kind === 'table' ? 0.51 : 0), pts = [];
     const sh = f.kind === 'officedesk' ? -0.3 : 0, hd2 = hd + (sh ? 0.3 : 0);
     for (const [a, d] of [[-hw, -hd2 + sh], [hw, -hd2 + sh], [hw, hd2 + sh], [-hw, hd2 + sh]]) pts.push(f.x + a * c - d * sn, f.y + a * sn + d * c);
+    return pts;
+  }
+  function furnAdd(f, z0, b, ids) {
+    const c = Math.cos(f.rot), sn = Math.sin(f.rot), pts = furnPts(f);
     const put = (i) => { if (ids && i >= 0) ids.push(i); };
-    put(addPoly(pts, z0 + f.h + (f.kind === 'tv' ? 0.7 : 0), b, 1, z0));
+    const h = z0 + f.h + (f.kind === 'tv' ? 0.7 : 0), i = addPoly(pts, h, b, 1, z0);
+    put(i);
+    if (!ids && i >= 0 && f.pi === undefined) { f.pi = i; f.h0 = h; } // perabot rumah (bukan lapisan menara): bisa dipindah mode lewat moveFurn/furnSolid
     if (f.kind === 'counter') { const o = -f.d / 2 + 0.17; put(addPoly(rectFlat(f.x - o * sn, f.y + o * c, c, sn, f.w, 0.34), z0 + 2.2, b, 1, z0 + 1.5)); } // lemari gantung dapur
     else if (f.kind === 'kiosk') put(addPoly(pts, z0 + 2.42, b, 1, z0 + 2.3)); // atap kios
   }
@@ -930,6 +936,23 @@ export function createCollider(D, inArea, homes) {
     return ids;
   }
   function addFurnLayer(list, z0, b) { const ids = []; for (const f of list) furnAdd(f, z0, b, ids); return ids; } // perabot lantai menara (sementara)
+  // Perabot rumah yang dipindah mode (Ronda: dorong perabot): persegi poligon f.pi ditulis ulang di tempat dari f.x, f.y, f.rot
+  // (rumus furnAdd) dan indeksnya dipindah ke sel barunya. Jumlah poligon tetap (cache nav.js tidak terbuang seluruhnya;
+  // daerahnya dikosongkan dengan nav.forget). → [x0, y0, x1, y1] gabungan kotak lama + baru
+  function moveFurn(f) {
+    const i = f.pi, G = polys[i], pts = furnPts(f), ox0 = G.x0, oy0 = G.y0, ox1 = G.x1, oy1 = G.y1;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (let j = 0; j < 8; j += 2) { const x = pts[j], y = pts[j + 1]; G.pts[j] = x; G.pts[j + 1] = y; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    const same = (a, b) => Math.floor(a / CELL) === Math.floor(b / CELL);
+    if (!(same(ox0, x0) && same(oy0, y0) && same(ox1, x1) && same(oy1, y1))) {
+      span(ox0, oy0, ox1, oy1, (c) => { const k = c.p.indexOf(i); if (k >= 0) c.p.splice(k, 1); });
+      span(x0, y0, x1, y1, (c) => c.p.push(i));
+    }
+    G.x0 = x0; G.y0 = y0; G.x1 = x1; G.y1 = y1;
+    return [Math.min(ox0, x0), Math.min(oy0, y0), Math.max(ox1, x1), Math.max(oy1, y1)];
+  }
+  // perabot rumah padat atau tembus (selama diuji/dipegang, hancur): pola pintu terbuka (h −∞)
+  function furnSolid(f, on) { polys[f.pi].h = on ? f.h0 : -Infinity; }
   function removeLayer(ids) {
     for (const i of ids || []) {
       const G = polys[i];
@@ -957,5 +980,5 @@ export function createCollider(D, inArea, homes) {
     }
     return -1;
   }
-  return { polys, trees, segs, lifts, near, resolve, step, blocked, findFree, viewSpot, roadSpot, arrival, solidAt, roadAt, ray, los, inBuilding, waterAt, waterDepth, floorAt, roofAt, liftAt, liftSpot, addLayer, addFurnLayer, removeLayer, lastTouch, inArea, addObstacles, fitProne, crossed, guard, doors, doorNear, doorAhead, setDoor, resetDoors, doorTick, leafYield, get doorStamp() { return doorStamp; }, get leafHit() { return leafHit; }, get leafPoly() { return leafPoly; } };
+  return { polys, trees, segs, lifts, near, resolve, step, blocked, findFree, viewSpot, roadSpot, arrival, solidAt, roadAt, ray, los, inBuilding, waterAt, waterDepth, floorAt, roofAt, liftAt, liftSpot, addLayer, addFurnLayer, removeLayer, moveFurn, furnSolid, lastTouch, inArea, addObstacles, fitProne, crossed, guard, doors, doorNear, doorAhead, setDoor, resetDoors, doorTick, leafYield, get doorStamp() { return doorStamp; }, get leafHit() { return leafHit; }, get leafPoly() { return leafPoly; } };
 }
