@@ -37,6 +37,17 @@ const FIST_DMG = 18; // main.js melee: dasar pukulan Tinju (kepala × 1,5, kaki 
 const DOOR_HP = 60, BASH_T = 0.9, BASH_R = 1.9;
 const PTS = { kill: 10, head: 15, mate: 5, revive: 50, wave: 100 };
 const BAR_HP = 120, BAR_T = 2, BAR_TAP = 0.25, BAR_COST = 100, BAR_MOVE = 0.6; // palang pintu
+// dorong perabot (milestone 2b): jenis yang bisa digeser di lantai dasar rumah — nama, HP (didobrak Terjangkit), laju m/dtk
+const FURN = {
+  wardrobe: { name: 'Lemari', hp: 150, v: 0.6 },
+  shelf: { name: 'Rak', hp: 70, v: 0.9 },
+  fridge: { name: 'Kulkas', hp: 110, v: 0.6 },
+  sofa: { name: 'Sofa', hp: 110, v: 0.7 },
+  table: { name: 'Meja makan', hp: 70, v: 0.8 },
+  desk: { name: 'Meja kerja', hp: 60, v: 0.9 },
+};
+const GRAB_T = 0.4, AIM_R = 1.35, GRIP = 0.4, LOOK_MAX = 75 * Math.PI / 180, SHOVE = 0.3, TOK_T = 0.5, SERET_T = 0.35;
+const STAIR_R = 1.2, AGENT_R = 0.35, LEAF_M = 0.1, FURN_E = 0.01; // kaki tangga, badan agen, marjin busur daun, toleransi tempel
 const SPAWN_R = [38, 62], SEEN_R = 70, NEAR_MIN = 30, WATCH_T = 12, CORPSE_T = 6;
 const SEP = 0.7; // pemisah gerombolan: pasangan lebih dekat dari ini saling dorong
 const POST_R = 2.5;
@@ -66,8 +77,9 @@ function create(env) {
   let ui = null, intro = null, shopOn = false, holdF = false, endT = 0, kentT = 0, kentK = 0, jedaT = 0, spawnT = 0;
   const S = { // keadaan (M.st)
     state: 'siap', wave: 0, cleared: 0, spawned: 0, killed: 0, live: 0, pts: 0, earned: 0, zKills: 0, win: false, elapsed: 0,
-    doors: new Map(), hits: new Map(), broken: new Set(), relocated: 0, bashes: 0, sfx: { dobrak: 0, jebol: 0, kentongan: 0, geram: 0, cakar: 0, palu: 0, patah: 0 },
+    doors: new Map(), hits: new Map(), broken: new Set(), relocated: 0, bashes: 0, sfx: { dobrak: 0, jebol: 0, kentongan: 0, geram: 0, cakar: 0, palu: 0, patah: 0, seret: 0, tok: 0, roboh: 0 },
     bars: new Map(), barUsed: new Set(), barN: 0, barHits: 0, hold: null, mateKills: 0, matePts: 0,
+    moved: new Set(), plugs: new Map(), grab: null, pushM: 0, plugN: 0, plugHits: 0, furnBroken: 0, // dorong perabot
   };
   let squad = [], pool = [], revives0 = 0;
   const zs = []; // Terjangkit aktif (hidup + mayat yang belum kembali ke cadangan)
@@ -375,7 +387,7 @@ function create(env) {
   function end(win) {
     if (S.state === 'selesai' || S.state === 'akhir') return;
     S.state = 'selesai'; S.win = win; endT = END_T;
-    setShop(false); holdEnd('keadaan'); holdF = false;
+    setShop(false); holdEnd('keadaan'); grabEnd('keadaan'); holdF = false;
     if (ui) { ui.respawn(null); ui.outside(false); ui.banner(win ? 'Ronda selesai' : 'Regu tumbang', win ? 'Sepuluh gelombang bertahan · Pos Ronda aman' : `Gugur di gelombang ${S.wave}`, win ? 'gold' : 'bad', END_T + 1); }
     cue(win ? 'menang' : 'kalah');
   }
@@ -516,6 +528,235 @@ function create(env) {
   const onKeyUp = (e) => { if (e.code === 'KeyF') holdF = false; };
   const onBlur = () => { holdF = false; };
 
+  // ---------- dorong perabot (milestone 2b, docs/rancangan/2026-12-03/dorong-perabot.md) ----------
+  // Tahan F 0,4 dtk sambil membidik perabot geser (sinar datar ≤ 1,35 m dari pusat badan) → dipegang: W dorong / S tarik
+  // sepanjang normal muka yang dipegang, lepas F = letakkan. Sejak 0,25 dtk perabot asli tidak digambar interior (f.off +
+  // interiors.refresh); mode menggambar pengganti (rekaman perabot 3D sendiri; pose asal f.p0 → biji motif tetap) dan
+  // collider dipindah tiap langkah (col.moveFurn). Tiap langkah diuji persis: persegi vs poligon padat, busur daun pintu,
+  // agen, kaki tangga, tapak rumah; langkah pemain sendiri lewat col.step.
+  let HM = null, HP0 = null, movable = [], furnDoors = [], rep = null, repBox = null;
+  const furnPi = new Set(), seen = new Set(), sectC = new Map();
+  const RA = { x: 0, y: 0, c: 1, s: 0, hw: 0, hd: 0 }, RB = { x: 0, y: 0, c: 1, s: 0, hw: 0, hd: 0 }, LB = [0, 1];
+  const WHY = { dinding: 'Terhalang dinding', perabot: 'Terhalang perabot', pintu: 'Terhalang pintu', tangga: 'Terhalang tangga', orang: 'Terhalang orang', keluar: 'Tidak bisa keluar rumah', ambang: 'Terhalang ayunan pintu' };
+  const hdOf = (f) => f.d / 2 + (f.kind === 'table' ? 0.51 : 0); // meja makan: persegi collider termasuk kursi (collide.js furnPts)
+  function rectAt(R, f, x, y, rot, e = 0) { R.x = x; R.y = y; R.c = Math.cos(rot); R.s = Math.sin(rot); R.hw = f.w / 2 - e; R.hd = hdOf(f) - e; return R; }
+  function rectBox(f, x, y, rot) { const c = Math.abs(Math.cos(rot)), s = Math.abs(Math.sin(rot)), hw = f.w / 2, hd = hdOf(f), ex = hw * c + hd * s, ey = hw * s + hd * c; return [x - ex, y - ey, x + ex, y + ey]; }
+  function pipFlat(x, y, a) {
+    let ins = false;
+    for (let i = 0, n = a.length >> 1, j = n - 1; i < n; j = i++) {
+      const xi = a[2 * i], yi = a[2 * i + 1], xj = a[2 * j], yj = a[2 * j + 1];
+      if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) ins = !ins;
+    }
+    return ins;
+  }
+  const clipT = (p, q) => { // satu sisi Liang–Barsky pada LB = [t0, t1]
+    if (p === 0) return q >= 0;
+    const r = q / p;
+    if (p < 0) { if (r > LB[1]) return false; if (r > LB[0]) LB[0] = r; } else { if (r < LB[0]) return false; if (r < LB[1]) LB[1] = r; }
+    return true;
+  };
+  function segBox(x0, y0, x1, y1, hw, hd) { const dx = x1 - x0, dy = y1 - y0; LB[0] = 0; LB[1] = 1; return clipT(-dx, x0 + hw) && clipT(dx, hw - x0) && clipT(-dy, y0 + hd) && clipT(dy, hd - y0); }
+  function rectPoly(R, a) { // persegi R menyentuh poligon datar a [x, y, …]? (sisi memotong / persegi di dalam poligon)
+    const n = a.length >> 1;
+    let pu = 0, pv = 0;
+    for (let i = 0; i <= n; i++) {
+      const k = (i % n) * 2, dx = a[k] - R.x, dy = a[k + 1] - R.y, u = dx * R.c + dy * R.s, v = dy * R.c - dx * R.s;
+      if (i && segBox(pu, pv, u, v, R.hw, R.hd)) return true;
+      pu = u; pv = v;
+    }
+    return pipFlat(R.x, R.y, a);
+  }
+  function rectDist(R, px, py) { const dx = px - R.x, dy = py - R.y; return Math.hypot(Math.max(Math.abs(dx * R.c + dy * R.s) - R.hw, 0), Math.max(Math.abs(dy * R.c - dx * R.s) - R.hd, 0)); }
+  function polyDist(x, y, a) { // jarak titik ke tepi poligon datar
+    let best = Infinity;
+    for (let i = 0, n = a.length >> 1, j = n - 1; i < n; j = i++) {
+      const ax = a[2 * j], ay = a[2 * j + 1], dx = a[2 * i] - ax, dy = a[2 * i + 1] - ay, L = dx * dx + dy * dy, t = L > 0 ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / L)) : 0;
+      best = Math.min(best, Math.hypot(x - ax - dx * t, y - ay - dy * t));
+    }
+    return best;
+  }
+  function rayRect(R, x, y, dx, dy) { // jarak sinar (x, y) + t·(dx, dy) ke persegi R; Infinity bila meleset
+    const px = x - R.x, py = y - R.y, ou = px * R.c + py * R.s, ov = py * R.c - px * R.s, du = dx * R.c + dy * R.s, dv = dy * R.c - dx * R.s;
+    let t0 = 0, t1 = Infinity;
+    if (Math.abs(du) < 1e-9) { if (Math.abs(ou) > R.hw) return Infinity; } else { const a = (-R.hw - ou) / du, b = (R.hw - ou) / du; t0 = Math.max(t0, Math.min(a, b)); t1 = Math.min(t1, Math.max(a, b)); }
+    if (Math.abs(dv) < 1e-9) { if (Math.abs(ov) > R.hd) return Infinity; } else { const a = (-R.hd - ov) / dv, b = (R.hd - ov) / dv; t0 = Math.max(t0, Math.min(a, b)); t1 = Math.min(t1, Math.max(a, b)); }
+    return t0 <= t1 ? t0 : Infinity;
+  }
+  // busur ayun daun pintu D (rumah: ke dalam; kamar mandi: ke luar = kamar tidur) + marjin, satu poligon datar per daun;
+  // engsel = interiors.js leafPose / collide.js leafFlat. Disimpan per pintu, dihitung ulang bila engselnya dibalik (fitDoor).
+  function sectors(D) {
+    let C = sectC.get(D);
+    if (C && C.ux === D.ux && C.uy === D.uy) return C.list;
+    C = { ux: D.ux, uy: D.uy, list: [] };
+    const hw = D.w / 2, lw = D.w / D.leaves, R = lw + LEAF_M, dir = D.bath ? -1 : 1;
+    for (let l = 0; l < D.leaves; l++) {
+      const hu = l === 0 ? -hw : hw, du = l === 0 ? 1 : -1, cx = D.x + D.ux * hu + D.nx * D.T / 2, cy = D.y + D.uy * hu + D.ny * D.T / 2, a = [cx, cy];
+      for (let k = 0; k <= 6; k++) { const t = k / 6 * Math.PI / 2, u = du * Math.cos(t) * R, v = dir * Math.sin(t) * R; a.push(cx + D.ux * u + D.nx * v, cy + D.uy * u + D.ny * v); }
+      C.list.push(a);
+    }
+    sectC.set(D, C);
+    return C.list;
+  }
+  // Pose (x, y, rot) perabot f: null = sah, atau sebab (kunci WHY). Poligon f sendiri dimatikan selama uji. Sebab yang sudah
+  // ada di pose lama (ox, oy, orot) dan tidak memburuk (pusat tidak mendekatinya) diabaikan: perabot yang terlanjur menempel
+  // tetap bisa ditarik menjauh.
+  function poseBad(f, x, y, rot, ox = x, oy = y, orot = rot) {
+    const R = rectAt(RA, f, x, y, rot, FURN_E), O = rectAt(RB, f, ox, oy, orot, FURN_E);
+    for (let k = 0; k < 4; k++) { const a = k & 1 ? 1 : -1, b = k & 2 ? 1 : -1; if (!pipFlat(x + a * R.hw * R.c - b * R.hd * R.s, y + a * R.hw * R.s + b * R.hd * R.c, HP0)) return 'keluar'; }
+    const st = A.home.stair, ds = rectDist(R, st[0], st[1]);
+    if (ds < STAIR_R && !(rectDist(O, st[0], st[1]) < STAIR_R && ds >= rectDist(O, st[0], st[1]) - 1e-4)) return 'tangga';
+    let why = null;
+    const rr = Math.hypot(R.hw, R.hd) + 0.1;
+    seen.clear();
+    col.furnSolid(f, false);
+    col.near(x, y, rr, (c) => {
+      if (why) return;
+      for (const pi of c.p) {
+        if (seen.has(pi)) continue;
+        seen.add(pi);
+        const G = col.polys[pi];
+        if (!(G.h >= 0.35) || G.z0 >= f.h || G.b === -1 || G.x1 < x - rr || G.x0 > x + rr || G.y1 < y - rr || G.y0 > y + rr || !rectPoly(R, G.pts)) continue;
+        if (rectPoly(O, G.pts) && polyDist(x, y, G.pts) >= polyDist(ox, oy, G.pts) - 1e-4) continue;
+        why = G.stair ? 'tangga' : G.leaf || G.door ? 'pintu' : furnPi.has(pi) ? 'perabot' : 'dinding';
+        return;
+      }
+    });
+    col.furnSolid(f, true);
+    if (why) return why;
+    for (const D of furnDoors) {
+      if (S.broken.has(D)) continue; // pintu jebol tidak berayun lagi
+      for (const a of sectors(D)) {
+        if (!rectPoly(R, a) || (rectPoly(O, a) && Math.hypot(x - D.x, y - D.y) >= Math.hypot(ox - D.x, oy - D.y) - 1e-4)) continue;
+        return 'ambang';
+      }
+    }
+    for (const a of agents) {
+      if (a === me || !a.alive || a.state !== 'ground' || Math.abs(a.pos.y) > 1) continue;
+      const ax = a.pos.x, ay = -a.pos.z, d = rectDist(R, ax, ay);
+      if (d > AGENT_R || (rectDist(O, ax, ay) <= AGENT_R && d >= rectDist(O, ax, ay) - 1e-4)) continue;
+      return 'orang';
+    }
+    return null;
+  }
+  // perabot geser yang dibidik: pemain berdiri di rumah (teras ikut), sinar datar searah pandang ≤ 1,35 m, tidak terhalang
+  // sekat / perabot lain (ruas badan → titik kena, poligon sasaran dimatikan)
+  function aimFurn() {
+    if (!HM || !canAct() || !barOpen() || me.pos.y > 0.5 || col.inBuilding(me.pos.x, -me.pos.z) !== HM.i) return null;
+    const x = me.pos.x, y = -me.pos.z, dx = Math.sin(player.st.yaw), dy = -Math.cos(player.st.yaw);
+    let best = null, bt = AIM_R;
+    for (const f of movable) { if (f.gone) continue; const t = rayRect(rectAt(RA, f, f.x, f.y, f.rot), x, y, dx, dy); if (t < bt) { bt = t; best = f; } }
+    if (!best) return null;
+    col.furnSolid(best, false);
+    const hid = col.crossed(x, y, x + dx * bt, y + dy * bt, 0);
+    col.furnSolid(best, true);
+    return hid ? null : best;
+  }
+  // pengganti perabot f di pose kini: rekaman perabot 3D sendiri (interiors.addFurn: pose asal f.p0 → model, warna, biji
+  // motif sama dengan aslinya), dibuat ulang tiap langkah; cadangan tanpa perabot 3D: kotak Lambert seukuran perabot
+  function repShow(f) {
+    const F = env.furniture;
+    if (rep) { F.hide(rep); rep = null; }
+    if (F && !F.disabled) {
+      const B = F.begin(HM);
+      if (B && env.interiors.addFurn(B, f, 0)) { rep = F.commit(B); F.show(rep); if (repBox) repBox.visible = false; return; }
+    }
+    if (!repBox) { repBox = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: '#8a6a45' })); repBox.name = 'ronda_perabot'; env.scene.add(repBox); }
+    repBox.visible = true;
+    repBox.scale.set(f.w, f.h, f.d);
+    repBox.position.set(f.x, f.h / 2, -f.y);
+    repBox.rotation.set(0, f.rot, 0);
+  }
+  function repHide() {
+    if (rep) { env.furniture.hide(rep); rep = null; }
+    if (repBox) repBox.visible = false;
+  }
+  // muka yang dipegang: normal luar paling berlawanan dengan arah pandang; n = normal ke dalam (arah dorong); pemain 0,4 m di
+  // depan muka, geser samping dijepit ke setengah panjang muka (tengah muka bila tempat itu terhalang) → null bila tak ada tempat
+  function gripAt(f) {
+    const vx = Math.sin(player.st.yaw), vy = -Math.cos(player.st.yaw), c = Math.cos(f.rot), s = Math.sin(f.rot), hw = f.w / 2, hd = hdOf(f);
+    let ox = c, oy = s, e = hw, L = hd, bd = c * vx + s * vy;
+    for (const [qx, qy, qe, qL] of [[-c, -s, hw, hd], [-s, c, hd, hw], [s, -c, hd, hw]]) { const d = qx * vx + qy * vy; if (d < bd) { bd = d; ox = qx; oy = qy; e = qe; L = qL; } }
+    const tx = -oy, ty = ox, cx = f.x + ox * e, cy = f.y + oy * e, mx = me.pos.x, my = -me.pos.z;
+    for (const lat of [Math.max(-L, Math.min(L, (mx - cx) * tx + (my - cy) * ty)), 0]) {
+      const px = cx + tx * lat + ox * GRIP, py = cy + ty * lat + oy * GRIP;
+      if (!col.blocked(px, py, 0.33) && !col.crossed(mx, my, px, py, 0)) return { nx: -ox, ny: -oy, px, py };
+    }
+    return null;
+  }
+  function grabStart(f) {
+    S.grab = { f, st: 'tahan', t: 0, x: me.pos.x, y: -me.pos.z, x0: f.x, y0: f.y, r0: f.rot, req: false, swap: false, why: null, whyT: 0, tokT: 0, seretT: 0, nx: 0, ny: 0, px: 0, py: 0 };
+  }
+  // pegangan selesai: perabot tinggal di pose kini. Sudah ditukar (req) → kembali digambar interior, pengganti dibuang saat
+  // pertukaran selesai; bergeser → nav dikosongkan di kotak lama ∪ baru + 1 m, bayangan diperbarui, masuk S.moved
+  function grabEnd(why) {
+    const g = S.grab;
+    if (!g) return;
+    S.grab = null;
+    if (ui) ui.hold(null);
+    if (why === 'luka') env.hud.toast(g.st === 'tahan' ? 'Memegang batal · kena serang' : 'Perabot lepas · kena serang');
+    else if (why === 'gerak') env.hud.toast('Memegang batal · jangan bergerak');
+    if (!g.req) return;
+    const f = g.f, moved = Math.hypot(f.x - g.x0, f.y - g.y0) > 0.01 || f.rot !== g.r0;
+    f.off = false;
+    env.interiors.refresh(HM.i, () => { if (!(S.grab && S.grab.f === f)) repHide(); if (moved) env.refreshShadows(me.pos); });
+    if (!moved) return;
+    const a = rectBox(f, g.x0, g.y0, g.r0), b = rectBox(f, f.x, f.y, f.rot);
+    bots.kit.nav.forget(Math.min(a[0], b[0]) - 1, Math.min(a[1], b[1]) - 1, Math.max(a[2], b[2]) + 1, Math.max(a[3], b[3]) + 1);
+    S.moved.add(f);
+    if (f.hp === undefined) f.hp = FURN[f.kind].hp;
+  }
+  function grabTick(dt, now) {
+    const g = S.grab;
+    if (!g) return;
+    const f = g.f, K = FURN[f.kind];
+    if (!canAct() || !barOpen()) { grabEnd('keadaan'); return; }
+    if (g.st === 'tahan') {
+      if (Math.hypot(me.pos.x - g.x, -me.pos.z - g.y) > BAR_MOVE) { grabEnd('gerak'); return; }
+      if (!holdF) { grabEnd('lepas'); return; } // ketukan pendek: tidak terjadi apa-apa (sebelum 0,25 dtk belum ada pertukaran)
+      g.t += dt;
+      if (ui) ui.hold('Memegang ' + K.name, g.t / GRAB_T);
+      if (g.t >= BAR_TAP && !g.req) { // ketukan tidak membangun ulang interior
+        g.req = true;
+        if (!f.p0) f.p0 = [f.x, f.y, f.rot];
+        f.off = true;
+        env.interiors.refresh(HM.i, () => { if (S.grab === g) { repShow(f); g.swap = true; } });
+      }
+      if (g.t < GRAB_T || !g.swap) return;
+      const q = gripAt(f);
+      if (!q) { cue('tolak'); env.hud.toast('Tidak ada tempat untuk memegang ' + K.name); grabEnd('tempat'); return; }
+      Object.assign(g, q, { st: 'pegang' });
+      if (ui) ui.hold(null);
+      me.pos.x = g.px; me.pos.z = -g.py; me.vel.set(0, 0);
+      return;
+    }
+    if (!holdF) { grabEnd('lepas'); return; }
+    if (Math.hypot(me.pos.x - g.px, -me.pos.z - g.py) > SHOVE) { grabEnd('terdorong'); return; }
+    if (Math.sin(player.st.yaw) * g.nx - Math.cos(player.st.yaw) * g.ny < Math.cos(LOOK_MAX)) { grabEnd('pandang'); return; }
+    if (now >= g.whyT) g.why = null;
+    const thr = player.input().throttle;
+    if (thr) {
+      const d = thr * K.v * Math.min(dt, 0.05), x = f.x + g.nx * d, y = f.y + g.ny * d, tx = g.px + g.nx * d, ty = g.py + g.ny * d;
+      let why = poseBad(f, x, y, f.rot, f.x, f.y, f.rot);
+      if (!why) { // langkah pemain: tarik ke dinding berhenti
+        col.furnSolid(f, false);
+        const r = col.step(g.px, g.py, tx, ty, 0.35, false, 0);
+        col.furnSolid(f, true);
+        if (Math.hypot(r.x - tx, r.y - ty) > 0.02) why = 'dinding';
+      }
+      if (why) {
+        g.why = why; g.whyT = now + 0.6;
+        if (now >= g.tokT) { g.tokT = now + TOK_T; sound('tok', f.x, f.y); }
+      } else {
+        f.x = x; f.y = y; col.moveFurn(f);
+        g.px = tx; g.py = ty;
+        S.pushM += Math.abs(d);
+        repShow(f);
+        if (now >= g.seretT) { g.seretT = now + SERET_T; sound('seret', f.x, f.y); }
+      }
+    }
+    me.pos.x = g.px; me.pos.z = -g.py; me.vel.set(0, 0);
+  }
+
   // ---------- penanda & pin (dipakai ulang tiap frame) ----------
   const postMark = { x: POST[0], y: POST[1], h: 2.6, text: 'Pos Ronda', c: 'obj', icon: 'chev', dist: 0 }, marks = [];
   const postPin = { x: POST[0], y: POST[1], color: '#D29F52', r: 5 };
@@ -544,6 +785,10 @@ function create(env) {
       revives0 = env.stat.revives;
       bots.setRules({ ...rules, freeze: true });
       homeDoors = col.doors.filter((D) => D.b === H.b && !D.bath);
+      HM = env.homes.get(H.b); HP0 = Float64Array.from(HM.pts.flat());
+      movable = HM.furn.filter((f) => FURN[f.kind] && f.pi !== undefined && !(HM.bath && HM.bath.fix && HM.bath.fix.includes(f))); // lantai dasar saja
+      for (const f of [...HM.furn, ...(HM.up ? HM.up.furn : [])]) if (f.pi !== undefined) { furnPi.add(f.pi); if (f.kind === 'counter') furnPi.add(f.pi + 1); } // + lemari gantung dapur
+      furnDoors = col.doors.filter((D) => D.b === H.b && Math.abs(D.z) < 0.5); // pintu rumah + kamar mandi lantai dasar
       addEventListener('keyup', onKeyUp); addEventListener('blur', onBlur);
       placeProp();
       intro = createIntro(INTRO, (n) => {
@@ -554,7 +799,7 @@ function create(env) {
         cue('mulai');
         startKent();
       });
-      ui.goal('Jaga Pos Ronda bersama regu · F di Pos Ronda = belanja');
+      ui.goal('Jaga Pos Ronda · tahan F di pintu = palang · tahan F di perabot = geser');
       M.hud(env.now());
     },
     tick(dt, now) {
@@ -586,6 +831,7 @@ function create(env) {
       if (live > 1) separate();
       growls(dt, now);
       holdTick(dt);
+      grabTick(dt, now);
       // kalah: tidak ada anggota regu yang berdiri
       if (S.state !== 'selesai' && !squad.some(standing)) end(false);
       if (shopOn && !nearPost()) setShop(false);
@@ -593,6 +839,7 @@ function create(env) {
     damage(t, amount, part, attacker, w) {
       if (S.state === 'siap' || S.state === 'selesai' || S.state === 'akhir') return 0;
       if (t === me && S.hold && amount > 0) holdEnd('luka');
+      if (t === me && S.grab && amount > 0) grabEnd('luka');
       if (attacker && attacker.z && w && w.def && w.def.short === 'Tinju') {
         amount = Z[attacker.z].hit * amount / FIST_DMG;
         sound('cakar', t.pos.x, -t.pos.z);
@@ -610,7 +857,7 @@ function create(env) {
       }
       if (t.isPlayer) {
         player.onDead();
-        setShop(false); holdEnd('keadaan'); holdF = false;
+        setShop(false); holdEnd('keadaan'); grabEnd('keadaan'); holdF = false;
         const m = squad.find((h) => !h.isPlayer && h.alive && h.state === 'ground');
         env.spectate(m || null);
       }
@@ -618,13 +865,16 @@ function create(env) {
     specList: () => squad,
     key(e) {
       if (e.code === 'KeyF' && !shopOn) { // tahan F di pintu rumah = palang; ketukan pendek tetap membuka pintu (holdTick)
-        if (S.hold) { holdF = true; return true; }
+        if (S.hold || S.grab) { holdF = true; return true; }
         if (e.repeat || !canAct() || !barOpen() || mateDownNear() || nearPost()) return false;
+        const f = aimFurn(); // perabot yang dibidik didahulukan dari palang (ganjal berdiri di dalam radius pintunya)
+        if (f) { holdF = true; grabStart(f); return true; }
         const D = meDoor();
         if (!holdable(D)) return false;
         holdF = true; holdStart(D);
         return true;
       }
+      if (S.grab && e.code === 'Space') return true; // memegang perabot: tidak melompat / melompati perabot
       if (!shopOn) return false;
       const d = /^Digit([1-7])$/.exec(e.code);
       if (d) { if (!e.repeat) buy(SHOP[+d[1] - 1]); return true; }
@@ -634,6 +884,7 @@ function create(env) {
     use() {
       if (S.state === 'siap' || S.state === 'selesai' || S.state === 'akhir') return false;
       for (const h of squad) if (h !== me && h.alive && h.down && Math.hypot(h.pos.x - me.pos.x, h.pos.z - me.pos.z) < 2.0) return false; // pulihkan dulu
+      if (S.grab) return true;
       if (shopOn) { setShop(false); return true; }
       if (nearPost()) { setShop(true); cue('beli'); return true; }
       const D = col.doorNear(me.pos.x, -me.pos.z, me.pos.y, 1.9);
@@ -645,6 +896,9 @@ function create(env) {
       if (!me.alive || me.down || S.state === 'siap') return null;
       for (const h of squad) if (h !== me && h.alive && h.down && Math.hypot(h.pos.x - me.pos.x, h.pos.z - me.pos.z) < 2.0) return null;
       if (nearPost()) return shopOn ? 'Tutup toko Pos Ronda' : 'Belanja di Pos Ronda · ' + S.pts + ' poin';
+      if (S.grab) return S.grab.st !== 'pegang' ? null : S.grab.why ? WHY[S.grab.why] : 'W dorong · S tarik · lepas F letakkan';
+      const af = aimFurn();
+      if (af) return 'Tahan F: geser ' + FURN[af.kind].name;
       const D = col.doorNear(me.pos.x, -me.pos.z, me.pos.y, 1.9);
       if (D && S.broken.has(D)) return 'Pintu rusak';
       if (D && S.bars.get(D) > 0) return 'Pintu dipalang · ' + Math.ceil(S.bars.get(D)) + ' HP palang';
@@ -652,7 +906,7 @@ function create(env) {
       if (barOpen() && holdable(D)) return S.barUsed.has(D) ? 'Buka pintu · sudah dipalang gelombang ini' : 'Buka pintu · tahan F: palang +' + BAR_HP + ' (' + BAR_COST + ' poin)';
       return null;
     },
-    lock: () => (S.state === 'siap' || S.state === 'selesai' || S.state === 'akhir' ? 3 : shopOn ? 2 : 0),
+    lock: () => (S.state === 'siap' || S.state === 'selesai' || S.state === 'akhir' || (S.grab && S.grab.st === 'pegang') ? 3 : shopOn ? 2 : 0),
     frame(cam) {
       marks.length = 0;
       const d = Math.hypot(POST[0] - cam.position.x, -POST[1] - cam.position.z);
