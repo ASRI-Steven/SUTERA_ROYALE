@@ -521,6 +521,8 @@ function create(env) {
   const postPin = { x: POST[0], y: POST[1], color: '#D29F52', r: 5 };
   const rules = {
     ...BOT_RULES,
+    // jatah pose bots.draw (anggaran 0,35 ms): anggota badan 25–60 m dipose tiap 2 frame, akar tetap bergeser tiap frame
+    pose1: 25, pose2: 60,
     // rekan: jelajah di sekitar rumah (titik jaga A.hot) bila tidak mengikuti pemain
     roam: (b) => { const p = A.hot[Math.random() * A.hot.length | 0]; return [p[0] + rnd(-2, 2), p[1] + rnd(-2, 2)]; },
     // Terjangkit (b.noDoor) di depan pintu tertutup: tidak membuka; mulai mendobrak (otak). Pintu jebol selalu terbuka.
