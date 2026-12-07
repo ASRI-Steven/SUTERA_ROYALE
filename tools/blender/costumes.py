@@ -423,12 +423,16 @@ def neck_cut(var, y0, y1, xmax):
 
 def skin_cut(var, boxes):
     """kulit di bawah pakaian di kotak (y0, y1, |x| ≤ xmax, z ≥ zmin) dibuang (pola neck_cut): sisa kulit yang tak terbuang cull_hidden
-    (terlihat lewat celah sempit antar-lapisan, mis. tepi atas overall ↔ kaus) memberi garis kulit 1–2 px saat berpose"""
+    (terlihat lewat celah sempit antar-lapisan, mis. tepi atas overall ↔ kaus) memberi garis kulit 1–2 px saat berpose. Elemen kelima
+    opsional = tupel tulang dominan (revisi G1 kostum bundel): face hanya dibuang bila tulang berbobot terbesar ketiga verteksnya ada di
+    tupel itu (kulit pinggul/paha di bawah celana dibuang tanpa memotong tangan yang menggantung di kotak yang sama)"""
     sk = next(p for p in var['parts'] if p['kind'] == 'skin')
     R = sk['rest']; n0 = len(sk['faces'])
+    dom = np.argmax(np.asarray(sk['ow'])[:, :len(BONES)], axis=1)
     def inside(f):
         q = R[f[:, 0]]
-        return any((q[:, 1] >= y0).all() and (q[:, 1] <= y1).all() and (np.abs(q[:, 0]) <= xm).all() and (q[:, 2] >= zm).all() for y0, y1, xm, zm in boxes)
+        return any((q[:, 1] >= b[0]).all() and (q[:, 1] <= b[1]).all() and (np.abs(q[:, 0]) <= b[2]).all() and (q[:, 2] >= b[3]).all()
+                   and (len(b) < 5 or all(BONES[k] in b[4] for k in dom[f[:, 0]])) for b in boxes)
     keep = [f for f in sk['faces'] if not inside(f)]
     pos, W, uv, faces, vi = C3.compact(sk['pos'], sk['W'], sk['uv'], keep)
     sk.update(pos=pos, W=W, uv=uv, faces=faces, rest=sk['rest'][vi], ow=sk['ow'][vi], slot=sk['slot'][vi])
