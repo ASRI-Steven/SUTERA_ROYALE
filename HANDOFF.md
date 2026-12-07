@@ -2504,7 +2504,40 @@ Chrome sungguhan, rAF asli, jendela uji di layar 120 Hz dpr 2 (2560×1318) = kon
 - **Asap laga BR 80 dtk dengan pengatur baru**: 0 galat, 0 kehilangan konteks. Pengatur turun ke Hemat ½ laju dalam 18 dtk, akhir
   29 FPS (mesin sibuk). Tembakan tidak diverifikasi kena.
 - **Keluaran**: `.wt/_shots/2026-12-04/tanpa-tunggu/hasil.txt` butir 6–8, `v3_laga_br_gov.json`.
-- **Berikutnya (perlu keputusan Jason)**: pengatur jangan menurunkan resolusi bila tidak menolong. Usulan: setelah turun satu
+- **Berikutnya — MENUNGGU STEVEN** (Jason, 4 Des: keputusan perilaku ini diserahkan ke Steven; jangan dikodekan dulu): pengatur
+  jangan menurunkan resolusi bila tidak menolong. Tiga pilihan: (1) usulan di bawah, (2) longgarkan ambang 10 % di ½ laju,
+  (3) biarkan. Usulan: setelah turun satu
   langkah, bila porsi telat tidak membaik, kembalikan langkah itu dan tahan (blokir turun) selama jeda berlipat; ½ laju tetap boleh.
-  Ulangi ukuran saat mesin tidak sibuk sebelum menilai FPS. Sisa lain tidak berubah dari §67 (Steven: gerbang M5, dua rancangan,
-  kostum bundel; Senjata C7b).
+  Ulangi ukuran saat mesin tidak sibuk sebelum menilai FPS. Sisa lain tidak berubah dari §67, semuanya juga menunggu Steven: gerbang M5
+  (renda 30 m, putih kill 5 Perak), dua rancangan §66, kostum bundel M4/M5, Senjata C7b (`arsip/senjata-c7`).
+- **Tidak ada lagi butir yang bisa dikerjakan tanpa menunggu Steven**, selain mengulang ukuran FPS saat mesin tidak sibuk dan
+  profil CPU di dalam `renderer.render`.
+
+## 69. Profil CPU lobi + ulang ukuran FPS (7 Des 2026, Jason + Claude, mesin Jason) — tanpa perubahan kode; main `65f648c`, cap `?v=202612041345`; lobi BUKAN beban CPU; kesimpulan §68 "resolusi tidak membantu" hanya berlaku saat mesin sibuk berat
+
+Menutup dua butir terakhir §68. **Cara uji berbeda**: ekstensi Claude in Chrome tidak tersambung, jadi dipakai Chrome sungguhan
+berjendela (bukan headless; aturan §60 tetap) dengan profil terpisah lewat CDP, rAF asli, GPU nyata; deteksi "jendela tertutup"
+dimatikan di Chrome uji. Beban mesin 4–8 (Spotlight setelah reboot): lebih ringan dari §68, **tidak diam**. **Angka ms kasar.**
+Layar hari ini: bawaan 1512×982 dpr 2 120 Hz; luar 2560×1440 dpr 1 144 Hz. Kondisi §66/§68 (2560 lebar pada dpr 2) **tidak ada
+hari ini** dan tidak diulang persis.
+
+- **Profil CPU lobi** (CDP Profiler 200 µs, 12 dtk per langkah): utas utama sibuk ±2,0 ms per frame di semua langkah dan kedua
+  layar, menganggur 71–77 %. `frame()` 1,6–1,8 ms: `renderer.render` 1,2–1,3 (per draw call `renderBufferDirect` 0,8, di dalamnya
+  `setProgram` 0,5; `projectObject` 0,25–0,29), `scene.updateMatrixWorld` 0,3–0,45. Tidak ada titik panas. Angka lama
+  "`renderer.render` ±8,4 ms" (§66) dan "16,6–20,8 ms" (§68) **tidak terulang** (hari ini median 1,1–1,4 ms); dugaan, tidak
+  dibuktikan: utas utama kelaparan CPU saat mesin sibuk dan/atau menunggu GPU di kanvas besar.
+- **Langkah dibekukan, laju penuh** (8 dtk, tiap langkah dua kali):
+  - 144 Hz dpr 1 (2560×1323): Tinggi 1,0 = 105 fps (36–37 % frame makan 2 refresh); Rendah 0,8 = 144 fps; Hemat 0,65 = 144 fps.
+    **Di sini menurunkan resolusi menolong** → sendat dari GPU/piksel, bukan CPU (berlawanan dengan §68).
+  - 120 Hz dpr 2 (1512×805): Ultra 1,25, Tinggi 1,0, Hemat 0,65 semuanya 120 fps, 0 % telat.
+- **Muat alami, pengatur hidup** (99,5 dtk, dua muat per layar): 144 Hz berakhir "72 FPS · Ultra · skala 1,00× · ½ laju layar"
+  (sama dengan §67), **tidak turun ke Hemat**. 120 Hz dpr 2 naik ke "120 FPS · Ultra · skala 1,50×" laju penuh; sekali turun satu
+  langkah lalu naik lagi saat beban mesin naik ke 8. Probe 4 sampel sekali → 60 Hz lalu dikoreksi ke 120 Hz (jalur cadangan bekerja).
+  Konsol: hanya 404 `/api/stream` dan favicon.
+- **Arti untuk keputusan pengatur (tetap MENUNGGU STEVEN, tidak dikodekan)**: bukti "resolusi tidak membantu" hanya ada saat mesin
+  sibuk berat. Usulan §68 tetap masuk akal sebagai pengaman untuk mesin yang kelaparan CPU, tetapi optimasi CPU lobi tidak perlu dikejar.
+- **Keluaran** (di luar git): `.wt/_shots/2026-12-07/tanpa-tunggu/` → `hasil.txt`, `L144.json`, `L120dpr2.json`, lima `*.cpuprofile`
+  (buka di DevTools > Performance), alat `alat/{prof-serve,prof-lobi,lihat}.mjs`.
+- **Tidak diuji**: 2560 lebar pada dpr 2; layar 72/60 Hz; laga (profil hanya lobi); mesin benar-benar diam; peramban lain; ponsel.
+- **Berikutnya**: semua sisa menunggu Steven (daftar §68). Tanpa menunggu, bila mau: profil yang sama di dalam laga BR/Ronda
+  (alat sudah ada), dan ulang di kondisi 2560 lebar dpr 2 bila layar itu tersedia lagi.
