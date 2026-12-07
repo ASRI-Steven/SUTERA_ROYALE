@@ -2562,3 +2562,22 @@ pemain kebal dan diam; alat uji memaksa `ctx.locked()` = true supaya game tidak 
   2560 lebar pada dpr 2; mesin benar-benar diam.
 - **Keluaran** (di luar git): `.wt/_shots/2026-12-07/tanpa-tunggu/hasil.txt` butir 5–7, `L*_laga_*.json` + `.cpuprofile`.
 - **Berikutnya**: semua sisa menunggu Steven (daftar §68). Tidak ada lagi butir tanpa-tunggu yang tercatat.
+
+## 71. Pengatur hidup di dalam laga + log restart 1 Des (7 Des 2026, ±10:20, Jason + Claude, mesin Jason) — tanpa perubahan kode; main `e291d58`, cap `?v=202612041345`
+
+Cara dan alat §69/§70 (`alat/prof-lobi.mjs matchgov`). Beban mesin 4–6. **Angka kasar.**
+
+- **Pengatur hidup di laga, 144 Hz dpr 1 (2560×1323), 100 dtk**: BR (98 bot di darat) dan Ronda gelombang 10 (51 Terjangkit dalam
+  60 m) berakhir sama: "72 FPS · Ultra · skala 1,00× · ½ laju layar", porsi telat 0,6 % / 1,7 %. Naik ke langkah 0 pada 20,6 dtk; coba
+  laju penuh pada ±31 dan ±95 dtk, kembali ½ laju dalam 1,5–2 dtk. **Tidak turun ke Hemat**, 0 galat.
+- **Catatan untuk keputusan pengatur (tetap MENUNGGU STEVEN, tidak dikodekan)**: di layar ini pengatur memilih Ultra 72 fps, padahal
+  skala 0,8 sanggup 144 fps (§69, §70). Itu akibat lantai laju penuh = "Tinggi" (`floor` di `main.js`): pilihan rancangan, bukan cacat.
+- **Restart mesin saat uji headless 1 Des (§60) — dari log sistem saja**: tidak ada laporan kernel panic. `ResetCounter` 10:40 dan
+  17:55 mencatat `btn_rst,finger_reset force_off` = dimatikan paksa lewat tombol daya; jadi mesin **membeku**, bukan restart sendiri
+  karena panic/GPU. Disk 96 % penuh (sisa 19 GB), RAM 16 GB, swap 3,0 dari 4,1 GB terpakai saat beban ringan; hari itu juga jalan
+  simulator iOS, Gradle, dartvm. **Dugaan, tidak terbukti**: kehabisan memori/swap. Aturan §60 (jangan uji headless di mesin ini)
+  **tidak dicabut**. **Jason memastikan (7 Des)**: tombol daya memang ditahan karena layar membeku. Sebab bekunya tetap belum
+  terbukti; kosongkan disk sebelum mencoba lagi.
+- **Keluaran** (di luar git): `.wt/_shots/2026-12-07/tanpa-tunggu/hasil.txt` butir 8–9, `L144_laga_{br,ronda}_pengatur.json`.
+- **Tidak diuji**: pengatur hidup di 120 Hz dpr 2 dan di laga dengan tembak-menembak; Gardu; Tarung Bebas; BR hujan/banjir.
+- **Berikutnya**: semua sisa menunggu Steven (daftar §68).
