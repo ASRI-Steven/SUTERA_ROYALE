@@ -2541,3 +2541,24 @@ hari ini** dan tidak diulang persis.
 - **Tidak diuji**: 2560 lebar pada dpr 2; layar 72/60 Hz; laga (profil hanya lobi); mesin benar-benar diam; peramban lain; ponsel.
 - **Berikutnya**: semua sisa menunggu Steven (daftar §68). Tanpa menunggu, bila mau: profil yang sama di dalam laga BR/Ronda
   (alat sudah ada), dan ulang di kondisi 2560 lebar dpr 2 bila layar itu tersedia lagi.
+
+## 70. Profil CPU di dalam laga BR + Ronda (7 Des 2026 siang, Jason + Claude, mesin Jason) — tanpa perubahan kode; main `cc563b7`, cap `?v=202612041345`; laga juga BUKAN beban CPU, sendat di 2560×1323 skala 1,0 berasal dari GPU
+
+Lanjutan §69, cara dan alat yang sama (Chrome berjendela lewat CDP, bukan headless; `alat/prof-lobi.mjs match`). Pengatur dibekukan,
+pemain kebal dan diam; alat uji memaksa `ctx.locked()` = true supaya game tidak terjeda. Beban mesin 4–7. **Angka ms kasar.**
+
+- **BR** (pemain di darat di Pasar Delapan, bot turun sampai 80–91 di darat): 144 Hz dpr 1 (2560×1323) Tinggi 1,0 = 119–131 fps,
+  Hemat 0,65 = 144 fps; 120 Hz dpr 2 (1512×805) = 120 fps di keduanya. CPU sibuk 3,7–3,9 ms per frame (menganggur 52–57 %):
+  `renderer.render` 1,2–1,5; `bots.update` 0,5–0,8; `scene.updateMatrixWorld` 0,5–0,6; `vehicles.update` 0,28; `bots.draw` 0,09–0,15.
+- **Ronda gelombang 10, pemain di arena, 51 Terjangkit dalam 60 m** (144 Hz dpr 1): Tinggi 1,0 = 92–94 fps (53–57 % frame makan
+  2 refresh); Hemat 0,65 = 144 fps. CPU sibuk 4,3 ms per frame (menganggur 61 %): `renderer.render` 1,4; **`bots.draw` 0,43**
+  (pose 0,29); `bots.update` 0,31; `M.tick` 0,12 (pemisah 0,11). `bots.draw` cocok dengan catatan lama 0,3–0,4 (batas 0,35), jadi
+  rancangan `anggaran-bots-draw.md` tetap relevan, tetapi yang menjatuhkan FPS di sini GPU, bukan 0,43 ms itu.
+- **Kesimpulan**: CPU utas utama 2–4,3 ms per frame dari anggaran 6,9 / 8,3 ms di semua kasus yang diukur (lobi, BR, Ronda).
+  Menurunkan skala render menolong di 2560×1323; di 1512×805 dpr 2 tidak diperlukan.
+- **Dibuang / hanya pembanding**: Ronda percobaan pertama terjeda (kunci mouse lepas); Ronda dengan pemain dipindah ke Pasar Delapan
+  (`bots.draw` 0,02 ms, Terjangkit di luar pandangan) tidak mewakili kasus berat.
+- **Tidak diuji**: Ronda di arena pada 120 Hz dpr 2; Gardu; Tarung Bebas; BR hujan/banjir; tembak-menembak; pengatur hidup di laga;
+  2560 lebar pada dpr 2; mesin benar-benar diam.
+- **Keluaran** (di luar git): `.wt/_shots/2026-12-07/tanpa-tunggu/hasil.txt` butir 5–7, `L*_laga_*.json` + `.cpuprofile`.
+- **Berikutnya**: semua sisa menunggu Steven (daftar §68). Tidak ada lagi butir tanpa-tunggu yang tercatat.
