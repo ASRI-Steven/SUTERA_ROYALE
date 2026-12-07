@@ -309,6 +309,7 @@ export function createBots(ctx, n = 50) {
     const b = ctx.makeAgent(NAMES[i % NAMES.length], false);
     b.i = i;
     b.rig = new Rig();
+    b.rig.post = (s, dt) => { if (b.poseFx) b.poseFx(b, s, dt); }; // mode: pose tambahan dari luar (mis. Terjangkit), di dalam Rig.pose sebelum updateWorld
     b.outfit = { shirt: pickA(SHIRTS), sleeve: pickA(SHIRTS), pants: pickA(PANTS), skin: pickA(SKINS), hair: pickA(HAIRS), shoes: '#1c1b22', gear: GEARC[0], pack: pickA(['#3a3d34', '#4a3f30', '#2e3440', '#5a4632']), trim: '#D29F52', inner: pickA(INNERS) };
     b.outfit.sleeve = b.outfit.shirt;
     b.trait = { aggr: Math.random(), acc: rnd(0.88, 1.12), patience: rnd(0.7, 1.35) };
@@ -2108,10 +2109,13 @@ export function createBots(ctx, n = 50) {
     // camera (opsional): kamera perspektif frame ini → LOD, buang yang di luar layar, dan jatah pose:
     // tiap frame untuk yang dekat (< 60 m setelah zoom) & terlihat, tiap 3 frame < 150 m, tiap 6 frame di atasnya;
     // yang di luar layar (> 30 m), tersembunyi, atau sudah lama mati tidak dipose (baris matriksnya hanya digeser).
+    // Mode arena (RULES): pose1/pose2 = pita tiap 2 frame di antaranya (bawaan 60/60 = tanpa pita, perilaku BR).
     draw(dt, now, cam, camera) {
       drawN++;
       crowd.begin(camera);
+      const poseOff = RULES.poseOff ?? 1; // mode arena: yang di luar layar < 30 m (hanya bayangan) paling sering tiap poseOff frame
       const zoomK = camera && camera.isPerspectiveCamera ? Math.tan(camera.fov * Math.PI / 360) / 0.7 : 1;
+      const pose1 = RULES.pose1 ?? 60, pose2 = RULES.pose2 ?? 60;
       for (let bi = 0; bi < bots.length; bi++) {
         const b = bots[bi], driving = b.state === 'drive';
         const visible = b.state !== 'plane' && !(b.state === 'dead' && b.goneAt && now > b.goneAt) && !(driving && b.hideInVehicle);
@@ -2121,13 +2125,13 @@ export function createBots(ctx, n = 50) {
         }
         b.drawn = true;
         const dx = b.pos.x - cam.x, dy = b.pos.y - cam.y, dz = b.pos.z - cam.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz), de = d * zoomK;
-        const every = de < 60 || (driving && de < 300) ? 1 : de < 150 ? 3 : 6;
+        const every = de < pose1 || (driving && de < 300) ? 1 : de < pose2 ? 2 : de < 150 ? 3 : 6;
         b.ai.poseT += dt;
         if (!b.alive) b.deadT = (b.deadT || 0) + dt; else b.deadT = 0;
         const sc = b.look ? b.look.scale : 1;
         const rx = b.pos.x, rz = b.pos.z, ry = driving ? (b.sitY || 0) + 0.93 * (1 - sc) : b.pos.y; // duduk: pinggul tetap di jok walau badan diskala
         const inF = d < 4 || crowd.inView(rx, ry, rz);
-        const posed = !b.posed || ((inF || d < 30) && b.deadT < 3 && (drawN + b.i) % every === 0);
+        const posed = !b.posed || ((inF || d < 30) && b.deadT < 3 && (drawN + b.i) % (inF ? every : Math.max(every, poseOff)) === 0);
         if (posed) {
           const pdt = Math.min(b.ai.poseT, 0.25);
           b.ai.poseT = 0;
@@ -2178,8 +2182,7 @@ export function createBots(ctx, n = 50) {
           p.steer = driving && b.ai.veh ? b.ai.veh.steerN || 0 : 0;
           b.rig.root.position.set(rx, ry, rz);
           b.rig.root.rotation.set(0, b.yaw, driving ? b.sitRoll || 0 : 0);
-          b.rig.pose(p, pdt);
-          if (b.poseFx) { b.poseFx(b, p, pdt); b.rig.updateWorld(); } // mode: pose tambahan dari luar (mis. Terjangkit)
+          b.rig.pose(p, pdt); // termasuk b.poseFx lewat kait b.rig.post
         }
         const w = b.cur >= 0 && b.weapons[b.cur];
         crowd.put(b.i, b.rig, rx, ry, rz, d, posed, inF, w && b.alive && !b.down && (!driving || (b.ai.mode === 'ride' && b.ai.losOk)) ? w.kind : null, b.helmet, b.vest, !b.noPack, b.longHair);

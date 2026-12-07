@@ -981,6 +981,7 @@ function create(env) {
       if (S.bars.get(D) > 0 || S.plugs.has(D)) return false;
       return col.setDoor(D, true, null, now, b);
     },
+    poseOff: 3, // jatah pose bots.draw: bot di luar layar < 30 m (hanya untuk bayangan) dipose tiap 3 frame
   };
 
   const M = {

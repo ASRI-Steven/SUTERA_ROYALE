@@ -257,7 +257,7 @@ export class Rig {
   pose(s, dt) {
     this.b.armL.position.z = 0; // bahu kiri maju hanya selama IK senjata (lihat bawah)
     this.b.armR.position.z = 0; // bahu kanan maju hanya selama memegang senapan berpopor (RSH_FWD, RREACH)
-    if ((s.freefall || s.chute) && poseAir(this, s, dt, true)) return this.updateWorld(); // pose udara penuh: tanpa pose dasar
+    if ((s.freefall || s.chute) && poseAir(this, s, dt, true)) { if (this.post) this.post(s, dt); return this.updateWorld(); } // pose udara penuh: tanpa pose dasar
     const b = this.b, m = this.m;
     _kdt = dt;
     this.t += dt;
@@ -629,6 +629,7 @@ export class Rig {
     if ((s.freefall || s.chute || s.landT >= 0 || (this.A && this.A.on)) && poseAir(this, s, dt, false) && th !== 0) {
       b.neck.quaternion.multiply(_qn.setFromAxisAngle(_Y, 0.5 * th)); // campuran pose udara menulis leher mutlak: putaran serong tetap ikut
     }
+    if (this.post) this.post(s, dt); // kait pasca-pose (bots.js: pose tambahan mode) sebelum matriks dunia → satu updateWorld
     this.updateWorld();
   }
   // Matriks dunia semua tulang (induk → anak) tanpa penelusuran umum three.js. Anak non-tulang (mesh perlengkapan pada
