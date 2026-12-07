@@ -2113,6 +2113,7 @@ export function createBots(ctx, n = 50) {
     draw(dt, now, cam, camera) {
       drawN++;
       crowd.begin(camera);
+      const poseOff = RULES.poseOff ?? 1; // mode arena: yang di luar layar < 30 m (hanya bayangan) paling sering tiap poseOff frame
       const zoomK = camera && camera.isPerspectiveCamera ? Math.tan(camera.fov * Math.PI / 360) / 0.7 : 1;
       const pose1 = RULES.pose1 ?? 60, pose2 = RULES.pose2 ?? 60;
       for (let bi = 0; bi < bots.length; bi++) {
@@ -2130,7 +2131,7 @@ export function createBots(ctx, n = 50) {
         const sc = b.look ? b.look.scale : 1;
         const rx = b.pos.x, rz = b.pos.z, ry = driving ? (b.sitY || 0) + 0.93 * (1 - sc) : b.pos.y; // duduk: pinggul tetap di jok walau badan diskala
         const inF = d < 4 || crowd.inView(rx, ry, rz);
-        const posed = !b.posed || ((inF || d < 30) && b.deadT < 3 && (drawN + b.i) % every === 0);
+        const posed = !b.posed || ((inF || d < 30) && b.deadT < 3 && (drawN + b.i) % (inF ? every : Math.max(every, poseOff)) === 0);
         if (posed) {
           const pdt = Math.min(b.ai.poseT, 0.25);
           b.ai.poseT = 0;
