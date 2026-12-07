@@ -309,6 +309,7 @@ export function createBots(ctx, n = 50) {
     const b = ctx.makeAgent(NAMES[i % NAMES.length], false);
     b.i = i;
     b.rig = new Rig();
+    b.rig.post = (s, dt) => { if (b.poseFx) b.poseFx(b, s, dt); }; // mode: pose tambahan dari luar (mis. Terjangkit), di dalam Rig.pose sebelum updateWorld
     b.outfit = { shirt: pickA(SHIRTS), sleeve: pickA(SHIRTS), pants: pickA(PANTS), skin: pickA(SKINS), hair: pickA(HAIRS), shoes: '#1c1b22', gear: GEARC[0], pack: pickA(['#3a3d34', '#4a3f30', '#2e3440', '#5a4632']), trim: '#D29F52', inner: pickA(INNERS) };
     b.outfit.sleeve = b.outfit.shirt;
     b.trait = { aggr: Math.random(), acc: rnd(0.88, 1.12), patience: rnd(0.7, 1.35) };
@@ -2178,8 +2179,7 @@ export function createBots(ctx, n = 50) {
           p.steer = driving && b.ai.veh ? b.ai.veh.steerN || 0 : 0;
           b.rig.root.position.set(rx, ry, rz);
           b.rig.root.rotation.set(0, b.yaw, driving ? b.sitRoll || 0 : 0);
-          b.rig.pose(p, pdt);
-          if (b.poseFx) { b.poseFx(b, p, pdt); b.rig.updateWorld(); } // mode: pose tambahan dari luar (mis. Terjangkit)
+          b.rig.pose(p, pdt); // termasuk b.poseFx lewat kait b.rig.post
         }
         const w = b.cur >= 0 && b.weapons[b.cur];
         crowd.put(b.i, b.rig, rx, ry, rz, d, posed, inF, w && b.alive && !b.down && (!driving || (b.ai.mode === 'ride' && b.ai.losOk)) ? w.kind : null, b.helmet, b.vest, !b.noPack, b.longHair);
