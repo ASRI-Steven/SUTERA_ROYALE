@@ -81,6 +81,8 @@ export const CHAR_SKINS = [
   // ---- Kostum bundel Skin v2 (rancangan 2026-12-04): kostum bermodel; fx 0 = cadangan palet polos, lengan orang pertama polos ----
   C('char_maung', 'Pendekar Maung', 'epik', 'satwa', 'Iket hitam berpita loreng, pangsi hitam berlengan gulung, kain loreng maung terselempang di bahu kiri dan melilit pinggul, golok bersarung di pinggang belakang.', 0,
     { shirt: '#15161a', sleeve: '#15161a', pants: '#3a2012', glove: '#c68c66', cuff: '#dd5f14', inner: '#e3b23a', gear: '#3a2416', pack: '#dd5f14' }, { costume: true, spring: true }),
+  C('char_angklung', 'Mang Angklung', 'epik', 'panggung', 'Dudukuy cetok anyam, kampret putih tanpa kerah berompi hijau, komprang hitam bersarung kotak hijau tua bergaris kuning, dan pikulan tiga angklung bambu yang berayun di punggung.', 0,
+    { shirt: '#eef0f2', sleeve: '#eef0f2', pants: '#14161a', glove: '#c68c66', cuff: '#d9c24a', inner: '#5c8f2f', gear: '#e0c878', pack: '#d9c24a' }, { costume: true, spring: true }),
 ];
 
 // ---------- Senjata ----------

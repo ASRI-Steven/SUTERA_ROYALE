@@ -116,7 +116,9 @@ def _out(ctx, alb, rough, metal=0.0, h=None, use_src_normal=True):
 
 
 # ---------- kain polos ----------
-def cloth(ctx, col='#333333', col2=None, rough=0.9, k=0.6, grain=0.08, weave=0.0, seed=0):
+def cloth(ctx, col='#333333', col2=None, rough=0.9, k=0.6, grain=0.08, weave=0.0, seed=0, manset=None, siku=0):
+    """kain polos. manset = lebar (m) manset di ujung lengan baju; siku = jumlah lipatan di lekuk siku (revisi G1c A7, kampret Angklung:
+    lengan tidak "sosis"): garis bayang + undak di normal, dari bobot lengan (ctx['arm']) dan tinggi pose diam, tanpa geometri"""
     P = ctx['P']
     c = lin(col)
     f = fbm(P, 9.0, 3, seed)
@@ -128,6 +130,31 @@ def cloth(ctx, col='#333333', col2=None, rough=0.9, k=0.6, grain=0.08, weave=0.0
     if weave > 0:
         a, y = wrap_coords(ctx)
         h = 0.00025 * (np.sin(a * 2 * math.pi / weave) * np.sin(y * 2 * math.pi / weave))
+    if manset is not None or siku:
+        h = np.zeros(len(P)) if h is None else h
+        gl = np.zeros(len(P))
+        for sg in (1, -1):
+            s = (ctx['arm'] > 0.5) & (P[:, 0] * sg > 0.12)
+            if s.sum() < 50:
+                continue
+            ye, yt = np.percentile(P[s, 1], 0.5), np.percentile(P[s, 1], 99.5)
+            d = P[:, 1] - ye
+            if manset is not None:   # manset: undak 0,6 mm, garis bayang di tepi atas, jahitan putus-putus 4 mm di atas ujung
+                h = h + np.where(s & (d < manset), 0.0006, 0.0)
+                gl = np.maximum(gl, s * sstep(0.0022, 0.0006, np.abs(d - manset)) * 0.45)
+                gl = np.maximum(gl, s * sstep(0.0012, 0.0004, np.abs(d - 0.004)) * (np.sin(np.arctan2(P[:, 0] - sg * 0.2, P[:, 2]) * 38) > 0.2) * 0.12)
+            if siku:   # lipatan siku: garis melengkung di sisi depan-dalam lekuk siku
+                ys = ye + 0.46 * (yt - ye)
+                mid = s & (np.abs(P[:, 1] - ys) < 0.03)
+                cx = float(np.median(P[mid, 0])) if mid.sum() > 8 else sg * 0.2
+                u = np.clip((P[:, 0] - cx) / 0.04, -1, 1)
+                dep = sstep(0.0, 0.45, ctx['N'][:, 2])
+                for kk in range(siku):
+                    yk = ys + (kk - (siku - 1) / 2) * 0.014 + 0.007 * u * u
+                    ln = s * dep * sstep(0.0024, 0.0007, np.abs(P[:, 1] - yk)) * (1 - 0.3 * kk / max(siku - 1, 1))
+                    gl = np.maximum(gl, ln * 0.32)
+                    h = h - 0.0005 * ln
+        alb = alb * (1 - gl)[:, None]
     return _out(ctx, alb, rough + 0.06 * (f - 0.5), 0.0, h)
 
 
@@ -578,14 +605,19 @@ def ikat(ctx, nila='#1d2a5a', karat='#a3401f', krem='#e8d9b5', period=0.07, lunt
 
 
 # ---------- Kostum bundel Skin v2 (rancangan 2026-12-04, revisi G1 2026-12-07) ----------
-def lurik(ctx, col='#ead9b8', col2='#3a2416', period=0.022, duty=0.3, rough=0.88, grain=0.08, seed=0):
-    """kain lurik: garis melintang menurut tinggi (stagen, balut): lajur gelap selebar duty × period, tepi lembut + serat"""
+def lurik(ctx, col='#ead9b8', col2='#3a2416', period=0.022, duty=0.3, rough=0.88, grain=0.08, seed=0, arah='y', kelim=None):
+    """kain lurik: garis melintang menurut tinggi (stagen, balut): lajur gelap selebar duty × period, tepi lembut + serat.
+    arah='keliling' (rompi Angklung): garis tegak menurut busur keliling badan (wrap_coords); period 2π·0,17/n menyambung di punggung.
+    kelim = (y, kali): kain di bawah tinggi y (m, pose ikat) dikali `kali` → lajur kelim lebih gelap, tepi 3 mm (revisi G1c)"""
     P = ctx['P']; n = len(P)
     f = fbm(P, 9.0, 3, seed)
-    d = np.abs(((P[:, 1] / period) % 1.0) - 0.5) * 2
+    u = wrap_coords(ctx)[0] if arah == 'keliling' else P[:, 1]
+    d = np.abs(((u / period) % 1.0) - 0.5) * 2
     t = 1 - sstep(duty - 0.06, duty + 0.06, d)
     alb = mix(np.tile(lin(col), (n, 1)), np.tile(lin(col2), (n, 1)), t)
     alb = alb * (1 - grain + 2 * grain * f)[:, None] * shade(ctx, 0.5)[:, None]
+    if kelim is not None:
+        alb = alb * (1 - (1 - kelim[1]) * sstep(kelim[0] + 0.0015, kelim[0] - 0.0015, P[:, 1]))[:, None]
     return _out(ctx, alb, rough + 0.06 * (f - 0.5), 0.0)
 
 
@@ -756,11 +788,44 @@ def kotak_sarung(ctx, badan='#3f7a34', lajur='#d9c24a', garis='#17301c', cell=0.
     return _out(ctx, alb, rough + 0.04 * (f - 0.5), 0.0, 0.0002 * wv, use_src_normal=False)
 
 
-def rambut(ctx, col='#17120f', kilap='#6a5a4c', coords=None, rough=0.5, seed=0):
+def kotak_garis(ctx, dasar='#24452a', garis=(('#d9c24a', 0.0, 0.005), ('#e6dcb4', 0.011, 0.0028), ('#e6dcb4', -0.011, 0.0028)), cell=0.055,
+                coords=None, rough=0.86, kali=1.0, seed=0):
+    """sarung kotak bergaris (Mang Angklung revisi G1c A3, buatan): dasar `dasar`, garis tipis (warna, letak dari tengah sel m, lebar m) di
+    lungsin DAN pakan tiap `cell` m; tenunan: warna = rata-rata benang lungsin & pakan (garis × dasar = setengah nada, garis × garis = nada
+    penuh, seperti kain kotak tenun), kepar halus di normal; kali = pengali albedo (gulungan pinggang lebih gelap). coords(ctx) → (a, y) m
+    (bawaan uv bagian buatan)."""
+    P = ctx['P']; n = len(P)
+    u, v = coords(ctx) if coords else (ctx['uv'][:, 0], ctx['uv'][:, 1])
+
+    def benang(s):
+        d = ((s / cell + 0.5) % 1.0 - 0.5) * cell
+        c = np.tile(lin(dasar), (n, 1))
+        for col, pos, w in garis:
+            c = mix(c, np.tile(lin(col), (n, 1)), sstep(w / 2 + 0.0007, w / 2 - 0.0007, np.abs(d - pos)))
+        return c
+    tw = 0.5 + 0.5 * np.sin((u + v) * 2 * math.pi / 0.0026)
+    alb = benang(u) * (0.5 + 0.08 * (tw - 0.5))[:, None] + benang(v) * (0.5 - 0.08 * (tw - 0.5))[:, None]
+    f = fbm(P, 18.0, 2, seed)
+    alb = alb * kali * (0.92 + 0.12 * f)[:, None] * (0.55 + 0.45 * ctx['ao'])[:, None]
+    return _out(ctx, alb, rough + 0.04 * (f - 0.5), 0.0, 0.00012 * tw, use_src_normal=False)
+
+def rambut(ctx, col='#17120f', kilap='#6a5a4c', coords=None, rough=0.5, seed=0, gelap=None):
     """rambut cangkang (buatan): helai halus sepanjang arah jatuh (coords → (u keliling 0..1, v ubun-ubun → tepi 0..1)), pita kilap lebar
-    di sepertiga atas (lebih licin), ujung helai di tepi sedikit lebih terang"""
+    di sepertiga atas (lebih licin), ujung helai di tepi sedikit lebih terang. gelap = warna helai gelap (revisi G1c A1): matte TANPA pita
+    kilap, gumpal helai 1–1,5 cm (dasar `col`, helai gelap, sorot helai `kilap`), alur helai timbul di normal; G1c-2: sorot helai lebih
+    rapat dan terang (pada potongan kecil rambut G1c terbaca gumpalan/helm), ujung helai di tepi tengkuk sedikit terang, jalinan ±1,3 cm
+    terang-gelap (×0,7–1,3) dan AO lebih ringan supaya helai tetap terbaca di bawah bayangan dudukuy"""
     P = ctx['P']; n = len(P)
     u, v = coords(ctx) if coords else (ctx['q'][:, 0], ctx['q'][:, 1])
+    if gelap is not None:
+        hs = fbm(np.stack([u * 150.0, v * 5.0, np.zeros(n)], axis=1), 1.0, 3, seed)          # helai ±4 mm
+        hg = fbm(np.stack([u * 48.0, v * 2.2, np.zeros(n)], axis=1), 1.0, 2, seed + 3)        # gumpal ±1,2 cm
+        alb = mix(np.tile(lin(col), (n, 1)), np.tile(lin(gelap), (n, 1)), np.clip(sstep(0.52, 0.3, hs) * 0.6 + sstep(0.5, 0.3, hg) * 0.3, 0, 1))
+        alb = mix(alb, np.tile(lin(kilap), (n, 1)), sstep(0.46, 0.6, hs) * sstep(0.22, 0.45, hg) * 0.9)
+        alb = mix(alb, np.tile(lin(kilap), (n, 1)) * 0.85, sstep(0.82, 0.97, v) * 0.35)
+        hk = fbm(np.stack([u * 22.0, v * 1.2, np.zeros(n)], axis=1), 1.0, 2, seed + 5)         # jalinan ±1,3 cm: terbaca pada skala kecil
+        alb = alb * (0.7 + 0.6 * sstep(0.3, 0.7, hk))[:, None] * (0.75 + 0.25 * ctx['ao'])[:, None]
+        return _out(ctx, alb, rough + 0.05 * (hs - 0.5), 0.0, 0.0005 * hs + 0.0004 * hg, use_src_normal=False)
     hl = fbm(np.stack([u * 420.0, v * 7.0, np.zeros(n)], axis=1), 1.0, 3, seed)
     hl2 = fbm(np.stack([u * 140.0, v * 3.0, np.zeros(n)], axis=1), 1.0, 2, seed + 3)
     band = sstep(0.16, 0.3, v) * sstep(0.52, 0.36, v) * (0.6 + 0.4 * hl2)
@@ -774,4 +839,5 @@ def rambut(ctx, col='#17120f', kilap='#6a5a4c', coords=None, rough=0.5, seed=0):
 MATS = dict(ijuk=ijuk, bunga=bunga, cloth=cloth, ripstop=ripstop, knit=knit, leather=leather, nylon=nylon, flat=flat, gold=gold, steel=steel,
             batik_parang=batik_parang, feather=feather, satin=satin, wood=wood, kembang8=kembang8, poleng=poleng, topeng=topeng,
             digicam=digicam, fleece=fleece, rubber=rubber, neoprene=neoprene, loreng_organik=loreng_organik, goni=goni, daun=daun, ikat=ikat,
-            lurik=lurik, anyam=anyam, bambu=bambu, loreng_tumpal=loreng_tumpal, kotak_sarung=kotak_sarung, rambut=rambut)
+            lurik=lurik, anyam=anyam, bambu=bambu, loreng_tumpal=loreng_tumpal, kotak_sarung=kotak_sarung, rambut=rambut,
+            kotak_garis=kotak_garis)
