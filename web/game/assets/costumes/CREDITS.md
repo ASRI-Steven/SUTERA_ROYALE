@@ -15,12 +15,13 @@ plate carrier, NVG) adalah buatan sendiri (`tools/blender/costume_parts.py`, `co
 | male_casualsuit01 | MakeHuman community | CC0 | http://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip | char_batik, char_malam, char_ondel |
 | male_casualsuit02 | MakeHuman community | CC0 | http://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip | char_kabut |
 | male_casualsuit04 | MakeHuman community | CC0 | http://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip | char_rimba |
-| male_casualsuit06 | MakeHuman community | CC0 | http://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip | char_tenun |
+| male_casualsuit06 | MakeHuman community | CC0 | http://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip | char_maung, char_tenun |
 | male_elegantsuit01 | MakeHuman community | CC0 | http://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip | char_merahputih |
 | male_worksuit01 | MakeHuman community | CC0 | http://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip | char_gurun |
 | matcreator_mc-bodysuit-2021 | MakeHuman community | CC0 | http://files.makehumancommunity.org/asset_packs/suits02/suits02_cc0.zip | char_garuda |
 | matcreator_mc-scifi-armor_helios | MakeHuman community | CC0 | http://files.makehumancommunity.org/asset_packs/suits02/suits02_cc0.zip | char_garuda |
 | matcreator_mc-skinsuit_2022 | MakeHuman community | CC0 | http://files.makehumancommunity.org/asset_packs/suits02/suits02_cc0.zip | char_samudra |
+| rehmanpolanski_viking_pants | Rehman Polanski | CC0 | http://files.makehumancommunity.org/asset_packs/suits02/suits02_cc0.zip | char_maung |
 | shoes01 | MakeHuman community | CC0 | http://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip | char_merahputih, char_ondel |
 | shoes02 | MakeHuman community | CC0 | http://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip | char_kabut |
 | shoes03 | MakeHuman community | CC0 | http://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip | char_gurun, char_malam, char_rimba |
