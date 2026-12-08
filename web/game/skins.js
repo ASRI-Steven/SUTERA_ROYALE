@@ -78,6 +78,9 @@ export const CHAR_SKINS = [
     { shirt: '#0b0a0c', sleeve: '#0b0a0c', pants: '#0b0a0c', glove: '#0b0a0c', cuff: '#d6a446', inner: '#f1ede4', gear: '#141218', pack: '#0b0a0c' }, { aura: { style: 1, c1: '#0fbf9a', c2: '#ffb830' } }),
   C('char_reaktor', 'Reaktor Sutera', 'legendaris', 'neo', 'Zirah keramik putih & grafit dengan kanal energi biru yang mengalir, inti dada berdenyut, dan aura plasma.', CHAR_FX.reaktor,
     { shirt: '#e6eaee', sleeve: '#e6eaee', pants: '#1c1f25', glove: '#1c1f25', cuff: '#9fe9ff', inner: '#20242c', gear: '#e6eaee', pack: '#1c1f25' }, { aura: { style: 2, c1: '#1fb8ff', c2: '#dffbff' }, cuffGlow: '#33d6ff' }),
+  // ---- Kostum bundel Skin v2 (rancangan 2026-12-04): kostum bermodel; fx 0 = cadangan palet polos, lengan orang pertama polos ----
+  C('char_maung', 'Pendekar Maung', 'epik', 'satwa', 'Iket hitam berpita loreng, pangsi hitam berlengan gulung, kain loreng maung terselempang di bahu kiri dan melilit pinggul, golok bersarung di pinggang belakang.', 0,
+    { shirt: '#15161a', sleeve: '#15161a', pants: '#3a2012', glove: '#c68c66', cuff: '#dd5f14', inner: '#e3b23a', gear: '#3a2416', pack: '#dd5f14' }, { costume: true, spring: true }),
 ];
 
 // ---------- Senjata ----------
@@ -218,7 +221,7 @@ export function skinFeatures(s) {
   } else {
     if (s.costume) f.push(['model', 'Kostum bermodel']);
     if (s.costume && s.spring) f.push(['spring', 'Kain & rumbai bergerak']); // ringkasan costume.json (spring) di katalog
-    if (RARITY[s.rarity].rank >= 2 || s.fx === CHAR_FX.samudra) f.push(['anim', 'Pola beranimasi']);
+    if ((RARITY[s.rarity].rank >= 2 && s.fx) || s.fx === CHAR_FX.samudra) f.push(['anim', 'Pola beranimasi']);
     if (s.cuffGlow) f.push(['glow', 'Manset menyala']);
     if (s.aura) f.push(['aura', 'Aura api / energi beranimasi']);
     const b = bundleOf(s.id); if (b) f.push(['set', 'Bagian dari ' + b.name]);
