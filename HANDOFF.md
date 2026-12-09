@@ -2642,3 +2642,51 @@ keputusan Steven; bila Steven menilai lain saat mencoba, butir itu dibuka lagi. 
   13. Setelah tiga alur mesin Steven masuk main: Ronda Malam jadi senja memakai kendali langit cuaca §60 (Hemat boleh tetap
       siang bila langit tidak bisa diatur).
 - **Catatan**: `/api/complaints` dan `/api/stream` masih tanpa otentikasi (§57); wajib ditutup sebelum BFF dipasang di server.
+
+## 75. Antrean §72 butir 1–9 (9 Des 2026, ±12:50, Jason + Claude, mesin Jason) — cap `?v=202612091250`; nomor §73–§74 dibiarkan untuk catatan mesin Steven (§72)
+
+Sembilan butir pertama antrean §72 dikerjakan berurutan, satu commit per butir + satu commit cap/HANDOFF. Berkas yang diminta
+dihindari (`ronda.js`, `bots.js`, `web/map/*`, `weapons.js`, akhir `CHAR_SKINS`, dua kalimat bundel `lobby.js`) tidak disentuh.
+Uji: Chrome sungguhan berjendela lewat CDP (bukan headless, §60), layar 120 Hz dpr 2 (1512×805), beban mesin 6–8. Alat dan
+potret: `.wt/_shots/2026-12-09/antrean/` (di luar git). 0 galat konsol di semua uji (404 `/api/stream`, `/api/game/live` =
+server uji tanpa BFF). Batal per butir: `git revert <commit>`.
+
+1. **Tarung Bebas** (`modes/ui.js`, `modes/dm.js`, `modes/modes.css`, `lobby.js`): `createModeUi(hud, { solo })` → kotak KILL,
+   panel regu, penanda rekan disembunyikan (kill pemain sudah ada di bilah atas). Subjudul merek lobi: "Alam Sutera · <nama
+   mode>"; BR = "mode solo" / "mode regu" menurut jumlah anggota. Tim, Gardu, Ronda, BR: HUD tidak berubah (diuji).
+2. **Tarung Tim** (`modes/dm.js`): cincin kaki per petarung selain pemain, satu `InstancedMesh` (1 draw call): cincin tanah +
+   pita tegak 22 cm yang memudar ke atas, membesar dengan jarak (×1–2,5). Ungu `#7B5CFF`, jingga `#FF7A1A`. Potret 20 m dan
+   40 m: kedua warna terbaca. Uji kedalaman hidup (tidak tembus dinding).
+3. **Kill di senjata** (`fxlib.js`): siluet gebyok Jepara 12 → 5,6 cm dan kapal Phinisi 14 → 5,6 cm, 1,5 → 0,9 dtk (etalase
+   ×1,35 seperti lainnya). Potret orang pertama 0,68 dtk: efek di atas senjata, tengah layar bebas; 1,18 dtk: sudah hilang.
+   Daun ukir / layar 8–10 cm di sepanjang receiver tidak diubah (tidak diminta).
+4. **Perak kill 5** (`skins.js`): putihnya berasal dari selubung aditif kill ke-3+ (`weapons.js`) yang memakai warna tema
+   `#dfe6ee`, bukan dari shader badan. Tema boleh memberi `shell` (Perak `#46566e`); `setSkinFx` memakai `th.shell || th.color`.
+   Metrik 3 Des ditemukan lagi: kuadran kanan-bawah (x ≥ 56 %, y ≥ 50 %), rata kanal > 235. Hemat frame 10: **13,8 → 3,2 %**
+   (sasaran ≤ 5 %), frame 45: 7,3 → 1,3 %; Ultra 1,5 % (potret Ultra telat, ±320 ms). Pola kawat tetap terbaca.
+5. **Kilat** (`rainfx.js`): eksposur puncak ×2,76 → ≤ ×1,39, cahaya langit ×3,75 → ≤ ×1,88. Ultra, badai, puncak kilatan:
+   rata-rata layar 200 → 155–159 (tenang 129), piksel > 200: **52,5 → 6–7 %**. Kilat masih terlihat jelas.
+6. **Pesan pembuka hujan** (`floodui.js`): memakai spanduk kecil yang sama dengan "Air naik" (kanan atas, 213×44 px).
+7. **Gardu** (`modes/gardu.js`):
+   - Rekan lobi masuk regu pemain (panel regu + penanda rekan HUD lama; penanda mode hanya untuk bot pengisi, kecuali tanda
+     "Pengacau" di atas rekan pembawa). Akibat: pikiran BR membuat rekan regu mengekor pemain. Itu dibatasi: mengawal hanya
+     selama Pengacau masih dibawa dan pemain hidup; selain itu pemimpin regu dilepas selama berpikir dan rekan menuju tujuan
+     mode. Diuji: pemain diam → rekan 10–14 m (mengawal); pemain gugur → rekan memungut Pengacau dan berangkat ke gardu.
+   - Cincin gardu + pita tegak 0,55 m dalam geometri yang sama (tetap 1 draw call); dari 40 m terbaca sebagai pita emas.
+   - **Spanduk "Mulai!" menumpuk di lapisan gugur: tidak terulang.** Log 100 ms dua ronde (pemain gugur di ronde 1): spanduk
+     200–313 px, lapisan gugur/bersiap 675–790 px, tidak pernah tampil bersamaan dengan "Mulai!". Tidak ada kode yang diubah;
+     butuh contoh kasus (ukuran jendela, ronde, keadaan pemain).
+8. **Tirai arena** (`zone.js`, `modes/core.js`): kait `uBand` (rentang pudar + alfa) di shader dinding zona; bawaan = dinding
+   BR, rumus sama. `setupArena`: pekat sampai 2,5 m, habis pada 9 m, alfa 0,26 → langit dan lantai atas tidak lagi tertutup.
+   Catatan ukur: dasar dinding di y −50 (bukan −30).
+9. **Hemat saat hujan** (`main.js`, `flood.js`): tanpa pasca-proses + hujan → kubah langit dan piringan matahari
+   disembunyikan, latar = kabut kelabu per intensitas (`#b4b9c0` / `#a0a5ad` / `#868b94`), kilat mencerahkannya 30 %;
+   `flood.mute(true)` menggeser lumpur 60 % ke kelabu. Tepi danau L 1,5: air RGB 108/87/56 → 97/90/80, langit 75/80/91 →
+   160/165/173 (Ultra: 145/149/157). Kembali ke kubah begitu tingkat naik. Pantulan air masih memakai tekstur kubah.
+
+- **Belum dikerjakan**: butir 10 (badan Perak dan Layang), 11 (ekor layangan dipanggang ke sel), 12 (penyetelan M4, alur
+  terpisah), 13 (menunggu tiga alur mesin Steven).
+- **Belum diuji**: ponsel; layar 144 Hz dpr 1; cincin kaki dan tirai di Hemat; Gardu sebagai Penjaga dengan rekan regu;
+  hujan gerimis dan badai di Hemat (hanya "hujan"); laga penuh oleh manusia. Ukuran kinerja tidak diambil (beban mesin 6–8).
+- **Gabung dengan `uji` mesin Steven**: cap di `royale.html` pasti bentrok (ambil yang terbaru lalu naikkan); `skins.js`
+  berubah di baris `gun_perak` dan `setSkinFx`, bukan di akhir `CHAR_SKINS`.
