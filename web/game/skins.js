@@ -384,6 +384,15 @@ export function applyEquipped(char, vm, base = DEFAULT_OUTFIT) {
   if (vm && vm.compile && R0) { try { vm.compile(R0, warmRT()); } catch (e) { console.warn('Kompilasi shader skin gagal:', e.message); } }
   if (char && char.aura && SCENE && CAM) compileSkinAsync(char.root, CAM, SCENE); // selubung aura: siap sebelum orang ketiga pertama (terjun)
 }
+// Menonton orang pertama (game/player.js): view-model memakai pakaian yang ditonton. o = palet pakaian bot (tanpa sarung
+// tangan → warna kulit, manset = lengan); senjata tampilan pabrik tanpa efek skin (bot tidak punya skin senjata).
+// Kembali ke skin pemain: applyEquipped(null, vm, base).
+export function wearVm(vm, o) {
+  setVmArms({ sleeve: o.sleeve || o.shirt, glove: o.glove || o.skin, cuff: o.cuff || o.sleeve || o.shirt });
+  for (const g of vm.gunRoots()) applyGunSkin(g, null);
+  if (SFX) SFX.setThemes(null);
+  setSkinFx(null);
+}
 let RTW = null;
 const warmRT = () => RTW || (RTW = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: true }));
 // Kompilasi shader obj di latar (KHR_parallel_shader_compile) dengan parameter program jalur render-ke-target (sama dengan
