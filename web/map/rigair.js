@@ -129,7 +129,7 @@ export function poseAir(rig, s, dt, pre) {
   // bobot overlay: masuk/keluar halus (pose dasar Rig.pose mengambil alih di darat)
   if (lt >= 0) {
     if (A.lt < 0) { A.w0 = A.on ? A.w : 0; A.lk = s.landKind | 0; for (let i = 0; i < 36; i++) A.OF[i] = O[i]; } // menyentuh tanah
-    A.w = A.lk === 2 ? landRollW(lt) : A.w0 * (1 - sstep(0, 0.35, lt));
+    A.w = A.lk === 2 ? landRollW(lt) : Math.min(0.999, A.w0 * (1 - sstep(0, 0.35, lt))); // < 1: lewat jalur campur supaya D (kaki) ikut sejak frame pertama
   } else A.w += ((air ? 1 : 0) - A.w) * (1 - Math.exp(-dt * (air ? 5 : 7)));
   A.lt = lt;
   if (!air && lt < 0 && A.w < 0.003) { // mati: leher & tangan dinolkan sekali, pegas direset
@@ -141,7 +141,7 @@ export function poseAir(rig, s, dt, pre) {
   D.fill(0);
   if (air) {
     if (chute) poseChute(A, s, dt, at); else poseFall(A, s, dt, at);
-  } else if (lt >= 0) poseLand(A, lt); // di darat (bobot memudar): pose udara terakhir tetap di O, dicampur ke pose dasar
+  } else if (lt >= 0) poseLand(A, lt, b); // di darat (bobot memudar): pose udara terakhir tetap di O, dicampur ke pose dasar
   write(b, A.w);
   return true;
 }
@@ -307,7 +307,16 @@ function poseChute(A, s, dt, at) {
 // 0,3–0,55); lari kecil = siklus jalan pose dasar karena sisa laju (player.js). 2 berguling: meringkuk (0–0,32) sambil
 // mulai salto ke depan di tanah (0,1–0,95) → bangkit (bobot → 0 sampai 1,35).
 function landRollW(lt) { return 1 - sstep(0.95, 1.35, lt); }
-function poseLand(A, lt) {
+// Kaki dua tulang (paha 0,43 m, betis 0,42 m; makeBones): pergelangan di (y, z) relatif sendi paha (y atas, z maju)
+// → out = [putaran paha, tekuk lutut] (rad, rotation.x rig.js), lutut menekuk ke depan.
+export function legIK(y, z, out) {
+  const r2 = y * y + z * z, r = Math.max(1e-4, Math.sqrt(r2));
+  out[0] = -(Math.atan2(z, -y) + Math.acos(clamp((r2 + 0.0085) / (0.86 * r), -1, 1)));
+  out[1] = PI - Math.acos(clamp((0.3613 - r2) / 0.3612, -1, 1));
+  return out;
+}
+const _lk = [0, 0];
+function poseLand(A, lt, b) {
   const k = A.lk;
   if (k === 2) {
     // meringkuk 0,32 dtk (dulu 0,2: paha 12,9 rad/dtk + badan diam dulu baru berputar = menyentak) dan salto sudah mulai
@@ -328,9 +337,22 @@ function poseLand(A, lt) {
   }
   const K = k === 0 ? 0.8 : 0.45, c = K * sstep(0, 0.18, lt) * (1 - sstep(0.3, 0.55, lt)) * (1 - sstep(LAND_DUR[k] - 0.2, LAND_DUR[k], lt));
   D[1] = -0.40 * c; D[6] = 0.30 * c;
+  const w = A.w, h = b.hips.rotation.x, p = h + (O[3] - h) * w, d = 0.40 * c;
   for (let s = 0; s < 2; s++) {
     const sd = s === 0 ? 1 : -1, o = s === 0 ? OL : OR;
-    D[o + 5] = -0.95 * c; D[o + 7] = 1.75 * c; D[o + 8] = -0.64 * c;
+    const th = s === 0 ? b.thighL : b.thighR, sh = s === 0 ? b.shinL : b.shinR, ft = s === 0 ? b.footL : b.footR;
+    // kaki campuran pose dasar ↔ pose udara terakhir (sebelum D) → dilipat (IK) sebesar turunnya pinggul d: pergelangan tetap
+    // di tempatnya (0,12·d maju); telapak tetap pada sudut dunianya, kecuali dari payung: jari yang menjulur langsung rata
+    // begitu menyentuh tanah, baru mengikuti langkah pose dasar setelah serapan selesai (0,3–0,55 dtk)
+    const t = th.rotation.x + (O[o + 5] - th.rotation.x) * w, kk = sh.rotation.x + (O[o + 7] - sh.rotation.x) * w, f = ft.rotation.x + (O[o + 8] - ft.rotation.x) * w;
+    const fw = A.ct >= 0 ? (h + th.rotation.x + sh.rotation.x + ft.rotation.x) * sstep(0.3, 0.55, lt) : p + t + kk + f;
+    let T = t, Kn = kk;
+    if (d > 1e-4) {
+      const a1 = p + t, a2 = a1 + kk;
+      legIK(1.015 * d - 0.43 * Math.cos(a1) - 0.42 * Math.cos(a2), 0.12 * d - 0.43 * Math.sin(a1) - 0.42 * Math.sin(a2), _lk); // +1,5%: lihat Rig.pose
+      T = _lk[0] - p; Kn = _lk[1];
+    }
+    D[o + 5] = T - t; D[o + 7] = Kn - kk; D[o + 8] = fw - p - T - Kn - f;
     if (k === 0) { D[o] = -0.6 * c; D[o + 1] = 0.35 * c * sd; D[o + 2] = -0.5 * c; } // serap: lengan ke depan
     else D[o + 1] = 0.5 * sstep(0, 0.15, lt) * (1 - sstep(0.15, LAND_DUR[1], lt)) * sd; // lari kecil: lengan terbuka menjaga keseimbangan
   }
