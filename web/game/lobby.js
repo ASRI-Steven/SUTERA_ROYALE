@@ -455,7 +455,7 @@ export function createLobby(o) {
     const act = setOn(b) ? `<span class="lb-tag ok big">${ic('check')}Sedang dipakai</span>` : !price ? `<button type="button" class="lb-btn gold" data-equipset="${b.id}">Pakai keduanya</button>`
       : lack > 0 ? `<button type="button" class="lb-btn" disabled>${ic('lock')}Kurang ${fmt(lack)} koin</button>` : `<button type="button" class="lb-btn gold" data-buyset="${b.id}">${coin}Beli bundel · ${fmt(price)}</button>`;
     return `<div class="lb-detail r-${top.rarity}" style="--rc:${r.color}"><div class="lb-detail-m"><span class="lb-rar">Bundel · ${esc(collectionOf(gs).name)}</span><h3>${esc(b.name)}</h3>
-      <p>Skin senjata dan skin karakter yang serasi. Harga bundel = jumlah harga barang yang belum kamu miliki. Pakai keduanya: finisher kill naik satu tingkat.</p>
+      <p>Skin senjata dan skin karakter yang serasi. Harga bundel = jumlah harga barang yang belum kamu miliki.${gs.th.fx && !gs.th.fx.lite ? ' Pakai keduanya: finisher kill naik satu tingkat.' : ''}</p>
       <div class="lb-bd-l">${row(gs, 'weapon')}${row(cs, 'character')}</div></div><div class="lb-detail-a">${act}</div></div>`;
   }
 
@@ -483,7 +483,7 @@ export function createLobby(o) {
       const list = shopTab === 'gun' ? GUN_SKINS : CHAR_SKINS;
       if (!list.some((s) => s.id === selSkin)) selSkin = (list.find((s) => !owns(s.id) && s.rarity === 'legendaris') || list.find((s) => !owns(s.id)) || list[0]).id;
       return `${tabs}
-        <p class="lb-foot">${shopTab === 'gun' ? 'Skin senjata berlaku untuk semua senjatamu. Epik & legendaris: animasi, suara tembakan sendiri, pelacak berwarna, dan efek kill.' : 'Skin karakter dipakai di lobi, pertandingan, dan lengan orang pertama. Epik & legendaris: pola beranimasi; legendaris dengan aura.'}</p>
+        <p class="lb-foot">${shopTab === 'gun' ? 'Skin senjata berlaku untuk semua senjatamu. Epik & legendaris: animasi, suara tembakan sendiri, pelacak berwarna, dan efek kill.' : 'Skin karakter dipakai di lobi dan pertandingan. Kostum bermodel punya bentuk sendiri; sebagian dengan kain dan rumbai yang bergerak.'}</p>
         ${byCollection(list, 'shop')}
         ${skinDetail(selSkin)}`;
     },
