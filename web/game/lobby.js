@@ -349,7 +349,7 @@ export function createLobby(o) {
   menu.innerHTML = `
     <div class="lb-shade" aria-hidden="true"></div>
     <header class="lb-top">
-      <div class="lb-brand"><b>Sutera Royale</b><span>Alam Sutera · mode regu</span></div>
+      <div class="lb-brand"><b>Sutera Royale</b><span data-brandsub>Alam Sutera · mode regu</span></div>
       <div class="lb-top-r">
         <button class="lb-chip lb-coins" type="button" data-go="toko" title="Koin Sutera · dipakai di Toko">${coin}<b data-coins>${fmt(profile.coins)}</b><span>Koin Sutera</span></button>
         <button class="lb-chip lb-name" type="button" data-act="rename" title="Ganti nama">${ic('user')}<b data-name>${esc(profile.name)}</b>${ic('pencil', 'lb-i-s')}</button>
@@ -562,6 +562,7 @@ export function createLobby(o) {
     const mi = o.modeInfo ? o.modeInfo(mode, n) : null; // mode arena: nama, keterangan, teks tombol; BR (null) = teks lama
     $('[data-modeb]').textContent = mi ? mi.name : n === 1 ? 'Solo' : 'Regu · ' + n + ' orang';
     $('[data-modee]').textContent = mi ? mi.sub : (n === 4 ? 25 : 26) + ' regu · 100 petarung';
+    $('[data-brandsub]').textContent = 'Alam Sutera · ' + (mi ? mi.name : n === 1 ? 'mode solo' : 'mode regu');
     $('[data-startsub]').textContent = mi ? mi.start : n === 1 ? 'Terjun sendirian' : 'Terjun bersama regu';
     $('.lb-mode').dataset.mode = mode;
     drawWx();

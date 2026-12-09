@@ -4,6 +4,7 @@
 .m-ui { position: absolute; inset: 0; pointer-events: none; --ta: #b6aaff; --tb: #ffb072; --tf: #ffb4a8; }
 .g-hud.m-arena .h-top { top: 4.75em; } /* kompas, arah & nama tempat turun di bawah bilah skor */
 .g-hud.m-arena .h-spec { display: none; } /* menonton penyingkir: lapisan muncul lagi menggantikan bilah tonton */
+.g-hud.m-solo .h-squad, .g-hud.m-solo .h-mates { display: none; } /* Tarung Bebas: tidak ada regu */
 .g-hud.m-dead .h-dock, .g-hud.m-dead .h-prompt, .g-hud.m-dead .h-act, .g-hud.m-dead .h-hide { display: none; }
 
 /* ---------- bilah atas: skor kiri · waktu · skor kanan ---------- */

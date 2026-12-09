@@ -46,7 +46,7 @@ const TPL = SPRITE + `
 <div class="m-board" data-m="board" hidden></div>
 <div class="m-shop" data-m="shop" hidden></div>`;
 
-export function createModeUi(hud) {
+export function createModeUi(hud, opt = {}) { // opt.solo: mode tanpa regu (Tarung Bebas) → kotak KILL, panel regu & penanda rekan BR disembunyikan
   const H = hud.el.hud, root = document.createElement('div');
   if (!document.querySelector('link[data-modes-css]')) {
     root.style.visibility = 'hidden';
@@ -56,6 +56,7 @@ export function createModeUi(hud) {
     document.head.appendChild(l);
   }
   H.classList.add('m-arena');
+  if (opt.solo) { H.classList.add('m-solo'); hud.el.killBox.hidden = true; } // kill pemain sudah ada di bilah skor atas
   hud.el.zone.hidden = hud.el.aliveBox.hidden = hud.el.sqBox.hidden = true; // zona, jumlah tersisa & regu: tidak berlaku di arena
   root.className = 'm-ui';
   root.innerHTML = TPL;

@@ -157,7 +157,7 @@ function create(env, id) {
   const M = {
     id, downs: false, crates: false, leave: true, botDmg: BOT_DMG,
     start() {
-      ui = createModeUi(env.hud);
+      ui = createModeUi(env.hud, { solo: !tim });
       setupArena(env, A);
       lineup();
       for (const a of fighters) deaths.set(a, 0);
