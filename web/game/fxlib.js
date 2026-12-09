@@ -924,13 +924,14 @@ function make({ scene, camera }) {
       gunRun(L, R, cell.layar, qn(5, 3), 0.08, pal.phinisi, P.wave, 0.7, 0.13, 1.3, 0.5, 0, 0.1, 0);
       pop(L, R.muzzle, cell.ombak, 0.06 * (R.show ? 1.4 : 1), pal.laut, 2.0, 0.3, P.bloom, 0.55, ZERO, 2);
     },
-    // kill di senjata: layar tumbuh berurutan sepanjang receiver; ≥ 3: 7 layar + cap tali di moncong; ≥ 5: + siluet phinisi 14 cm
+    // kill di senjata: layar tumbuh berurutan sepanjang receiver; ≥ 3: 7 layar + cap tali di moncong; ≥ 5: + siluet phinisi 5,6 cm selama 0,9 dtk
+    // (14 cm / 1,5 dtk menutup tengah layar orang pertama; ukuran & lama mengikuti layangan)
     killGun(L, R, tier, head) {
       if (R.ads > 0.5) { spray(L, R, R.muzzle, cell.layar, 2, 0.06, 1.2, 1.8, pal.phinisi, P.flip, 0.45, 1.3); return; }
       const k = R.show ? 1.35 : 1, N = qn((tier >= 1 ? 7 : 5) + (head && tier < 1 ? 1 : 0), 4);
       gunRun(L, R, cell.layar, N, (0.07 + 0.015 * tier) * k, pal.phinisi, P.grow, 0.95, 0.07, 1.3, 0.5, 0, 0, 0.01);
       if (tier >= 1) gunStamp(L, R, R.muzzle, cell.tali, 0.07 * k, pal.phinisi, 1.6, 0.6, 0.3, 0.1, P.ring);
-      if (tier >= 2) { const p = v3.copy(R.top).addScaledVector(R.a, 0.02); L.emit(p.x, p.y, p.z, R.b.x, R.b.y, R.b.z, R.a.x, R.a.y, R.a.z, 0, (R.show ? 0.19 : 0.14), 1, P.hero, L.rand(), pal.phinisi, 1.5, 1, 0, cell.phinisi, 1.5, 0.15); }
+      if (tier >= 2) { const p = v3.copy(R.top).addScaledVector(R.a, 0.02); L.emit(p.x, p.y, p.z, R.b.x, R.b.y, R.b.z, R.a.x, R.a.y, R.a.z, 0, (R.show ? 0.076 : 0.056), 1, P.hero, L.rand(), pal.phinisi, 1.5, 1, 0, cell.phinisi, 0.9, 0.15); }
       pop(L, R.muzzle, cell.ombak, 0.06 * k, pal.laut, 2.0, 0.35, P.bloom, 0.05, ZERO, 2);
     },
     // "Layar Terkembang" (2,2 dtk): riak + 8 ombak tumbuh melingkar r 1,3 m; phinisi 3,2 m × dk tumbuh 0,5 m di belakang korban
@@ -1175,14 +1176,14 @@ function make({ scene, camera }) {
       spray(L, R, R.muzzle, cell.serutan, 1, 0.04 * k, 0.8, 1.3, pal.jepara, P.flip, 0.5, 1.2, 1, 0.3, 0.6);
     },
     // kill di senjata: 3/5/5 daun ukir 8–11 cm tumbuh berurutan pegangan → moncong, tiap daun melepas 1 serutan; ≥ 3: cincin lilin di
-    // moncong; ≥ 5: gebyok 12 cm berdiri di atas receiver. ADS: 2 serutan ke samping moncong
+    // moncong; ≥ 5: gebyok 5,6 cm selama 0,9 dtk berdiri di atas receiver (12 cm / 1,5 dtk menutup tengah layar). ADS: 2 serutan ke samping moncong
     killGun(L, R, tier) {
       if (R.ads > 0.5) { spray(L, R, R.muzzle, cell.serutan, 2, 0.035, 1.0, 1.6, pal.jepara, P.flip, 0.45, 1.2, 1); return; }
       const k = R.show ? 1.35 : 1, N = qn([3, 5, 5][tier], 3);
       gunRun(L, R, cell.ukir, N, (0.08 + 0.015 * tier) * k, pal.jepara, P.grow, 0.95, 0.07, 1.3, 0.5, 0, 0, 0.01);
       gunShed(L, R.top, cell.serutan, N, 0.03 * k, 0, 0.3, 0, 0.25, P.flip, 0.6, 1.2, 0.15, pal.jepara, 1, 0.07);
       if (tier >= 1) pop(L, R.muzzle, cell.cincin, 0.08 * k, pal.lilin, 1.8, 0.5, P.ring, 0.1);
-      if (tier >= 2) { const p = v3.copy(R.top).addScaledVector(R.a, 0.02); L.emit(p.x, p.y, p.z, R.b.x, R.b.y, R.b.z, R.a.x, R.a.y, R.a.z, 0, R.show ? 0.16 : 0.12, 1, P.hero, L.rand(), pal.jepara, 1.4, 1, 0, cell.gebyok, 1.5, 0.15); }
+      if (tier >= 2) { const p = v3.copy(R.top).addScaledVector(R.a, 0.02); L.emit(p.x, p.y, p.z, R.b.x, R.b.y, R.b.z, R.a.x, R.a.y, R.a.z, 0, R.show ? 0.076 : 0.056, 1, P.hero, L.rand(), pal.jepara, 1.4, 1, 0, cell.gebyok, 0.9, 0.15); }
     },
     // "Gebyok Mekar" (2,0 dtk): cincin lilin r 0,3 → 1,6 m; t 0,08 gebyok 3,0 m × dk tumbuh 0,5 m di belakang korban (hero; korban di
     // lubang pintu); t 0,35 lima daun ukir 1,0–1,4 m × dk tumbuh dari kaki & mahkota gerbang condong keluar (sedikit & lebar: bukan
