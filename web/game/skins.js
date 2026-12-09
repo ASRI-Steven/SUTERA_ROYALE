@@ -155,7 +155,7 @@ export const GUN_SKINS = [
   G('gun_jepara', 'Ukir Jepara', 'epik', 'kriya', 'Jati tua berukir sulur-daun yang timbul, celah ukiran gelap, kilap lilin hanya di puncak relief; gagang sonokeling beralur. Tembakan berketuk pahat; kill ditutup gerbang kayu berukir yang tumbuh di belakang lawan.', GUN_FX.jepara,
     { tracer: [7.5, 5.2, 2.4], flash: [7.2, 5, 2.4], flame: { style: 'glint', c1: '#e8a63c', c2: '#fff6d8' }, glow: true, voice: 'pahat', emblem: 'jepara', color: '#a06a30', color2: '#ffd98a', fx: { id: 'jepara' } }),
   G('gun_perak', 'Perak Filigri', 'epik', 'kriya', 'Hitam oksidasi berhias kawat filigri perak yang timbul: sulur bergulung selang-seling dan butir granulasi di tiap simpul. Tembakan berdenting kawat; kill ditutup bunga renda perak berlubang yang mekar di belakang lawan.', GUN_FX.perak,
-    { coat: true, tracer: [6.5, 7.2, 8.5], flash: [6.5, 7, 8], flame: { style: 'glint', c1: '#a8c8f0', c2: '#ffffff' }, glow: true, voice: 'perak', emblem: 'perak', color: '#dfe6ee', color2: '#23272e', fx: { id: 'perak' } }),
+    { coat: true, tracer: [6.5, 7.2, 8.5], flash: [6.5, 7, 8], flame: { style: 'glint', c1: '#a8c8f0', c2: '#ffffff' }, glow: true, voice: 'perak', emblem: 'perak', color: '#dfe6ee', color2: '#23272e', shell: '#46566e', fx: { id: 'perak' } }), // shell: warna tema hampir putih memutihkan seluruh badan senjata pada kill ke-5
   G('gun_layang', 'Layang-layang', 'epik', 'panggung', 'Kain layangan merah, kuning, dan biru dalam panel miring berjahit putih, berbilah bambu di punggung senjata. Tembakan berdengung seperti busur layangan; kill menerbangkan layangan berekor tinggi ke langit.', GUN_FX.layang,
     { tracer: [8, 5.6, 1.6], flash: [8, 5.4, 2], flame: { style: 'glint', c1: '#ffc83a', c2: '#fff3b0' }, glow: true, voice: 'sendaren', emblem: 'layang', color: '#e8372c', color2: '#1f5fd0', fx: { id: 'layang' } }),
 ];
@@ -370,7 +370,8 @@ export function applyEquipped(char, vm, base = DEFAULT_OUTFIT) {
   // efek berbentuk (Skin v2, game/fxlib.js): tema, lapisan di adegan senjata, kait selongsong & kejadian cabut/periksa
   const shaped = !!(SFX && th.fx && SFX.has(th.fx));
   if (SFX) { SFX.setThemes(gs); if (vm && vm.scene) SFX.attachVm(vm); }
-  setSkinFx({ tracer: th.tracer || null, flash: th.flash || null, flame: th.flame || null, glow: !!th.glow, killAnim: !!th.killAnim, color: th.color || null,
+  setSkinFx({ tracer: th.tracer || null, flash: th.flash || null, flame: th.flame || null, glow: !!th.glow, killAnim: !!th.killAnim, color: th.shell || th.color || null, // color = warna selubung kill ke-3+ (weapons.js); th.shell menggantikan warna tema bila tema terlalu terang
+   
     cue: th.voice || shaped ? (ev) => { if (th.voice && !(shaped && ev === 'reload' && SFX.level > 0)) audio.skinCue(ev); if (shaped) SFX.event(null, ev); } : null, // 'reload': tema berbentuk punya bunyi keluar/masuk/kokang sendiri
     hook: shaped ? SFX.hook : null, brass: shaped ? SFX.brass() : null });
   audio.setShotVoice(th.voice || null);
