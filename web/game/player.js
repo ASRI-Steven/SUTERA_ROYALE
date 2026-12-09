@@ -1116,14 +1116,16 @@ export function createPlayer(ctx) {
     if (L) {
       if (ix || iz || !L.alive || (L.state !== 'fall' && L.state !== 'chute')) { me.follow = null; st.folOff = null; if (ix || iz) hud.toast('Lepas dari ' + L.name + ' · kendali sendiri'); }
       else {
-        const sn = Math.sin(L.yaw), cs = Math.cos(L.yaw), x0 = me.pos.x, z0 = me.pos.z;
+        const sn = Math.sin(L.yaw), cs = Math.cos(L.yaw), x0 = me.pos.x, z0 = me.pos.z, y0 = me.pos.y;
         if (!st.folOff) st.folOff = new THREE.Vector3().subVectors(me.pos, L.pos);
         // slot di belakang-kiri pemimpin + goyangan formasi pelan (sama seperti rekan bot, bots.js allyAir)
         const wt = st.airT, ws = 3.5 + 0.5 * Math.sin(0.7 * wt), wa = -5 + 0.4 * Math.sin(0.5 * wt), ox = st.folOff.x, oz = st.folOff.z;
         folT.set(sn * wa + cs * ws, 1.2 + 0.3 * Math.sin(0.9 * wt), cs * wa - sn * ws);
         st.folOff.lerp(folT, 1 - Math.exp(-dt * 1.5));
-        me.pos.copy(L.pos).add(st.folOff);
-        if (me.pos.y < 0.5) me.pos.y = 0.5;
+        airMove(L.pos.x + st.folOff.x, L.pos.z + st.folOff.z, y0); // tertahan gedung: slot formasi menyusul posisi sebenarnya
+        st.folOff.x = me.pos.x - L.pos.x; st.folOff.z = me.pos.z - L.pos.z;
+        me.pos.y = Math.max(0.5, L.pos.y + st.folOff.y);
+        if (airLand(y0)) { me.follow = null; st.folOff = null; return; } // turun ke atap: mendarat sendiri
         if (dt > 0) {
           me.vel.set((me.pos.x - x0) / dt, (me.pos.z - z0) / dt);
           st.aSide = clamp(((st.folOff.x - ox) * -cs + (st.folOff.z - oz) * sn) / dt / 6, -1, 1); // bergeser menyamping di formasi → badan miring
@@ -1162,14 +1164,32 @@ export function createPlayer(ctx) {
       me.vel.x = dx / d * hs;
       me.vel.y = dz / d * hs;
     }
-    const nx = me.pos.x + me.vel.x * dt, nz = me.pos.z + me.vel.y * dt;
-    if (ctx.inArea(nx, -nz) || !ctx.inArea(me.pos.x, -me.pos.z)) { me.pos.x = nx; me.pos.z = nz; }
-    const y0 = me.pos.y;
+    const nx = me.pos.x + me.vel.x * dt, nz = me.pos.z + me.vel.y * dt, y0 = me.pos.y;
+    if (ctx.inArea(nx, -nz) || !ctx.inArea(me.pos.x, -me.pos.z)) {
+      const px = me.pos.x, pz = me.pos.z;
+      airMove(nx, nz, y0);
+      if (dt > 0 && (me.pos.x !== nx || me.pos.z !== nz)) me.vel.set((me.pos.x - px) / dt, (me.pos.z - pz) / dt); // menabrak dinding: laju tinggal yang searah dinding
+    }
     me.pos.y -= vs * dt;
     if (Math.hypot(me.vel.x, me.vel.y) > 2) me.yaw = Math.atan2(me.vel.x, me.vel.y) || st.yaw;
     else { const d = Math.atan2(Math.sin(st.yaw - me.yaw), Math.cos(st.yaw - me.yaw)); me.yaw += d * (1 - Math.exp(-dt * 4)); } // nyaris diam (direm): badan menghadap arah kamera
     audio.airWind(chuteOn ? 0.18 : clamp(Math.hypot(Math.hypot(me.vel.x, me.vel.y), vs) / 60, 0, 1.2), chuteOn ? 0 : Math.max(dive, iz > 0 ? 0.45 : 0)); // desis/deru angin
-    const rf = y0 < 260 && col.roofAt ? col.roofAt(me.pos.x, -me.pos.z, y0) : 0; // atap terbuka (menara, kanopi): mendarat di atasnya
+    airLand(y0);
+  }
+  // Gerak datar di udara ke (nx, nz) dunia dengan kaki setinggi ay: dinding/sisi gedung yang lebih tinggi dari kaki menahan
+  // badan dan badan meluncur di sepanjangnya (col.step yang sama dengan di darat). Hanya bila posisi sekarang dan berikutnya
+  // sama-sama di dalam kawasan: di luar kawasan badan didorong ke tengah tanpa tabrakan (tidak terkunci di luar).
+  function airMove(nx, nz, ay) {
+    const x0 = me.pos.x, y0 = -me.pos.z;
+    if (ctx.inArea(x0, y0) && ctx.inArea(nx, -nz)) { const r = col.step(x0, y0, nx, -nz, RAD, true, ay); me.pos.x = r.x; me.pos.z = -r.y; }
+    else { me.pos.x = nx; me.pos.z = nz; }
+  }
+  // Mendarat setelah turun dari ketinggian y0 (true = sudah di darat). Atap terbuka (menara, kanopi, atap teras) di bawah kaki
+  // → berdiri di atasnya. Menyentuh tanah atau masuk gedung lewat atap biasa (di ketinggian berapa pun) → titik muncul di luar
+  // gedung (jalan terdekat / depan gedung). Benda di atas atap terbuka (unit AC, tandon) → badan digeser ke dek, turun lagi.
+  function airLand(y0) {
+    const x = me.pos.x, y = -me.pos.z;
+    const rf = y0 < 260 && col.roofAt ? col.roofAt(x, y, y0) : 0; // atap terbuka (menara, kanopi): mendarat di atasnya
     st.airGnd = me.pos.y - (rf > 0.5 ? rf : 0); // tinggi di atas tanah/atap (pose pra-mendarat)
     if (rf > 0.5 && me.pos.y <= rf) {
       me.pos.y = rf; me.vy = 0;
@@ -1178,18 +1198,22 @@ export function createPlayer(ctx) {
       st.airLean = 0; st.airVs = 0;
       audio.windLevel(0);
       ctx.landed(me.pos.x, -me.pos.z);
-      return;
+      return true;
     }
-    if (me.pos.y <= 0 || (me.pos.y < 40 && !(rf > 0.5 && me.pos.y < rf + 1.5) && col.solidAt(me.pos.x, -me.pos.z, me.pos.y))) { // tepat di atas atap: jangan dianggap menabrak gedung
-      const f = col.arrival(me.pos.x, -me.pos.z) || [me.pos.x, -me.pos.z];
-      touchDown(false, Math.hypot(f[0] - me.pos.x, f[1] + me.pos.z) > 0.5); // dipindah keluar gedung: tanpa sisa laju
-      me.pos.set(f[0], 0, -f[1]); landPos.copy(me.pos);
-      me.state = 'ground';
-      me.grounded = true;
-      st.airLean = 0; st.airVs = 0;
-      audio.windLevel(0);
-      ctx.landed(f[0], f[1]);
+    if (me.pos.y > 0 && ((rf > 0.5 && me.pos.y < rf + 1.5) || !col.solidAt(x, y, me.pos.y))) return false; // tepat di atas atap terbuka: jangan dianggap menabrak gedung
+    if (me.pos.y > 0 && rf > 0.5) {
+      const q = col.resolve(x, y, RAD, false, rf);
+      if ((q.x !== x || q.y !== y) && !col.solidAt(q.x, q.y, me.pos.y) && col.roofAt(q.x, q.y, y0) > 0.5) { me.pos.x = q.x; me.pos.z = -q.y; return false; }
     }
+    const f = me.pos.y <= 0 && col.inBuilding(x, y) < 0 && !col.blocked(x, y, RAD - 0.1) ? [x, y] : col.arrival(x, y) || [x, y]; // tertahan di sisi gedung (sejarak badan dari dinding): mendarat di tempat
+    touchDown(false, Math.hypot(f[0] - x, f[1] - y) > 0.5); // dipindah keluar gedung: tanpa sisa laju
+    me.pos.set(f[0], 0, -f[1]); landPos.copy(me.pos);
+    me.state = 'ground';
+    me.grounded = true;
+    st.airLean = 0; st.airVs = 0;
+    audio.windLevel(0);
+    ctx.landed(f[0], f[1]);
+    return true;
   }
 
   // ---------- Di kursi kendaraan: isi ulang, siaga senjata, busur tembak, menembak ----------
