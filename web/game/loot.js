@@ -188,8 +188,8 @@ export function createLoot(scene, { D, col }) {
   const TABLE = [
     ['w_pistol', 9], ['w_smg', 7], ['w_shotgun', 6], ['w_ar', 6], ['w_dmr', 2],
     ['w_revolver', 3.5], ['w_pdw', 4], ['w_dbs', 3], ['w_burst', 3], ['w_lmg', 1.2], ['w_sniper', 0.7],
-    ['a_magnum', 4.5], ['a_sniper', 2.4], ['g_frag', 4], ['g_smoke', 3],
-    ['a_light', 16.5], ['a_rifle', 16.5], ['a_shell', 9], ['h_band', 20], ['h_kit', 6], ['h_drink', 10],
+    ['a_magnum', 3], ['a_sniper', 1.6], ['g_frag', 4], ['g_smoke', 3],
+    ['a_light', 11], ['a_rifle', 11], ['a_shell', 6], ['h_band', 12], ['h_kit', 4], ['h_drink', 8],
     ['v1', 6], ['v2', 4], ['v3', 1.2], ['m1', 6], ['m2', 4], ['m3', 1.2],
     ['b1', 7], ['b2', 4], ['b3', 1.5], ['jerry', 5], ['x_mag', 5], ['x_s2', 5], ['x_s4', 3], ['x_s8', 1.5],
   ];
@@ -231,32 +231,48 @@ export function createLoot(scene, { D, col }) {
   }
   // barang di titik sp = [x, y, z]; senjata selalu ditemani dua pak peluru sejenis di sampingnya (near: titik lapang di dekat
   // (x, y, z); tidak ada → tepat di sisi senjata). Magasin senjata sebaran sudah penuh saat dipungut (giveWeapon).
+  const got = []; // [titik, near] tiap barang yang diundi di gedung yang sedang diisi (tempat heal tambahan gedung besar)
   function drop(type, sp, near = spotNear) {
     const z = sp[2] || 0;
     add(type, sp[0], sp[1], { z });
+    got.push(sp, near);
     if (ITEMS[type].kind !== 'weapon') return;
-    for (let j = 0; j < 2; j++) { const s2 = near(sp[0], sp[1], z) || [sp[0] + (j ? -0.2 : 0.2), sp[1] + 0.15, z]; add(AMMO_FOR[ITEMS[type].w], s2[0], s2[1], { z: s2[2] || 0 }); }
+    const am = AMMO_FOR[ITEMS[type].w], s2 = near(sp[0], sp[1], z);
+    if (!s2) { add(am, sp[0] + 0.2, sp[1] + 0.15, { z }); add(am, sp[0] - 0.2, sp[1] + 0.15, { z }); return; }
+    const dx = sp[0] - s2[0], dy = sp[1] - s2[1], l = Math.hypot(dx, dy) || 1, z2 = s2[2] || 0;
+    add(am, s2[0], s2[1], { z: z2 });
+    add(am, s2[0] + dx / l * 0.25, s2[1] + dy / l * 0.25, { z: z2 }); // pak kedua 0,25 m ke arah senjata: masih di lingkar bebas titik pertama
   }
-  // gedung yang mendapat barang (sejak items[n0]): separuhnya +1 penyembuh di titik where()
+  // heal tambahan (di luar undian TABLE) untuk gedung yang mendapat barang: 80% +1 di titik where(); gedung besar (aula, toko,
+  // menara) 1 per 4 barang, masing-masing 80%, di dekat barang acak gedung itu (lobi, lantai, atap ikut kebagian)
   const HEAL_BONUS = [['h_band', 70], ['h_kit', 15], ['h_drink', 15]];
-  function bonusHeal(n0, where) { if (items.length > n0 && Math.random() < 0.5) { const sp = where(); if (sp) add(pick(HEAL_BONUS), sp[0], sp[1], { z: sp[2] || 0 }); } }
+  function bonusHeal(where, big = false) {
+    const n = got.length >> 1;
+    for (let j = 0, c = !n ? 0 : big ? Math.max(1, Math.round(n / 4)) : 1; j < c; j++) {
+      if (Math.random() >= 0.8) continue;
+      let sp;
+      if (big) { const q = (Math.random() * n | 0) * 2, s0 = got[q]; sp = got[q + 1](s0[0], s0[1], s0[2] || 0); } else sp = where();
+      if (sp) add(pick(HEAL_BONUS), sp[0], sp[1], { z: sp[2] || 0 });
+    }
+    got.length = 0;
+  }
   function scatter(mult = 1, homes = null) {
     const B = D.buildings;
     for (let i = 0; i < B.r.length; i++) {
       const k = B.k[i], r = B.r[i], n = r.length >> 1;
       if (n < 3) continue;
       const H = homes && homes.get(i);
+      got.length = 0;
       if (k === 5) { // kanopi terbuka: 1–2 barang di bawah atapnya
         let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
         for (let j = 0; j < r.length; j += 2) { x0 = Math.min(x0, r[j] * M); y0 = Math.min(y0, r[j + 1] * M); x1 = Math.max(x1, r[j] * M); y1 = Math.max(y1, r[j + 1] * M); }
         const under = () => { for (let t = 0; t < 12; t++) { const x = x0 + Math.random() * (x1 - x0), y = y0 + Math.random() * (y1 - y0); if (col.inBuilding(x, y) < 0 && !col.blocked(x, y, 0.4) && col.roofAt(x, y, 99) > 0) return [x, y, 0]; } return null; };
-        const n0 = items.length;
         for (let j = 0, c = 1 + (Math.random() < 0.6 * mult ? 1 : 0); j < c; j++) { const sp = under(); if (sp) drop(pick(TABLE), sp); }
-        bonusHeal(n0, under);
+        bonusHeal(under);
         continue;
       }
       if (H && H.kind === 'tower') { // lobi menara: 2–4 barang; atap: 2–4 barang (lebih banyak di menara tinggi)
-        const nl = Math.round((1.5 + Math.min(2.5, H.area / 600)) * mult * (0.7 + Math.random() * 0.6)), n0 = items.length;
+        const nl = Math.round((1.5 + Math.min(2.5, H.area / 600)) * mult * (0.7 + Math.random() * 0.6));
         for (let j = 0; j < nl; j++) { const sp = insideSpot(H); if (sp) drop(pick(TABLE), sp); }
         if (H.roof) {
           const nr = Math.round((1.4 + Math.min(1.6, H.h / 60)) * mult * (0.7 + Math.random() * 0.6));
@@ -268,11 +284,11 @@ export function createLoot(scene, { D, col }) {
           const near = (x, y) => { const c = S.filter((p) => Math.hypot(p[0] - x, p[1] - y) < 6); return c.length ? at(c) : null; }; // peluru: titik lapang terdekat (perabot lantai belum ber-collider)
           for (let j = 0, n = Math.random() < 0.3 * mult ? 2 : 1; j < n; j++) drop(pick(TABLE), at(), near);
         }
-        bonusHeal(n0, () => insideSpot(H));
+        bonusHeal(null, true);
         continue;
       }
       const base = H ? (H.kind === 'hall' ? Math.min(130, H.area / 190) : H.kind === 'shop' ? 1.2 + H.rooms.length * 0.9 : 0.75 + Math.min(1.5, H.area / 160) + (H.up ? 0.8 : 0)) * mult : k === 0 ? 0.32 * mult : (k === 2 ? 2 + (Math.random() * 3 | 0) : k === 4 ? 1 + (Math.random() * 2 | 0) : 1 + (Math.random() * 3 | 0)) * mult;
-      const cnt = Math.floor(base) + (Math.random() < base % 1 ? 1 : 0), n0 = items.length;
+      const cnt = Math.floor(base) + (Math.random() < base % 1 ? 1 : 0);
       const around = () => { // 1,3 m dari sisi acak tapak gedung
         const e = Math.random() * n | 0, e2 = (e + 1) % n, t = Math.random();
         const ax = r[e * 2] * M, ay = r[e * 2 + 1] * M, bx = r[e2 * 2] * M, by = r[e2 * 2 + 1] * M;
@@ -289,7 +305,7 @@ export function createLoot(scene, { D, col }) {
         const sp = around();
         if (sp) drop(pick(TABLE), sp);
       }
-      bonusHeal(n0, () => (H && insideSpot(H, !!H.up && Math.random() < 0.45)) || around());
+      bonusHeal(() => (H && insideSpot(H, !!H.up && Math.random() < 0.45)) || around(), !!H && (H.kind === 'hall' || H.kind === 'shop'));
     }
   }
   return {
