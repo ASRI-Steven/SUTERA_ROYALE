@@ -2684,9 +2684,50 @@ server uji tanpa BFF). Batal per butir: `git revert <commit>`.
    `flood.mute(true)` menggeser lumpur 60 % ke kelabu. Tepi danau L 1,5: air RGB 108/87/56 → 97/90/80, langit 75/80/91 →
    160/165/173 (Ultra: 145/149/157). Kembali ke kubah begitu tingkat naik. Pantulan air masih memakai tekstur kubah.
 
-- **Belum dikerjakan**: butir 10 (badan Perak dan Layang), 11 (ekor layangan dipanggang ke sel), 12 (penyetelan M4, alur
-  terpisah), 13 (menunggu tiga alur mesin Steven).
+- **Belum dikerjakan**: butir 13 (menunggu tiga alur mesin Steven). Butir 10–12: lihat §76.
 - **Belum diuji**: ponsel; layar 144 Hz dpr 1; cincin kaki dan tirai di Hemat; Gardu sebagai Penjaga dengan rekan regu;
   hujan gerimis dan badai di Hemat (hanya "hujan"); laga penuh oleh manusia. Ukuran kinerja tidak diambil (beban mesin 6–8).
 - **Gabung dengan `uji` mesin Steven**: cap di `royale.html` pasti bentrok (ambil yang terbaru lalu naikkan); `skins.js`
   berubah di baris `gun_perak` dan `setSkinFx`, bukan di akhir `CHAR_SKINS`.
+
+## 76. Antrean §72 butir 10–12 (9 Des 2026, ±14:10, Jason + Claude, mesin Jason) — cap `?v=202612091409`
+
+Satu commit per butir + satu commit cap (`?v=202612091409`). Cara uji sama dengan §75 (Chrome berjendela lewat CDP, tanpa
+headless). Potret di `.wt/_shots/2026-12-09/antrean/` (`b10*`, `b11*`, `b12*`). 0 galat konsol di semua jalan. **Lulus tidaknya
+tampilan ketiga butir ini keputusan Steven** — yang di bawah hanya apa yang diubah dan apa yang terlihat di potret.
+
+10. **Badan Perak dan Layang** (`skinfx.js`, blok `SF_GUN == 31` dan `== 32`, hanya cabang `body`):
+    - Perak: dasar hitam + spiral per sel → dasar perak oksidasi kelabu (`#5d6672`–`#7f8995`) + kawat terang: kisi wajik
+      2,6 cm, motif hati per wajik (selang-seling atas-bawah) dengan dua ukel, butir di simpul. `metal` diturunkan (dasar
+      0,45, kawat 0,7): dengan logam penuh badan hanya memantulkan lingkungan dan terbaca hitam di etalase. Warna jauh
+      `#b6bec8`. `kWire`/`kGran`/`kPh` tetap ada, jadi animasi kill tidak berubah cara kerjanya. Putih kill sesudah badan
+      lebih terang (metrik §75 butir 4, Hemat): kill 5 frame 10 **4,1 %** (tadinya 3,2 %, sasaran ≤ 5 %), frame 45 1,8 %;
+      kill 1: 0,9 / 0,7 %.
+    - Layang: panel miring sejajar → deret wajik layangan 10 × 7 cm, tiap wajik dibelah rangka bambu (tulang + palang) jadi
+      bidang berwarna, susunan merah/kuning/biru bergilir per wajik, jahitan putih putus-putus di tepi wajik. Bilah bambu
+      punggung, ripstop, dan `kSt`/`kPan` tetap.
+    - Potret: `b10_awal_lembar.jpg` (sebelum) ↔ `b10_b_lembar.jpg` (sesudah), etalase + orang pertama. Belum dilihat: Hemat,
+      malam, senjata selain AR, orang ketiga dari jauh.
+11. **Ekor layangan dipanggang** (`fxshapes.js` `DRAW.layang`, `fxlib.js` `kite()`; `shapefx.js` tidak disentuh): layangan
+    mengisi 60 % atas sel `layang`, pita ekor merah bersimpul kuning (palet `layang`) di 40 % bawah. `kite()` sekarang satu
+    kartu (tinggi kartu = tinggi layangan / 0,6); di dunia kartu diturunkan supaya layangan tetap di tempat lamanya. Sel
+    `ekor` masih dipakai isi ulang, pentalan, selongsong, periksa senjata. Akibat sampingan: **semua** pemakai sel `layang`
+    ikut berekor (kilas tembak, cap dampak, kokang, siluet kill ke-5) dan layangannya 60 % ukuran lama di kartu yang
+    ukurannya tidak lewat `kite()`. Laju sudut masih 0 (ayun belum dicoba). Potret kill ke-5 pada 12 m dan 30 m:
+    `b11_d12_lembar.jpg`, `b11_d30_lembar.jpg`, `b11_d12_dekat.jpg` — ekor menempel di semua frame. Belum diukur: kriteria
+    celah ≤ 4 % (kini tidak ada celah karena satu kartu) dan tinggi layangan induk pada 60 m.
+12. **Penyetelan M4** (`fxlib.js`, `skins.js`; bawaan #5 rancangan M5):
+    - Phinisi, Cendrawasih, Api Biru, Tari Piring: dampak `hit(… × ik)` → `capM5` (sel dan palet sama), semua `px6` → `px10`
+      (18 tempat: pentalan + kartu kecil finisher). `ikOf` dan `px6` dihapus (tidak ada pemakai lagi).
+    - Sembilan skin lite lama (Senja, Merah Naga, Mega Mendung, Kawung, Wayang, Ondel-ondel, Marmer, + dua lite M4) diberi
+      `v: 2`.
+    - Potret lama ↔ baru pada 15 m dan 45 m, latar langit siang: `b12_lembar.jpg` (kolom: 15 lama, 15 baru, 45 lama, 45
+      baru; baris: Phinisi, Cendrawasih, Api Biru, Piring, Naga, Kawung). Lite lama tadinya tidak tergambar sama sekali
+      pada dua jarak itu, sekarang terbaca; tema M4 membesar. **Cendrawasih dan Tari Piring masih pucat di langit terang**
+      (sel `kilau4` + palet tanpa warna gelap — syarat palet §1.3 butir 3 rancangan tidak dipenuhi; perlu sel/palet lain,
+      belum dikerjakan).
+    - Belum dijalankan: `skin4-lint.mjs` (alatnya membuka Chrome sendiri dan gagal "chrome tidak siap"), `skin4-diff.py`,
+      kriteria terukur §1.3 (tinggi cap, % piksel beda, dinding gelap/malam), filmstrip finisher M4 sesudah `px10`.
+
+- **Gabung dengan `uji` mesin Steven**: selain catatan §75, `skins.js` kini berubah di sembilan baris skin lite (`v: 2`) dan
+  komentar di atas `G`; tetap tidak menyentuh akhir `CHAR_SKINS`.
