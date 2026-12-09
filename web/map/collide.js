@@ -619,7 +619,7 @@ export function createCollider(D, inArea, homes) {
         }
         for (let k = 0; k < ct.length; k++) {
           const t = trees[ct[k]], dx = x - t.x, dy = y - t.y, d = Math.sqrt(dx * dx + dy * dy), m = r + t.r;
-          if (d >= m || d < 1e-7) continue;
+          if (d >= m || d < 1e-7 || t.th < ay + 0.35) continue; // batang di bawah lutut (penerjun di atas pohon): tidak menahan
           x = t.x + dx / d * m;
           y = t.y + dy / d * m;
           moved = true;

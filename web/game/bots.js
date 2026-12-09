@@ -336,17 +336,18 @@ export function createBots(ctx, n = 50) {
     const hot = ctx.D.pois.map((p) => [p.x * M, p.y * M]).filter(([x, y]) => off(x, y) < 450 && along(x, y) > 0.05 && along(x, y) < 0.95 && ctx.inArea(x, y));
     for (let i = hot.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [hot[i], hot[j]] = [hot[j], hot[i]]; }
     const spots = hot.slice(0, Math.max(9, Math.round(n / 7)));
+    const free = (x, y) => ctx.inArea(x, y) && !col.blocked(x, y, 0.4) && col.inBuilding(x, y) < 0 && !(col.roofAt(x, y, 999) > 0); // di luar gedung & tidak di bawah kanopi: penerjun tidak perlu menembus atap
     const pick = (bi) => { // titik mendarat satu regu + posisinya di jalur pesawat
       let land = null, f = 0.5;
       if (spots.length && bi % 20 < 9) { // ±45% regu mendarat di titik panas
         const [hx, hy] = spots[bi % spots.length];
-        for (let k = 0; k < 40 && !land; k++) { const a = Math.random() * Math.PI * 2, d = rnd(15, 90), x = hx + Math.cos(a) * d, y = hy + Math.sin(a) * d; if (ctx.inArea(x, y) && !col.blocked(x, y, 0.4)) land = [x, y]; }
+        for (let k = 0; k < 40 && !land; k++) { const a = Math.random() * Math.PI * 2, d = rnd(15, 90), x = hx + Math.cos(a) * d, y = hy + Math.sin(a) * d; if (free(x, y)) land = [x, y]; }
         if (land) f = Math.max(0.05, Math.min(0.95, along(land[0], land[1])));
       }
       for (let k = 0; k < 300 && !land; k++) {
         f = rnd(0.05, 0.95);
         const off = rnd(-420, 420), x = ax + dx * f - dy / L * off, y = ay + dy * f + dx / L * off;
-        if (ctx.inArea(x, y) && !col.blocked(x, y, 0.4)) land = [x, y];
+        if (free(x, y)) land = [x, y];
       }
       if (!land) { const i = G.nearest((ax + path[1][0]) / 2, (ay + path[1][1]) / 2, 5000); land = [G.X[i], G.Y[i]]; }
       return { land, at: Math.max(1, f * flightTime - rnd(0, 4)) };
@@ -357,7 +358,7 @@ export function createBots(ctx, n = 50) {
       let S = plan.get(key);
       if (!S) plan.set(key, (S = pick(bi)));
       let land = S.land;
-      for (let k = 0; k < 16; k++) { const a = Math.random() * Math.PI * 2, d = rnd(5, 18), x = S.land[0] + Math.cos(a) * d, y = S.land[1] + Math.sin(a) * d; if (ctx.inArea(x, y) && !col.blocked(x, y, 0.4)) { land = [x, y]; break; } }
+      for (let k = 0; k < 16; k++) { const a = Math.random() * Math.PI * 2, d = rnd(5, 18), x = S.land[0] + Math.cos(a) * d, y = S.land[1] + Math.sin(a) * d; if (free(x, y)) { land = [x, y]; break; } }
       // rekan pemain: bawaan ikut terjun saat pemain terjun; rencana regu sendiri (dropAt/dropLand) dipakai kalau pemain
       // memilih 'ikut rekan' atau 'terjun sendiri' (PLAYER.dropMode)
       if (b.ally) { b.ai.jumpAt = Infinity; b.ai.land = null; b.ai.own = false; b.ai.dropAt = S.at; b.ai.dropLand = land; return; }
@@ -380,8 +381,12 @@ export function createBots(ctx, n = 50) {
       a.airOff.lerp(airT, 1 - Math.exp(-dt * 1.5));
       // goyangan formasi: tiap rekan hanyut pelan di sekitar slotnya (fase per slot), supaya tidak tampak terpaku ke pemain
       const wt = b.airT || 0, ws = FORM_SWAY[0] * Math.sin(0.7 * wt + k * 2.1), wa = FORM_SWAY[2] * Math.sin(0.5 * wt + k * 1.3);
-      b.pos.copy(P.pos).add(a.airOff);
-      b.pos.x += sn * wa + cs * ws; b.pos.y += FORM_SWAY[1] * Math.sin(0.9 * wt + k * 3.4); b.pos.z += cs * wa - sn * ws;
+      const sx = sn * wa + cs * ws, sy = FORM_SWAY[1] * Math.sin(0.9 * wt + k * 3.4), sz = cs * wa - sn * ws, h0 = b.pos.y;
+      // tertahan gedung (dinding, tidak masuk lewat atap): selisih formasi menyusul posisi sebenarnya
+      airMove(b, P.pos.x + a.airOff.x + sx, -(P.pos.z + a.airOff.z + sz));
+      a.airOff.x = b.pos.x - P.pos.x - sx; a.airOff.z = b.pos.z - P.pos.z - sz;
+      b.pos.y = P.pos.y + a.airOff.y + sy;
+      if (col.solidAt(b.pos.x, -b.pos.z, b.pos.y)) { const h = clearH(b.pos.x, -b.pos.z, h0); if (h >= 0) { b.pos.y = h; a.airOff.y = h - P.pos.y - sy; } }
       b.yaw = P.yaw;
       b.state = P.state;
       a.land = null;
@@ -394,16 +399,58 @@ export function createBots(ctx, n = 50) {
     }
     return false;
   }
+  // tinggi benda padat (gedung, batang pohon) tertinggi di petak 24 m tempat (x, y) + tepi 12 m: penerjun yang lebih tinggi
+  // 1 m darinya tidak perlu uji tabrakan (100 bot turun bersamaan). Dibangun ulang bila rintangan baru ditambahkan.
+  const airTop = new Map();
+  let airTopN = -1;
+  function topNear(x, y) {
+    if (col.polys.length !== airTopN) { airTop.clear(); airTopN = col.polys.length; }
+    const qx = Math.floor(x / 24), qy = Math.floor(y / 24), k = qx * 65536 + qy;
+    let t = airTop.get(k);
+    if (t === undefined) {
+      t = 0;
+      col.near((qx + 0.5) * 24, (qy + 0.5) * 24, 24, (c) => {
+        for (const i of c.p) if (col.polys[i].h > t) t = col.polys[i].h;
+        for (const i of c.t) if (col.trees[i].th > t) t = col.trees[i].th;
+      });
+      airTop.set(k, t);
+    }
+    return t;
+  }
+  // Gerak datar di udara ke (nx, ny) data: sisi gedung yang lebih tinggi dari kaki menahan badan, badan meluncur di
+  // sepanjangnya (col.step yang sama dengan di darat, termasuk tepi kawasan). Hanya bila posisi sekarang di dalam kawasan
+  // (di luar kawasan bebas menuju titik mendarat, tidak terkunci).
+  function airMove(b, nx, ny) {
+    const x = b.pos.x, y = -b.pos.z;
+    if (b.pos.y < topNear(x, y) + 1 && ctx.inArea(x, y)) { const r = col.step(x, y, nx, ny, 0.35, true, b.pos.y); nx = r.x; ny = r.y; }
+    b.pos.x = nx; b.pos.z = -ny;
+  }
+  // tinggi terdekat mulai h (naik sampai +1,5 m) yang tidak di dalam gedung di (x, y) — penerjun bertahan di atas atap; −1 = tidak ada
+  function clearH(x, y, h) { for (let k = 0; k < 7; k++, h += 0.25) if (!col.solidAt(x, y, h)) return h; return -1; }
   function airStep(b, dt) {
     const a = b.ai, tx = a.land[0], ty = a.land[1], x = b.pos.x, y = -b.pos.z, d = Math.hypot(tx - x, ty - y);
     const chute = b.state === 'chute', hs = chute ? 11 : 24, vs = chute ? 9 : 50;
     b.airD = d; // jarak ke titik mendarat (pose udara: melayang maju bila masih jauh)
-    if (d > 1) { const k = Math.min(hs, d / Math.max(0.5, b.pos.y / vs)) * dt; b.pos.x += (tx - x) / d * Math.min(d, Math.max(k, hs * dt * 0.3)); b.pos.z -= (ty - y) / d * Math.min(d, Math.max(k, hs * dt * 0.3)); }
+    if (d > 1 || (a.roofT > 0 && d > 0.01)) { // melayang di atas atap: terus sampai tepat di titik mendarat (di luar gedung)
+      const k = (a.roofT > 0 ? hs : Math.min(hs, d / Math.max(0.5, b.pos.y / vs))) * dt, s = Math.min(d, Math.max(k, hs * dt * 0.3)), ux = (tx - x) / d, uy = (ty - y) / d;
+      const back = a.roofEsc > 0 ? -1 : 1; // melayang di atas atap/kanopi tapi tertahan dinding: mundur sebentar menjauhinya, lalu turun di sisinya
+      airMove(b, x + ux * s * back, y + uy * s * back);
+      if (a.roofT > 0 && back > 0 && (b.pos.x - x) * ux + (-b.pos.z - y) * uy < s * 0.3) a.roofEsc = 0.6;
+    }
+    a.roofEsc = Math.max(0, (a.roofEsc || 0) - dt);
     b.yaw = Math.atan2(tx - x, -(ty - y));
+    const h0 = b.pos.y;
     b.pos.y -= vs * dt;
     if (!chute && b.pos.y < 120) b.state = 'chute';
+    // tidak masuk gedung lewat atap: melayang di atas atap secepatnya menuju titik mendarat (di luar gedung); tertahan > 3 dtk → mendarat
+    if (b.pos.y > 0 && b.pos.y < topNear(b.pos.x, -b.pos.z) + 1 && col.solidAt(b.pos.x, -b.pos.z, b.pos.y)) {
+      const h = clearH(b.pos.x, -b.pos.z, h0);
+      a.roofT = (a.roofT || 0) + dt;
+      b.pos.y = a.roofT < 3 && h >= 0 ? h : 0;
+    } else a.roofT = 0;
     if (b.pos.y <= 0) {
-      const f = (ctx.inArea(b.pos.x, -b.pos.z) && col.findFree(b.pos.x, -b.pos.z, 30, 0.4, true)) || a.land; // tidak mendarat di dalam rumah
+      const x1 = b.pos.x, y1 = -b.pos.z; // tidak mendarat di dalam rumah; tertahan di sisi gedung (sejarak badan dari dinding): di tempat
+      const f = (ctx.inArea(x1, y1) && (col.inBuilding(x1, y1) < 0 && !col.blocked(x1, y1, 0.25) ? [x1, y1] : col.findFree(x1, y1, 30, 0.4, true))) || a.land;
       b.pos.set(f[0], 0, -f[1]);
       b.landAt = ctx.now(); b.landKind = chute ? 0 : 1; b.landChute = chute; // pose mendarat (map/rigair.js) & kanopi kempis
       b.state = 'ground';

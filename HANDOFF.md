@@ -2562,3 +2562,83 @@ pemain kebal dan diam; alat uji memaksa `ctx.locked()` = true supaya game tidak 
   2560 lebar pada dpr 2; mesin benar-benar diam.
 - **Keluaran** (di luar git): `.wt/_shots/2026-12-07/tanpa-tunggu/hasil.txt` butir 5–7, `L*_laga_*.json` + `.cpuprofile`.
 - **Berikutnya**: semua sisa menunggu Steven (daftar §68). Tidak ada lagi butir tanpa-tunggu yang tercatat.
+
+## 71. Pengatur hidup di dalam laga + log restart 1 Des (7 Des 2026, ±10:20, Jason + Claude, mesin Jason) — tanpa perubahan kode; main `e291d58`, cap `?v=202612041345`
+
+Cara dan alat §69/§70 (`alat/prof-lobi.mjs matchgov`). Beban mesin 4–6. **Angka kasar.**
+
+- **Pengatur hidup di laga, 144 Hz dpr 1 (2560×1323), 100 dtk**: BR (98 bot di darat) dan Ronda gelombang 10 (51 Terjangkit dalam
+  60 m) berakhir sama: "72 FPS · Ultra · skala 1,00× · ½ laju layar", porsi telat 0,6 % / 1,7 %. Naik ke langkah 0 pada 20,6 dtk; coba
+  laju penuh pada ±31 dan ±95 dtk, kembali ½ laju dalam 1,5–2 dtk. **Tidak turun ke Hemat**, 0 galat.
+- **Catatan untuk keputusan pengatur (tetap MENUNGGU STEVEN, tidak dikodekan)**: di layar ini pengatur memilih Ultra 72 fps, padahal
+  skala 0,8 sanggup 144 fps (§69, §70). Itu akibat lantai laju penuh = "Tinggi" (`floor` di `main.js`): pilihan rancangan, bukan cacat.
+- **Restart mesin saat uji headless 1 Des (§60) — dari log sistem saja**: tidak ada laporan kernel panic. `ResetCounter` 10:40 dan
+  17:55 mencatat `btn_rst,finger_reset force_off` = dimatikan paksa lewat tombol daya; jadi mesin **membeku**, bukan restart sendiri
+  karena panic/GPU. Disk 96 % penuh (sisa 19 GB), RAM 16 GB, swap 3,0 dari 4,1 GB terpakai saat beban ringan; hari itu juga jalan
+  simulator iOS, Gradle, dartvm. **Dugaan, tidak terbukti**: kehabisan memori/swap. Aturan §60 (jangan uji headless di mesin ini)
+  **tidak dicabut**. **Jason memastikan (7 Des)**: tombol daya memang ditahan karena layar membeku. Sebab bekunya tetap belum
+  terbukti; kosongkan disk sebelum mencoba lagi.
+- **Keluaran** (di luar git): `.wt/_shots/2026-12-07/tanpa-tunggu/hasil.txt` butir 8–9, `L144_laga_{br,ronda}_pengatur.json`.
+- **Tidak diuji**: pengatur hidup di 120 Hz dpr 2 dan di laga dengan tembak-menembak; Gardu; Tarung Bebas; BR hujan/banjir.
+- **Berikutnya**: semua sisa menunggu Steven (daftar §68).
+
+## 72. Keputusan atas semua butir "menunggu Steven" §57–§71 (8 Des 2026, integrator di mesin Steven; diperbarui 9 Des) — tanpa perubahan kode
+
+Steven (8 Des) menyerahkan semua keputusan yang menunggunya ke integrator ("atur yang terbaik"). Butir di bawah berlaku sebagai
+keputusan Steven; bila Steven menilai lain saat mencoba, butir itu dibuka lagi. Bawaan rancangan yang belum dijawab
+(`docs/rancangan/2026-11-30/{mode-baru,zona-banjir,skinv2-m4}.md`, `2026-12-01/skinv2-m5.md`,
+`2026-12-03/{dorong-perabot,anggaran-bots-draw}.md`) = diterima.
+
+- **Pengatur kualitas (§68)**: opsi 3, biarkan. §69–§71 menunjukkan pada beban mesin normal pengatur tidak turun ke Hemat;
+  bukti "resolusi tidak membantu" hanya muncul saat mesin sibuk berat. Lantai laju penuh "Tinggi" tetap.
+- **Diterima apa adanya (tanpa kerja lanjutan)**: kill antar-bot Tarung ±7/menit; Prominence dan Gardu tetap lingkaran;
+  Gardu tim pemain di kiri bilah atas, ledakan 22 m / 420; kill rekan Ronda 5 poin; palang 100 poin, satu per pintu per
+  gelombang; banjir: badai 10,2 % dan penyimpangan simulasi §57, N5 "kasar" dan gagal tipis hidup120 §60, `dryNode` versi §60;
+  pose lengan Terjangkit; renda Perak 30 m (2–4 dari 6 lobus); corak badan Jepara (versi sulur §66), Rempah, Sasirangan;
+  plafon cap dampak 40 px pada 45 m; irisan atlas, warna air, "AIR NAIK!" (sudah beres §60).
+- **Kriteria beda piksel dampak (§62, ≥ 4 %)**: diganti relatif, yaitu dampak skin baru tidak lebih samar dari Rotan pada
+  potongan uji yang sama. Skin M5 yang sekarang dianggap lulus.
+- **Izin `curl` BMKG**: boleh satu panggilan baca untuk memeriksa format data nyata (data publik). `BMKG_ADM4` tetap kosong
+  sampai diputuskan dipasang.
+- **`sql/004_EXPORT_jenis_keluhan_read_only.sql`**: tidak dijalankan sekarang; kategori cadangan tetap dipakai.
+- **Sudah dikerjakan di mesin Steven, jangan diulang**: dorong perabot + ganjal pintu (rancangan `2026-12-03/dorong-perabot.md`,
+  semua bawaan; langkah 0 §67 dipakai), anggaran `bots.draw` A + C (Ronda 0,43 → ±0,29 ms; B dimatikan), Senjata C7b.
+  Ketiganya di branch lokal `uji` mesin Steven, menunggu Steven mencoba; digabung ke main dengan catatan HANDOFF sendiri.
+- **Kostum (mesin Steven)**: kostum bundel G1b (Maung, Angklung; 8 Des pagi) GAGAL, tidak di-commit (patch di
+  `.wt/_stage/kb-revisi/patch/`). Keputusan integrator atas (a)–(i) laporan G1b + arahan seni ada di
+  `.wt/_plans/2026-12-08/kostum-bundel-g1c.md`:
+  - ambang kamera f1 relatif ke kostum terkirim (≤ 2.007);
+  - tembus Maung 6,14 = artefak alat (`hideVest`);
+  - kalibrasi uji beda dipertahankan;
+  - "ekor kain" iket diterima;
+  - `sarung_ujung` lepas dari paha;
+  - tekstur wajah kepala dasar = butir terpisah;
+  - revisi terarah G1c:
+    - Maung: loreng tidak seragam, kain pinggul A-line berwiru, iket berlipat, hulu golok terang;
+    - Angklung: rambut matte bervolume, angklung lebih besar/terang, sarung kotak, ketiak.
+  Hasil (8 Des sore): G1 LULUS. Maung `bb068b8` (G1c) dan Angklung `99ce2d7` (G1c-2) sudah digabung ke `uji`
+  (cap 202612081721). Paragraf HANDOFF kostum ada di `.wt/_plans/2026-12-08/laporan-kostum-bundel-g1c.md` (→ §74).
+  G2 (Ranger, Layang, Piring, Gebyok) dimulai 9 Des: arahan `.wt/_plans/2026-12-09/kostum-bundel-g2.md` (pelajaran G1 jadi
+  aturan), eksekutor Opus di `wip/kostum-bundel`, berhenti per kostum; tiap kostum yang lulus digabung ke `uji`. Kerah leher
+  kostum Samudra (§58) masuk antrean kostum ini (sesudah G2).
+- **Antrean kerja untuk Jason** (urut prioritas; satu commit per butir; uji seperti biasa). Sampai tiga alur di atas masuk main,
+  hindari `web/game/modes/ronda.js`, `web/game/bots.js`, `web/map/{collide,nav,interiors,rig}.js`, `web/game/weapons.js`.
+  Alur kostum menambah baris di akhir `CHAR_SKINS` (`skins.js`) dan mengubah dua kalimat `lobby.js` (teks bundel di `setDetail`,
+  kaki tab Karakter); jangan sentuh baris itu:
+  1. Tarung Bebas: sembunyikan kotak KILL dan panel regu BR; subjudul lobi mengikuti mode.
+  2. Tarung Tim: cincin kaki warna tim, terbaca dari 40 m.
+  3. Animasi kill di senjata tidak boleh menutup layar orang pertama: gebyok Jepara dan kapal Phinisi dikecilkan dan
+     dipersingkat seperti layangan (≤ 5,6 cm, ≤ 0,9 dtk).
+  4. Perak kill 5: redam putih (sasaran piksel > 235 ≤ 5 % pada frame 10; sekarang 14,3 %).
+  5. Kilat Ultra: redam sampai tidak memutihkan layar.
+  6. Pesan pembuka hujan jadi spanduk kecil seperti "AIR NAIK!".
+  7. Gardu: rekan lobi ikut menjadi regu pemain; cincin gardu terbaca dari 40 m; spanduk MULAI! tidak menumpuk.
+  8. Tirai batas arena lebih ringan di arena kecil (kait `zone.js`).
+  9. Hemat saat hujan: langit mendung (latar + kabut, tanpa shader kubah) dan air tidak terlalu jingga.
+  10. Badan Perak terbaca perak (lebih terang/logam, filigri bukan pusaran); badan Layang tidak terbaca garis pangkas rambut.
+  11. Ekor layangan: panggang ekor ke sel `layang` (cadangan §9), tanpa menyentuh `shapefx.js`.
+  12. Penyetelan M4 dengan aturan M5 (bawaan #5 rancangan M5: `px10` + dampak dua lapis untuk empat tema M4, `v: 2` untuk
+      sembilan skin lite lama), alur terpisah.
+  13. Setelah tiga alur mesin Steven masuk main: Ronda Malam jadi senja memakai kendali langit cuaca §60 (Hemat boleh tetap
+      siang bila langit tidak bisa diatur).
+- **Catatan**: `/api/complaints` dan `/api/stream` masih tanpa otentikasi (§57); wajib ditutup sebelum BFF dipasang di server.
