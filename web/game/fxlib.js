@@ -1265,13 +1265,14 @@ function make({ scene, camera }) {
   // ===== Layang-layang (epik, M5, rancangan 2026-12-01 §4.4): layangan tiga warna (layang, sel halaman 2, KEPALA DI ATAS) berekor pita
   // (ekor), kilas & ekor berpalet pita. Finisher "Naik Layangan" = layangan induk naik dari belakang korban + layangan kecil mengipas.
   // Hanya palet layang + pita (§1.4). Kartu kecil px10; layangan induk dk = max(1, d/34).
-  // kite(): layangan + ekor = dua kartu P.helix (potong) dengan laju naik, hanyut, fase & aux SAMA dan laju sudut 0 (sumbu kartu = sumbu n
-  // sepanjang umur; dengan laju sudut ≠ 0 kartu miring dan ekor lepas). Ekor lahir di sumbu yang sama, sambungannya (v 0,94) tepat di takik
-  // layangan (v 0,2) → tetap menempel (rumus mode 7 shapefx.js; ±0,15 dtk pertama selama kartu tumbuh). Hanyut = laju radius ke arah an
+  // kite(): SATU kartu P.helix (potong) — ekor pita sudah dipanggang ke sel `layang` (layangan = 60 % atas sel, fxshapes.js), jadi
+  // ekor tidak bisa lepas. size = tinggi layangan (kartu = size / 0,6); `tail` hanya menandai "berekor" (panjang ekor tetap ±0,67
+  // tinggi layangan). Di dunia (anc 0) kartu diturunkan 0,4 tinggi kartu sepanjang sumbu n supaya layangan tetap di tempat lamanya
+  // dan ekor menjuntai di bawahnya; di senjata (anc 1) dasar kartu tetap di punggung senjata (ekor keluar lebih dulu).
+  // Hanyut = laju radius ke arah an. Laju sudut masih 0 (ayun belum dicoba lagi).
   function kite(L, x, y, z, nx, ny, nz, up, dr, an, size, tail, gain, life, dl, anc = 0) {
-    L.emit(x, y, z, up, 0, dr, nx, ny, nz, an, size, 1, P.helix, L.rand(), pal.layang, gain, anc, 0, cell.layang, life, dl);
-    if (!tail) return; const o = tail * 0.94 - size * 0.2;
-    L.emit(x - nx * o, y - ny * o, z - nz * o, up, 0, dr, nx, ny, nz, an, tail, 0.25, P.helix, L.rand(), pal.pita, gain, anc, 0, cell.ekor, life, dl);
+    const hc = size / 0.6, o = anc ? 0 : 0.4 * hc;
+    L.emit(x - nx * o, y - ny * o, z - nz * o, up, 0, dr, nx, ny, nz, an, hc, 1, P.helix, L.rand(), pal.layang, gain, anc, 0, cell.layang, life, dl);
   }
   function gunKites(L, R, N, size, tail, up, life, step) { // N layangan naik dari punggung senjata, condong selang-seling kiri-kanan
     for (let i = 0; i < N; i++) { VZ.lerpVectors(R.top, R.muzzle, 0.1 + 0.7 * (N > 1 ? i / (N - 1) : 0.5)); const lean = (i & 1 ? 0.3 : -0.3); v2.copy(R.a).addScaledVector(R.b, lean).normalize();
