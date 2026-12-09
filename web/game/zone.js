@@ -27,17 +27,19 @@ export const R1 = 1400; const MIN_SHRINK = 22, SHIFT = 0.6; // SHIFT = batas ges
 const shrinkDur = (c, n, def) => Math.max(MIN_SHRINK, (c.r - n.r + Math.hypot(n.x - c.x, n.y - c.y)) / def.speed);
 
 export function createZone(scene, { inArea, bb, boundary }) {
-  const uni = { uTime: { value: 0 }, uColor: { value: new THREE.Color('#7b6cff') } };
+  // uBand (kait mode arena, modes/core.js setupArena): x–y = rentang pudar ke atas dalam v (0 = dasar dinding di y −50, 1 = +370 m),
+  // z = alfa badan dinding. Bawaan = dinding battle royale apa adanya.
+  const uni = { uTime: { value: 0 }, uColor: { value: new THREE.Color('#7b6cff') }, uBand: { value: new THREE.Vector3(0.35, 1.0, 0.24) } };
   const wall = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 420, 180, 1, true).translate(0, 190, 0), new THREE.ShaderMaterial({
     uniforms: uni, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false,
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     // garis diam (tidak bergeser) supaya dinding tidak terlihat bergerak saat zona sedang diam
-    fragmentShader: 'uniform float uTime; uniform vec3 uColor; varying vec2 vUv;' +
+    fragmentShader: 'uniform float uTime; uniform vec3 uColor; uniform vec3 uBand; varying vec2 vUv;' +
       'void main(){ float s = smoothstep(0.42, 0.5, fract(vUv.x * 260.0)) * 0.12;' +
-      ' float band = smoothstep(0.0, 0.01, vUv.y) * (1.0 - smoothstep(0.35, 1.0, vUv.y));' +
+      ' float band = smoothstep(0.0, 0.01, vUv.y) * (1.0 - smoothstep(uBand.x, uBand.y, vUv.y));' +
       ' float glow = (1.0 - smoothstep(0.0, 0.06, vUv.y)) * 0.35;' +
       ' float pulse = 0.9 + 0.1 * sin(uTime * 2.0);' +
-      ' gl_FragColor = vec4(mix(uColor, vec3(1.0), glow), ((0.24 + s) * band + glow) * pulse); }',
+      ' gl_FragColor = vec4(mix(uColor, vec3(1.0), glow), ((uBand.z + s * uBand.z / 0.24) * band + glow) * pulse); }',
   }));
   wall.frustumCulled = false;
   wall.renderOrder = 30;
