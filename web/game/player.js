@@ -11,7 +11,7 @@ import { WEAPONS, NADES, createViewModel, ATTACH, magCap, adsFov, hasScope, attL
 import { applyItem, propGeometry, crateEntries, takeCrateEntry, crateEmpty, ITEMS, bagWeight, bagCap, armorHp, armorMax, armorText } from './loot.js';
 import { itemIcon } from './icons.js';
 import { buildCharacter } from '../map/rig.js';
-import { applyEquipped } from './skins.js';
+import { applyEquipped, wearVm } from './skins.js';
 import * as audio from './audio.js';
 import { chuteShape, chuteCollapse, COLLAPSE_T } from './chutefx.js';
 
@@ -72,6 +72,10 @@ export function createPlayer(ctx) {
     // di kendaraan: vDraw = sopir sudah mencabut senjata, vArmed = siap tembak, vBlock = bidikan di luar busur tembak,
     // vRel = arah bidik relatif kendaraan (rad), vSpread = sebaran saat ini, vLean = condong keluar jendela (0..1)
     vDraw: false, vIdle: 0, vArmed: false, vBlock: false, vRel: 0, vSpread: 1.5, vLean: 0,
+    // menonton: specFP = pilihan orang pertama, specFree = kamera bebas (orang ketiga) — keduanya diingat selama sesi;
+    // fpOf = yang sedang dilihat dari matanya (null = orang ketiga), fpWhy = alasan sementara orang ketiga yang sudah
+    // diberitahukan, vmLook = palet pakaian yang sedang dipakai view-model (null = skin pemain)
+    specFP: false, specFree: false, fpOf: null, fpNow: null, fpWhy: '', vmLook: null,
   };
   const keys = { fwd: 0, back: 0, left: 0, right: 0, hb: 0 };
   const drv = () => me.state === 'drive' && me.vehicle;
@@ -149,11 +153,12 @@ export function createPlayer(ctx) {
     if (st.wantLock) { if (locked()) st.wantLock = false; else if (e.code !== 'Escape' && e.code !== 'KeyM' && !st.lootUI && !e.repeat && !(ctx.mapOpen && ctx.mapOpen())) { softLockAt = performance.now(); ctx.lock(); } }
     // Esc saat peta besar (M) terbuka: tutup peta saja — sama seperti panel loot, mouse dikunci lagi setelah Esc dilepas
     if (e.code === 'Escape' && ctx.mapOpen && ctx.mapOpen()) { e.preventDefault(); if (!e.repeat) { ctx.closeMap(); escRelock = true; st.wantLock = true; st.escAt = performance.now(); relockLoop(); } return; }
-    if (!me.alive) { // menonton: Spasi/F/D/→ = berikutnya, A/← = sebelumnya, V = kamera ikut/bebas, M = peta
+    if (!me.alive) { // menonton: Spasi/F/D/→ = berikutnya, A/← = sebelumnya, V = orang pertama ⇄ ketiga, C = kamera ikut/bebas (orang ketiga), M = peta
       if (e.repeat || !ctx.specNext) return;
       if (e.code === 'Space' || e.code === 'KeyF' || e.code === 'KeyE' || e.code === 'KeyD' || e.code === 'ArrowRight') { e.preventDefault(); ctx.specNext(1); }
       else if (e.code === 'KeyA' || e.code === 'ArrowLeft') { e.preventDefault(); ctx.specNext(-1); }
-      else if (e.code === 'KeyV') { st.specFree = !st.specFree; hud.flash(st.specFree ? 'Kamera bebas (mouse)' : 'Kamera ikut pandangan'); }
+      else if (e.code === 'KeyV') { st.specFP = !st.specFP; st.fpWhy = ''; hud.flash(st.specFP ? 'Orang pertama' : 'Orang ketiga'); }
+      else if (e.code === 'KeyC') { st.specFree = !st.specFree; hud.flash((st.specFree ? 'Kamera bebas (mouse)' : 'Kamera ikut pandangan') + (st.specFP ? ' · di orang ketiga' : '')); }
       else if (e.code === 'KeyM') ctx.toggleMap();
       return;
     }
@@ -894,10 +899,16 @@ export function createPlayer(ctx) {
     st.airFov = (st.airFov || 75) + (fovT - (st.airFov || 75)) * (1 - Math.exp(-dt * AIRCAM.fovRate));
   }
 
-  // Menonton (pemain sudah tersingkir): kamera orang ketiga di atas bahu yang ditonton. Bawaan "ikut": selama mouse diam
-  // ±1,2 dtk kamera berputar pelan ke arah hadap/laju yang ditonton (melihat apa yang ia lihat); V = bebas (mouse saja).
+  // Menonton (pemain sudah tersingkir): V = orang pertama (mata yang ditonton, specEye) ⇄ orang ketiga di atas bahunya.
+  // Orang ketiga bawaan "ikut": selama mouse diam ±1,2 dtk kamera berputar pelan ke arah hadap/laju yang ditonton (melihat
+  // apa yang ia lihat); C = bebas (mouse saja). Orang pertama saat ia di kendaraan / di udara / tumbang / berenang:
+  // sementara orang ketiga (diberitahukan sekali), kembali ke matanya setelah ia berjalan lagi.
   function specCamera(dt) {
-    const t = st.spec, p = t.pos, inVeh = t.state === 'drive', dist = inVeh ? 7.5 : t.state === 'ground' ? 3.6 : 7;
+    const t = st.spec, why = st.specFP ? fpWhy(t) : '';
+    if (why !== st.fpWhy) { st.fpWhy = why; if (why) hud.flash('Orang ketiga sementara · ' + why); }
+    if (st.specFP && !why) { specEye(dt, t); return; }
+    if (st.fpOf === t) st.camD = 0.6; // keluar dari mata: kamera mundur pelan ke belakang bahu
+    const p = t.pos, inVeh = t.state === 'drive', dist = inVeh ? 7.5 : t.state === 'ground' ? 3.6 : 7;
     if (!st.specFree && ctx.now() - st.lookT > 1.2) {
       const ty = inVeh && t.vehicle ? t.vehicle.yaw : t.yaw;
       if (ty === ty) st.yaw += wrap(ty - st.yaw) * (1 - Math.exp(-dt * 2.6));
@@ -916,6 +927,75 @@ export function createPlayer(ctx) {
     camera.position.copy(pivot).addScaledVector(fwd, -st.camD).addScaledVector(right, side * st.camD / dist);
     if (camera.position.y < 0.4) camera.position.y = 0.4;
     camera.rotation.set(st.pitch, st.yaw + Math.PI, 0);
+  }
+  // alasan yang ditonton tidak bisa dilihat dari matanya ('' = bisa); pendaratan dihitung masih di udara
+  function fpWhy(t) {
+    if (t.state === 'drive') return 'di kendaraan';
+    if (t.state !== 'ground' || (t.landAt != null && ctx.now() - t.landAt < 0.7)) return 'di udara';
+    return t.down ? 'tumbang' : t.swim ? 'berenang' : '';
+  }
+  // Menonton orang pertama: kamera di mata yang ditonton (tinggi menurut sikap × skala badannya, ayun langkah seperti
+  // pemain). Arah = bidikannya ke sasaran (persis arah tembakannya sebelum sebaran, bots.js aim) atau, saat tidak membidik,
+  // arah hadap badannya (dihaluskan; ditahan 0,5 dtk setelah tembakan terakhir); ganti sasaran / mulai membidik → selisih
+  // arah memudar ±0,1 dtk. Badannya tidak digambar (fpCam), view-model mengikuti senjata & gerakannya (specView).
+  function specEye(dt, t) {
+    const spd = t.moveSpeed || 0, first = st.fpOf !== t, y0 = st.fpY, p0 = st.fpP;
+    const d = ctx.botAim ? ctx.botAim(t, tmp, tmp2) : null, key = d ? t.ai.target : null;
+    const shot = st.fpShotN, sy = shot ? Math.atan2(st.fpShot.x, st.fpShot.z) : 0, sp = shot ? Math.asin(clamp(st.fpShot.y, -1, 1)) : 0;
+    st.fpShotN = false;
+    if (d) {
+      const yaw = Math.atan2(d.x, d.z), pitch = Math.asin(clamp(d.y, -1, 1));
+      if (shot) { st.fpOy = wrap(sy - yaw); st.fpOp = sp - pitch; } // menembak frame ini: tepat arah tembakannya (sasaran/sikap bisa bergeser sesudahnya)
+      else if (first) st.fpOy = st.fpOp = 0;
+      else {
+        if (key !== st.fpKey) { st.fpOy = wrap(st.fpY - yaw); st.fpOp = st.fpP - pitch; }
+        const k = Math.exp(-dt * 10);
+        st.fpOy *= k; st.fpOp *= k;
+      }
+      st.fpY = yaw + st.fpOy; st.fpP = pitch + st.fpOp;
+    } else if (shot) { st.fpY = sy; st.fpP = sp; }
+    else if (first) { st.fpY = t.yaw; st.fpP = -0.06; }
+    else if (ctx.now() - (t.lastShot ?? -99) > 0.5) { st.fpY += wrap(t.yaw - st.fpY) * (1 - Math.exp(-dt * 8)); st.fpP += (-0.06 - st.fpP) * (1 - Math.exp(-dt * 6)); } // baru menembak (sasaran tumbang/hilang): arah ditahan sebentar
+    st.fpKey = key;
+    st.fpAim = !!d && !t.reloadEnd && !t.healEnd && spd < 5.6; // membidik (ADS): ada sasaran terlihat & bisa menembak
+    // gerak arah pandang → ayunan senjata view-model (setara gerak mouse pemain, sensitivitas bawaan)
+    st.fpDx = first ? 0 : clamp(-wrap(st.fpY - y0) / 0.0022, -80, 80); st.fpDy = first ? 0 : clamp(-(st.fpP - p0) / 0.0022, -80, 80);
+    const crouch = t.crouch || !!t.healEnd || !!t.reviving, eh = (t.prone ? EYE_PRONE : crouch ? EYE_CROUCH : EYE) * (t.look ? t.look.scale : 1);
+    st.fpEye = first ? eh : st.fpEye + (eh - st.fpEye) * (1 - Math.exp(-dt * (t.prone ? 6 : 12)));
+    if (spd > 0.05) st.fpPh = (st.fpPh || 0) + dt * Math.PI * 2 * (0.82 + 0.2 * spd); // fase langkah (map/rig.js)
+    const bob = Math.sin((st.fpPh || 0) * 2) * 0.03 * Math.min(1, spd / 6) * (st.fpAim ? 0.3 : 1);
+    camera.position.set(t.pos.x, t.pos.y + st.fpEye + bob, t.pos.z);
+    camera.rotation.set(st.fpP, st.fpY + Math.PI, 0);
+    st.yaw = st.fpY; st.pitch = st.fpP; // kompas; kembali ke orang ketiga dari arah ini
+    st.fpNow = t;
+  }
+  // mulai / berhenti melihat dari mata a (null = berhenti): badannya disembunyikan (bots.js draw), view-model menyusul
+  // senjatanya di specView; berhenti saat masih tersingkir → senjata disimpan
+  function specFP(a) {
+    if (st.fpOf) st.fpOf.fpCam = false;
+    st.fpOf = a;
+    st.fpKind = undefined; st.fpRel = 0; st.fpHeal = 0; st.fpShotN = false;
+    if (a) { a.fpCam = true; st.fpPunch = a.lastPunch; } else if (!me.alive) vm.show(null);
+  }
+  // view-model saat menonton orang pertama: senjata, isi ulang, obat, tinju, bidik (ADS) & langkah yang ditonton (t);
+  // tembakannya lewat specShot (main.js fire). Lengan memakai pakaiannya (skins.js wearVm). → hasil update() untuk
+  // main.js: fp (gambar view-model), scoped, spec = { spread, ads } titik bidik HUD
+  function specView(dt, now, t) {
+    const look = t.wear || t.outfit;
+    if (look && st.vmLook !== look) { wearVm(vm, look); st.vmLook = look; }
+    const inst = t.cur >= 0 ? t.weapons[t.cur] : null, def = inst ? WEAPONS[inst.kind] : null, kind = inst && !t.reviving ? inst.kind : null; // memulihkan rekan: senjata diturunkan
+    if (kind !== st.fpKind) { st.fpKind = kind; vm.show(kind); st.fpRel = 0; }
+    if (t.reloadEnd && t.reloadEnd !== st.fpRel && kind) { st.fpRel = t.reloadEnd; vm.reload(Math.max(0.2, t.reloadEnd - now), Math.max(1, def.mag - inst.mag)); }
+    if (t.healEnd && t.healEnd !== st.fpHeal) { st.fpHeal = t.healEnd; vm.heal(t.ai.healKind || 'band', Math.max(0.2, t.healEnd - now)); }
+    if (t.lastPunch !== st.fpPunch) { st.fpPunch = t.lastPunch; vm.punch(); }
+    const ads = st.fpAim && !!kind, scoped = ads && hasScope(inst), spd = t.moveSpeed || 0;
+    const crouch = t.crouch || !!t.healEnd || !!t.reviving;
+    const tuck = kind && !ads && now - (t.lastShot ?? -99) > 0.3 ? clamp((/pistol|revolver/.test(kind) ? 0.7 : 0.95) - col.ray(t.pos.x, -t.pos.z, t.pos.y + (t.prone ? 0.35 : crouch ? 1.0 : 1.5), Math.sin(st.fpY) * Math.cos(st.fpP), -Math.cos(st.fpY) * Math.cos(st.fpP), Math.sin(st.fpP), 1), 0, 0.4) / 0.4 : 0;
+    vm.update({ dt, tuck, reloading: !!t.reloadEnd, healing: !!t.healEnd, ads, moving: Math.min(1, spd / 5), sprint: !ads && spd > 4.6, mdx: st.fpDx, mdy: st.fpDy, grounded: true, scoped, fov: camera.fov, zoom: inst ? inst.zoom : 8, att: inst ? inst.att : null, mag: inst ? inst.mag : -1, fists: !inst && !t.healEnd && !t.reviving });
+    st.mdx = st.mdy = 0;
+    camera.fov += ((ads ? adsFov(inst) : 75) - camera.fov) * (1 - Math.exp(-dt * 14));
+    camera.updateProjectionMatrix();
+    return { fp: true, scoped, spec: { spread: def ? (ads ? def.ads : def.spread * (spd > 1 ? def.move : 1)) : 1.5, ads: ads ? (vm.opticOn ? 'optic' : 'iron') : '' } };
   }
 
   // Kamera kendaraan: kejar dari belakang (mouse = lihat sekeliling, kembali ke belakang sendiri saat mouse diam)
@@ -1258,6 +1338,7 @@ export function createPlayer(ctx) {
       Object.assign(st, { yaw: 0, pitch: -0.25, tpp: false, ads: false, firing: false, crouch: false, prone: false, sprint: false, nextShot: 0, reloadEnd: 0, switchEnd: 0, healEnd: 0, recoilP: 0, recoilY: 0, camD: 0, prompt: null, spec: null, revive: null, revOn: false, lift: null, liftPick: null });
       if (fadeEl) fade(0);
       if (pickEl) drawPick();
+      specFP(null); st.vmLook = null;
       vm.show(null);
       chute.visible = false;
       applyEquipped(char, vm, OUTFIT); // skin karakter & senjata yang sedang dipakai (game/skins.js, profile.equipped)
@@ -1270,6 +1351,8 @@ export function createPlayer(ctx) {
       if (st.lootUI || st.crate) closeLoot(false);
       if (fadeEl) fade(0);
       chute.visible = false;
+      specFP(null);
+      if (st.vmLook) { st.vmLook = null; applyEquipped(null, vm, OUTFIT); } // habis menonton orang pertama: lengan & senjata kembali ke skin pemain
       const w = weapon();
       vm.show(w ? w.inst.kind : null);
     },
@@ -1317,7 +1400,16 @@ export function createPlayer(ctx) {
       st.switchEnd = ctx.now() + 0.6;
     },
     onDead() { Object.assign(st, { ads: false, firing: false, revive: null, camD: 0 }); if (st.lift) { st.lift = null; fade(0); } if (st.liftPick) closeLiftPick(); vm.show(null); },
-    spectate(a) { st.spec = a || null; st.camD = 0; if (a) { st.yaw = a.yaw || st.yaw; st.pitch = -0.22; } },
+    spectate(a) { st.spec = a || null; st.camD = 0; st.fpWhy = ''; if (a) { st.yaw = a.yaw || st.yaw; st.pitch = -0.22; } },
+    // main.js fire: tembakan yang ditonton di orang pertama (d = arah bidiknya) → kamera frame ini tepat ke arah itu, kilatan &
+    // sentakan view-model, tip = moncongnya (awal pelacak); false = bukan yang ditonton (kilatan dunia biasa)
+    specShot(a, tip, d) {
+      if (a !== st.fpOf) return false;
+      (st.fpShot ||= new THREE.Vector3()).copy(d); st.fpShotN = true;
+      vm.muzzleWorld(tip).applyQuaternion(camera.quaternion).add(camera.position);
+      vm.fire();
+      return true;
+    },
     update(dt, now) {
       if (me.state === 'ground' && me.alive) ground(dt, now);
       else if (st.crate || st.lootUI) { st.crate = null; st.lootUI = false; hud.lootPanel(null); } // naik kendaraan / mati → panel loot ditutup
@@ -1329,7 +1421,9 @@ export function createPlayer(ctx) {
       // pulihkan sentakan
       st.recoilP *= Math.exp(-dt * 7);
       st.recoilY *= Math.exp(-dt * 7);
+      st.fpNow = null;
       placeCamera(dt);
+      if (st.fpNow !== st.fpOf) specFP(st.fpNow); // menonton: mulai / berhenti melihat dari mata yang ditonton
       if (drv() && me.alive) seated(dt, now); // setelah kamera: sinar bidik memakai kamera frame ini
       // karakter orang ketiga / saat terjun
       const driving = !!drv();
@@ -1430,6 +1524,7 @@ export function createPlayer(ctx) {
         chute.rotation.set(chuteO.rx, st.landYaw, 0);
       }
       // senjata di tangan
+      if (st.fpOf) return specView(dt, now, st.fpOf); // menonton orang pertama: senjata yang ditonton
       // orang pertama di kendaraan (V) dengan senjata siap: senjata di tangan digambar di atas kabin (tidak terpotong interior)
       const vfp = driving && st.vfp && st.vArmed && me.alive;
       const fp = (me.state === 'ground' && !st.tpp && !(st.landCam > 0) && me.alive) || vfp;

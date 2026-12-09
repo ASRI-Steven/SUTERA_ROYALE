@@ -160,7 +160,7 @@ const TEMPLATE = SPRITE + `
     <p class="hx-by" data-h="dBy"></p>
     <div class="hx-stats"><div><b data-h="dKills">0</b><span>Kill</span></div><div><b data-h="dDmg">0</b><span>Kerusakan</span></div><div><b data-h="dTime">0:00</b><span>Bertahan</span></div></div>
     <div class="hx-btns"><button type="button" class="hx-watch" data-h="dWatch">${ic('eye')}Tonton pertandingan</button><button type="button" class="hx-lobby" data-h="dLobby">Kembali ke lobi</button></div>
-    <small class="hx-hint">Saat menonton: <kbd>Spasi</kbd>/klik pemain berikutnya · <kbd>A</kbd> sebelumnya · <kbd>V</kbd> kamera · <kbd>Esc</kbd> menu</small>
+    <small class="hx-hint">Saat menonton: <kbd>Spasi</kbd>/klik pemain berikutnya · <kbd>A</kbd> sebelumnya · <kbd>V</kbd> orang pertama/ketiga · <kbd>C</kbd> kamera ikut/bebas · <kbd>Esc</kbd> menu</small>
   </div>
 </div>
 <div class="h-dock">
@@ -545,7 +545,7 @@ export function createHud() {
         set('specSlot', (s.specAll ? 'a' : 'm') + (s.specSlot | 0), (v) => { el.spec.className = 'h-spec ' + (v[0] === 'a' ? 'all ' : '') + 'm' + v.slice(1); });
         set('specSub', s.specSub || '', (v) => { el.specSub.textContent = v; });
         set('specHp', Math.round(clamp01((s.specHp || 0) / 100) * 50), (v) => { el.specHp.style.transform = 'scaleX(' + v / 50 + ')'; });
-        set('specKeys', s.specAll ? 1 : 0, (v) => { el.specKeys.innerHTML = '<kbd>Spasi</kbd> / klik · ' + (v ? 'pemain' : 'rekan') + ' berikutnya <kbd>A</kbd> sebelumnya <kbd>V</kbd> kamera <kbd>M</kbd> peta' + (v ? ' <kbd>Esc</kbd> menu' : ''); });
+        set('specKeys', s.specAll ? 1 : 0, (v) => { el.specKeys.innerHTML = '<kbd>Spasi</kbd> / klik · ' + (v ? 'pemain' : 'rekan') + ' berikutnya <kbd>A</kbd> sebelumnya <kbd>V</kbd> orang pertama/ketiga <kbd>C</kbd> kamera ikut/bebas <kbd>M</kbd> peta' + (v ? ' <kbd>Esc</kbd> menu' : ''); });
       }
       set('loc', s.place || '', (v) => { el.loc.textContent = v; el.loc.hidden = !v; });
       // ---- darah ----

@@ -2005,15 +2005,19 @@ export function createBots(ctx, n = 50) {
       shoot(b, t, w, now, false);
     }
   }
+  // mata b → titik bidik di sasaran t (o = mata, d = arah satuan); dipakai menembak & kamera menonton orang pertama (aim)
+  function aimAt(b, t, seated, o, d) {
+    o.set(b.pos.x, seated ? (b.aimY || 1.3) + 0.12 : b.pos.y + (b.prone ? 0.42 : b.crouch ? 1.05 : 1.5), b.pos.z);
+    const aimY = t.state === 'drive' ? (t.aimY || 1.0) : t.swim ? 1.62 : t.prone ? 0.28 : (b.ai.head ? 1.66 : 1.15) - (t.crouch ? 0.4 : 0); // berenang: hanya kepala
+    return d.set(t.pos.x - o.x, t.pos.y + aimY - o.y, t.pos.z - o.z).normalize();
+  }
   // satu tembakan / satu butir rentetan ke sasaran t (seated: dari kursi kendaraan, bidikan lebih goyah)
   function shoot(b, t, w, now, seated) {
     const a = b.ai;
     if (w.inst.mag <= 0) { if (b.ammo[w.def.ammo] > 0) b.reloadEnd = now + w.def.reload; else equipBest(b); return; }
     if (a.burst <= 0) { a.burst = w.def.burst || (w.def.auto ? Math.round(rnd(...SKILL.burst)) : 1); a.head = t.isPlayer && Math.random() < SKILL.head; }
-    eye.set(b.pos.x, seated ? (b.aimY || 1.3) + 0.12 : b.pos.y + (b.prone ? 0.42 : b.crouch ? 1.05 : 1.5), b.pos.z);
+    aimAt(b, t, seated, eye, dir);
     const dist = Math.hypot(t.pos.x - b.pos.x, t.pos.z - b.pos.z);
-    const aimY = t.state === 'drive' ? (t.aimY || 1.0) : t.swim ? 1.62 : t.prone ? 0.28 : (a.head ? 1.66 : 1.15) - (t.crouch ? 0.4 : 0); // berenang: hanya kepala
-    dir.set(t.pos.x - eye.x, t.pos.y + aimY - eye.y, t.pos.z - eye.z).normalize();
     // kesulitan mengatur bidikan ke pemain; antar-bot tetap sedang supaya arena tidak habis sebelum pemain sempat bertarung
     const base = t.isPlayer ? SKILL.err : Math.max(SKILL.err, RULES.botErr ?? 3.0);
     const err = Math.max(0.3, base * (1 + a.aimK) * b.trait.acc + (b.moveSpeed > 1 ? SKILL.moveErr : 0) + ((t.moveSpeed || 0) > 2 ? SKILL.targetMoveErr : 0) - (b.crouch ? 0.15 : 0) + (dist < 12 ? -0.8 : 0));
@@ -2083,6 +2087,9 @@ export function createBots(ctx, n = 50) {
   return {
     bots, blobs, crowd,
     planJumps,
+    // menonton orang pertama (game/player.js): arah bidik b ke sasarannya sekarang = arah tembakannya sebelum sebaran;
+    // null = sedang tidak membidik (tanpa sasaran yang terlihat)
+    aim(b, o, d) { const a = b.ai, t = a && a.target; return t && t.alive && a.losOk && (a.mode === 'fight' || a.mode === 'ride') && b.alive && !b.down ? aimAt(b, t, b.state === 'drive', o, d) : null; },
     // mode arena: aturan bot (lihat RULES di atas; {} = BR), alat otak, dan pengaturan ulang saat agen muncul lagi
     setRules(r) { RULES = r || {}; },
     kit: KIT,
@@ -2161,7 +2168,7 @@ export function createBots(ctx, n = 50) {
       const zoomK = camera && camera.isPerspectiveCamera ? Math.tan(camera.fov * Math.PI / 360) / 0.7 : 1;
       for (let bi = 0; bi < bots.length; bi++) {
         const b = bots[bi], driving = b.state === 'drive';
-        const visible = b.state !== 'plane' && !(b.state === 'dead' && b.goneAt && now > b.goneAt) && !(driving && b.hideInVehicle);
+        const visible = b.state !== 'plane' && !(b.state === 'dead' && b.goneAt && now > b.goneAt) && !(driving && b.hideInVehicle) && !b.fpCam; // fpCam: kamera menonton orang pertama di matanya (player.js)
         if (!visible) {
           if (b.drawn !== false) { b.drawn = false; b.posed = false; crowd.hide(b.i); chutes.setMatrixAt(b.i, ZERO); blobs.setMatrixAt(b.i, ZERO); b.chuteOn = false; chuteDirty = true; }
           continue;
