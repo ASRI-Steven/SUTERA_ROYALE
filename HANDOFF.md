@@ -2776,3 +2776,25 @@ cacat baru yang ditemukan; lulus tidaknya tampilan tetap keputusan Steven.
   dampak; senjata selain AR; laga penuh oleh manusia; kriteria terukur §1.3 rancangan M5.
 - **Masih menunggu**: butir 13 §72 (tiga alur mesin Steven); cara otentikasi `/api/complaints` dan `/api/stream` (§57).
 
+## 79. Siluet kill tiga tema M4 + Gardu sebagai Penjaga + uji senjata lain (10 Des 2026, Jason + Claude, mesin Jason) — cap `?v=202612101001`
+
+Jason (10 Des) menyetujui pengamatan §78 dikerjakan. Potret di `.wt/_shots/2026-12-10/uji/`; 0 galat konsol.
+
+1. **Kill di senjata Cendrawasih, Api Biru, Tari Piring** (`fxlib.js`, hanya di laga; etalase/`R.show` tidak berubah), aturan
+   butir 3 §72: burung Cendrawasih 12 → 5,6 cm dan 1,3 → 0,9 dtk, kipas bulu 10–13 → 8–9 cm; lidah Api Biru rata 10 cm
+   (tadinya sampai 19 cm) dan ≤ 0,9 dtk; piring Tari Piring 7,5–10 → 5,6 cm, 0,9 dtk. Sebelum ↔ sesudah (kill ke-5, 0,4 dan
+   0,9 dtk): `kill_lembar.jpg` (kolom 1–2 sebelum, 3–4 sesudah; baris Cendrawasih sesudah masih memakai kipas 10–13 cm,
+   versi kipas 9 cm ada di `b11_k2cendrawasih_*`). Lulus tidaknya tampilan: Steven.
+2. **Gardu, tim pemain sebagai Penjaga — cacat ditemukan dan diperbaiki** (`modes/gardu.js`, `brain`): aturan kawal §75
+   butir 7 juga berlaku saat lawan yang membawa Pengacau, sehingga rekan regu Penjaga mengekor pemain (4–11 m pada detik
+   10 dan 20) dan pos jaganya kosong; bot pengisi berjaga benar. Sekarang kawal hanya untuk Penyusup. Sesudah perbaikan
+   (pemain diam): detik 20 kedua rekan `hold` ≤ 2 m dari pos jaganya; sebagai Penyusup tetap mengawal (2–10 m). Cara uji:
+   peran ditukar lewat `st.atk` lalu ronde 2 dimulai (`alat/b13.mjs`).
+3. **Badan Perak dan Layang di senjata lain** (`senjata_lembar.jpg`: sniper, shotgun, pistol, SMG): pola kawat dan wajik
+   terbaca di semuanya; tidak ada perubahan.
+4. **Dampak di malam: tidak bisa diuji** — Ronda di main masih siang (`malam_lembar.jpg` hanya menunjukkan dampak di
+   langit siang mode Ronda); menunggu butir 13 §72.
+- **Catatan alat**: `node --check` pada berkas `.js` proyek tidak menangkap galat sintaks modul (sempat lolos satu komentar
+  salah tempat yang baru ketahuan saat halaman dimuat); periksa dengan salinan berakhiran `.mjs`.
+- **Masih menunggu**: butir 13 §72; cara otentikasi `/api/complaints` dan `/api/stream`; ponsel, 144 Hz, laga oleh manusia.
+
