@@ -2457,3 +2457,277 @@ Semua uji di Chrome sungguhan lewat ekstensi (tab sendiri, tanpa headless). **An
   (atau longgarkan ambang 10 % di ½ laju) — perlu keputusan perilaku; selidiki `refreshProbe` = 0. (2) Jawaban Steven untuk
   gerbang M5 (termasuk renda 30 m dan putih kill 5 Perak), dua rancangan di atas, kostum bundel M4/M5. (3) Senjata C7b
   (butuh `arsip/senjata-c7`).
+
+## 67. Kerja tanpa menunggu, lanjutan (4 Des 2026, Jason + Claude, mesin Jason) — SUDAH di main (commit `ba5ccaa`, langsung di main tanpa cabang, sudah di-push); cap `?v=202612041345`; `refreshProbe` + tenggang pengatur diperbaiki; langkah 0 dorong perabot lulus; potret kill 5 Jepara diambil ulang
+
+Uji di Chrome sungguhan lewat ekstensi (tab sendiri, tanpa headless). **Layar hari ini 144 Hz, dpr 1, 2560×1262** (§66: 120 Hz,
+dpr 2), jadi angka lobi tidak bisa dibandingkan 1:1 dengan §66. **Angka ms kasar.** Batal: `git revert ba5ccaa`.
+
+- **`refreshProbe.stop()` = 0 (§66) — sebab ditemukan dan diperbaiki** (`web/game/governor.js`, `web/game/main.js:52–60`):
+  - Probe hanya sempat mengumpulkan 34–47 sampel sebelum utas utama terblokir menyusun kota; ambang lama 30 → mudah jadi 0.
+  - Cacat kedua yang baru ketahuan di 144 Hz: persentil ke-10 = 6,5 ms dibaca "153,8 Hz" (tidak dikenal), diterima mentah dan
+    tidak pernah terkoreksi (tetap 153,8 selama 55 dtk).
+  - Perbaikan: `refreshMs()` baru di `governor.js` = median kelompok selang terpendek (≤ 1,3 × p10); dipakai probe (minimal 12
+    sampel) dan `tick`. Laju awal yang tidak dikenal → 60 Hz lalu dikoreksi `tick`. Sesudah: 144 Hz sejak frame pertama (3 muat).
+- **Tenggang pengatur**: stempel rAF frame pertama basi (0,87 dtk) dan frame itu makan 4,4–6,1 dtk, jadi tenggang 3 dtk habis
+  sebelum lobi tampil (lebih parah dari catatan §66). Perbaikan: jeda > 1 dtk antar-`tick` memulai ulang tenggang (berlaku juga
+  saat kembali dari tab lain).
+- **Verifikasi**: `uji-governor.mjs` 10/10 lulus; `sim-governor.mjs` lama → baru: langkah akhir 7 → 0/1. Muat bersih 61 dtk: 0→1
+  pada 20,7 dtk (1,4 dtk setelah cache grafis selesai; telat 0,44–0,49 di laju penuh), ½ laju 22,7 dtk, kembali ke langkah 0 pada
+  43,5 dtk; akhir "72 FPS · Ultra · skala 1,00× · ½ laju layar", telat rata-rata 0,05. 0 galat. Lobi memang tidak sanggup 144 FPS
+  (±45 % frame telat), jadi ½ laju di sini perilaku yang benar.
+- **Dorong perabot langkah 0: lulus.** Lantai dasar #783 punya 7 perabot ≥ 0,9 m: sofa 2,0; shelf 1,0; counter 2,2; table 1,4;
+  bed 1,6; wardrobe 1,2; desk 1,2. Dua pintu, 2 daun, lebar 1,70 m (cocok dengan komentar `ronda.js:421`). Belum diukur: waktu
+  bangun ulang interior (butuh kait `interiors.refresh` yang belum ada).
+- **Potret ulang `jep_fx_kill5_45`**: Toko → Lihat efek → Kill (klik ke-5), frame 10/25/45/70, Hemat 0,65 (1664×820) dan Ultra 1,0.
+  Corak sekarang sulur tipis (lama: bercak lebar). `gerbang-jepara.jpg` baru: panel 4 baris 2 diganti + 2 baris tambahan.
+- **Cap cache**: `?v=202612041345` (26 tempat).
+- **Keluaran** (di luar git): `.wt/_shots/2026-12-04/tanpa-tunggu/` → `hasil.txt`, `v1_muat_gov.json`, `v2_muat_bersih_gov.json`,
+  `langkah0_783.json`, potret, `gerbang-jepara.jpg`; alat di `alat/` (`gov-serve.mjs` + log probe, `uji-governor.mjs`).
+- **Tidak diuji**: layar 120 Hz dpr 2 (kondisi §66 yang turun sampai Hemat) — perlu diulang di layar itu; 60 Hz; peramban lain;
+  ponsel; profil CPU di dalam `renderer.render`; laga BR dengan pengatur baru (hanya lobi + laga uji waktu virtual).
+- **Berikutnya**: (1) ulang muat lobi di layar 120 Hz dpr 2; bila masih turun sampai Hemat, putuskan "jangan turunkan resolusi bila
+  stall di sisi CPU" / ambang ½ laju. (2) Tetap menunggu Steven: gerbang M5 (renda 30 m, putih kill 5 Perak), dua rancangan §66,
+  kostum bundel M4/M5. (3) Senjata C7b (butuh `arsip/senjata-c7`).
+
+## 68. Lanjutan 4 Des sore (Jason + Claude, mesin Jason) — tanpa perubahan kode; main `906593d`, cap `?v=202612041345`; lobi di layar 120 Hz dpr 2 MASIH turun sampai Hemat; bukti bahwa menurunkan resolusi tidak membantu
+
+Chrome sungguhan, rAF asli, jendela uji di layar 120 Hz dpr 2 (2560×1318) = kondisi §66. **Mesin sedang sibuk berat (load average
+10–11,6: simulator iOS + proses lain), jadi angka FPS mutlak tidak mewakili**; yang dipakai hanya perbandingan dalam sesi yang sama.
+
+- **Lobi masih turun sampai Hemat** dengan pengatur §67: setelah cache grafis selesai (29,9 dtk) 1→2→3 → ½ laju (35,1 dtk) → 4 (50,4)
+  → 5 (66,7) → 6 (68,8) → 7 (72,0 dtk). Butir "ulang di layar 120 Hz dpr 2" §67 terjawab: perbaikan §67 tidak mencegahnya.
+- **Menurunkan resolusi tidak membantu** (pengatur dibekukan, laju penuh, 7 dtk per langkah, lobi): Ultra 1,25 = 52,7 fps;
+  Tinggi 1,0 = 55,7 fps; Hemat 0,65 = 47,7 fps; porsi selang > 20,8 ms 28,7 / 26,9 / 24,3 %. Sendat dari CPU/utas utama.
+- **Probe 0 sampel** terjadi lagi sekali: jendela/tab baru belum digambar, rAF tidak jalan sampai 7,0 dtk. Pengatur mulai 60 Hz dan
+  `tick` mengoreksi ke 120 Hz (16,3 dtk) — jalur cadangan bekerja. Muat berikutnya (tab sudah tampil): 32 sampel → 120 Hz langsung.
+- **Asap laga BR 80 dtk dengan pengatur baru**: 0 galat, 0 kehilangan konteks. Pengatur turun ke Hemat ½ laju dalam 18 dtk, akhir
+  29 FPS (mesin sibuk). Tembakan tidak diverifikasi kena.
+- **Keluaran**: `.wt/_shots/2026-12-04/tanpa-tunggu/hasil.txt` butir 6–8, `v3_laga_br_gov.json`.
+- **Berikutnya — MENUNGGU STEVEN** (Jason, 4 Des: keputusan perilaku ini diserahkan ke Steven; jangan dikodekan dulu): pengatur
+  jangan menurunkan resolusi bila tidak menolong. Tiga pilihan: (1) usulan di bawah, (2) longgarkan ambang 10 % di ½ laju,
+  (3) biarkan. Usulan: setelah turun satu
+  langkah, bila porsi telat tidak membaik, kembalikan langkah itu dan tahan (blokir turun) selama jeda berlipat; ½ laju tetap boleh.
+  Ulangi ukuran saat mesin tidak sibuk sebelum menilai FPS. Sisa lain tidak berubah dari §67, semuanya juga menunggu Steven: gerbang M5
+  (renda 30 m, putih kill 5 Perak), dua rancangan §66, kostum bundel M4/M5, Senjata C7b (`arsip/senjata-c7`).
+- **Tidak ada lagi butir yang bisa dikerjakan tanpa menunggu Steven**, selain mengulang ukuran FPS saat mesin tidak sibuk dan
+  profil CPU di dalam `renderer.render`.
+
+## 69. Profil CPU lobi + ulang ukuran FPS (7 Des 2026, Jason + Claude, mesin Jason) — tanpa perubahan kode; main `65f648c`, cap `?v=202612041345`; lobi BUKAN beban CPU; kesimpulan §68 "resolusi tidak membantu" hanya berlaku saat mesin sibuk berat
+
+Menutup dua butir terakhir §68. **Cara uji berbeda**: ekstensi Claude in Chrome tidak tersambung, jadi dipakai Chrome sungguhan
+berjendela (bukan headless; aturan §60 tetap) dengan profil terpisah lewat CDP, rAF asli, GPU nyata; deteksi "jendela tertutup"
+dimatikan di Chrome uji. Beban mesin 4–8 (Spotlight setelah reboot): lebih ringan dari §68, **tidak diam**. **Angka ms kasar.**
+Layar hari ini: bawaan 1512×982 dpr 2 120 Hz; luar 2560×1440 dpr 1 144 Hz. Kondisi §66/§68 (2560 lebar pada dpr 2) **tidak ada
+hari ini** dan tidak diulang persis.
+
+- **Profil CPU lobi** (CDP Profiler 200 µs, 12 dtk per langkah): utas utama sibuk ±2,0 ms per frame di semua langkah dan kedua
+  layar, menganggur 71–77 %. `frame()` 1,6–1,8 ms: `renderer.render` 1,2–1,3 (per draw call `renderBufferDirect` 0,8, di dalamnya
+  `setProgram` 0,5; `projectObject` 0,25–0,29), `scene.updateMatrixWorld` 0,3–0,45. Tidak ada titik panas. Angka lama
+  "`renderer.render` ±8,4 ms" (§66) dan "16,6–20,8 ms" (§68) **tidak terulang** (hari ini median 1,1–1,4 ms); dugaan, tidak
+  dibuktikan: utas utama kelaparan CPU saat mesin sibuk dan/atau menunggu GPU di kanvas besar.
+- **Langkah dibekukan, laju penuh** (8 dtk, tiap langkah dua kali):
+  - 144 Hz dpr 1 (2560×1323): Tinggi 1,0 = 105 fps (36–37 % frame makan 2 refresh); Rendah 0,8 = 144 fps; Hemat 0,65 = 144 fps.
+    **Di sini menurunkan resolusi menolong** → sendat dari GPU/piksel, bukan CPU (berlawanan dengan §68).
+  - 120 Hz dpr 2 (1512×805): Ultra 1,25, Tinggi 1,0, Hemat 0,65 semuanya 120 fps, 0 % telat.
+- **Muat alami, pengatur hidup** (99,5 dtk, dua muat per layar): 144 Hz berakhir "72 FPS · Ultra · skala 1,00× · ½ laju layar"
+  (sama dengan §67), **tidak turun ke Hemat**. 120 Hz dpr 2 naik ke "120 FPS · Ultra · skala 1,50×" laju penuh; sekali turun satu
+  langkah lalu naik lagi saat beban mesin naik ke 8. Probe 4 sampel sekali → 60 Hz lalu dikoreksi ke 120 Hz (jalur cadangan bekerja).
+  Konsol: hanya 404 `/api/stream` dan favicon.
+- **Arti untuk keputusan pengatur (tetap MENUNGGU STEVEN, tidak dikodekan)**: bukti "resolusi tidak membantu" hanya ada saat mesin
+  sibuk berat. Usulan §68 tetap masuk akal sebagai pengaman untuk mesin yang kelaparan CPU, tetapi optimasi CPU lobi tidak perlu dikejar.
+- **Keluaran** (di luar git): `.wt/_shots/2026-12-07/tanpa-tunggu/` → `hasil.txt`, `L144.json`, `L120dpr2.json`, lima `*.cpuprofile`
+  (buka di DevTools > Performance), alat `alat/{prof-serve,prof-lobi,lihat}.mjs`.
+- **Tidak diuji**: 2560 lebar pada dpr 2; layar 72/60 Hz; laga (profil hanya lobi); mesin benar-benar diam; peramban lain; ponsel.
+- **Berikutnya**: semua sisa menunggu Steven (daftar §68). Tanpa menunggu, bila mau: profil yang sama di dalam laga BR/Ronda
+  (alat sudah ada), dan ulang di kondisi 2560 lebar dpr 2 bila layar itu tersedia lagi.
+
+## 70. Profil CPU di dalam laga BR + Ronda (7 Des 2026 siang, Jason + Claude, mesin Jason) — tanpa perubahan kode; main `cc563b7`, cap `?v=202612041345`; laga juga BUKAN beban CPU, sendat di 2560×1323 skala 1,0 berasal dari GPU
+
+Lanjutan §69, cara dan alat yang sama (Chrome berjendela lewat CDP, bukan headless; `alat/prof-lobi.mjs match`). Pengatur dibekukan,
+pemain kebal dan diam; alat uji memaksa `ctx.locked()` = true supaya game tidak terjeda. Beban mesin 4–7. **Angka ms kasar.**
+
+- **BR** (pemain di darat di Pasar Delapan, bot turun sampai 80–91 di darat): 144 Hz dpr 1 (2560×1323) Tinggi 1,0 = 119–131 fps,
+  Hemat 0,65 = 144 fps; 120 Hz dpr 2 (1512×805) = 120 fps di keduanya. CPU sibuk 3,7–3,9 ms per frame (menganggur 52–57 %):
+  `renderer.render` 1,2–1,5; `bots.update` 0,5–0,8; `scene.updateMatrixWorld` 0,5–0,6; `vehicles.update` 0,28; `bots.draw` 0,09–0,15.
+- **Ronda gelombang 10, pemain di arena, 51 Terjangkit dalam 60 m** (144 Hz dpr 1): Tinggi 1,0 = 92–94 fps (53–57 % frame makan
+  2 refresh); Hemat 0,65 = 144 fps. CPU sibuk 4,3 ms per frame (menganggur 61 %): `renderer.render` 1,4; **`bots.draw` 0,43**
+  (pose 0,29); `bots.update` 0,31; `M.tick` 0,12 (pemisah 0,11). `bots.draw` cocok dengan catatan lama 0,3–0,4 (batas 0,35), jadi
+  rancangan `anggaran-bots-draw.md` tetap relevan, tetapi yang menjatuhkan FPS di sini GPU, bukan 0,43 ms itu.
+- **Kesimpulan**: CPU utas utama 2–4,3 ms per frame dari anggaran 6,9 / 8,3 ms di semua kasus yang diukur (lobi, BR, Ronda).
+  Menurunkan skala render menolong di 2560×1323; di 1512×805 dpr 2 tidak diperlukan.
+- **Dibuang / hanya pembanding**: Ronda percobaan pertama terjeda (kunci mouse lepas); Ronda dengan pemain dipindah ke Pasar Delapan
+  (`bots.draw` 0,02 ms, Terjangkit di luar pandangan) tidak mewakili kasus berat.
+- **Tidak diuji**: Ronda di arena pada 120 Hz dpr 2; Gardu; Tarung Bebas; BR hujan/banjir; tembak-menembak; pengatur hidup di laga;
+  2560 lebar pada dpr 2; mesin benar-benar diam.
+- **Keluaran** (di luar git): `.wt/_shots/2026-12-07/tanpa-tunggu/hasil.txt` butir 5–7, `L*_laga_*.json` + `.cpuprofile`.
+- **Berikutnya**: semua sisa menunggu Steven (daftar §68). Tidak ada lagi butir tanpa-tunggu yang tercatat.
+
+## 71. Pengatur hidup di dalam laga + log restart 1 Des (7 Des 2026, ±10:20, Jason + Claude, mesin Jason) — tanpa perubahan kode; main `e291d58`, cap `?v=202612041345`
+
+Cara dan alat §69/§70 (`alat/prof-lobi.mjs matchgov`). Beban mesin 4–6. **Angka kasar.**
+
+- **Pengatur hidup di laga, 144 Hz dpr 1 (2560×1323), 100 dtk**: BR (98 bot di darat) dan Ronda gelombang 10 (51 Terjangkit dalam
+  60 m) berakhir sama: "72 FPS · Ultra · skala 1,00× · ½ laju layar", porsi telat 0,6 % / 1,7 %. Naik ke langkah 0 pada 20,6 dtk; coba
+  laju penuh pada ±31 dan ±95 dtk, kembali ½ laju dalam 1,5–2 dtk. **Tidak turun ke Hemat**, 0 galat.
+- **Catatan untuk keputusan pengatur (tetap MENUNGGU STEVEN, tidak dikodekan)**: di layar ini pengatur memilih Ultra 72 fps, padahal
+  skala 0,8 sanggup 144 fps (§69, §70). Itu akibat lantai laju penuh = "Tinggi" (`floor` di `main.js`): pilihan rancangan, bukan cacat.
+- **Restart mesin saat uji headless 1 Des (§60) — dari log sistem saja**: tidak ada laporan kernel panic. `ResetCounter` 10:40 dan
+  17:55 mencatat `btn_rst,finger_reset force_off` = dimatikan paksa lewat tombol daya; jadi mesin **membeku**, bukan restart sendiri
+  karena panic/GPU. Disk 96 % penuh (sisa 19 GB), RAM 16 GB, swap 3,0 dari 4,1 GB terpakai saat beban ringan; hari itu juga jalan
+  simulator iOS, Gradle, dartvm. **Dugaan, tidak terbukti**: kehabisan memori/swap. Aturan §60 (jangan uji headless di mesin ini)
+  **tidak dicabut**. **Jason memastikan (7 Des)**: tombol daya memang ditahan karena layar membeku. Sebab bekunya tetap belum
+  terbukti; kosongkan disk sebelum mencoba lagi.
+- **Keluaran** (di luar git): `.wt/_shots/2026-12-07/tanpa-tunggu/hasil.txt` butir 8–9, `L144_laga_{br,ronda}_pengatur.json`.
+- **Tidak diuji**: pengatur hidup di 120 Hz dpr 2 dan di laga dengan tembak-menembak; Gardu; Tarung Bebas; BR hujan/banjir.
+- **Berikutnya**: semua sisa menunggu Steven (daftar §68).
+
+## 72. Keputusan atas semua butir "menunggu Steven" §57–§71 (8 Des 2026, integrator di mesin Steven; diperbarui 9 Des) — tanpa perubahan kode
+
+Steven (8 Des) menyerahkan semua keputusan yang menunggunya ke integrator ("atur yang terbaik"). Butir di bawah berlaku sebagai
+keputusan Steven; bila Steven menilai lain saat mencoba, butir itu dibuka lagi. Bawaan rancangan yang belum dijawab
+(`docs/rancangan/2026-11-30/{mode-baru,zona-banjir,skinv2-m4}.md`, `2026-12-01/skinv2-m5.md`,
+`2026-12-03/{dorong-perabot,anggaran-bots-draw}.md`) = diterima.
+
+- **Pengatur kualitas (§68)**: opsi 3, biarkan. §69–§71 menunjukkan pada beban mesin normal pengatur tidak turun ke Hemat;
+  bukti "resolusi tidak membantu" hanya muncul saat mesin sibuk berat. Lantai laju penuh "Tinggi" tetap.
+- **Diterima apa adanya (tanpa kerja lanjutan)**: kill antar-bot Tarung ±7/menit; Prominence dan Gardu tetap lingkaran;
+  Gardu tim pemain di kiri bilah atas, ledakan 22 m / 420; kill rekan Ronda 5 poin; palang 100 poin, satu per pintu per
+  gelombang; banjir: badai 10,2 % dan penyimpangan simulasi §57, N5 "kasar" dan gagal tipis hidup120 §60, `dryNode` versi §60;
+  pose lengan Terjangkit; renda Perak 30 m (2–4 dari 6 lobus); corak badan Jepara (versi sulur §66), Rempah, Sasirangan;
+  plafon cap dampak 40 px pada 45 m; irisan atlas, warna air, "AIR NAIK!" (sudah beres §60).
+- **Kriteria beda piksel dampak (§62, ≥ 4 %)**: diganti relatif, yaitu dampak skin baru tidak lebih samar dari Rotan pada
+  potongan uji yang sama. Skin M5 yang sekarang dianggap lulus.
+- **Izin `curl` BMKG**: boleh satu panggilan baca untuk memeriksa format data nyata (data publik). `BMKG_ADM4` tetap kosong
+  sampai diputuskan dipasang.
+- **`sql/004_EXPORT_jenis_keluhan_read_only.sql`**: tidak dijalankan sekarang; kategori cadangan tetap dipakai.
+- **Sudah dikerjakan di mesin Steven, jangan diulang**: dorong perabot + ganjal pintu (rancangan `2026-12-03/dorong-perabot.md`,
+  semua bawaan; langkah 0 §67 dipakai), anggaran `bots.draw` A + C (Ronda 0,43 → ±0,29 ms; B dimatikan), Senjata C7b.
+  Ketiganya di branch lokal `uji` mesin Steven, menunggu Steven mencoba; digabung ke main dengan catatan HANDOFF sendiri.
+- **Kostum (mesin Steven)**: kostum bundel G1b (Maung, Angklung; 8 Des pagi) GAGAL, tidak di-commit (patch di
+  `.wt/_stage/kb-revisi/patch/`). Keputusan integrator atas (a)–(i) laporan G1b + arahan seni ada di
+  `.wt/_plans/2026-12-08/kostum-bundel-g1c.md`:
+  - ambang kamera f1 relatif ke kostum terkirim (≤ 2.007);
+  - tembus Maung 6,14 = artefak alat (`hideVest`);
+  - kalibrasi uji beda dipertahankan;
+  - "ekor kain" iket diterima;
+  - `sarung_ujung` lepas dari paha;
+  - tekstur wajah kepala dasar = butir terpisah;
+  - revisi terarah G1c:
+    - Maung: loreng tidak seragam, kain pinggul A-line berwiru, iket berlipat, hulu golok terang;
+    - Angklung: rambut matte bervolume, angklung lebih besar/terang, sarung kotak, ketiak.
+  Hasil (8 Des sore): G1 LULUS. Maung `bb068b8` (G1c) dan Angklung `99ce2d7` (G1c-2) sudah digabung ke `uji`
+  (cap 202612081721). Paragraf HANDOFF kostum ada di `.wt/_plans/2026-12-08/laporan-kostum-bundel-g1c.md` (→ §74).
+  G2 (Ranger, Layang, Piring, Gebyok) dimulai 9 Des: arahan `.wt/_plans/2026-12-09/kostum-bundel-g2.md` (pelajaran G1 jadi
+  aturan), eksekutor Opus di `wip/kostum-bundel`, berhenti per kostum; tiap kostum yang lulus digabung ke `uji`. Kerah leher
+  kostum Samudra (§58) masuk antrean kostum ini (sesudah G2).
+- **Antrean kerja untuk Jason** (urut prioritas; satu commit per butir; uji seperti biasa). Sampai tiga alur di atas masuk main,
+  hindari `web/game/modes/ronda.js`, `web/game/bots.js`, `web/map/{collide,nav,interiors,rig}.js`, `web/game/weapons.js`.
+  Alur kostum menambah baris di akhir `CHAR_SKINS` (`skins.js`) dan mengubah dua kalimat `lobby.js` (teks bundel di `setDetail`,
+  kaki tab Karakter); jangan sentuh baris itu:
+  1. Tarung Bebas: sembunyikan kotak KILL dan panel regu BR; subjudul lobi mengikuti mode.
+  2. Tarung Tim: cincin kaki warna tim, terbaca dari 40 m.
+  3. Animasi kill di senjata tidak boleh menutup layar orang pertama: gebyok Jepara dan kapal Phinisi dikecilkan dan
+     dipersingkat seperti layangan (≤ 5,6 cm, ≤ 0,9 dtk).
+  4. Perak kill 5: redam putih (sasaran piksel > 235 ≤ 5 % pada frame 10; sekarang 14,3 %).
+  5. Kilat Ultra: redam sampai tidak memutihkan layar.
+  6. Pesan pembuka hujan jadi spanduk kecil seperti "AIR NAIK!".
+  7. Gardu: rekan lobi ikut menjadi regu pemain; cincin gardu terbaca dari 40 m; spanduk MULAI! tidak menumpuk.
+  8. Tirai batas arena lebih ringan di arena kecil (kait `zone.js`).
+  9. Hemat saat hujan: langit mendung (latar + kabut, tanpa shader kubah) dan air tidak terlalu jingga.
+  10. Badan Perak terbaca perak (lebih terang/logam, filigri bukan pusaran); badan Layang tidak terbaca garis pangkas rambut.
+  11. Ekor layangan: panggang ekor ke sel `layang` (cadangan §9), tanpa menyentuh `shapefx.js`.
+  12. Penyetelan M4 dengan aturan M5 (bawaan #5 rancangan M5: `px10` + dampak dua lapis untuk empat tema M4, `v: 2` untuk
+      sembilan skin lite lama), alur terpisah.
+  13. Setelah tiga alur mesin Steven masuk main: Ronda Malam jadi senja memakai kendali langit cuaca §60 (Hemat boleh tetap
+      siang bila langit tidak bisa diatur).
+- **Catatan**: `/api/complaints` dan `/api/stream` masih tanpa otentikasi (§57); wajib ditutup sebelum BFF dipasang di server.
+
+## 75. Antrean §72 butir 1–9 (9 Des 2026, ±12:50, Jason + Claude, mesin Jason) — cap `?v=202612091250`; nomor §73–§74 dibiarkan untuk catatan mesin Steven (§72)
+
+Sembilan butir pertama antrean §72 dikerjakan berurutan, satu commit per butir + satu commit cap/HANDOFF. Berkas yang diminta
+dihindari (`ronda.js`, `bots.js`, `web/map/*`, `weapons.js`, akhir `CHAR_SKINS`, dua kalimat bundel `lobby.js`) tidak disentuh.
+Uji: Chrome sungguhan berjendela lewat CDP (bukan headless, §60), layar 120 Hz dpr 2 (1512×805), beban mesin 6–8. Alat dan
+potret: `.wt/_shots/2026-12-09/antrean/` (di luar git). 0 galat konsol di semua uji (404 `/api/stream`, `/api/game/live` =
+server uji tanpa BFF). Batal per butir: `git revert <commit>`.
+
+1. **Tarung Bebas** (`modes/ui.js`, `modes/dm.js`, `modes/modes.css`, `lobby.js`): `createModeUi(hud, { solo })` → kotak KILL,
+   panel regu, penanda rekan disembunyikan (kill pemain sudah ada di bilah atas). Subjudul merek lobi: "Alam Sutera · <nama
+   mode>"; BR = "mode solo" / "mode regu" menurut jumlah anggota. Tim, Gardu, Ronda, BR: HUD tidak berubah (diuji).
+2. **Tarung Tim** (`modes/dm.js`): cincin kaki per petarung selain pemain, satu `InstancedMesh` (1 draw call): cincin tanah +
+   pita tegak 22 cm yang memudar ke atas, membesar dengan jarak (×1–2,5). Ungu `#7B5CFF`, jingga `#FF7A1A`. Potret 20 m dan
+   40 m: kedua warna terbaca. Uji kedalaman hidup (tidak tembus dinding).
+3. **Kill di senjata** (`fxlib.js`): siluet gebyok Jepara 12 → 5,6 cm dan kapal Phinisi 14 → 5,6 cm, 1,5 → 0,9 dtk (etalase
+   ×1,35 seperti lainnya). Potret orang pertama 0,68 dtk: efek di atas senjata, tengah layar bebas; 1,18 dtk: sudah hilang.
+   Daun ukir / layar 8–10 cm di sepanjang receiver tidak diubah (tidak diminta).
+4. **Perak kill 5** (`skins.js`): putihnya berasal dari selubung aditif kill ke-3+ (`weapons.js`) yang memakai warna tema
+   `#dfe6ee`, bukan dari shader badan. Tema boleh memberi `shell` (Perak `#46566e`); `setSkinFx` memakai `th.shell || th.color`.
+   Metrik 3 Des ditemukan lagi: kuadran kanan-bawah (x ≥ 56 %, y ≥ 50 %), rata kanal > 235. Hemat frame 10: **13,8 → 3,2 %**
+   (sasaran ≤ 5 %), frame 45: 7,3 → 1,3 %; Ultra 1,5 % (potret Ultra telat, ±320 ms). Pola kawat tetap terbaca.
+5. **Kilat** (`rainfx.js`): eksposur puncak ×2,76 → ≤ ×1,39, cahaya langit ×3,75 → ≤ ×1,88. Ultra, badai, puncak kilatan:
+   rata-rata layar 200 → 155–159 (tenang 129), piksel > 200: **52,5 → 6–7 %**. Kilat masih terlihat jelas.
+6. **Pesan pembuka hujan** (`floodui.js`): memakai spanduk kecil yang sama dengan "Air naik" (kanan atas, 213×44 px).
+7. **Gardu** (`modes/gardu.js`):
+   - Rekan lobi masuk regu pemain (panel regu + penanda rekan HUD lama; penanda mode hanya untuk bot pengisi, kecuali tanda
+     "Pengacau" di atas rekan pembawa). Akibat: pikiran BR membuat rekan regu mengekor pemain. Itu dibatasi: mengawal hanya
+     selama Pengacau masih dibawa dan pemain hidup; selain itu pemimpin regu dilepas selama berpikir dan rekan menuju tujuan
+     mode. Diuji: pemain diam → rekan 10–14 m (mengawal); pemain gugur → rekan memungut Pengacau dan berangkat ke gardu.
+   - Cincin gardu + pita tegak 0,55 m dalam geometri yang sama (tetap 1 draw call); dari 40 m terbaca sebagai pita emas.
+   - **Spanduk "Mulai!" menumpuk di lapisan gugur: tidak terulang.** Log 100 ms dua ronde (pemain gugur di ronde 1): spanduk
+     200–313 px, lapisan gugur/bersiap 675–790 px, tidak pernah tampil bersamaan dengan "Mulai!". Tidak ada kode yang diubah;
+     butuh contoh kasus (ukuran jendela, ronde, keadaan pemain).
+8. **Tirai arena** (`zone.js`, `modes/core.js`): kait `uBand` (rentang pudar + alfa) di shader dinding zona; bawaan = dinding
+   BR, rumus sama. `setupArena`: pekat sampai 2,5 m, habis pada 9 m, alfa 0,26 → langit dan lantai atas tidak lagi tertutup.
+   Catatan ukur: dasar dinding di y −50 (bukan −30).
+9. **Hemat saat hujan** (`main.js`, `flood.js`): tanpa pasca-proses + hujan → kubah langit dan piringan matahari
+   disembunyikan, latar = kabut kelabu per intensitas (`#b4b9c0` / `#a0a5ad` / `#868b94`), kilat mencerahkannya 30 %;
+   `flood.mute(true)` menggeser lumpur 60 % ke kelabu. Tepi danau L 1,5: air RGB 108/87/56 → 97/90/80, langit 75/80/91 →
+   160/165/173 (Ultra: 145/149/157). Kembali ke kubah begitu tingkat naik. Pantulan air masih memakai tekstur kubah.
+
+- **Belum dikerjakan**: butir 13 (menunggu tiga alur mesin Steven). Butir 10–12: lihat §76.
+- **Belum diuji**: ponsel; layar 144 Hz dpr 1; cincin kaki dan tirai di Hemat; Gardu sebagai Penjaga dengan rekan regu;
+  hujan gerimis dan badai di Hemat (hanya "hujan"); laga penuh oleh manusia. Ukuran kinerja tidak diambil (beban mesin 6–8).
+- **Gabung dengan `uji` mesin Steven**: cap di `royale.html` pasti bentrok (ambil yang terbaru lalu naikkan); `skins.js`
+  berubah di baris `gun_perak` dan `setSkinFx`, bukan di akhir `CHAR_SKINS`.
+
+## 76. Antrean §72 butir 10–12 (9 Des 2026, ±14:10, Jason + Claude, mesin Jason) — cap `?v=202612091409`
+
+Satu commit per butir + satu commit cap (`?v=202612091409`). Cara uji sama dengan §75 (Chrome berjendela lewat CDP, tanpa
+headless). Potret di `.wt/_shots/2026-12-09/antrean/` (`b10*`, `b11*`, `b12*`). 0 galat konsol di semua jalan. **Lulus tidaknya
+tampilan ketiga butir ini keputusan Steven** — yang di bawah hanya apa yang diubah dan apa yang terlihat di potret.
+
+10. **Badan Perak dan Layang** (`skinfx.js`, blok `SF_GUN == 31` dan `== 32`, hanya cabang `body`):
+    - Perak: dasar hitam + spiral per sel → dasar perak oksidasi kelabu (`#5d6672`–`#7f8995`) + kawat terang: kisi wajik
+      2,6 cm, motif hati per wajik (selang-seling atas-bawah) dengan dua ukel, butir di simpul. `metal` diturunkan (dasar
+      0,45, kawat 0,7): dengan logam penuh badan hanya memantulkan lingkungan dan terbaca hitam di etalase. Warna jauh
+      `#b6bec8`. `kWire`/`kGran`/`kPh` tetap ada, jadi animasi kill tidak berubah cara kerjanya. Putih kill sesudah badan
+      lebih terang (metrik §75 butir 4, Hemat): kill 5 frame 10 **4,1 %** (tadinya 3,2 %, sasaran ≤ 5 %), frame 45 1,8 %;
+      kill 1: 0,9 / 0,7 %.
+    - Layang: panel miring sejajar → deret wajik layangan 10 × 7 cm, tiap wajik dibelah rangka bambu (tulang + palang) jadi
+      bidang berwarna, susunan merah/kuning/biru bergilir per wajik, jahitan putih putus-putus di tepi wajik. Bilah bambu
+      punggung, ripstop, dan `kSt`/`kPan` tetap.
+    - Potret: `b10_awal_lembar.jpg` (sebelum) ↔ `b10_b_lembar.jpg` (sesudah), etalase + orang pertama. Belum dilihat: Hemat,
+      malam, senjata selain AR, orang ketiga dari jauh.
+11. **Ekor layangan dipanggang** (`fxshapes.js` `DRAW.layang`, `fxlib.js` `kite()`; `shapefx.js` tidak disentuh): layangan
+    mengisi 60 % atas sel `layang`, pita ekor merah bersimpul kuning (palet `layang`) di 40 % bawah. `kite()` sekarang satu
+    kartu (tinggi kartu = tinggi layangan / 0,6); di dunia kartu diturunkan supaya layangan tetap di tempat lamanya. Sel
+    `ekor` masih dipakai isi ulang, pentalan, selongsong, periksa senjata. Akibat sampingan: **semua** pemakai sel `layang`
+    ikut berekor (kilas tembak, cap dampak, kokang, siluet kill ke-5) dan layangannya 60 % ukuran lama di kartu yang
+    ukurannya tidak lewat `kite()`. Laju sudut masih 0 (ayun belum dicoba). Potret kill ke-5 pada 12 m dan 30 m:
+    `b11_d12_lembar.jpg`, `b11_d30_lembar.jpg`, `b11_d12_dekat.jpg` — ekor menempel di semua frame. Belum diukur: kriteria
+    celah ≤ 4 % (kini tidak ada celah karena satu kartu) dan tinggi layangan induk pada 60 m.
+12. **Penyetelan M4** (`fxlib.js`, `skins.js`; bawaan #5 rancangan M5):
+    - Phinisi, Cendrawasih, Api Biru, Tari Piring: dampak `hit(… × ik)` → `capM5` (sel dan palet sama), semua `px6` → `px10`
+      (18 tempat: pentalan + kartu kecil finisher). `ikOf` dan `px6` dihapus (tidak ada pemakai lagi).
+    - Sembilan skin lite lama (Senja, Merah Naga, Mega Mendung, Kawung, Wayang, Ondel-ondel, Marmer, + dua lite M4) diberi
+      `v: 2`.
+    - Potret lama ↔ baru pada 15 m dan 45 m, latar langit siang: `b12_lembar.jpg` (kolom: 15 lama, 15 baru, 45 lama, 45
+      baru; baris: Phinisi, Cendrawasih, Api Biru, Piring, Naga, Kawung). Lite lama tadinya tidak tergambar sama sekali
+      pada dua jarak itu, sekarang terbaca; tema M4 membesar. **Cendrawasih dan Tari Piring masih pucat di langit terang**
+      (sel `kilau4` + palet tanpa warna gelap — syarat palet §1.3 butir 3 rancangan tidak dipenuhi; perlu sel/palet lain,
+      belum dikerjakan).
+    - Belum dijalankan: `skin4-lint.mjs` (alatnya membuka Chrome sendiri dan gagal "chrome tidak siap"), `skin4-diff.py`,
+      kriteria terukur §1.3 (tinggi cap, % piksel beda, dinding gelap/malam), filmstrip finisher M4 sesudah `px10`.
+
+- **Gabung dengan `uji` mesin Steven**: selain catatan §75, `skins.js` kini berubah di sembilan baris skin lite (`v: 2`) dan
+  komentar di atas `G`; tetap tidak menyentuh akhir `CHAR_SKINS`.

@@ -21,6 +21,11 @@ export function setupArena(env, A) {
   // luka di luar batas persis A.dps (PHASES hanya punya 3 atau 5 untuk 4): def zona ini ditimpa sebagai data (satu laga per muat)
   Object.defineProperty(z, 'def', { value: { ...PHASES[ph], dps: A.dps }, configurable: true, writable: true });
   z.wall.visible = true;
+  // arena kecil: tirai setinggi 147 m beralfa 0,24 menutup langit dan mewarnai seluruh pandangan ke luar → tirai rendah
+  // seperti pagar cahaya (pekat sampai 2,5 m di atas tanah, habis pada 9 m), alfa 0,26 supaya batasnya tetap
+  // terbaca. Dasar dinding di y −50 (silinder −20…400, digeser −30): v = (50 + tinggi) / 420.
+  const ub = z.wall.material.uniforms.uBand;
+  if (ub) ub.value.set((50 + 2.5) / 420, (50 + 9) / 420, 0.26);
   z.place();
 }
 

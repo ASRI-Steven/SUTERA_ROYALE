@@ -94,20 +94,20 @@ export const CHAR_SKINS = [
 // emblem = lambang tema (dulu spanduk kill), color/color2 = warna tema (toko), killAnim = senjata beranimasi saat kill
 // (weapons.js killPulse; bawaan = skin yang punya pendar, yaitu semua epik/legendaris), fx = set efek berbentuk Skin v2
 // ({ id } = tema di game/fxlib.js: tembak, isi ulang, cabut/periksa, kill di senjata, finisher; langka: { id: 'dampak', shape,
-// pal, lite: true } = hanya dampak peluru bertema, sel atlas `shape` + palet `pal` game/fxshapes.js)
+// pal, lite: true, v: 2 } = hanya dampak peluru bertema, sel atlas `shape` + palet `pal` game/fxshapes.js)
 const G = (id, name, rarity, col, desc, fx, th = {}) => ({ id, name, rarity, col, price: fx ? PRICE[rarity] : 0, desc, fx, kind: 'weapon', th: th.glow && th.killAnim === undefined ? { ...th, killAnim: true } : th });
 export const GUN_SKINS = [
   G('gun_default', 'Baja Standar', 'biasa', 'taktis', 'Tampilan pabrik: baja hitam dan polimer.', 0, { color: '#d29f52' }),
   G('gun_karbon', 'Karbon Hitam', 'biasa', 'taktis', 'Anyaman serat karbon berpernis; kilau seratnya berubah mengikuti sudut pandang.', GUN_FX.karbon, { coat: true, color: '#b8c0c8' }),
   G('gun_rimba', 'Kamuflase Rimba', 'biasa', 'taktis', 'Cat loreng hutan yang doff dengan noda bertepi organik, serasi dengan skin Rimba.', GUN_FX.rimba, { color: '#8c9a52' }),
   G('gun_gurun', 'Debu Merapi', 'biasa', 'taktis', 'Loreng digital abu vulkanik dua ukuran piksel, doff dan tidak memantul.', GUN_FX.gurun, { color: '#b9ad94' }),
-  G('gun_senja', 'Senja', 'langka', 'alam', 'Cat permen berpernis bergradasi jingga ke ungu dengan serpih logam yang berkelip.', GUN_FX.senja, { coat: true, tracer: [7, 3.2, 3.6], color: '#ff8c1a', color2: '#7b3fe0', fx: { id: 'dampak', shape: 'kilau4', pal: 'senja', lite: true } }),
-  G('gun_naga', 'Merah Naga', 'langka', 'alam', 'Sisik naga berkubah bertepi emas dengan kilau jingga di sudut landai.', GUN_FX.naga, { coat: true, tracer: [7.5, 2.4, 1.2], color: '#e0322a', color2: '#f0b84a', fx: { id: 'dampak', shape: 'serpih', pal: 'naga', lite: true } }),
-  G('gun_mendung', 'Batik Mega Mendung', 'langka', 'wastra', 'Awan Cirebon berlapis gradasi biru dengan garis putih di tiap lapis, berpernis satin.', GUN_FX.mendung, { coat: true, tracer: [3.4, 5, 8], color: '#4f86e0', color2: '#d6ebff', fx: { id: 'dampak', shape: 'cincin2', pal: 'mendung', lite: true } }),
-  G('gun_kawung', 'Batik Kawung', 'langka', 'wastra', 'Empat kelopak kawung krem di atas sogan, isen titik emas, dan relief timbul.', GUN_FX.kawung, { coat: true, tracer: [6.5, 4.6, 2.2], color: '#d39a4a', color2: '#ead7a8', fx: { id: 'dampak', shape: 'kelopak', pal: 'kawung', lite: true } }),
-  G('gun_wayang', 'Wayang Kulit', 'langka', 'pusaka', 'Ornamen kulit bertatah: cincin emas, merah, dan tosca berlubang tatahan.', GUN_FX.wayang, { tracer: [6.5, 4.2, 1.8], color: '#d9a640', color2: '#a3261b', fx: { id: 'dampak', shape: 'mendak', pal: 'wayang', lite: true } }),
-  G('gun_ondel', 'Ondel-ondel', 'langka', 'panggung', 'Pernis merah berbunga emas dan gading berpita kembang kelapa warna-warni.', GUN_FX.ondel, { coat: true, tracer: [7.5, 3, 2.6], color: '#e8323a', color2: '#f2c230', fx: { id: 'dampak', shape: 'bintang8', pal: 'ondel', lite: true } }),
-  G('gun_marmer', 'Marmer Kencana', 'langka', 'kencana', 'Marmer putih dipoles dengan urat emas seperti kintsugi; gagang marmer hitam.', GUN_FX.marmer, { coat: true, tracer: [6.5, 5.2, 3.2], color: '#e9b44a', color2: '#f2efe9', fx: { id: 'dampak', shape: 'retak', pal: 'marmer', lite: true } }),
+  G('gun_senja', 'Senja', 'langka', 'alam', 'Cat permen berpernis bergradasi jingga ke ungu dengan serpih logam yang berkelip.', GUN_FX.senja, { coat: true, tracer: [7, 3.2, 3.6], color: '#ff8c1a', color2: '#7b3fe0', fx: { id: 'dampak', shape: 'kilau4', pal: 'senja', lite: true, v: 2 } }),
+  G('gun_naga', 'Merah Naga', 'langka', 'alam', 'Sisik naga berkubah bertepi emas dengan kilau jingga di sudut landai.', GUN_FX.naga, { coat: true, tracer: [7.5, 2.4, 1.2], color: '#e0322a', color2: '#f0b84a', fx: { id: 'dampak', shape: 'serpih', pal: 'naga', lite: true, v: 2 } }),
+  G('gun_mendung', 'Batik Mega Mendung', 'langka', 'wastra', 'Awan Cirebon berlapis gradasi biru dengan garis putih di tiap lapis, berpernis satin.', GUN_FX.mendung, { coat: true, tracer: [3.4, 5, 8], color: '#4f86e0', color2: '#d6ebff', fx: { id: 'dampak', shape: 'cincin2', pal: 'mendung', lite: true, v: 2 } }),
+  G('gun_kawung', 'Batik Kawung', 'langka', 'wastra', 'Empat kelopak kawung krem di atas sogan, isen titik emas, dan relief timbul.', GUN_FX.kawung, { coat: true, tracer: [6.5, 4.6, 2.2], color: '#d39a4a', color2: '#ead7a8', fx: { id: 'dampak', shape: 'kelopak', pal: 'kawung', lite: true, v: 2 } }),
+  G('gun_wayang', 'Wayang Kulit', 'langka', 'pusaka', 'Ornamen kulit bertatah: cincin emas, merah, dan tosca berlubang tatahan.', GUN_FX.wayang, { tracer: [6.5, 4.2, 1.8], color: '#d9a640', color2: '#a3261b', fx: { id: 'dampak', shape: 'mendak', pal: 'wayang', lite: true, v: 2 } }),
+  G('gun_ondel', 'Ondel-ondel', 'langka', 'panggung', 'Pernis merah berbunga emas dan gading berpita kembang kelapa warna-warni.', GUN_FX.ondel, { coat: true, tracer: [7.5, 3, 2.6], color: '#e8323a', color2: '#f2c230', fx: { id: 'dampak', shape: 'bintang8', pal: 'ondel', lite: true, v: 2 } }),
+  G('gun_marmer', 'Marmer Kencana', 'langka', 'kencana', 'Marmer putih dipoles dengan urat emas seperti kintsugi; gagang marmer hitam.', GUN_FX.marmer, { coat: true, tracer: [6.5, 5.2, 3.2], color: '#e9b44a', color2: '#f2efe9', fx: { id: 'dampak', shape: 'retak', pal: 'marmer', lite: true, v: 2 } }),
   G('gun_es', 'Kristal Es', 'epik', 'alam', 'Faset es dengan cahaya aurora yang bergerak di dalamnya, kilau salju, dan aksen kristal berpendar. Tembakan berdenting kristal; lawan pecah jadi serpih es.', GUN_FX.es,
     { coat: true, tracer: [2.6, 5.2, 8.5], flash: [2.6, 4.8, 7.2], flame: { style: 'frost', c1: '#7fd8ff', c2: '#ffffff' }, glow: true, voice: 'crystal', kill: 'shatter', emblem: 'es', color: '#5fd8ff', color2: '#e8f8ff', fx: { id: 'es' } }),
   G('gun_neon', 'Neon Ungu', 'epik', 'neo', 'Kisi segi enam menyala dengan gelombang energi yang mengalir ke moncong dan sel data berkedip. Tembakan synth berdenyut.', GUN_FX.neon,
@@ -138,14 +138,14 @@ export const GUN_SKINS = [
   // ---- Skin v2 M3b ----
   G('gun_lurik', 'Lurik', 'biasa', 'wastra', 'Tenun lurik bergaris lurus halus sogan, nila, dan krem searah laras, doff seperti kain. Baja gelap tanpa kilap, aksen kuningan pudar.', GUN_FX.lurik, { color: '#8a5a3a' }),
   G('gun_komodo', 'Sisik Komodo', 'langka', 'satwa', 'Sisik manik komodo abu-zaitun yang kasar dan doff, sesekali manik kuning pudar. Peluru yang mengenai sasaran memercikkan gugus sisik.', GUN_FX.komodo,
-    { tracer: [5.2, 5.4, 2.2], color: '#8f9470', color2: '#d8c23a', fx: { id: 'dampak', shape: 'sisik', pal: 'komodo', lite: true } }),
+    { tracer: [5.2, 5.4, 2.2], color: '#8f9470', color2: '#d8c23a', fx: { id: 'dampak', shape: 'sisik', pal: 'komodo', lite: true, v: 2 } }),
   G('gun_angklung', 'Bambu Angklung', 'epik', 'panggung', 'Ruas bambu kuning-hijau berbuku dengan ikatan rotan beranyam, satin tanpa cahaya. Tembakan berbunyi angklung; kill menumbuhkan rumpun bambu.', GUN_FX.angklung,
     { tracer: [6.4, 6.2, 1.8], flash: [6.2, 5.8, 2.0], flame: { style: 'glint', c1: '#d9c24a', c2: '#fff6c8' }, glow: true, voice: 'angklung', emblem: 'angklung', color: '#d9c24a', color2: '#4a7a2a', fx: { id: 'angklung' } }),
   G('gun_terumbu', 'Terumbu Raja', 'legendaris', 'bahari', 'Air toska berkaustik dengan karang merah muda dan kawanan ikan kecil yang berenang ke moncong, berpernis. Tembakan berbunyi gelembung; kill ditutup pusaran ikan dan manta.', GUN_FX.terumbu,
     { coat: true, tracer: [1.8, 6.5, 6.0], flash: [2.2, 6.0, 5.6], flame: { style: 'glow', c1: '#19c9c0', c2: '#e8fffa' }, glow: true, voice: 'gelembung', emblem: 'terumbu', color: '#19c9c0', color2: '#ff8a7a', fx: { id: 'terumbu' } }),
   // ---- Skin v2 M4 (rancangan 2026-11-30) ----
   G('gun_rotan', 'Anyam Rotan', 'langka', 'kriya', 'Anyaman rotan madu-krem yang tebal dan doff, gagang dililit rotan gelap. Peluru yang mengenai sasaran memercikkan potongan anyaman.', GUN_FX.rotan,
-    { tracer: [7, 5.6, 3], color: '#d8b877', color2: '#6a4322', fx: { id: 'dampak', shape: 'anyam', pal: 'rotan', lite: true } }),
+    { tracer: [7, 5.6, 3], color: '#d8b877', color2: '#6a4322', fx: { id: 'dampak', shape: 'anyam', pal: 'rotan', lite: true, v: 2 } }),
   G('gun_phinisi', 'Layar Phinisi', 'legendaris', 'bahari', 'Papan jati berpasak kuningan, gagang dililit tali rami, dan kanvas layar krem berjahitan. Tembakan berdebur ombak dan berlonceng kapal; kill ditutup phinisi yang berlayar di atas ombak.', GUN_FX.phinisi,
     { tracer: [7.5, 6.2, 3.6], flash: [7.5, 6, 3.4], flame: { style: 'glint', c1: '#e8d0a0', c2: '#fff8e6' }, glow: true, voice: 'ombak', emblem: 'phinisi', color: '#e8d6ac', color2: '#7a4a22', fx: { id: 'phinisi' } }),
   G('gun_cendrawasih', 'Cendrawasih', 'legendaris', 'satwa', 'Bulu marun yang bergradasi jingga-emas hingga putih ke moncong, berserat halus dan berayun pelan, permata zamrud berdenyut. Tembakan bertifa dan berkicau; kill ditutup air mancur surai dan cendrawasih yang naik berpilin.', GUN_FX.cendrawasih,
@@ -162,7 +162,7 @@ export const GUN_SKINS = [
   G('gun_jepara', 'Ukir Jepara', 'epik', 'kriya', 'Jati tua berukir sulur-daun yang timbul, celah ukiran gelap, kilap lilin hanya di puncak relief; gagang sonokeling beralur. Tembakan berketuk pahat; kill ditutup gerbang kayu berukir yang tumbuh di belakang lawan.', GUN_FX.jepara,
     { tracer: [7.5, 5.2, 2.4], flash: [7.2, 5, 2.4], flame: { style: 'glint', c1: '#e8a63c', c2: '#fff6d8' }, glow: true, voice: 'pahat', emblem: 'jepara', color: '#a06a30', color2: '#ffd98a', fx: { id: 'jepara' } }),
   G('gun_perak', 'Perak Filigri', 'epik', 'kriya', 'Hitam oksidasi berhias kawat filigri perak yang timbul: sulur bergulung selang-seling dan butir granulasi di tiap simpul. Tembakan berdenting kawat; kill ditutup bunga renda perak berlubang yang mekar di belakang lawan.', GUN_FX.perak,
-    { coat: true, tracer: [6.5, 7.2, 8.5], flash: [6.5, 7, 8], flame: { style: 'glint', c1: '#a8c8f0', c2: '#ffffff' }, glow: true, voice: 'perak', emblem: 'perak', color: '#dfe6ee', color2: '#23272e', fx: { id: 'perak' } }),
+    { coat: true, tracer: [6.5, 7.2, 8.5], flash: [6.5, 7, 8], flame: { style: 'glint', c1: '#a8c8f0', c2: '#ffffff' }, glow: true, voice: 'perak', emblem: 'perak', color: '#dfe6ee', color2: '#23272e', shell: '#46566e', fx: { id: 'perak' } }), // shell: warna tema hampir putih memutihkan seluruh badan senjata pada kill ke-5
   G('gun_layang', 'Layang-layang', 'epik', 'panggung', 'Kain layangan merah, kuning, dan biru dalam panel miring berjahit putih, berbilah bambu di punggung senjata. Tembakan berdengung seperti busur layangan; kill menerbangkan layangan berekor tinggi ke langit.', GUN_FX.layang,
     { tracer: [8, 5.6, 1.6], flash: [8, 5.4, 2], flame: { style: 'glint', c1: '#ffc83a', c2: '#fff3b0' }, glow: true, voice: 'sendaren', emblem: 'layang', color: '#e8372c', color2: '#1f5fd0', fx: { id: 'layang' } }),
 ];
@@ -377,7 +377,8 @@ export function applyEquipped(char, vm, base = DEFAULT_OUTFIT) {
   // efek berbentuk (Skin v2, game/fxlib.js): tema, lapisan di adegan senjata, kait selongsong & kejadian cabut/periksa
   const shaped = !!(SFX && th.fx && SFX.has(th.fx));
   if (SFX) { SFX.setThemes(gs); if (vm && vm.scene) SFX.attachVm(vm); }
-  setSkinFx({ tracer: th.tracer || null, flash: th.flash || null, flame: th.flame || null, glow: !!th.glow, killAnim: !!th.killAnim, color: th.color || null,
+  setSkinFx({ tracer: th.tracer || null, flash: th.flash || null, flame: th.flame || null, glow: !!th.glow, killAnim: !!th.killAnim, color: th.shell || th.color || null, // color = warna selubung kill ke-3+ (weapons.js); th.shell menggantikan warna tema bila tema terlalu terang
+   
     cue: th.voice || shaped ? (ev) => { if (th.voice && !(shaped && ev === 'reload' && SFX.level > 0)) audio.skinCue(ev); if (shaped) SFX.event(null, ev); } : null, // 'reload': tema berbentuk punya bunyi keluar/masuk/kokang sendiri
     hook: shaped ? SFX.hook : null, brass: shaped ? SFX.brass() : null });
   audio.setShotVoice(th.voice || null);

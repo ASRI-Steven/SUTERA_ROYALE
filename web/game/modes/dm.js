@@ -5,6 +5,7 @@
 //   Tanpa tumbang, tanpa peti, tanpa tembak kawan, boleh keluar lewat Esc. Muncul lagi 3 dtk (Tim 4 dtk) dengan
 //   perlengkapan pilihan (1–5); perlindungan muncul 2,5 dtk (gugur saat menembak: main.js fire). Kill = +25 HP.
 // Mesin keadaan: siap (4 dtk, semua beku) → main → selesai (2 dtk spanduk) → env.finish(win).
+import * as THREE from 'three';
 import { setupArena, createSpawner, KITS, botKit, createTimer, papan, createIntro, mmss } from './core.js';
 import { createModeUi } from './ui.js';
 import { cue } from './sfx.js';
@@ -150,6 +151,46 @@ function create(env, id) {
     if (state === 'siap' && me.alive) env.spawn(me, { x: me.pos.x, y: -me.pos.z, z: me.pos.y, yaw: player.st.yaw }, { ...KITS[sel] }); // sebelum mulai: langsung ganti
   }
 
+  // ---------- cincin kaki warna tim (Tarung Tim) ----------
+  // Satu InstancedMesh (1 draw call, ≤ 11 instans): cincin cat di tanah + pita tegak yang memudar ke atas. Cincin datar saja
+  // tinggal 1–2 px pada 40 m (sudut pandang ±2°); pita tegak yang membuatnya terbaca. Makin jauh makin tinggi/lebar
+  // (k = jarak / 16, 1–2,5). Uji kedalaman tetap hidup: tidak tembus dinding. Pemain sendiri tanpa cincin.
+  let rings = null;
+  const ringM = new THREE.Matrix4(), ringQ = new THREE.Quaternion(), ringP = new THREE.Vector3(), ringS = new THREE.Vector3();
+  const ringC = ['#7B5CFF', '#FF7A1A'].map((c) => new THREE.Color(c)); // lebih jenuh dari pin minimap: lantai pasar terang
+  function makeRings() {
+    const pos = [], colr = [], idx = [], SEG = 28, R = 0.5, R0 = 0.38, R1 = 0.6, H = 0.22;
+    for (let i = 0; i <= SEG; i++) { // pita tegak: bawah pekat, atas bening
+      const t = i / SEG * Math.PI * 2, c = Math.cos(t), s = Math.sin(t);
+      pos.push(c * R, 0, s * R, c * R, H, s * R); colr.push(1, 1, 1, 0.85, 1, 1, 1, 0);
+      if (i < SEG) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+    }
+    const b = pos.length / 3;
+    for (let i = 0; i <= SEG; i++) { // cincin datar di tanah
+      const t = i / SEG * Math.PI * 2, c = Math.cos(t), s = Math.sin(t);
+      pos.push(c * R0, 0, s * R0, c * R1, 0, s * R1); colr.push(1, 1, 1, 0.9, 1, 1, 1, 0.9);
+      if (i < SEG) { const a = b + i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(colr, 4)); g.setIndex(idx);
+    rings = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }), SIDE * 2);
+    rings.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    rings.frustumCulled = false; rings.renderOrder = 2; rings.count = 0;
+    for (let i = 0; i < SIDE * 2; i++) rings.setColorAt(i, ringC[0]);
+    env.scene.add(rings); rings.updateMatrixWorld(); // adegan tidak memperbarui matriks turunannya sendiri (main.js)
+  }
+  function drawRings(camera) {
+    let n = 0;
+    for (const a of fighters) {
+      if (a.isPlayer || !a.alive || a.state !== 'ground') continue;
+      const k = Math.max(1, Math.min(2.5, Math.hypot(a.pos.x - camera.position.x, a.pos.z - camera.position.z) / 16)), w = 1 + (k - 1) * 0.4;
+      ringM.compose(ringP.set(a.pos.x, a.pos.y + 0.04, a.pos.z), ringQ, ringS.set(w, k, w));
+      rings.setMatrixAt(n, ringM); rings.setColorAt(n, ringC[sideOf.get(a) | 0]); n++;
+    }
+    rings.count = n;
+    rings.instanceMatrix.needsUpdate = true; rings.instanceColor.needsUpdate = true;
+  }
+
   // ---------- penanda dunia & titik minimap (dipakai ulang tiap frame) ----------
   const markBuf = Array.from({ length: 8 }, () => ({ x: 0, y: 0, h: 0, text: '', c: '', icon: '' })), marks = [];
   const pinBuf = Array.from({ length: 6 }, () => ({ x: 0, y: 0, color: TEAM[0].pin, r: 4 }));
@@ -157,10 +198,11 @@ function create(env, id) {
   const M = {
     id, downs: false, crates: false, leave: true, botDmg: BOT_DMG,
     start() {
-      ui = createModeUi(env.hud);
+      ui = createModeUi(env.hud, { solo: !tim });
       setupArena(env, A);
       lineup();
       for (const a of fighters) deaths.set(a, 0);
+      if (tim) makeRings();
       // muncul awal: pemain dulu (titik terbaik), lalu bot satu per satu (pemilih titik menyebar mereka)
       for (const a of fighters) spawn(a, 0);
       bots.setRules({ ...rules, freeze: true });
@@ -218,6 +260,7 @@ function create(env, id) {
     },
     lock: () => (state === 'main' ? 0 : 3),
     frame(camera) {
+      if (rings) drawRings(camera);
       marks.length = 0;
       const now = env.now(), cx = camera.position.x, cz = camera.position.z;
       let k = 0;

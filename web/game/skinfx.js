@@ -911,45 +911,55 @@ void sfGun(int cls, vec3 p, vec3 n, float vdn, inout vec3 col, inout float metal
     col = mix(${L('#3a2014')}, ${L('#24120a')}, sfN3(p * vec3(200.0, 200.0, 40.0)) * 0.6) * (1.0 - 0.5 * grv); metal = 0.0; rough = 0.6; coat = 0.0; hgt = (1.0 - grv) * 0.4; }
   else if (cls == 1) { col = ${L('#1a1816')}; metal = 0.7; rough = 0.65; }                                    // besi hitam doff
   else if (cls == 9) { col = ${L('#8a6a30')}; metal = 1.0; rough = 0.45; }                                    // kuningan tua
-#elif SF_GUN == 31 // perak filigri (epik): hitam oksidasi doff berhias kawat filigri perak timbul (±55 % luas) — sel 2 cm berisi gulungan
-                   // spiral yang arah gulungnya selang-seling (sulur S tiap 4 cm), batang kawat bergelombang di antara sel, butir
-                   // granulasi di simpul. Kawat metal 1 rough 0,25; dasar metal 0 rough 0,8; pernis tipis 0,3. cls 3 hitam beralur
-                   // halus; cls 1 perak sikat; cls 9 perak terang. Dari jauh (fwidth) kawat luruh ke abu perak rata-rata
+#elif SF_GUN == 31 // perak filigri (epik): perak oksidasi kelabu (logam, bukan hitam) berhias kawat filigri perak terang yang timbul —
+                   // kisi wajik 2,6 cm dari kawat, tiap wajik berisi motif hati (dua sulur bertemu, selang-seling atas-bawah) dengan
+                   // dua ukel kecil di lobusnya, butir granulasi di simpul kisi. Kawat metal 0,7 rough 0,25; dasar metal 0,45 rough
+                   // 0,5 (logam penuh hanya memantulkan lingkungan → hitam di etalase); pernis tipis 0,3. cls 3 hitam beralur halus; cls 1 perak sikat; cls 9 perak terang. Dari jauh (fwidth)
+                   // kawat luruh ke perak rata-rata. (Versi lama: dasar hitam + spiral per sel → terbaca hitam berpusaran.)
   float kWire = 0.0, kGran = 0.0, kPh = 0.0;
   if (body) {
     float ac = abs(n.y) > max(abs(n.x), abs(n.z)) ? p.x : p.y;
-    vec2 q = vec2(ac, p.z) / 0.02, f = fract(q) - 0.5;
-    float sg = mod(floor(q.x) + floor(q.y), 2.0) * 2.0 - 1.0, r = length(f), aa = fwidth(q.x) + fwidth(q.y), fw = smoothstep(0.15, 0.35, aa);
-    float sp = abs(fract(r / 0.14 - atan(f.y, f.x) * sg / 6.2832) - 0.5) * 0.14;                              // jarak ke lengan spiral
-    float arm = (1.0 - smoothstep(0.03, 0.045 + aa, sp)) * smoothstep(0.03, 0.06, r) * (1.0 - smoothstep(0.4, 0.44, r));
-    float stem = 1.0 - smoothstep(0.035, 0.05 + aa, abs(fract(q.x + 0.5 + 0.22 * sin(q.y * 3.1416)) - 0.5));
-    float gran = 1.0 - smoothstep(0.075, 0.095 + aa, length(abs(f) - 0.5)), wire = max(max(arm, stem), gran);
-    vec3 bas = mix(${L('#0b0d10')}, ${L('#23272e')}, sfN3(p * 120.0) * 0.6), sil = mix(${L('#a9b4c2')}, ${L('#ffffff')}, 0.5 + 0.5 * gran) * (0.88 + 0.12 * sfN3(p * 400.0));
-    col = mix(mix(bas, sil, wire), ${L('#8e959e')}, fw);
-    metal = mix(wire, 0.5, fw); rough = mix(mix(0.8, 0.25, wire), 0.5, fw); coat = 0.3; hgt = wire * 0.9 * (1.0 - fw);
+    vec2 q0 = vec2(ac, p.z) / 0.026, q = vec2(q0.x + q0.y, q0.y - q0.x) * 0.7071, ci = floor(q), f = fract(q) - 0.5;
+    float aa = fwidth(q.x) + fwidth(q.y), fw = smoothstep(0.15, 0.35, aa), sg = mod(ci.x + ci.y, 2.0) * 2.0 - 1.0;
+    float frame = 1.0 - smoothstep(0.03, 0.045 + aa, 0.5 - max(abs(f.x), abs(f.y)));                          // bingkai wajik
+    vec2 h = vec2(f.x - f.y, f.x + f.y) * 0.7071, hp = vec2(abs(h.x), h.y * sg) / 0.6 + vec2(0.0, 0.56), hd = hp - 0.5 * max(hp.x + hp.y, 0.0);
+    float dH = hp.y + hp.x > 1.0 ? length(hp - vec2(0.25, 0.75)) - 0.35355 : sqrt(min(dot(hp - vec2(0.0, 1.0), hp - vec2(0.0, 1.0)), dot(hd, hd))) * sign(hp.x - hp.y);
+    float heart = 1.0 - smoothstep(0.028, 0.042 + aa, abs(dH) * 0.6);                                          // garis hati
+    float ukel = 1.0 - smoothstep(0.02, 0.034 + aa, abs(length(vec2(abs(h.x) - 0.13, h.y * sg - 0.085)) - 0.06)); // ukel di tiap lobus
+    float gran = 1.0 - smoothstep(0.07, 0.09 + aa, length(abs(f) - 0.5)), wire = max(max(max(frame, heart), ukel), gran);
+    vec3 bas = mix(${L('#5d6672')}, ${L('#7f8995')}, sfN3(p * 120.0)), sil = mix(${L('#dde4ec')}, ${L('#ffffff')}, 0.4 + 0.6 * gran) * (0.9 + 0.1 * sfN3(p * 400.0));
+    col = mix(mix(bas, sil, wire), ${L('#b6bec8')}, fw);
+    metal = mix(mix(0.45, 0.7, wire), 0.5, fw); rough = mix(mix(0.5, 0.25, wire), 0.4, fw); coat = 0.3; hgt = wire * 0.9 * (1.0 - fw);
     emis = ${L('#c4d4e8')} * sw * 0.35 * wire;
-    kWire = wire * (1.0 - fw); kGran = gran * (1.0 - fw); kPh = r + floor(q.y) * 0.37; }
+    kWire = wire * (1.0 - fw); kGran = gran * (1.0 - fw); kPh = length(f) + ci.y * 0.37; }
   else if (cls == 3) { float g = p.z / 0.004, grv = sfAA(abs(fract(g) - 0.5), 0.15) * (1.0 - smoothstep(0.25, 0.5, fwidth(g))); // hitam beralur halus
     col = mix(${L('#1c1f24')}, ${L('#0b0d10')}, grv); metal = 0.3; rough = 0.6; coat = 0.0; hgt = (1.0 - grv) * 0.3; }
   else if (cls == 1) { col = ${L('#b8c0ca')} * (0.9 + 0.1 * sfN2(vec2(p.z * 900.0, p.y * 30.0))); metal = 1.0; rough = 0.35; }   // perak sikat
   else if (cls == 9) { col = ${L('#eef2f6')}; metal = 1.0; rough = 0.15; }                                    // perak terang
-#elif SF_GUN == 32 // layang-layang (epik): kain layangan doff tiga warna datar (merah, kuning, biru) dalam panel MIRING terhadap laras,
-                   // lebar panel berubah oleh noise (bukan pita melintang lurus → tidak terbaca bendera), dipisah jahitan putih putus-putus;
-                   // ripstop kisi 2 mm (luruh fwidth); bilah bambu berbuku tiap 6 cm di punggung senjata. cls 3 lilitan benang krem;
-                   // cls 1 bambu tua; cls 9 kuning. Tanpa pernis, tanpa emisi diam
+#elif SF_GUN == 32 // layang-layang (epik): kain layangan doff tiga warna (merah, kuning, biru) dalam deret WAJIK layangan 10 × 7 cm
+                   // sepanjang senjata: tiap wajik dibelah rangka bambu (tulang panjang + palang 1/3 dari hidung) menjadi empat
+                   // bidang — dua bidang hidung dan dua bidang ekor (biru & nila); susunan warna bergilir per wajik. Tepi wajik
+                   // berjahit putih putus-putus; ripstop kisi 2 mm (luruh fwidth); bilah bambu berbuku tiap 6 cm di punggung
+                   // senjata. cls 3 lilitan benang krem; cls 1 bambu tua; cls 9 kuning. Tanpa pernis, tanpa emisi diam.
+                   // (Versi lama: panel miring sejajar → terbaca garis-garis pangkas rambut.)
   float kSt = 0.0, kPan = 0.0;
   if (body) {
     float ac = abs(n.y) > max(abs(n.x), abs(n.z)) ? p.x : p.y;
-    float s = (p.z * 0.85 + ac * 1.3) / 0.055 + 0.7 * sfN3(p * vec3(9.0, 9.0, 6.0)), fs = fract(s), ci = mod(floor(s), 3.0), aa = fwidth(s), fw = smoothstep(0.2, 0.45, aa);
-    vec3 c = ci < 0.5 ? ${L('#e8372c')} : ci < 1.5 ? ${L('#ffd23a')} : ${L('#1f5fd0')};
-    float e = min(fs, 1.0 - fs), t = (p.z * 1.3 - ac * 0.85) / 0.005, dash = step(0.45, fract(t)) * (1.0 - smoothstep(0.25, 0.5, fwidth(t)));
-    float st = sfAA(abs(e - 0.09), 0.025) * dash * (1.0 - fw), seam = sfAA(e, 0.02) * (1.0 - fw);
+    vec2 u = vec2(p.z / 0.10, ac / 0.07), d = vec2(u.x + u.y, u.x - u.y), ci = floor(d), f = fract(d);
+    float aa = fwidth(d.x) + fwidth(d.y), fw = smoothstep(0.2, 0.45, aa);
+    float s1 = f.x - f.y, s2 = f.x + f.y - 0.72, k = mod(ci.x + 2.0 * ci.y, 3.0);                             // tulang panjang · palang · giliran warna
+    vec3 cA = k < 0.5 ? ${L('#e8372c')} : k < 1.5 ? ${L('#ffd23a')} : ${L('#1f5fd0')}, cB = k < 0.5 ? ${L('#ffd23a')} : k < 1.5 ? ${L('#1f5fd0')} : ${L('#e8372c')};
+    vec3 cT = k < 0.5 ? ${L('#1f5fd0')} : k < 1.5 ? ${L('#e8372c')} : ${L('#ffd23a')};
+    vec3 c = s2 < 0.0 ? (s1 > 0.0 ? cA : cB) : cT * (s1 > 0.0 ? 1.0 : 0.72);                                  // hidung kiri/kanan · ekor (sisi kedua lebih gelap)
+    float e = min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y)), dash = step(0.45, fract((f.x + f.y) / 0.07)) * (1.0 - smoothstep(0.25, 0.5, aa / 0.07));
+    float st = sfAA(abs(e - 0.07), 0.018) * dash * (1.0 - fw), seam = sfAA(e, 0.022) * (1.0 - fw);
+    float spar = max(sfAA(abs(s1), 0.022), sfAA(abs(s2), 0.022)) * (1.0 - seam) * (1.0 - fw);
     vec2 g = vec2(ac, p.z) / 0.002, gf = abs(fract(g) - 0.5);
     float rs = (1.0 - smoothstep(0.32, 0.42, max(gf.x, gf.y))) * (1.0 - smoothstep(0.25, 0.5, fwidth(g.x) + fwidth(g.y)));
     float top = smoothstep(0.75, 0.9, n.y) * (1.0 - smoothstep(0.005, 0.0065, abs(p.x))), nd = 1.0 - smoothstep(0.02, 0.05, abs(fract(p.z / 0.06 + 0.5) - 0.5));
     vec3 bam = mix(mix(${L('#c8a25a')}, ${L('#a8823a')}, sfN3(p * vec3(400.0, 400.0, 30.0))), ${L('#6a4a1a')}, nd);
-    col = mix(mix(mix(c * (1.0 - 0.1 * rs) * (1.0 - 0.35 * seam), ${L('#fff8e8')}, st), ${L('#b86a52')}, fw), bam, top);
-    metal = 0.0; rough = mix(0.85, 0.6, top); coat = 0.0; hgt = 0.25 * st + 0.08 * rs + 0.5 * top * (1.0 - nd);
+    col = mix(mix(mix(mix(c * (1.0 - 0.1 * rs) * (1.0 - 0.35 * seam), ${L('#c8a25a')}, spar), ${L('#fff8e8')}, st), ${L('#b86a52')}, fw), bam, top);
+    metal = 0.0; rough = mix(0.85, 0.6, top); coat = 0.0; hgt = 0.25 * st + 0.08 * rs + 0.3 * spar + 0.5 * top * (1.0 - nd);
     emis = ${L('#ffc83a')} * sw * 0.35 * (st + 0.3);
     kSt = st; kPan = 1.0 - fw; }
   else if (cls == 3) { float r = p.z / 0.0016, wr = smoothstep(0.25, 0.5, fwidth(r)), b = sin(3.14159 * fract(r));                   // lilitan benang krem

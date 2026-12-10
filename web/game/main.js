@@ -30,7 +30,7 @@ import { createNades } from './nades.js';
 import * as audio from './audio.js';
 import { loadRealism, useHemisphereAmbientOnly, useCheapShadowFilter, createDynShadow } from '../map/realism.js';
 import { createPostFX, TIERS } from './postfx.js';
-import { createGovernor } from './governor.js';
+import { createGovernor, refreshMs } from './governor.js';
 import { matchHooks } from './hooks.js';
 import { initSkins, warmState } from './skins.js';
 import { createKillFx } from './killfx.js';
@@ -50,13 +50,14 @@ function loadStep(p, text) { $('loaderBar').style.width = p + '%'; if (text) $('
 function fail(msg) { $('loaderText').textContent = msg; $('loader').classList.add('error'); }
 
 // Laju layar diukur selagi memuat (rAF tanpa menggambar): selang terpendek yang konsisten = selang refresh layar.
-// Pengatur kualitas (governor.js) memakainya sebagai sasaran sejak frame pertama.
+// Pengatur kualitas (governor.js) memakainya sebagai sasaran sejak frame pertama. Jendela ukurnya pendek (±0,5 dtk sebelum
+// utas utama sibuk menyusun kota), jadi 12 sampel sudah diterima; kurang dari itu 0 dan pengatur mengukur sendiri.
 const refreshProbe = (() => {
   const d = [];
   let last = 0, on = true;
   const f = (t) => { if (last) d.push(t - last); last = t; if (on && d.length < 2000) requestAnimationFrame(f); };
   requestAnimationFrame(f);
-  return { stop() { on = false; d.sort((a, b) => a - b); return d.length >= 30 ? d[Math.floor(d.length * 0.1)] : 0; } };
+  return { stop() { on = false; return refreshMs(d, 12); } };
 })();
 boot();
 async function boot() {
@@ -1029,6 +1030,10 @@ function start(D, realAssets, envAssets, furnAssets) {
   }
   const UW_DEEP = new THREE.Color('#1c5a63'); // warna kabut air terdalam (8 m)
   const FLOOD_DEEP = new THREE.Color('#2a2416'); // banjir: lumpur pekat
+  // hujan di tingkat tanpa pasca-proses (Hemat): langit mendung = warna latar + kabut yang sama, kubah langit & piringan
+  // matahari disembunyikan (tanpa shader kubah); indeks = intensitas hujan (gerimis, hujan, badai)
+  const RAIN_SKY = [null, '#b4b9c0', '#a0a5ad', '#868b94'].map((c) => (c ? new THREE.Color(c) : null)), WHITE = new THREE.Color('#ffffff');
+  let rainFlat = false;
   const asIs = (l) => l; // pins tanpa kait mode
   function frame(t) {
     requestAnimationFrame(frame);
@@ -1144,11 +1149,16 @@ function start(D, realAssets, envAssets, furnAssets) {
       if (scene.background && scene.background.isColor) scene.background.copy(scene.fog.color);
     }
     else if (postOn) { scene.fog.near = 1e6; scene.fog.far = 2e6; } // kabut atmosfer dikerjakan post-processing (warna = langit di arah itu)
-    else if (rain) { scene.fog.color.set(horizon); scene.fog.near = (260 + alt * 1.6) / rain.fogK; scene.fog.far = (2500 + alt * 6) / rain.fogK; } // hujan: kabut lebih dekat (tingkat Hemat)
+    else if (rain) { scene.fog.color.copy(RAIN_SKY[rain.intensity] || scene.fog.color.set(horizon)); if (rain.flash > 0) scene.fog.color.lerp(WHITE, 0.3 * rain.flash); scene.fog.near = (260 + alt * 1.6) / rain.fogK; scene.fog.far = (2500 + alt * 6) / rain.fogK; } // hujan: kabut lebih dekat (tingkat Hemat)
     else { scene.fog.color.set(horizon); scene.fog.near = 260 + alt * 1.6; scene.fog.far = 2500 + alt * 6; }
     if (under !== !!scene.userData.under) { // di bawah air: pandang ≤ 90 m (kabut menutup sisanya) → gedung jauh tidak digambar
       scene.userData.under = under; sky.visible = sunDisc.visible = !under; scene.background = under ? scene.fog.color.clone() : null;
       camera.far = under ? 90 : 20000; camera.updateProjectionMatrix();
+      rainFlat = false; // keadaan latar di atas baru saja ditimpa → blok hujan di bawah menilai ulang
+    }
+    if (rain) { // Hemat saat hujan: latar = kabut kelabu, tanpa kubah langit; kembali ke kubah begitu pasca-proses hidup lagi
+      const flat = !postOn && !under && !!RAIN_SKY[rain.intensity];
+      if (flat !== rainFlat) { rainFlat = flat; if (!under) { sky.visible = sunDisc.visible = !flat; scene.background = flat ? scene.fog.color : null; } if (flood) flood.mute(flat); }
     }
     document.body.classList.toggle('underwater', under);
     sky.position.copy(camera.position);

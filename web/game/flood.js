@@ -190,7 +190,8 @@ export function createFlood({ scene, inArea, boundary = null, zone, peil, intens
   mesh.visible = false; // muncul begitu muka air > 0
   scene.add(mesh);
   const tris = geo.index.count / 3;
-  let inT = 0, inOn = 0;
+  let inT = 0, inOn = 0, muted = false;
+  const C_SHALLOW = U.uShallow.value.clone(), C_DEEP = U.uDeep.value.clone(), GREY = new THREE.Color();
 
   const f = {
     sim, mesh, peil, tris, name: sim.name, intensity: sim.intensity,
@@ -207,6 +208,12 @@ export function createFlood({ scene, inArea, boundary = null, zone, peil, intens
       if (col && camera && (inT -= dt) <= 0) { inT = 0.25; inOn = camera.position.y < 9 && col.inBuilding(camera.position.x, -camera.position.z) >= 0 ? 1 : 0; }
       U.uIndoor.value += (inOn - U.uIndoor.value) * Math.min(1, dt * 4);
       mesh.visible = sim.L > 0.05;
+    },
+    // tingkat tanpa pasca-proses (Hemat): tidak ada lintasan saturasi mendung, lumpur tampil jingga → warna air digeser
+    // ke kelabu-cokelat (60 % menuju kelabu seterang warna asalnya); mute(false) mengembalikan warna asal
+    mute(on) {
+      if (!!on === muted) return; muted = !!on;
+      for (const [u, c0] of [[U.uShallow, C_SHALLOW], [U.uDeep, C_DEEP]]) { u.value.copy(c0); if (muted) { const l = c0.r * 0.2126 + c0.g * 0.7152 + c0.b * 0.0722; u.value.lerp(GREY.setRGB(l * 0.96, l, l * 1.05), 0.6); } }
     },
     // peil berubah setempat (Titik Luapan, P6): salin ulang atribut aE
     refreshE() { geo.attributes.aE.array.set(peil.E); geo.attributes.aE.needsUpdate = true; },
