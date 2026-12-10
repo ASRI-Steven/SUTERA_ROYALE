@@ -55,6 +55,9 @@ export const ITEMS = {
 for (const [k, v] of Object.entries(ITEMS)) if (v.kind === 'weapon') v.name = WEAPONS[v.w].name;
 export const TIER = { pistol: 1, revolver: 1.5, shotgun: 2, dbs: 2, smg: 2, pdw: 2.2, ar: 3, burst: 3, lmg: 3.2, dmr: 3, sniper: 3.6 };
 export const NADE_CAP = 3;
+// bot: isi pak peluru × 5 (sampai AMMO_CAP). Bot menembak jauh lebih boros daripada pemain (sebaran antar-bot ±3°) dan
+// anggota regu jarang sempat menjarah; dengan isi biasa ±45 % bot kehabisan peluru dalam 10 menit pertama
+const BOT_AMMO = 5;
 // ---------- Tas pemain: kapasitas menurut bobot ----------
 // Yang masuk tas: peluru, penyembuh, granat. Senjata, rompi, helm, dan tas itu sendiri dipakai di badan (tidak berbobot).
 // Kapasitas: tanpa tas 100, tas lv.1 200, lv.2 300, lv.3 400. Bot tidak memakai sistem ini (tetap batas per jenis).
@@ -393,7 +396,7 @@ export function applyItem(agent, it, opt = {}) { // → teks hasil atau null kal
     if (d.kind === 'fuel') { if (bagFit(agent, ITEM_W.fuel) < 1) return null; agent.fuel = (agent.fuel || 0) + 1; return { text: d.name }; }
   }
   if (d.kind === 'bag' || d.kind === 'fuel' || d.kind === 'att') return null; // bot tidak memakai tas / jeriken / aksesori
-  if (d.kind === 'ammo') { agent.ammo[d.ammo] = Math.min(AMMO_CAP[d.ammo] || 300, (agent.ammo[d.ammo] || 0) + (it.n || d.n)); return { text: it.name || d.name }; } // it.n / it.name: peluru yang dibuang pemain (jumlah bisa kurang dari satu pak)
+  if (d.kind === 'ammo') { agent.ammo[d.ammo] = Math.min(AMMO_CAP[d.ammo] || 300, (agent.ammo[d.ammo] || 0) + (it.n || d.n) * BOT_AMMO); return { text: it.name || d.name }; } // it.n / it.name: peluru yang dibuang pemain (jumlah bisa kurang dari satu pak)
   if (d.kind === 'nade') { agent.nades ||= {}; if ((agent.nades[d.nade] || 0) >= NADE_CAP) return null; agent.nades[d.nade] = (agent.nades[d.nade] || 0) + 1; return { text: d.name }; }
   if (d.kind === 'heal') {
     if (d.heal === 'drink') return null; // bot tidak memakai minuman energi

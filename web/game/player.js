@@ -985,7 +985,7 @@ export function createPlayer(ctx) {
     if (look && st.vmLook !== look) { wearVm(vm, look); st.vmLook = look; }
     const inst = t.cur >= 0 ? t.weapons[t.cur] : null, def = inst ? WEAPONS[inst.kind] : null, kind = inst && !t.reviving ? inst.kind : null; // memulihkan rekan: senjata diturunkan
     if (kind !== st.fpKind) { st.fpKind = kind; vm.show(kind); st.fpRel = 0; }
-    if (t.reloadEnd && t.reloadEnd !== st.fpRel && kind) { st.fpRel = t.reloadEnd; vm.reload(Math.max(0.2, t.reloadEnd - now), Math.max(1, def.mag - inst.mag)); }
+    if (t.reloadEnd && t.reloadEnd !== st.fpRel && kind) { st.fpRel = t.reloadEnd; vm.reload(Math.max(0.2, t.reloadEnd - now), Math.max(1, magCap(inst) - inst.mag)); }
     if (t.healEnd && t.healEnd !== st.fpHeal) { st.fpHeal = t.healEnd; vm.heal(t.ai.healKind || 'band', Math.max(0.2, t.healEnd - now)); }
     if (t.lastPunch !== st.fpPunch) { st.fpPunch = t.lastPunch; vm.punch(); }
     const ads = st.fpAim && !!kind, scoped = ads && hasScope(inst), spd = t.moveSpeed || 0;
