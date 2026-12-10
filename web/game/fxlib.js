@@ -987,7 +987,7 @@ function make({ scene, camera }) {
       spray(L, R, R.muzzle, cell.bulu_surai, 1, (ads ? 0.07 : 0.12) * (R.show ? 1.3 : 1), 0.9, 1.5, pal.cendrawasih, driftP(L), 0.45, 1.3, 0.5, 0.4);
     },
     fireWorld(p, d, n, k, floorY, sp) { wShed(p, d, Math.min(2, Math.max(1, n)), cell.bulu_surai, 0.22, 0.3, pal.cendrawasih, P.drift, 1.5, k, floorY, sp, 1.3, 0.5); },
-    impact(p, d, full) { const dd = capM5(p, d, cell.kilau4, pal.keris); if (full) ricochet(p, d, cell.bulu_surai, 2, px10(0.12, dd), px10(0.14, dd), pal.cendrawasih, P.drop, 0.7, 1.3, 0.5); },
+    impact(p, d, full) { const dd = capM5(p, d, cell.cendrawasih, pal.cendrawasih, { aCell: cell.kilau4, aPal: pal.keris }); if (full) ricochet(p, d, cell.bulu_surai, 2, px10(0.12, dd), px10(0.14, dd), pal.cendrawasih, P.drop, 0.7, 1.3, 0.5); },
     cue(L, R, ev, k) { // keluar: 2 surai menjuntai dari magasin; masuk: kipas 4 surai 6 cm (dua sisi, cermin); kokang: 1 surai + kilau zamrud
       const s = vmL(L) ? 1 : 1.4;
       if (ev === 'out') gunShed(L, R.mag, cell.bulu_surai, Math.max(1, cnt(L, 2 * k)), 0.06 * s, 0, -0.12, 0, 0.08, driftP(L), 0.7, 1.3, 0, pal.cendrawasih, 0.5, 0.05);
@@ -1107,7 +1107,7 @@ function make({ scene, camera }) {
       spray(L, R, R.muzzle, cell.piring, 1, 0.05 * s, 0.9, 1.4, pal.piring, P.flip, 0.45, 1.3, 1, 0.5);
     },
     fireWorld(p, d, n, k, floorY, sp) { wShed(p, d, 1, cell.serpih, 0.08, 0.12, pal.mendung, P.flip, 0.9, k, floorY, sp, 1.2, 1); },
-    impact(p, d, full) { const dd = capM5(p, d, cell.kilau4, pal.piring); if (full) ricochet(p, d, cell.serpih, 3, px10(0.06, dd), px10(0.1, dd), pal.mendung, P.flip, 0.6, 1.3, 1); },
+    impact(p, d, full) { const dd = capM5(p, d, cell.piring, pal.piring, { aCell: cell.kilau4 }); if (full) ricochet(p, d, cell.serpih, 3, px10(0.06, dd), px10(0.1, dd), pal.mendung, P.flip, 0.6, 1.3, 1); },
     cue(L, R, ev, k) { // keluar: dua piring kecil jatuh berputar; masuk: cincin emas + kilau; kokang: piring berputar di port
       const s = vmL(L) ? 1 : 1.4;
       if (ev === 'out') gunShed(L, R.mag, cell.piring, Math.max(1, cnt(L, 2 * k)), 0.045 * s, 0, -0.2, 0, 0.1, P.flip, 0.6, 1.3, 0, pal.piring, 1, 0.05);
