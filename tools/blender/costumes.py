@@ -39,7 +39,7 @@ RES = 2048
 
 # ---------- Katalog (M2: tiga perintis) ----------
 # layers: urutan dalam → luar. src 'SYS:<nama>' (aset sistem) | 'PK:<nama>' (paket komunitas). keep: 'top' | 'pants' | None.
-# delete: 'all' (hapus tubuh di bawah pakaian) | 'above_hip' | 'none'. pre: decimate awal (segitiga) untuk sumber padat.
+# delete: 'all' (hapus tubuh di bawah pakaian) | 'above_hip' | ('above_y', y) | 'none'. pre: decimate awal (segitiga) untuk sumber padat.
 # bl(B) → daftar Mesh buatan sendiri. glove: warna sarung tangan (None = tangan telanjang).
 M = lambda name, **kw: (name, kw)
 
@@ -151,6 +151,138 @@ def _tenun(B):
             + BLP.sandal(B, M('leather', col='#3b2416', rough=0.6), M('leather', col='#1b120c', rough=0.7)))
 
 
+# ---------- Kostum bundel Skin v2 (rancangan 2026-12-04, revisi G1 2026-12-07) ----------
+def _maung(B):
+    # Pendekar Maung v2 (desain sendiri; batas budaya §2.7: maung = kain loreng bertumpal, tanpa kepala/cakar/ekor hewan): iket hitam
+    # berpita loreng + simpul pipih belakang-kiri, atasan pangsi hitam lengan pendek (lapisan) bergulung loreng, selempang kain loreng
+    # bahu kiri terselip di stagen, kain pinggul loreng berkelim emas di atas pangsi 3/4 (lapisan), stagen lurik hitam-emas + epek, golok
+    # bersarung di pinggang belakang, balut lurik hitam di betis. Dada polos (keputusan c: tanpa lis tengah, kancing, tali melintang)
+    # revisi G1c: loreng tak seragam (M1: tiap gigi berbiji tetap, jarak/panjang ±30 %, lebar ±25 %, miring ±10°, ¼ patah/bercabang,
+    # goresan meruncing), kain pinggul A-line bertumpang wiru dengan kelim emas 7 mm (M2), iket berlipat timbul + simpul besar + kubah
+    # bermotif gelap di atas hitam, kubah tidak lagi ditembus kulit kepala (M3), hulu golok terang bercincin kuningan (M4), gulungan
+    # lengan setengah tebal (M5), cat tengkuk dinaikkan (M6)
+    ac = (0.3, 0.3, 0.25, 10.0, 0.25)
+    lor = lambda **kw: M('loreng_tumpal', porsi=0.78, gigi=(0.40, 0.66), lengkung=0.10, acak=ac, runcing=0.6, **kw)   # gerbang dini A tangga (i): 0,68 → 0,76
+    tipis = lambda **kw: M('loreng_tumpal', porsi=0.82, gigi=(0.62, 0.95), lengkung=0.12, acak=ac, runcing=0.45, **kw)   # pita sempit: goresan panjang tipis
+    hitam = M('cloth', col='#15161a', weave=0.006, rough=0.9, k=0.0)
+    r_kpl = lambda c: np.hypot(c['P'][:, 0], c['P'][:, 2] - B.zc)
+    kubah = M('loreng_tumpal', dasar='#15161a', karat='#15161a', belang='#3b2f26', porsi=0.80, gigi=(0.40, 0.66), lengkung=0.10, acak=ac, runcing=0.6,
+              aspek=1.25, rough=0.9, seed=7, coords=lambda c: (np.arctan2(c['P'][:, 0], c['P'][:, 2] - B.zc) * r_kpl(c) / 0.036, ((B.yc + 0.13 - c['P'][:, 1]) / 0.045) % 1.0))
+    # kubah: lajur loreng 4,5 cm bertumpuk, periode 3,6 cm busur (menyempit ke ubun tanpa berkerut; sambungan di tengah belakang), ΔL* 13
+    H = 1.07 - 0.60
+    kain = lor(coords=lambda c: (c['q'][:, 0] * 16, 1 - c['q'][:, 1]), kelim=lambda c: (1 - c['q'][:, 1]) * H, kelim_w=(0.004, 0.007, 0.004), ulang=16, aspek=6.5)   # 16 periode bulat di keliling
+    out = (BLP.iket(B, kubah, tipis(coords=lambda c: (c['q'][:, 0], c['q'][:, 1]), ulang=24, aspek=1.04), n_per=24, datar=None, belakang=0.052, kulit=0.009,
+                    lipatan=((-0.35, 0.32), (-1.3, 0.72), (-2.2, 0.98), (1.3, 0.6)), simpul=(0.036, 0.026, 0.015), simpul2=True, tris_kubah=600)
+           + BLP.gulung_lengan(B, tipis(coords=lambda c: (c['q'][:, 0] * 9, c['q'][:, 1]), ulang=9, aspek=1.0), lift=0.003, tebal=0.5)
+           + BLP.selempang_kain(B, tipis(coords=lambda c: (c['q'][:, 1] / 0.06, c['q'][:, 0]), kelim=lambda c: np.minimum(c['q'][:, 0], 1 - c['q'][:, 0]) * 0.124,
+                                         kelim_w=(0.003, 0.005, 0.003), aspek=2.07))
+           + BLP.jarik(B, kain, lor(coords=lambda c: (c['q'][:, 0] * 0.3, 1 - c['q'][:, 1]), kelim=lambda c: (1 - c['q'][:, 1]) * H, kelim_w=(0.004, 0.007, 0.004), aspek=6.4),
+                       y_top=1.07, y_hem=0.60, n=6, seg_ys=[0.92, 0.77, 0.61], follow=('thigh', 'thigh'), off=0.025, tris=1300, tris_w=420,   # tangga (iii) + cadangan §7: kelim 0,70 → 0,60
+                       kembang=(0.85, 1.27, 1.35), wiru=(0.42, 5, 0.022, 0.035))   # depan tetap jatuhan biasa (tiarap ≤ 2 cm), keliling kelim ≥ 1,15 × atas
+           + BLP.jarik_dalam(B, hitam, y_top=1.03, y_knee=0.56)
+           + BLP.stagen(B, M('lurik', col='#17181d', col2='#e3b23a', period=0.035, duty=0.06), M('leather', col='#3a2416', rough=0.6), M('gold', rough=0.38), lift=0.012)
+           + BLP.golok(B, M('wood', col='#4a2f18', rough=0.5), M('gold', rough=0.38), M('wood', col='#6b4526', rough=0.45), lift=0.012,
+                       ujung=(-0.12, 0.985), miring=15.0, panjang=0.26, celah=0.0, cincin_hulu=True))   # 26 cm di atas stagen: ujung tak lagi di jarik, mulut sebelum lengkung pinggul (tempel f1 p95 1,69)
+    for S in ('L', 'R'):
+        out += BLP.pelat_tungkai(B, M('lurik', col='#1a1b20', col2='#3a3b42', period=0.026, duty=0.34, rough=0.92), None, 'shin', S, 0.09, 0.21, lilit=4, n=12, luar=False, name='balut_kaki_' + S)
+    return out
+
+
+def _angklung(B):
+    # Mang Angklung v2 (desain sendiri): rambut cangkang (+ cepol varian f) di bawah dudukuy cetok anyam terang (muka bawah terang, tali
+    # dagu polos), kampret putih tanpa kerah (lapisan casualsuit02), rompi lurik hijau (garis tegak) yang mengikuti kaus (ikut='luar',
+    # lubang lengan dalam & simetris, tanpa potongan kanan), pelat dudukan bertali kiri saja di atas rompi + pikulan bambu dengan tiga
+    # angklung bertingkat yang berayun, sarung poleng hijau-kuning tersampir di pinggang (kelim mengembang berlipit), komprang hitam 3/4
+    # (lapisan) berkelim, sandal, gelang rotan di pergelangan kiri
+    # revisi G1c: rambut matte bervolume (1,6–2 cm dari kulit kepala di belakang, tengkuk berjumbai, cambang) (A1); tiga angklung lebih besar
+    # 0,30/0,38/0,46 m, pasangan tabung besar/kecil 0,94/0,6, tabung Ø ≥ 3 cm berbibir potong terang lebar + lidah dalam sewarna bambu
+    # berujung rata (a2: lidah putih terbaca "rumbai/kain dijemur"; runcing = bambu runcing), bambu kering terang, lurik rompi kontras
+    # rendah dengan kelim gelap (kotak gelap), ayun lebih longgar (A2); sarung kotak hijau tua bergaris kuning & krem + gulungan pinggang
+    # gelap 4 cm sampai y 1,12 menutup kelim kampret di punggung (A3); ujung sarung lepas dari paha (A4, keputusan g): pangkal tepat di
+    # bawah gulungan, 27 cm, mekar ke luar → bebas kapsul paha saat
+    # terjun/lari; pelat dudukan rotan anyam berlajur cokelat & tali cokelat sedang (A6); manset & lipatan siku bertekstur (A7).
+    # G1c-2: sorot helai lebih terang & rapat + jumbai tengkuk 2–2,5 cm (rambut G1c terbaca "botak/helm" pada potongan kecil); gulungan
+    # sarung pipih 2 lipatan; kain teratas & gulungan merapat 1,6 cm (muka 1,8 cm dari selubung, G1c 4,1 cm terbaca "ban"), pangkal ujung ikut
+    # merapat (tengah/ujung rantai tetap); kelim komprang satu sisi (duri ke kaki seberang)
+    qc = lambda c: (c['q'][:, 0], c['q'][:, 1])
+    uvm = lambda c: (c['uv'][:, 0], c['uv'][:, 1])
+    pel, info = BLP.dudukan_punggung(B, M('anyam', col='#c29a58', col2='#a9824a', gelap='#5a4122', sel=0.016, coords=uvm, pita=(0.07, 0.096, '#6b4a2a')), M('leather', col='#6b4a2a', rough=0.6),
+                                      y0=1.30, y1=1.46, hw=0.06, tali='L', w=0.018, depan=1.30, celah=0.016, lift=0.014)   # rompi t 1 cm: pelat & tali 4–6 mm di atas rompi
+    rotan = M('cloth', col='#a8854a', rough=0.8)
+    kotak = lambda **kw: M('kotak_garis', cell=0.055, **kw)
+    lingkar = lambda c: (c['q'][:, 0] * 20 * 0.055, c['uv'][:, 1])   # 20 sel keliling → menyambung di belakang
+    return (BLP.rambut(B, M('rambut', col='#3d2e23', gelap='#1f1711', kilap='#7d644e', rough=0.86), cepol=B.var['key'][0] == 'f', kulit=0.009, belakang=0.018,
+                       jumbai=(0.020, 0.025), cambang=0.03, nt=56, tris=520)
+            + BLP.dudukuy(B, M('anyam', col='#e3cf7a', col2='#cbb55e', gelap='#8a6f2e', coords=qc, pita=(0.12, 0.165, '#a8854a')),
+                          M('anyam', col='#d9c574', col2='#c4ab58', gelap='#8a6f2e', coords=qc, ao=0.15), M('wood', col='#a8854a', rough=0.55), rotan,
+                          alas=0.016, r_tali=0.003)
+            + BLP.rompi_hull(B, M('lurik', col='#5c8f2f', col2='#517f29', period=0.02967, duty=0.3, rough=0.9, arah='keliling', kelim=(1.17, 0.45)), M('anyam', col='#d9c24a', col2='#c4ab48', gelap='#7a6a2a', sel=0.012),
+                             y0=1.08, y1=1.47, buka=0.09, leher=1.34, t=0.010, ketiak=1.24, lengan=(0.72, 1.6, 2.3), nb=56, ikut='luar')
+            + pel
+            + BLP.pikulan_angklung(B, M('bambu', col='#e0c878', col2='#cdb565', buku_col='#8a6a2a', belang=(0.62, 0.8)), M('flat', col='#2e2210', rough=0.85), rotan, info,
+                                   mat_buku=M('flat', col='#8a6a2a', rough=0.5), mat_potong=M('flat', col='#f3e7bd', rough=0.6), x0=-0.15, x1=0.235,
+                                   tinggi=(0.30, 0.38, 0.46), lebar=(0.088, 0.096, 0.106), xs=(-0.085, 0.035, 0.16),
+                                   tabung=((0.0165, 0.015), (0.018, 0.0158), (0.0195, 0.0166)), dinding=0.62,
+                                   mat_lidah=M('flat', col='#d9c070', rough=0.75), pasangan=(0.94, 0.6), rata=0.15,
+                                   pegas=dict(stiff=14, damp=2.2, grav=0.7, slack=0.10, limit=24))
+            + BLP.sarung_sampir(B, kotak(coords=lingkar), y0=0.88, y1=1.12, ujung=2.1, lebar=0.11, panjang=0.27, mat_ujung=kotak(), kembang=0.02, lipit=0.005,
+                                paha=False, atas=(1.07, 0.0025), mekar=(0.0435, 0.0755), pinggang=(0.009, -0.007),
+                                gulung=(0.04, kotak(coords=lingkar, kali=0.55), ((0.0, -0.007), (0.004, -0.0045), (0.012, -0.004), (0.0135, -0.0065), (0.015, -0.004),
+                                        (0.025, -0.004), (0.0265, -0.0065), (0.028, -0.004), (0.035, -0.0045), (0.04, -0.007), (0.043, -0.012))),
+                                pegas=dict(stiff=12, damp=2.5, grav=0.6, slack=0.04, limit=40))
+            + BLP.sandal(B, M('leather', col='#3b2416', rough=0.6), M('leather', col='#6b4a2a', rough=0.7))
+            + BLP.gelang(B, M('wood', col='#9a7440', rough=0.6), sisi='L', dy=(-0.013, -0.027))   # di tepi manset lengan (ujung lengan 1,5 cm di bawah pangkal tangan)
+            + sum((BLP.pelat_tungkai(B, M('cloth', col='#0f1013', weave=0.006, rough=0.9), None, 'shin', S, 0.282, 0.330, lift=0.007, n=14, nrow=4,
+                                     luar=True, name='kelim_' + S, tris=112, satu_sisi=True) for S in 'LR'), []))   # kelim komprang: muka dalam kelim tak terlihat saat lari (bolong f1)
+
+
+
+def _ranger(B):
+    # Ranger Komodo (G2, desain sendiri; penjaga taman nasional, BUKAN tentara: tanpa senjata, sarung pistol, logam, atau batang hitam):
+    # topi lapangan model kampanye (mahkota berpuncak bercekung empat, bukan kubah helm) hijau toska bertepi datar kaku berpita cokelat
+    # (G2c: tanpa penutup tengkuk — baca buta G2/G2b "taplak/handuk ditempel, kaku"; tali keringat menutup celah topi ↔ kepala), rambut
+    # cokelat di bawah topi, setangan leher hijau botol (juntai membulat di punggung, simpul kecil di depan), kemeja khaki (lapisan) bersaku
+    # dada, lengan digulung, jahitan bahu belakang; tongkat cagak kayu kering bermata bercabang Y besar tegak di punggung kiri (ujung bawah di
+    # sabuk belakang) dijepit dua tali pendek (tali bahu kiri berhenti di depan bahu + tali ke sabuk; G2b: tanpa sling dada), sabuk kulit
+    # bergesper kuningan, botol minum berbungkus kanvas di sabuk
+    # kiri-belakang, celana pendek hijau toska (lapisan) berkelim, lutut telanjang, gaiter kanvas + bot cokelat, pelindung sisik manik
+    # abu-zaitun (selaras skin senjata Sisik Komodo) berbingkai kulit di lengan bawah kiri dan kedua tulang kering. Palet dari gerbang dini A
+    # (arahan G2 §2, .wt/_stage/kb-g2/beda-dini-ranger.txt) + 2 langkah tangga sesudah uji beda m1: khaki hangat, hijau toska kebiruan (bukan
+    # zaitun) supaya jauh dari Rimba, Gurun, dan Batik
+    kulit = M('leather', col='#3a2416', rough=0.6)
+    sisik = lambda: M('sisik')
+    topi = BLP.topi_ranger(B, M('cloth', col='#48858c', weave=0.006, rough=0.9), M('leather', col='#3a2416', rough=0.65),
+                           mat_bawah=M('cloth', col='#cdb98d', weave=0.006, rough=0.9))   # muka bawah tepi berlapis krem: topi kain, bukan helm (m1b "helm Brodie")
+    out = (BLP.rambut(B, M('rambut', col='#3d2e23', gelap='#1f1711', kilap='#7d644e', rough=0.86), t=0.008, kulit=0.007, cambang=0.03, nt=48, tris=360)
+           + topi
+           + BLP.setangan_leher(B, M('cloth', col='#1f4a3a', weave=0.005, rough=0.88), mat_kelim=M('cloth', col='#3d7360', weave=0.005, rough=0.88))
+           + BLP.saku_dada(B, M('cloth', col='#ad8c46', weave=0.008, rough=0.9), M('cloth', col='#b8964e', weave=0.008, rough=0.9))
+           + BLP.tongkat_cagak(B, M('ranting', col='#a8824e', kulit='#5e4128', buku='#4a3220', kulit_p=0.32), kulit, bawah=(0.04, 0.965), garpu=(0.19, 1.71),
+                               ikat=(1.46, 1.0), jarak=0.04, r=(0.028, 0.023), cabang=((0.20, 38.0), (0.17, -30.0)), kelok=0.006, hw=0.016, y_ujung=1.50,
+                               ns=12, benjol=0.08, taji=((0.30, 64.0, 0.032), (0.53, -60.0, 0.028), (0.75, 66.0, 0.024)), tris=(420, 140, 300, 60))
+           # G2b (baca buta final G2 "busur … pemanah"): batang dipendekkan (ujung bawah di sabuk, bukan di pinggul) & lebih tebal (Ø 5/4,2 cm,
+           # 12 sisi: sisi gelap tabung tipis 8 sisi + bayangannya terbaca tali busur), kayu sedikit lebih gelap berbercak kulit, cabang Y lebih
+           # panjang & lebar, sling dada dibuang → tali bahu pendek (berhenti di depan bahu kiri) + tali pendek ke sabuk; tanpa garis sejajar batang.
+           # G2c (baca buta G2b "tongkat atau senapan kayu"): batang lebih tegak (11°, G2b 20°) di punggung kiri, ujung bawah di sabuk antara tulang punggung & botol
+           + BLP.gulung_lengan(B, M('cloth', col='#a88a46', weave=0.008, rough=0.9), lift=0.003, tebal=0.5)
+           + BLP.belt_pockets(B, M('leather', col='#4a3020', rough=0.6), None, M('gold', rough=0.4), paha='', tebal=0.55)
+           + BLP.botol_minum(B, M('cloth', col='#8a7a50', weave=0.006, rough=0.9), M('flat', col='#2e2a22', rough=0.5), kulit))   # di sabuk, di atas sendi pinggul
+    for S in ('L', 'R'):
+        out += BLP.kelim_celana(B, M('cloth', col='#3e7479', weave=0.008, rough=0.9), S, 0.56)
+        out += BLP.gaiter(B, M('cloth', col='#c0a070', weave=0.01, rough=0.9), M('leather', col='#4a3020', rough=0.6), S, 0.09, 0.275, satu_sisi=True)
+        out += BLP.pelat_tungkai(B, sisik(), None, 'shin', S, 0.288, 0.41, arc=220.0, lift=0.006, n=12, nrow=6, name='sisik_kaki_' + S, tris=150, satu_sisi=True)
+        # bingkai kulit di tepi bawah (sekaligus tali melingkar betis) & tepi atas pelindung; tepi atas hanya busur depan (G2c, rig jongkok
+        # IK: cincin penuh di bawah lutut masuk kapsul paha 7,8 cm saat jongkok)
+        for i, (yy, busur) in enumerate(((0.279, 360.0), (0.398, 220.0))):
+            out += BLP.pelat_tungkai(B, kulit, None, 'shin', S, yy, yy + 0.014, arc=busur, lift=0.0085, n=12, nrow=2, name=f'sisik_tali{i}_{S}', tris=48, satu_sisi=True)
+    # pelindung lengan bawah kiri: dari 3,5 cm di atas pangkal tangan sampai 5 cm di bawah siku (tinggi dari bobot kulit varian)
+    sk = B.skin; Pk, Ok = sk['rest'], sk['ow']
+    hand = Pk[(Ok[:, BI['handL']] > 0.5) & (Pk[:, 0] > 0.1)]; fore = Pk[(Ok[:, BI['foreL']] > 0.5) & (Pk[:, 0] > 0.1)]
+    y0 = float(hand[:, 1].max()) + 0.035 if len(hand) else 1.0
+    y1 = float(fore[:, 1].max()) - 0.05 if len(fore) else 1.16
+    out += BLP.pelat_tungkai(B, sisik(), kulit, 'fore', 'L', y0, y1, lift=0.006, nst=2, n=14, nrow=6, name='sisik_lengan_L', tris=170)
+    return out
+
 COSTUMES = {
     'char_malam': dict(
         name='Operator Malam',
@@ -258,6 +390,38 @@ COSTUMES = {
                                                                                           np.clip((1.40 - c['P'][:, 1]) / 0.03, 0, 1) * (c['arm'] > 0.5))), tris=2200, prio=1.15)],  # 2.200: grup kulit 'hand' 5,2 rb (lengan & betis telanjang)
         bl=_tenun, glove=None, sole=0.012, hairline=(0.034, 0.03), hideHair=True, hideHelmet=True, hideVest=True, hidePack=False, seams=False, texq=76,
         far=dict(shirt='#1d2a5a', sleeve='#1d2a5a', pants='#151a33', glove=None, cuff='#a3401f', inner='#e8d9b5')),
+    'char_maung': dict(
+        name='Pendekar Maung',
+        # pangsi 3/4 cokelat tua (celana viking CC0 dipotong di betis; kulit di bawah kelim tetap) + atasan lengan pendek SYS casualsuit06
+        # (atasan Tenun; k=0: tekstur sumbernya bersablon logo MakeHuman di dada & punggung → hanya AO yang dipakai). hairline tengkuk −1,2 cm
+        # (G1c M6): cat rambut tengkuk ±6,6 → ±2 cm di bawah tepi belakang iket (G1b f1: tengkuk gelap pekat)
+        layers=[dict(src='PK:rehmanpolanski_viking_pants', cut=0.30, delete=('above_y', 0.33), mat=M('cloth', col='#3a2012', weave=0.006, rough=0.9, grain=0.1), tris=1200, offset=0.004),
+                dict(src='SYS:male_casualsuit06', keep='top', delete='above_hip', mat=M('cloth', col='#15161a', weave=0.006, rough=0.9, k=0.0), tris=2200, prio=1.15)],
+        bl=_maung, glove=None, hairline=(0.034, -0.012), hideHair=True, hideHelmet=True, hideVest=True, hidePack=True, seams=True, texq=80,
+        skin_cut=[(0.36, 1.03, 0.30, -0.5, ('hips', 'thighL', 'thighR', 'shinL', 'shinR'))],   # kulit pinggul/paha di bawah pangsi (tangan dikecualikan)
+        keep_hand=True,  # kain pinggul (off 2,5 cm) menyelubungi tangan di pose diam → punggung tangan ter-cull, berlubang saat bergerak (bolong f1 6.079)
+        far=dict(shirt='#15161a', sleeve='#15161a', pants='#3a2012', glove='#c68c66', cuff='#dd5f14', inner='#e3b23a')),
+    'char_angklung': dict(
+        name='Mang Angklung',
+        # kampret = kaus lengan panjang leher bulat SYS casualsuit02 (tanpa kerah, saku, kancing; k=0: tekstur sumbernya berlogo),
+        # komprang 3/4 = celana viking CC0 dipotong di betis (seperti Maung); sandal buatan
+        layers=[dict(src='PK:rehmanpolanski_viking_pants', cut=0.30, delete=('above_y', 0.33), mat=M('cloth', col='#14161a', weave=0.006, rough=0.9, grain=0.1), tris=1500, offset=0.004),
+                dict(src='SYS:male_casualsuit02', keep='top', delete='above_hip', mat=M('cloth', col='#eef0f2', weave=0.008, rough=0.9, k=0.0, manset=0.023, siku=3), tris=2900, prio=1.15,
+                     ketiak=9)],   # 2.900: ketiak f1 (bolong) lebih halus; ketiak=9: bobot ketiak dihaluskan (G1c A5)
+        bl=_angklung, glove=None, sole=0.012, hairline=(0.034, 0.03), hideHair=True, hideHelmet=True, hideVest=True, hidePack=True, seams=True, thumbcam=(1.36, 1.25),
+        skin_cut=[(0.36, 1.03, 0.30, -0.5, ('hips', 'thighL', 'thighR', 'shinL', 'shinR'))],   # kulit pinggul/paha di bawah komprang (tangan dikecualikan)
+        far=dict(shirt='#eef0f2', sleeve='#eef0f2', pants='#14161a', glove='#c68c66', cuff='#d9c24a', inner='#5c8f2f')),
+    'char_ranger': dict(
+        name='Ranger Komodo',
+        # celana pendek = celana SYS casualsuit04 (celana Rimba) dipotong 6 cm di atas lutut (kulit di bawah kelim tetap); kemeja = kaus lengan
+        # pendek SYS casualsuit06 (atasan Tenun/Maung; k=0: tekstur sumbernya bersablon logo) + saku dada & setangan leher buatan; bot SYS shoes03
+        layers=[dict(src='SYS:male_casualsuit04', keep='pants', cut=0.56, delete=('above_y', 0.58), mat=M('cloth', col='#48858c', weave=0.008, rough=0.9, k=0.3), tris=1200),
+                dict(src='SYS:male_casualsuit06', keep='top', delete='above_hip', mat=M('cloth', col='#b8964e', weave=0.008, rough=0.9, k=0.0, kuk=(1.40, 0.9)), tris=2200, prio=1.15),
+                dict(src='SYS:shoes03', kind='shoe', mat=M('leather', col='#5a3a22', rough=0.6), tris=1300)],
+        bl=_ranger, glove=None, hairline=(0.034, 0.03), hideHair=True, hideHelmet=True, hideVest=True, hidePack=True, seams=True, texq=80, thumbcam=(1.32, 1.2),
+        head_tris=(3000, 1100),  # ubun-ubun di bawah rambut & topi: jatah kulit kepala dipindah ke wajah/leher saja
+        skin_cut=[(0.60, 1.03, 0.30, -0.5, ('hips', 'thighL', 'thighR'))],   # kulit pinggul/paha di bawah celana pendek (lutut & tangan tetap)
+        far=dict(shirt='#b8964e', sleeve='#b8964e', pants='#48858c', glove='#c68c66', cuff='#8f9470', inner='#1f4a3a')),
 }
 
 
@@ -423,12 +587,16 @@ def neck_cut(var, y0, y1, xmax):
 
 def skin_cut(var, boxes):
     """kulit di bawah pakaian di kotak (y0, y1, |x| ≤ xmax, z ≥ zmin) dibuang (pola neck_cut): sisa kulit yang tak terbuang cull_hidden
-    (terlihat lewat celah sempit antar-lapisan, mis. tepi atas overall ↔ kaus) memberi garis kulit 1–2 px saat berpose"""
+    (terlihat lewat celah sempit antar-lapisan, mis. tepi atas overall ↔ kaus) memberi garis kulit 1–2 px saat berpose. Elemen kelima
+    opsional = tupel tulang dominan (revisi G1 kostum bundel): face hanya dibuang bila tulang berbobot terbesar ketiga verteksnya ada di
+    tupel itu (kulit pinggul/paha di bawah celana dibuang tanpa memotong tangan yang menggantung di kotak yang sama)"""
     sk = next(p for p in var['parts'] if p['kind'] == 'skin')
     R = sk['rest']; n0 = len(sk['faces'])
+    dom = np.argmax(np.asarray(sk['ow'])[:, :len(BONES)], axis=1)
     def inside(f):
         q = R[f[:, 0]]
-        return any((q[:, 1] >= y0).all() and (q[:, 1] <= y1).all() and (np.abs(q[:, 0]) <= xm).all() and (q[:, 2] >= zm).all() for y0, y1, xm, zm in boxes)
+        return any((q[:, 1] >= b[0]).all() and (q[:, 1] <= b[1]).all() and (np.abs(q[:, 0]) <= b[2]).all() and (q[:, 2] >= b[3]).all()
+                   and (len(b) < 5 or all(BONES[k] in b[4] for k in dom[f[:, 0]])) for b in boxes)
     keep = [f for f in sk['faces'] if not inside(f)]
     pos, W, uv, faces, vi = C3.compact(sk['pos'], sk['W'], sk['uv'], keep)
     sk.update(pos=pos, W=W, uv=uv, faces=faces, rest=sk['rest'][vi], ow=sk['ow'][vi], slot=sk['slot'][vi])
@@ -490,6 +658,8 @@ def build_base(a, mh, cid, key):
         d = c['delete']
         if mode == 'above_hip':
             d = d[P[d, 1] > hip_y + 0.03]
+        elif isinstance(mode, tuple) and mode[0] == 'above_y':  # celana pendek / 3/4: kulit di bawah kelim (y pose-A, kaki ≈ pose diam) dipertahankan
+            d = d[P[d, 1] > mode[1]]
         dele[d] = True
     body_faces = [f for f, g in zip(mh.F, mh.G) if g == 'body' and not dele[f[:, 0]].all()]
     pos, W, uv, faces, _ = C3.compact(P, mh.W, mh.UV, body_faces)
@@ -621,9 +791,10 @@ def _tree(parts, key, pred):
     return BVHTree.FromPolygons([tuple(v) for v in np.concatenate(V)], F) if V else None
 
 
-def cull_hidden(parts, rings=2, dist=0.14):
+def cull_hidden(parts, rings=2, dist=0.14, keep_hand=False):
     """seperti C3.cull_hidden, tetapi bagian buatan (hanya ada di pose diam) ikut menutupi: face dibuang bila tertutup di pose
-    diam DAN (tertutup pakaian mhclo di pose-A, atau di pose diam ia hanya tertutup berkat bagian buatan)"""
+    diam DAN (tertutup pakaian mhclo di pose-A, atau di pose diam ia hanya tertutup berkat bagian buatan). keep_hand: face kulit
+    berbobot tangan (> 0,05) tidak pernah dibuang — tangan bergerak lepas dari kain pinggul longgar yang menyelubunginya di pose diam"""
     cl = lambda p: p['kind'] in ('cloth', 'shoe')
     t_rest = _tree(parts, 'rest', cl); t_rest0 = _tree(parts, 'rest', lambda p: cl(p) and not p.get('bl')); t_pos = _tree(parts, 'pos', lambda p: cl(p) and not p.get('bl'))
     H = C3.hemi_dirs()
@@ -645,6 +816,9 @@ def cull_hidden(parts, rings=2, dist=0.14):
             continue
         A = hidden(p, 'rest', t_rest); B0 = hidden(p, 'rest', t_rest0); Cc = hidden(p, 'pos', t_pos)
         vis = ~(A & (Cc | ~B0))
+        if keep_hand and p['kind'] == 'skin':
+            hw = p['ow'][:, BI['handL']] + p['ow'][:, BI['handR']]
+            vis |= np.array([(hw[f[:, 0]] > 0.05).any() for f in p['faces']])
         for _ in range(rings):
             vv = np.zeros(len(p['pos']), dtype=bool)
             for f, k in zip(p['faces'], vis):
@@ -806,6 +980,8 @@ def apply_seams(parts, pid, alb, rough, hgt, Pmap):
     bagian buatan ber-seams): alur 2–3 texel dari tepi + jahitan putus-putus 5,5 mm (benang lebih terang, timbul), tepi 0–1 texel
     sedikit gelap (lipatan). Logam/kulit: tepi 0–1 texel lebih terang & kasar (aus)."""
     for pi, p in enumerate(parts):
+        if (p.get('spec') or {}).get('seams') is False:  # lapisan mhclo ber-seams=False (kostum bundel): tanpa jahit & aus
+            continue
         mat = p.get('mat') if isinstance(p.get('mat'), tuple) else None
         name = mat[0] if mat else ''
         want = bool(p.get('seams')) if p.get('bl') else (p['kind'] in ('cloth', 'shoe') and name not in ('rubber',))
@@ -921,6 +1097,21 @@ def fix_stray_weights(ow, tri, sim_min=0.35):
     return ow
 
 
+def halus_ketiak(ow, tri, pos, n):
+    """bobot lapisan baju di pita peralihan lengan atas ↔ badan di bawah bahu (bobot lengan atas 0,03–0,97, y 1,15–1,40) dihaluskan n kali
+    (setengah ke rata-rata tetangga): segitiga bawah lengan tidak terlipat terbalik saat lengan diangkat (revisi G1c A5 Angklung: muka
+    belakang lengan baju gelap di ketiak kiri, jahit bahuKiri)"""
+    ow = ow.copy()
+    arm = ow[:, BI['armL']] + ow[:, BI['armR']]
+    sel = (arm > 0.03) & (arm < 0.97) & (pos[:, 1] > 1.15) & (pos[:, 1] < 1.40)
+    for _ in range(n):
+        A = np.zeros_like(ow); c = np.zeros(len(ow))
+        for a, b in ((0, 1), (1, 2), (2, 0)):
+            np.add.at(A, tri[:, a], ow[tri[:, b]]); np.add.at(A, tri[:, b], ow[tri[:, a]])
+            np.add.at(c, tri[:, a], 1.0); np.add.at(c, tri[:, b], 1.0)
+        ow[sel] = 0.5 * ow[sel] + 0.5 * A[sel] / np.maximum(c[sel], 1.0)[:, None]
+    return ow / np.maximum(ow.sum(axis=1, keepdims=True), 1e-9)
+
 def build_lods(var):
     lods = [[], []]
     for p in var['parts']:
@@ -956,6 +1147,8 @@ def build_lods(var):
                 pp = dict(rest=P, ow=p['ow'], slot=p['slot'])
                 ow, nor_, slot = C3.transfer(pp, tree, T, hn, dp)
                 ow = fix_stray_weights(ow, dtri)
+                if p.get('spec', {}).get('ketiak'):
+                    ow = halus_ketiak(ow, dtri, dp, p['spec']['ketiak'])
                 G = C3.to_gl(dp, dtri, duv, dict(ow=ow, nor=nor_, slot=slot))
                 G['kind'] = kind
                 lods[li].append(G)
@@ -1121,7 +1314,7 @@ def main(a):
                 neck_cut(var, *S['neck_cut'])
             if S.get('skin_cut'):
                 skin_cut(var, S['skin_cut'])
-            cull_hidden(var['parts'])
+            cull_hidden(var['parts'], keep_hand=S.get('keep_hand', False))
             var['parts'] = [p for p in var['parts'] if len(p['faces'])]
             var['atlas_side'] = C3.build_atlas(var['parts'], res=RES)
             prefix = os.path.join(a.work, f'{cid}_{key}')

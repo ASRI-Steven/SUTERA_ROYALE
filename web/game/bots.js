@@ -13,7 +13,7 @@
 import * as THREE from 'three';
 import { Rig, createCrowd, characterVariants } from '../map/rig.js';
 import { chuteShape, chuteCollapse } from './chutefx.js';
-import { WEAPONS } from './weapons.js';
+import { WEAPONS, magCap } from './weapons.js';
 import { applyItem, TIER, propGeometry } from './loot.js';
 import { createNav } from './nav.js';
 import * as audio from './audio.js';
@@ -309,6 +309,7 @@ export function createBots(ctx, n = 50) {
     const b = ctx.makeAgent(NAMES[i % NAMES.length], false);
     b.i = i;
     b.rig = new Rig();
+    b.rig.post = (s, dt) => { if (b.poseFx) b.poseFx(b, s, dt); }; // mode: pose tambahan dari luar (mis. Terjangkit), di dalam Rig.pose sebelum updateWorld
     b.outfit = { shirt: pickA(SHIRTS), sleeve: pickA(SHIRTS), pants: pickA(PANTS), skin: pickA(SKINS), hair: pickA(HAIRS), shoes: '#1c1b22', gear: GEARC[0], pack: pickA(['#3a3d34', '#4a3f30', '#2e3440', '#5a4632']), trim: '#D29F52', inner: pickA(INNERS) };
     b.outfit.sleeve = b.outfit.shirt;
     b.trait = { aggr: Math.random(), acc: rnd(0.88, 1.12), patience: rnd(0.7, 1.35) };
@@ -335,17 +336,18 @@ export function createBots(ctx, n = 50) {
     const hot = ctx.D.pois.map((p) => [p.x * M, p.y * M]).filter(([x, y]) => off(x, y) < 450 && along(x, y) > 0.05 && along(x, y) < 0.95 && ctx.inArea(x, y));
     for (let i = hot.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [hot[i], hot[j]] = [hot[j], hot[i]]; }
     const spots = hot.slice(0, Math.max(9, Math.round(n / 7)));
+    const free = (x, y) => ctx.inArea(x, y) && !col.blocked(x, y, 0.4) && col.inBuilding(x, y) < 0 && !(col.roofAt(x, y, 999) > 0); // di luar gedung & tidak di bawah kanopi: penerjun tidak perlu menembus atap
     const pick = (bi) => { // titik mendarat satu regu + posisinya di jalur pesawat
       let land = null, f = 0.5;
       if (spots.length && bi % 20 < 9) { // ±45% regu mendarat di titik panas
         const [hx, hy] = spots[bi % spots.length];
-        for (let k = 0; k < 40 && !land; k++) { const a = Math.random() * Math.PI * 2, d = rnd(15, 90), x = hx + Math.cos(a) * d, y = hy + Math.sin(a) * d; if (ctx.inArea(x, y) && !col.blocked(x, y, 0.4)) land = [x, y]; }
+        for (let k = 0; k < 40 && !land; k++) { const a = Math.random() * Math.PI * 2, d = rnd(15, 90), x = hx + Math.cos(a) * d, y = hy + Math.sin(a) * d; if (free(x, y)) land = [x, y]; }
         if (land) f = Math.max(0.05, Math.min(0.95, along(land[0], land[1])));
       }
       for (let k = 0; k < 300 && !land; k++) {
         f = rnd(0.05, 0.95);
         const off = rnd(-420, 420), x = ax + dx * f - dy / L * off, y = ay + dy * f + dx / L * off;
-        if (ctx.inArea(x, y) && !col.blocked(x, y, 0.4)) land = [x, y];
+        if (free(x, y)) land = [x, y];
       }
       if (!land) { const i = G.nearest((ax + path[1][0]) / 2, (ay + path[1][1]) / 2, 5000); land = [G.X[i], G.Y[i]]; }
       return { land, at: Math.max(1, f * flightTime - rnd(0, 4)) };
@@ -356,7 +358,7 @@ export function createBots(ctx, n = 50) {
       let S = plan.get(key);
       if (!S) plan.set(key, (S = pick(bi)));
       let land = S.land;
-      for (let k = 0; k < 16; k++) { const a = Math.random() * Math.PI * 2, d = rnd(5, 18), x = S.land[0] + Math.cos(a) * d, y = S.land[1] + Math.sin(a) * d; if (ctx.inArea(x, y) && !col.blocked(x, y, 0.4)) { land = [x, y]; break; } }
+      for (let k = 0; k < 16; k++) { const a = Math.random() * Math.PI * 2, d = rnd(5, 18), x = S.land[0] + Math.cos(a) * d, y = S.land[1] + Math.sin(a) * d; if (free(x, y)) { land = [x, y]; break; } }
       // rekan pemain: bawaan ikut terjun saat pemain terjun; rencana regu sendiri (dropAt/dropLand) dipakai kalau pemain
       // memilih 'ikut rekan' atau 'terjun sendiri' (PLAYER.dropMode)
       if (b.ally) { b.ai.jumpAt = Infinity; b.ai.land = null; b.ai.own = false; b.ai.dropAt = S.at; b.ai.dropLand = land; return; }
@@ -379,8 +381,12 @@ export function createBots(ctx, n = 50) {
       a.airOff.lerp(airT, 1 - Math.exp(-dt * 1.5));
       // goyangan formasi: tiap rekan hanyut pelan di sekitar slotnya (fase per slot), supaya tidak tampak terpaku ke pemain
       const wt = b.airT || 0, ws = FORM_SWAY[0] * Math.sin(0.7 * wt + k * 2.1), wa = FORM_SWAY[2] * Math.sin(0.5 * wt + k * 1.3);
-      b.pos.copy(P.pos).add(a.airOff);
-      b.pos.x += sn * wa + cs * ws; b.pos.y += FORM_SWAY[1] * Math.sin(0.9 * wt + k * 3.4); b.pos.z += cs * wa - sn * ws;
+      const sx = sn * wa + cs * ws, sy = FORM_SWAY[1] * Math.sin(0.9 * wt + k * 3.4), sz = cs * wa - sn * ws, h0 = b.pos.y;
+      // tertahan gedung (dinding, tidak masuk lewat atap): selisih formasi menyusul posisi sebenarnya
+      airMove(b, P.pos.x + a.airOff.x + sx, -(P.pos.z + a.airOff.z + sz));
+      a.airOff.x = b.pos.x - P.pos.x - sx; a.airOff.z = b.pos.z - P.pos.z - sz;
+      b.pos.y = P.pos.y + a.airOff.y + sy;
+      if (col.solidAt(b.pos.x, -b.pos.z, b.pos.y)) { const h = clearH(b.pos.x, -b.pos.z, h0); if (h >= 0) { b.pos.y = h; a.airOff.y = h - P.pos.y - sy; } }
       b.yaw = P.yaw;
       b.state = P.state;
       a.land = null;
@@ -393,16 +399,58 @@ export function createBots(ctx, n = 50) {
     }
     return false;
   }
+  // tinggi benda padat (gedung, batang pohon) tertinggi di petak 24 m tempat (x, y) + tepi 12 m: penerjun yang lebih tinggi
+  // 1 m darinya tidak perlu uji tabrakan (100 bot turun bersamaan). Dibangun ulang bila rintangan baru ditambahkan.
+  const airTop = new Map();
+  let airTopN = -1;
+  function topNear(x, y) {
+    if (col.polys.length !== airTopN) { airTop.clear(); airTopN = col.polys.length; }
+    const qx = Math.floor(x / 24), qy = Math.floor(y / 24), k = qx * 65536 + qy;
+    let t = airTop.get(k);
+    if (t === undefined) {
+      t = 0;
+      col.near((qx + 0.5) * 24, (qy + 0.5) * 24, 24, (c) => {
+        for (const i of c.p) if (col.polys[i].h > t) t = col.polys[i].h;
+        for (const i of c.t) if (col.trees[i].th > t) t = col.trees[i].th;
+      });
+      airTop.set(k, t);
+    }
+    return t;
+  }
+  // Gerak datar di udara ke (nx, ny) data: sisi gedung yang lebih tinggi dari kaki menahan badan, badan meluncur di
+  // sepanjangnya (col.step yang sama dengan di darat, termasuk tepi kawasan). Hanya bila posisi sekarang di dalam kawasan
+  // (di luar kawasan bebas menuju titik mendarat, tidak terkunci).
+  function airMove(b, nx, ny) {
+    const x = b.pos.x, y = -b.pos.z;
+    if (b.pos.y < topNear(x, y) + 1 && ctx.inArea(x, y)) { const r = col.step(x, y, nx, ny, 0.35, true, b.pos.y); nx = r.x; ny = r.y; }
+    b.pos.x = nx; b.pos.z = -ny;
+  }
+  // tinggi terdekat mulai h (naik sampai +1,5 m) yang tidak di dalam gedung di (x, y) — penerjun bertahan di atas atap; −1 = tidak ada
+  function clearH(x, y, h) { for (let k = 0; k < 7; k++, h += 0.25) if (!col.solidAt(x, y, h)) return h; return -1; }
   function airStep(b, dt) {
     const a = b.ai, tx = a.land[0], ty = a.land[1], x = b.pos.x, y = -b.pos.z, d = Math.hypot(tx - x, ty - y);
     const chute = b.state === 'chute', hs = chute ? 11 : 24, vs = chute ? 9 : 50;
     b.airD = d; // jarak ke titik mendarat (pose udara: melayang maju bila masih jauh)
-    if (d > 1) { const k = Math.min(hs, d / Math.max(0.5, b.pos.y / vs)) * dt; b.pos.x += (tx - x) / d * Math.min(d, Math.max(k, hs * dt * 0.3)); b.pos.z -= (ty - y) / d * Math.min(d, Math.max(k, hs * dt * 0.3)); }
+    if (d > 1 || (a.roofT > 0 && d > 0.01)) { // melayang di atas atap: terus sampai tepat di titik mendarat (di luar gedung)
+      const k = (a.roofT > 0 ? hs : Math.min(hs, d / Math.max(0.5, b.pos.y / vs))) * dt, s = Math.min(d, Math.max(k, hs * dt * 0.3)), ux = (tx - x) / d, uy = (ty - y) / d;
+      const back = a.roofEsc > 0 ? -1 : 1; // melayang di atas atap/kanopi tapi tertahan dinding: mundur sebentar menjauhinya, lalu turun di sisinya
+      airMove(b, x + ux * s * back, y + uy * s * back);
+      if (a.roofT > 0 && back > 0 && (b.pos.x - x) * ux + (-b.pos.z - y) * uy < s * 0.3) a.roofEsc = 0.6;
+    }
+    a.roofEsc = Math.max(0, (a.roofEsc || 0) - dt);
     b.yaw = Math.atan2(tx - x, -(ty - y));
+    const h0 = b.pos.y;
     b.pos.y -= vs * dt;
     if (!chute && b.pos.y < 120) b.state = 'chute';
+    // tidak masuk gedung lewat atap: melayang di atas atap secepatnya menuju titik mendarat (di luar gedung); tertahan > 3 dtk → mendarat
+    if (b.pos.y > 0 && b.pos.y < topNear(b.pos.x, -b.pos.z) + 1 && col.solidAt(b.pos.x, -b.pos.z, b.pos.y)) {
+      const h = clearH(b.pos.x, -b.pos.z, h0);
+      a.roofT = (a.roofT || 0) + dt;
+      b.pos.y = a.roofT < 3 && h >= 0 ? h : 0;
+    } else a.roofT = 0;
     if (b.pos.y <= 0) {
-      const f = (ctx.inArea(b.pos.x, -b.pos.z) && col.findFree(b.pos.x, -b.pos.z, 30, 0.4, true)) || a.land; // tidak mendarat di dalam rumah
+      const x1 = b.pos.x, y1 = -b.pos.z; // tidak mendarat di dalam rumah; tertahan di sisi gedung (sejarak badan dari dinding): di tempat
+      const f = (ctx.inArea(x1, y1) && (col.inBuilding(x1, y1) < 0 && !col.blocked(x1, y1, 0.25) ? [x1, y1] : col.findFree(x1, y1, 30, 0.4, true))) || a.land;
       b.pos.set(f[0], 0, -f[1]);
       b.landAt = ctx.now(); b.landKind = chute ? 0 : 1; b.landChute = chute; // pose mendarat (map/rigair.js) & kanopi kempis
       b.state = 'ground';
@@ -496,10 +544,19 @@ export function createBots(ctx, n = 50) {
   }
   function weapon(b) { const w = b.cur >= 0 ? b.weapons[b.cur] : null; return w ? { inst: w, def: WEAPONS[w.kind] } : null; }
   const usable = (b, w) => w && (w.mag > 0 || b.ammo[WEAPONS[w.kind].ammo] > 0);
+  // masih bisa menembak: ada senjata yang berpeluru (magasin / cadangan). Semua kosong = seperti tangan kosong (tinju dari
+  // dekat, selain itu menjauh, menjarah peluru/senjata)
+  const canShoot = (b) => b.weapons.some((w) => usable(b, w));
   function equipBest(b) {
     let bi = -1, bt = 0;
     b.weapons.forEach((w, i) => { if (usable(b, w) && TIER[w.kind] > bt) { bt = TIER[w.kind]; bi = i; } });
+    if (bi !== b.cur) b.reloadEnd = 0; // ganti senjata membatalkan isi ulang (seperti pemain)
     b.cur = bi;
+  }
+  function swapBest(b, now) { // senjata yang dipegang habis pelurunya → ganti ke yang masih berpeluru (makan 0,5 dtk seperti pickWeapon)
+    const c = b.cur;
+    equipBest(b);
+    if (b.cur !== c && b.cur >= 0) { b.ai.switchAt = now + 0.5; b.ai.burst = 0; b.pose.swap = 1; }
   }
   function pickWeapon(b, d, now) { // senjata paling cocok untuk jarak ini (ganti senjata makan 0,5 dtk)
     if (Math.random() > SKILL.smartWeapon && b.cur >= 0 && usable(b, b.weapons[b.cur])) return;
@@ -789,7 +846,22 @@ export function createBots(ctx, n = 50) {
   // ---------- Jarahan: nilai barang untuk bot, daftar lewati sementara ----------
   function skipItem(b, it, now, dur) { const a = b.ai; a.skI[a.skK] = it; a.skT[a.skK] = now + dur; a.skK = (a.skK + 1) % SKIP_N; }
   function skipped(b, it, now) { const a = b.ai; for (let k = 0; k < SKIP_N; k++) if (a.skI[k] === it && now < a.skT[k]) return true; return false; }
-  const ammoFor = (b, am) => (b.weapons[0] && WEAPONS[b.weapons[0].kind].ammo === am) || (b.weapons[1] && WEAPONS[b.weapons[1].kind].ammo === am) || (b.weapons[2] && WEAPONS[b.weapons[2].kind].ammo === am);
+  // peluru: cadangan dihitung dalam magasin senjata yang memakainya: < 1 magasin = penting (di atas pelindung / senjata
+  // kedua, ikut dilirik sambil berjalan), < 2 = perlu, sisanya seperti dulu sampai batasnya
+  function ammoValue(b, am, cap) {
+    let m = 0;
+    for (const w of b.weapons) if (w && WEAPONS[w.kind].ammo === am) m = Math.max(m, magCap(w));
+    const n = b.ammo[am] || 0;
+    return !m || n >= cap ? 0 : n < m ? 9 : n < 2 * m ? 7 : n < 60 ? 5 : 2;
+  }
+  const packCap = (am) => (am === 'sniper' ? 36 : am === 'shell' ? 80 : 240);
+  // senjata baru dipungut → pak peluru sejenis di sebelahnya (≤ 3 m, lantai yang sama; tiap senjata di tanah ditemani dua)
+  // ikut diambil, seperti pemain memungut senjata lalu pelurunya
+  function takePacks(b, x, y) {
+    const got = [];
+    loot.near(x, y, 3, (it) => { if (it.def.kind === 'ammo' && (!it.claim || it.claim === b) && Math.abs(it.z - b.pos.y) < 1.2) got.push(it); });
+    for (const it of got) if (ammoValue(b, it.def.ammo, packCap(it.def.ammo)) && applyItem(b, it, { bot: true })) loot.remove(it);
+  }
   function weaponValue(b, k) { // senjata k berguna? (aturan sama dengan giveWeapon untuk bot: tier harus lebih tinggi)
     const W = WEAPONS[k];
     if (W.slot === 2) return b.weapons[2] && TIER[b.weapons[2].kind] >= TIER[k] ? 0 : b.weapons[0] || b.weapons[1] ? 1.5 : 9;
@@ -801,7 +873,7 @@ export function createBots(ctx, n = 50) {
     const d = it.def;
     switch (d.kind) {
       case 'weapon': return weaponValue(b, d.w);
-      case 'ammo': return !ammoFor(b, d.ammo) || b.ammo[d.ammo] >= (d.ammo === 'sniper' ? 36 : d.ammo === 'shell' ? 80 : 240) ? 0 : b.ammo[d.ammo] < 60 ? 5 : 2;
+      case 'ammo': return ammoValue(b, d.ammo, packCap(d.ammo));
       case 'vest': case 'helmet': { const cur = b[d.kind] | 0; return d.lvl > cur ? 5 + d.lvl : 0; }
       case 'heal': return d.heal === 'drink' ? 0 : b.heals[d.heal] < (d.heal === 'kit' ? 2 : 5) ? (b.hp < 70 ? 4 : 2.5) : 0;
       case 'nade': return (b.nades && (b.nades[d.nade] || 0) < (d.nade === 'frag' ? 2 : 1)) ? (d.nade === 'frag' ? 3.5 : SKILL.smoke > 0 ? 1.5 : 0) : 0;
@@ -810,7 +882,7 @@ export function createBots(ctx, n = 50) {
         if (!c) return 0;
         let v = 0;
         for (const k of c.weapons) v = Math.max(v, weaponValue(b, k));
-        for (const am in c.ammo) if (c.ammo[am] > 0 && ammoFor(b, am) && b.ammo[am] < 120) v = Math.max(v, b.ammo[am] < 60 ? 5 : 2);
+        for (const am in c.ammo) if (c.ammo[am] > 0) v = Math.max(v, ammoValue(b, am, 120));
         if (c.vest > (b.vest | 0)) v = Math.max(v, 5 + c.vest);
         if (c.helmet > (b.helmet | 0)) v = Math.max(v, 5 + c.helmet);
         if ((c.heals.kit > 0 && b.heals.kit < 2) || (c.heals.band > 0 && b.heals.band < 5)) v = Math.max(v, 3);
@@ -1006,7 +1078,8 @@ export function createBots(ctx, n = 50) {
     a.seenAt = now;
     a.lastSeen.copy(e.pos);
     a.losOk = true;
-    if (!b.weapons.some(Boolean)) { // tangan kosong → tinju kalau lawan sudah menempel / sama-sama tangan kosong dan dekat; selain itu kabur (lagi, kalau pelarian sebelumnya sudah selesai/gagal tapi musuh masih terlihat)
+    if (!canShoot(b)) { // tangan kosong (atau semua senjata kosong) → tinju kalau lawan sudah menempel / sama-sama tangan kosong dan dekat; selain itu kabur (lagi, kalau pelarian sebelumnya sudah selesai/gagal tapi musuh masih terlihat)
+      b.cur = -1; // senjata kosong disimpan (tinju memakai tangan)
       const eArmed = !!(e.weapons && e.weapons.some(Boolean));
       const brawl = e.state === 'ground' && !e.swim && Math.abs(e.pos.y - b.pos.y) < 1.6 && (d < 3.5 || (a.tac === 'melee' && d < 7) || (!eArmed && d < 9 && b.trait.aggr > 0.3));
       if (brawl) {
@@ -1083,15 +1156,17 @@ export function createBots(ctx, n = 50) {
   }
   function fightUnseen(b, now) { // musuh diketahui tapi tidak terlihat → true kalau ditangani
     const a = b.ai, t = a.target, x = b.pos.x, y = -b.pos.z;
-    if (!t || !t.alive) { endFight(b); return false; }
+    if (!t || !t.alive || !canShoot(b)) { endFight(b); return false; } // semua senjata kosong: berhenti memburu, cari peluru
     const lost = now - a.seenAt, chasing = (a.tac === 'hunt' || a.tac === 'flank') && !!a.nav;
     if (lost > (chasing ? (now - a.third < 40 ? 32 : 45) : 16 * b.trait.patience)) { endFight(b); return false; } // yang sedang memburu tidak cepat menyerah (ikut campur: maks. ±30 dtk)
     a.mode = 'fight';
     const lx = a.lastSeen.x, ly = -a.lastSeen.z, dl = Math.hypot(lx - x, ly - y);
     const w = weapon(b);
     const inCover = a.cover && Math.hypot(a.cover.x - x, a.cover.y - y) < 1.6;
-    // jeda aman: isi ulang, obati
-    if (w && !b.reloadEnd && !b.healEnd && w.inst.mag < w.def.mag * 0.75 && b.ammo[w.def.ammo] > 0) b.reloadEnd = now + w.def.reload;
+    // jeda aman: ganti senjata yang kosong, isi ulang, obati. Isi ulang taktis = magasin < 30 % dan musuh tidak terlihat > 2 dtk
+    // (begitu hilang dari pandangan isi ulangnya sering terpotong musuh yang muncul lagi); magasin kosong langsung
+    if (w && !usable(b, w.inst)) swapBest(b, now);
+    if (w && !b.reloadEnd && !b.healEnd && (w.inst.mag === 0 || (lost > 2 && w.inst.mag < magCap(w.inst) * 0.3)) && b.ammo[w.def.ammo] > 0) b.reloadEnd = now + w.def.reload;
     if (!b.healEnd && !b.reloadEnd && b.hp < 70 && (inCover || lost > 5) && (b.heals.kit || b.heals.band)) { if (startHeal(b, now)) return true; }
     if (b.healEnd) return true;
     // granat ke posisi terakhir musuh yang bersembunyi (8–30 m), jeda 12 dtk
@@ -1171,7 +1246,7 @@ export function createBots(ctx, n = 50) {
     const enemy = perceive(b, now);
     if (enemy) {
       const d = Math.hypot(enemy.pos.x - b.pos.x, enemy.pos.z - b.pos.z);
-      if (d < 38 && enemy.state !== 'drive' && b.weapons.some(Boolean) && Math.random() < SKILL.push) { // turun dan lawan
+      if (d < 38 && enemy.state !== 'drive' && canShoot(b) && Math.random() < SKILL.push) { // turun dan lawan
         a.braking = true;
         if (Math.abs(v.speed) < 3) { exitVeh(b); fightSeen(b, enemy, now); }
         return;
@@ -1272,7 +1347,7 @@ export function createBots(ctx, n = 50) {
   // sasaran regu: musuh yang baru dilihat/ditembak anggota lain (atau yang melukai pemain) → ikut memburu
   function squadFocus(b, now) {
     const sq = b.sq, f = sq && sq.focus, a = b.ai;
-    if (!f || now - sq.focusAt > 3 || !f.alive || f.down || f.team === b.team || a.mode === 'fight' || !b.weapons.some(Boolean)) return false;
+    if (!f || now - sq.focusAt > 3 || !f.alive || f.down || f.team === b.team || a.mode === 'fight' || !canShoot(b)) return false;
     const d = Math.hypot(f.pos.x - b.pos.x, f.pos.z - b.pos.z);
     if (d > 140 || (a.mode === 'revive' && d > 35)) return false; // sedang menolong rekan: hanya musuh dekat yang didahulukan
     if (a.mode === 'toVeh' && a.veh) { if (a.veh.claim === b) a.veh.claim = null; a.veh = null; }
@@ -1387,7 +1462,7 @@ export function createBots(ctx, n = 50) {
     const slow = Math.abs(v.speed) < 4.5, leaderIn = !!L && L.vehicle === v;
     const out = v.hp < v.def.hp * 0.2 || (!leaderIn && (!v.driver || (L && L.state === 'ground' && Math.hypot(L.pos.x - b.pos.x, L.pos.z - b.pos.z) < 35)));
     if (out && slow) { V.exit(v, b); a.veh = null; a.mode = 'roam'; a.nav = null; a.goal = null; a.next = 0; return; }
-    const e = b.weapons.some(Boolean) ? perceive(b, now) : null;
+    const e = canShoot(b) ? perceive(b, now) : null;
     if (e) {
       if (a.target !== e) { a.target = e; a.reactAt = now + rnd(...SKILL.react) + 0.3; a.aimK = SKILL.settleK; a.burst = 0; }
       a.seenAt = now; a.lastSeen.copy(e.pos); a.losOk = true;
@@ -1520,7 +1595,7 @@ export function createBots(ctx, n = 50) {
       if (a.evac) return;
     }
     let enemy = perceive(b, now);
-    const unarmed = !b.weapons.some(Boolean);
+    const unarmed = !canShoot(b); // tanpa senjata / semua senjata kosong
     // tangan kosong dan dipukul/ditembak dari jarak sangat dekat oleh yang tidak terlihat → berbalik melawan
     if (!enemy && unarmed && a.hurtBy && a.hurtBy.alive && now - a.hurtAt < 1.5 && a.hurtBy.state === 'ground' && a.hurtBy.team !== b.team && Math.hypot(a.hurtBy.pos.x - b.pos.x, a.hurtBy.pos.z - b.pos.z) < 4) enemy = a.hurtBy;
     // tangan kosong: lawan yang juga tangan kosong bukan ancaman (kecuali sudah di jarak tinju), dan lawan bersenjata yang
@@ -1563,7 +1638,7 @@ export function createBots(ctx, n = 50) {
     if (a.mode === 'fight' && a.target && !run && now - a.seenAt > 1 && zoneUrgent(b) && Math.hypot(a.lastSeen.x - b.pos.x, a.lastSeen.z - b.pos.z) > 15) { endFight(b); a.zoneRun = now + 2.5; } // buruan di luar zona: tinggalkan
     if (a.target && (a.mode === 'fight' || a.mode === 'flee')) { if (a.mode === 'flee' ? (a.nav ? true : (endFight(b), false)) : fightUnseen(b, now)) return; }
     // ditembak dari arah yang tidak terlihat → anggap musuh di sana, cari perlindungan / hadapi
-    if (!run && a.hurtBy && a.hurtBy.alive && now - a.hurtAt < 2 && b.weapons.some(Boolean) && a.mode !== 'fight') {
+    if (!run && a.hurtBy && a.hurtBy.alive && now - a.hurtAt < 2 && canShoot(b) && a.mode !== 'fight') {
       if (a.mode === 'toVeh' && a.veh) { if (a.veh.claim === b) a.veh.claim = null; a.veh = null; }
       a.target = a.hurtBy; a.lastSeen.copy(a.hurtBy.pos); a.seenAt = now - 1.2; a.mode = 'fight'; a.tac = null;
       fightUnseen(b, now);
@@ -1572,7 +1647,7 @@ export function createBots(ctx, n = 50) {
     // terdengar langkah/tembakan dekat tapi tidak terlihat → menoleh ke arah suara, lalu (setelah waktu reaksi; yang
     // terampil lebih cepat) memeriksa: bidik siap/berlindung lalu mendekati posisi suara (logika musuh tak terlihat)
     if (a.mode === 'hold' && a.heardO && now - a.heardAt < 2.5) { a.scanYaw = Math.atan2(a.heardPos.x - b.pos.x, a.heardPos.z - b.pos.z); a.scanT = now + 2.5; } // yang bertahan: bidik ke arah suara, tunggu
-    else if (!busy && !run && a.heardO && now - a.heardAt < 2.5 && a.heardO.alive && a.mode !== 'fight' && a.mode !== 'zone' && b.weapons.some(Boolean)) {
+    else if (!busy && !run && a.heardO && now - a.heardAt < 2.5 && a.heardO.alive && a.mode !== 'fight' && a.mode !== 'zone' && canShoot(b)) {
       if (!a.hearReact || now - a.hearReact > 6) a.hearReact = now + rnd(...SKILL.react);
       if (now >= a.hearReact) {
         if (a.mode === 'toVeh' && a.veh) { if (a.veh.claim === b) a.veh.claim = null; a.veh = null; }
@@ -1586,7 +1661,7 @@ export function createBots(ctx, n = 50) {
     // tembakan terdengar jauh (70 m – jarak dengar; pertempuran regu lain): menoleh ke arah suara. Pemimpin yang
     // perlengkapannya lengkap & darahnya cukup kadang ikut campur (third-party) kalau pertempuran itu ada di dalam zona —
     // memakai logika memburu (lari mendekat, lalu berlindung/mengintip begitu musuh terlihat); regunya ikut pemimpin.
-    if (!busy && !run && a.gunO && now - a.gunAt < 2 && a.gunO.alive && a.mode !== 'fight' && b.weapons.some(Boolean)) {
+    if (!busy && !run && a.gunO && now - a.gunAt < 2 && a.gunO.alive && a.mode !== 'fight' && canShoot(b)) {
       if (a.mode !== 'hold' || now > a.scanT) { a.scanYaw = Math.atan2(a.gunPos.x - b.pos.x, a.gunPos.z - b.pos.z); a.scanT = now + 2; }
       if (now > a.thirdAt && !leaderOf(b)) {
         a.thirdAt = now + rnd(18, 30);
@@ -1658,7 +1733,7 @@ export function createBots(ctx, n = 50) {
     // isi ulang saat aman
     const w = weapon(b);
     if (w && w.inst.mag < w.def.mag * 0.6 && b.ammo[w.def.ammo] > 0 && !b.reloadEnd) b.reloadEnd = now + w.def.reload;
-    if (w && !usable(b, w.inst)) equipBest(b);
+    if (!w || !usable(b, w.inst)) equipBest(b);
     // jarah barang di sekitar. Pemimpin: satu sesi jarah dibatasi waktu (SKILL.lootT) — sesi berikutnya dimulai sendiri
     // saat menemukan barang lagi di tempat lain; yang perlengkapannya sudah lengkap hanya mampir untuk barang bernilai tinggi.
     // Barang yang tidak berguna (aturan applyItem) atau gagal dicapai tidak dipilih lagi (daftar lewati, lihat abandon).
@@ -1762,8 +1837,8 @@ export function createBots(ctx, n = 50) {
         if (r && !r.keep) loot.remove(a.item);
         else skipItem(b, a.item, now, 150); // masih ada (tidak perlu / sisa peti): jangan didatangi lagi
         if (r && r.swap) loot.add(r.swap.type, x, y, { z: b.pos.y > 0.5 ? b.pos.y : 0, hp: r.swap.hp }); // pelindung lama bot jatuh ke tanah
-        if (r && r.dropped) { const up = b.pos.y > 0.5; loot.add('w_' + r.dropped.kind, x + (up ? 0 : 0.6), y + (up ? 0 : 0.6), { z: up ? b.pos.y : 0 }); }
-        if (r) { a.lootN++; equipBest(b); }
+        if (r && r.dropped) { const up = b.pos.y > 0.5; loot.add('w_' + r.dropped.kind, x + (up ? 0 : 0.6), y + (up ? 0 : 0.6), { z: up ? b.pos.y : 0, mag: r.dropped.mag }); } // jatuh dengan isi magasinnya (seperti senjata pemain)
+        if (r) { a.lootN++; equipBest(b); if (a.item.def.kind === 'weapon') takePacks(b, a.item.x, a.item.y); }
       }
       a.item.claim = null;
       a.item = null;
@@ -1925,7 +2000,7 @@ export function createBots(ctx, n = 50) {
     // isi ulang & obat selesai
     const w = weapon(b);
     if (b.reloadEnd && now >= b.reloadEnd) {
-      if (w) { const need = w.def.mag - w.inst.mag, got = Math.min(need, b.ammo[w.def.ammo]); w.inst.mag += got; b.ammo[w.def.ammo] -= got; }
+      if (w) { const got = Math.max(0, Math.min(magCap(w.inst) - w.inst.mag, b.ammo[w.def.ammo])); w.inst.mag += got; b.ammo[w.def.ammo] -= got; }
       b.reloadEnd = 0;
     }
     if (b.healEnd && now >= b.healEnd) {
@@ -1958,18 +2033,23 @@ export function createBots(ctx, n = 50) {
       shoot(b, t, w, now, false);
     }
   }
+  // mata b → titik bidik di sasaran t (o = mata, d = arah satuan); dipakai menembak & kamera menonton orang pertama (aim)
+  function aimAt(b, t, seated, o, d) {
+    o.set(b.pos.x, seated ? (b.aimY || 1.3) + 0.12 : b.pos.y + (b.prone ? 0.42 : b.crouch ? 1.05 : 1.5), b.pos.z);
+    const aimY = t.state === 'drive' ? (t.aimY || 1.0) : t.swim ? 1.62 : t.prone ? 0.28 : (b.ai.head ? 1.66 : 1.15) - (t.crouch ? 0.4 : 0); // berenang: hanya kepala
+    return d.set(t.pos.x - o.x, t.pos.y + aimY - o.y, t.pos.z - o.z).normalize();
+  }
   // satu tembakan / satu butir rentetan ke sasaran t (seated: dari kursi kendaraan, bidikan lebih goyah)
   function shoot(b, t, w, now, seated) {
     const a = b.ai;
-    if (w.inst.mag <= 0) { if (b.ammo[w.def.ammo] > 0) b.reloadEnd = now + w.def.reload; else equipBest(b); return; }
+    if (w.inst.mag <= 0) { if (b.ammo[w.def.ammo] > 0) b.reloadEnd = now + w.def.reload; else swapBest(b, now); return; }
     if (a.burst <= 0) { a.burst = w.def.burst || (w.def.auto ? Math.round(rnd(...SKILL.burst)) : 1); a.head = t.isPlayer && Math.random() < SKILL.head; }
-    eye.set(b.pos.x, seated ? (b.aimY || 1.3) + 0.12 : b.pos.y + (b.prone ? 0.42 : b.crouch ? 1.05 : 1.5), b.pos.z);
+    aimAt(b, t, seated, eye, dir);
     const dist = Math.hypot(t.pos.x - b.pos.x, t.pos.z - b.pos.z);
-    const aimY = t.state === 'drive' ? (t.aimY || 1.0) : t.swim ? 1.62 : t.prone ? 0.28 : (a.head ? 1.66 : 1.15) - (t.crouch ? 0.4 : 0); // berenang: hanya kepala
-    dir.set(t.pos.x - eye.x, t.pos.y + aimY - eye.y, t.pos.z - eye.z).normalize();
     // kesulitan mengatur bidikan ke pemain; antar-bot tetap sedang supaya arena tidak habis sebelum pemain sempat bertarung
     const base = t.isPlayer ? SKILL.err : Math.max(SKILL.err, RULES.botErr ?? 3.0);
     const err = Math.max(0.3, base * (1 + a.aimK) * b.trait.acc + (b.moveSpeed > 1 ? SKILL.moveErr : 0) + ((t.moveSpeed || 0) > 2 ? SKILL.targetMoveErr : 0) - (b.crouch ? 0.15 : 0) + (dist < 12 ? -0.8 : 0));
+    w.inst.mag--;
     combat.fire(b, eye, dir, w, err * (seated ? 1.4 : 1));
     b.pose.fire = 1;
     a.burst--;
@@ -1979,7 +2059,7 @@ export function createBots(ctx, n = 50) {
   function rideStep(b, dt, now) {
     const a = b.ai, w = weapon(b);
     if (b.reloadEnd && now >= b.reloadEnd) {
-      if (w) { const need = w.def.mag - w.inst.mag, got = Math.min(need, b.ammo[w.def.ammo]); w.inst.mag += got; b.ammo[w.def.ammo] -= got; }
+      if (w) { const got = Math.max(0, Math.min(magCap(w.inst) - w.inst.mag, b.ammo[w.def.ammo])); w.inst.mag += got; b.ammo[w.def.ammo] -= got; }
       b.reloadEnd = 0;
     }
     const t = a.target;
@@ -2036,6 +2116,9 @@ export function createBots(ctx, n = 50) {
   return {
     bots, blobs, crowd,
     planJumps,
+    // menonton orang pertama (game/player.js): arah bidik b ke sasarannya sekarang = arah tembakannya sebelum sebaran;
+    // null = sedang tidak membidik (tanpa sasaran yang terlihat)
+    aim(b, o, d) { const a = b.ai, t = a && a.target; return t && t.alive && a.losOk && (a.mode === 'fight' || a.mode === 'ride') && b.alive && !b.down ? aimAt(b, t, b.state === 'drive', o, d) : null; },
     // mode arena: aturan bot (lihat RULES di atas; {} = BR), alat otak, dan pengaturan ulang saat agen muncul lagi
     setRules(r) { RULES = r || {}; },
     kit: KIT,
@@ -2108,26 +2191,29 @@ export function createBots(ctx, n = 50) {
     // camera (opsional): kamera perspektif frame ini → LOD, buang yang di luar layar, dan jatah pose:
     // tiap frame untuk yang dekat (< 60 m setelah zoom) & terlihat, tiap 3 frame < 150 m, tiap 6 frame di atasnya;
     // yang di luar layar (> 30 m), tersembunyi, atau sudah lama mati tidak dipose (baris matriksnya hanya digeser).
+    // Mode arena (RULES): pose1/pose2 = pita tiap 2 frame di antaranya (bawaan 60/60 = tanpa pita, perilaku BR).
     draw(dt, now, cam, camera) {
       drawN++;
       crowd.begin(camera);
+      const poseOff = RULES.poseOff ?? 1; // mode arena: yang di luar layar < 30 m (hanya bayangan) paling sering tiap poseOff frame
       const zoomK = camera && camera.isPerspectiveCamera ? Math.tan(camera.fov * Math.PI / 360) / 0.7 : 1;
+      const pose1 = RULES.pose1 ?? 60, pose2 = RULES.pose2 ?? 60;
       for (let bi = 0; bi < bots.length; bi++) {
         const b = bots[bi], driving = b.state === 'drive';
-        const visible = b.state !== 'plane' && !(b.state === 'dead' && b.goneAt && now > b.goneAt) && !(driving && b.hideInVehicle);
+        const visible = b.state !== 'plane' && !(b.state === 'dead' && b.goneAt && now > b.goneAt) && !(driving && b.hideInVehicle) && !b.fpCam; // fpCam: kamera menonton orang pertama di matanya (player.js)
         if (!visible) {
           if (b.drawn !== false) { b.drawn = false; b.posed = false; crowd.hide(b.i); chutes.setMatrixAt(b.i, ZERO); blobs.setMatrixAt(b.i, ZERO); b.chuteOn = false; chuteDirty = true; }
           continue;
         }
         b.drawn = true;
         const dx = b.pos.x - cam.x, dy = b.pos.y - cam.y, dz = b.pos.z - cam.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz), de = d * zoomK;
-        const every = de < 60 || (driving && de < 300) ? 1 : de < 150 ? 3 : 6;
+        const every = de < pose1 || (driving && de < 300) ? 1 : de < pose2 ? 2 : de < 150 ? 3 : 6;
         b.ai.poseT += dt;
         if (!b.alive) b.deadT = (b.deadT || 0) + dt; else b.deadT = 0;
         const sc = b.look ? b.look.scale : 1;
         const rx = b.pos.x, rz = b.pos.z, ry = driving ? (b.sitY || 0) + 0.93 * (1 - sc) : b.pos.y; // duduk: pinggul tetap di jok walau badan diskala
         const inF = d < 4 || crowd.inView(rx, ry, rz);
-        const posed = !b.posed || ((inF || d < 30) && b.deadT < 3 && (drawN + b.i) % every === 0);
+        const posed = !b.posed || ((inF || d < 30) && b.deadT < 3 && (drawN + b.i) % (inF ? every : Math.max(every, poseOff)) === 0);
         if (posed) {
           const pdt = Math.min(b.ai.poseT, 0.25);
           b.ai.poseT = 0;
@@ -2178,8 +2264,7 @@ export function createBots(ctx, n = 50) {
           p.steer = driving && b.ai.veh ? b.ai.veh.steerN || 0 : 0;
           b.rig.root.position.set(rx, ry, rz);
           b.rig.root.rotation.set(0, b.yaw, driving ? b.sitRoll || 0 : 0);
-          b.rig.pose(p, pdt);
-          if (b.poseFx) { b.poseFx(b, p, pdt); b.rig.updateWorld(); } // mode: pose tambahan dari luar (mis. Terjangkit)
+          b.rig.pose(p, pdt); // termasuk b.poseFx lewat kait b.rig.post
         }
         const w = b.cur >= 0 && b.weapons[b.cur];
         crowd.put(b.i, b.rig, rx, ry, rz, d, posed, inF, w && b.alive && !b.down && (!driving || (b.ai.mode === 'ride' && b.ai.losOk)) ? w.kind : null, b.helmet, b.vest, !b.noPack, b.longHair);

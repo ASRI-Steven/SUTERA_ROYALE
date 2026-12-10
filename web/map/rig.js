@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { CHAR_SKIN_GLSL, SF_U } from '../game/skinfx.js';
-import { poseAir } from './rigair.js';
+import { poseAir, legIK } from './rigair.js';
 
 const PI = Math.PI;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -238,6 +238,7 @@ const RECOIL_BW = 0.3; // hentak tembak senapan berpopor = 0,3 × 5 cm sepanjang
 const BUTT = {}; // jenis → { y, z, hx, hy, w }: bantalan popor (pusat, setengah lebar/tinggi; ruang tulang senjata) dari model dunia (addGearParts), w = bobot popor
 const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const _Y = new THREE.Vector3(0, 1, 0), _qn = new THREE.Quaternion();
+const _ik = [0, 0]; // legIK: [paha, lutut]
 export class Rig {
   constructor() {
     const b = this.b = makeBones();
@@ -257,7 +258,7 @@ export class Rig {
   pose(s, dt) {
     this.b.armL.position.z = 0; // bahu kiri maju hanya selama IK senjata (lihat bawah)
     this.b.armR.position.z = 0; // bahu kanan maju hanya selama memegang senapan berpopor (RSH_FWD, RREACH)
-    if ((s.freefall || s.chute) && poseAir(this, s, dt, true)) return this.updateWorld(); // pose udara penuh: tanpa pose dasar
+    if ((s.freefall || s.chute) && poseAir(this, s, dt, true)) { if (this.post) this.post(s, dt); return this.updateWorld(); } // pose udara penuh: tanpa pose dasar
     const b = this.b, m = this.m;
     _kdt = dt;
     this.t += dt;
@@ -281,7 +282,7 @@ export class Rig {
     m.guard += ((s.guard ? 1 : 0) - m.guard) * k(9); // kuda-kuda tinju: dua kepalan di depan dagu
     const pk = Math.sin(Math.min(1, (1 - m.punch) / 0.45) * Math.PI * 0.5) * Math.min(1, m.punch / 0.4) * (m.punch > 0 ? 1 : 0); // ayun cepat ke depan, tarik pelan
     const spd = m.speed, walkW = clamp(spd / 1.3, 0, 1), runK = clamp((spd - 2.6) / 3.6, 0, 1);
-    const cr = m.crouch, arm = m.armed, aim = m.aim;
+    const cr = m.crouch, arm = m.armed, aim = m.aim, crE = cr * (1 - Math.max(m.chute, m.fall)) * (1 - m.dead); // jongkok yang menurunkan pinggul (bawah)
     // arah kaki: pinggul berputar ke arah gerak (menyamping), mundur = siklus kaki dibalik
     let mv = wrap(s.moveYaw || 0), dir = 1;
     if (Math.abs(mv) > 1.95) { mv = wrap(mv - PI); dir = -1; }
@@ -289,12 +290,13 @@ export class Rig {
     if (spd > 0.05) this.phase += dt * PI * 2 * (0.82 + 0.2 * spd) * dir;
     const ph = this.phase, sn = Math.sin(ph);
     const A = (0.4 + 0.42 * runK) * walkW * (1 - 0.45 * cr), KN = (0.55 + 1.05 * runK) * walkW;
+    const bob = ((0.017 + 0.032 * runK) * Math.cos(2 * ph) - 0.015) * walkW * (1 - m.air);
     // ----- kaki
     const legs = this.legs;
     for (let li = 0; li < 2; li++) {
       const LG = legs[li], th = LG[0], sh = LG[1], ft = LG[2], off = LG[3], side = LG[4];
       const p = ph + off, s1 = Math.sin(p), c1 = Math.cos(p);
-      let tx = -s1 * A - 0.95 * cr, kx = 0.06 * walkW + KN * Math.pow(Math.max(0, c1), 1.5) + 1.75 * cr;
+      let tx = -s1 * A, kx = 0.06 * walkW + KN * Math.pow(Math.max(0, c1), 1.5);
       let tz = 0;
       // lompat / di udara
       tx = lerp(tx, side > 0 ? -0.75 : -0.2, m.air);
@@ -313,12 +315,18 @@ export class Rig {
       tx = lerp(tx, -0.12 + 0.1 * side, m.dead);
       kx = lerp(kx, 0.18, m.dead);
       tz = lerp(tz, 0.12 * side, m.dead);
+      let fx = -(tx + kx) * 0.8 + 0.1 * walkW * Math.max(0, -s1); // jinjit saat kaki di belakang (tolakan), bukan di tengah tumpuan
+      if (crE > 1e-3) { // jongkok: kaki dilipat (IK dua tulang) sebesar turunnya pinggul 0,40 m (+ ayun pinggul saat jalan jongkok)
+        // → pergelangan tetap di tempatnya (0,048 m maju), sudut telapak di dunia tetap. +0,6 cm: verteks telapak yang ikut berbobot
+        // betis turun ±1 cm saat pergelangan menekuk dalam (kulit linear), jadi pergelangan sedikit diangkat
+        const Y = crE * (0.406 - bob) - 0.43 * Math.cos(tx) - 0.42 * Math.cos(tx + kx), Z = 0.048 * crE - 0.43 * Math.sin(tx) - 0.42 * Math.sin(tx + kx);
+        legIK(Y, Z, _ik); fx += tx + kx - _ik[0] - _ik[1]; tx = _ik[0]; kx = _ik[1];
+      }
       th.rotation.set(tx, 0, tz);
       sh.rotation.x = kx;
-      ft.rotation.x = -(tx + kx) * 0.8 + 0.1 * walkW * Math.max(0, -c1);
+      ft.rotation.x = fx;
     }
     // ----- pinggul & badan
-    const bob = ((0.017 + 0.032 * runK) * Math.cos(2 * ph) - 0.015) * walkW * (1 - m.air);
     const breathe = Math.sin(this.t * 1.8) * 0.012 * (1 - walkW);
     b.hips.position.y = lerp(lerp(0.98 - 0.4 * cr + bob, 0.98, Math.max(m.chute, m.fall)), 0.13, m.dead);
     b.hips.rotation.set(lerp(lerp(0, 1.35, m.fall), -PI / 2, m.dead), m.hipYaw + sn * 0.1 * walkW * (1 - m.dead), Math.cos(ph) * 0.035 * walkW);
@@ -444,7 +452,7 @@ export class Rig {
       const w = m.prone * (1 - m.dead), crawl = clamp(spd / 0.8, 0, 1);
       if (crawl > 0.02) this.cphase += dt * Math.PI * 2 * (0.55 + 0.55 * spd) * dir;
       const cs = Math.sin(this.cphase);
-      b.hips.position.y = lerp(b.hips.position.y, 0.2, w);
+      b.hips.position.y = lerp(b.hips.position.y, 0.2, w * w); // pinggul turun belakangan: kaki sempat terlipat ke belakang dulu, telapak tidak menembus tanah
       b.hips.rotation.set(lerp(b.hips.rotation.x, 1.47, w), lerp(b.hips.rotation.y, 0, w), lerp(b.hips.rotation.z, cs * 0.07 * crawl, w));
       b.spine.rotation.set(lerp(b.spine.rotation.x, -0.08, w), lerp(b.spine.rotation.y, -cs * 0.06 * crawl, w), 0);
       b.chest.rotation.x = lerp(b.chest.rotation.x, -0.24 - look * 0.25, w);
@@ -453,8 +461,9 @@ export class Rig {
         const LG = legs[li], th = LG[0], sh = LG[1], ft = LG[2], side = LG[4];
         const pull = Math.max(0, side > 0 ? cs : -cs) * crawl;
         th.rotation.set(lerp(th.rotation.x, -0.3 * pull, w), lerp(th.rotation.y, 0, w), lerp(th.rotation.z, (0.13 + 0.5 * pull) * side, w));
-        sh.rotation.x = lerp(sh.rotation.x, 0.1 + 1.15 * pull, w);
-        ft.rotation.x = lerp(ft.rotation.x, 0.55, w);
+        sh.rotation.x = lerp(sh.rotation.x, 0.1 + 1.15 * pull, w) + 2.4 * w * (1 - w); // transisi: lutut ditekuk sementara (0,6 rad di tengah)
+        const flat = -(b.hips.rotation.x + th.rotation.x + sh.rotation.x); // telapak rata dulu, baru menjulur saat kaki sudah di belakang
+        ft.rotation.x = lerp(lerp(ft.rotation.x, flat, Math.min(1, 4 * w)), 0.55, sstep(0.4, 1, w));
       }
       for (let ai = 0; ai < 2; ai++) {
         const AR = arms[ai], ua = AR[0], fa = AR[1], side = AR[2];
@@ -629,6 +638,7 @@ export class Rig {
     if ((s.freefall || s.chute || s.landT >= 0 || (this.A && this.A.on)) && poseAir(this, s, dt, false) && th !== 0) {
       b.neck.quaternion.multiply(_qn.setFromAxisAngle(_Y, 0.5 * th)); // campuran pose udara menulis leher mutlak: putaran serong tetap ikut
     }
+    if (this.post) this.post(s, dt); // kait pasca-pose (bots.js: pose tambahan mode) sebelum matriks dunia → satu updateWorld
     this.updateWorld();
   }
   // Matriks dunia semua tulang (induk → anak) tanpa penelusuran umum three.js. Anak non-tulang (mesh perlengkapan pada

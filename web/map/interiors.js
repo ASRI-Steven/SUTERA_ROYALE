@@ -1243,6 +1243,21 @@ export function createInteriors(scene, W, homes, col = null, furn = null) {
   // sedikit sampah memori daripada larik JS (jeda GC saat banyak rumah dibuka)
   let VP = new Float32Array(3 << 15), VN = new Float32Array(3 << 15), VC = new Float32Array(3 << 15), VS = new Float32Array(1 << 15), vn = 0;
   const grow = () => { const g = (a) => { const b = new Float32Array(a.length * 2); b.set(a); return b; }; VP = g(VP); VN = g(VN); VC = g(VC); VS = g(VS); };
+  // perabot 3D f ke batch B (furn.begin). Perabot yang digeser mode (f.p0 = pose asal [x, y, rot]) ditambahkan di pose asalnya
+  // lalu itemnya (16 angka per item, furniture.js) dipindah & diputar ke pose kini: biji motif item dihitung dari posisi
+  // (furniture.js pushItem), jadi buku rak dan motif kain sofa tidak berganti saat perabot digeser
+  function addFurn(B, f, Z) {
+    const p = f.p0;
+    if (!p) return B.add(f, Z);
+    const k0 = B.n;
+    if (!B.add({ ...f, x: p[0], y: p[1], rot: p[2] }, Z)) return false;
+    const a = B.arr, dr = f.rot - p[2], c = Math.cos(dr), s = Math.sin(dr);
+    for (let o = k0 * 16; o < B.n * 16; o += 16) {
+      for (const j of [0, 4]) { const x = a[o + j] - p[0], y = -a[o + j + 2] - p[1]; a[o + j] = f.x + x * c - y * s; a[o + j + 2] = -(f.y + x * s + y * c); }
+      a[o + 7] += dr;
+    }
+    return true;
+  }
   function* buildGen(H, fb = null) { // fb: batch perabot 3D (furn.begin) atau null
     vn = 0;
     const c = new THREE.Color();
@@ -1551,7 +1566,8 @@ export function createInteriors(scene, W, homes, col = null, furn = null) {
       for (let j = 0; j < n; j++) { const p = at(-w / 2 + (j + 0.5) * w / n, 0); box(p[0], p[1], rot, w / n - 0.08, d - 0.12, z, z + 0.2 + R(j * 3 + seed) * 0.1, C(COL.goods[Math.floor(R(j * 7 + seed * 13) * COL.goods.length)])); }
     };
     function drawFurn(f) {
-      if (fb && fb.add(f, Z)) return; // model 3D berinstans (map/furniture.js); kotak di bawah = cadangan
+      if (f.off) return; // sedang dipegang/hancur (mode Ronda): digambar mode sendiri atau tidak sama sekali
+      if (fb && addFurn(fb, f, Z)) return; // model 3D berinstans (map/furniture.js); kotak di bawah = cadangan
       const { x, y, rot, w, d, h } = f, cs = Math.cos(rot), sn = Math.sin(rot), at = (a, b) => [x + a * cs - b * sn, y + a * sn + b * cs]; // a sepanjang dinding, b ke dalam (+)
       const fwd = (b) => at(0, b);
       switch (f.kind) {
@@ -1774,11 +1790,23 @@ export function createInteriors(scene, W, homes, col = null, furn = null) {
     flo.shown = true;
   }
   for (const H of homes.values()) setOpen(H, false); // data pintu tiap rumah untuk shader fasad (pintu tertutup digambar dari jauh)
-  let job = null; // interior yang sedang dicicil { H, fb, it } (fb: batch perabot 3D)
+  let job = null; // interior yang sedang dicicil { H, fb, it, re } (fb: batch perabot 3D; re: daftar done bangun ulang)
+  const redo = new Map(); // indeks gedung → daftar done: bangun ulang yang menunggu slot job (refresh)
   return {
     homes,
     get openCount() { return open.size; },
     get floor() { return flo.T ? { i: flo.T.i, k: flo.k, z: flo.T.floors[flo.k - 1], shown: flo.shown } : null; },
+    // Bangun ulang interior gedung i karena perabotnya berubah (mode Ronda: f.off / pose baru di H.furn): dicicil di slot job
+    // berikutnya, didahulukan dari antrean. Selesai → mesh & rekaman perabot 3D lama ditukar dengan yang baru dalam satu
+    // frame, lalu done(). Gedung tertutup → done() langsung (dibangun dari H.furn saat dibuka). Permintaan baru selama
+    // pembangunan → hasil yang sedang dibangun dibuang dan dibangun sekali lagi (semua done dipanggil setelahnya).
+    refresh(i, done = null) {
+      if (!open.has(i)) { if (done) done(); return; }
+      const L = redo.get(i) || [];
+      if (done) L.push(done);
+      redo.set(i, L);
+    },
+    addFurn, // pengganti perabot yang dipegang (mode Ronda) memakai aturan pose asal yang sama dengan interior
     // tiap frame: buka gedung dekat (dicicil ≤ BUILD_MS per frame), tutup yang jauh
     // foot (opsional): posisi kaki pemain/yang ditonton → lantai menara yang dibuka (kamera orang ketiga boleh di luar kaca)
     update(cam, foot = null) {
@@ -1813,6 +1841,12 @@ export function createInteriors(scene, W, homes, col = null, furn = null) {
         }
         if (!job) {
           if (flo.T && !flo.shown && !flo.T.flMesh) { const fb = furn ? furn.begin(flo.T.fl) : null; flJob = { T: flo.T, fb, it: buildGen(flo.T.fl, fb) }; continue; }
+          if (redo.size) { // bangun ulang (refresh): didahulukan dari antrean
+            const [i, re] = redo.entries().next().value, H = homes.get(i);
+            redo.delete(i);
+            if (open.has(i)) { const fb = furn ? furn.begin(H) : null; job = { H, fb, it: buildGen(H, fb), re }; } else for (const d of re) d();
+            continue;
+          }
           if (!queue.length) break;
           const H = list[queue.shift()];
           if (open.has(H.i)) continue;
@@ -1821,6 +1855,23 @@ export function createInteriors(scene, W, homes, col = null, furn = null) {
         }
         const r = job.it.next();
         if (!r.done) continue;
+        if (job.re) { // tukar: lama dilepas & baru dipasang dalam frame yang sama (tanpa kedip); gedung ditutup / diminta lagi → dibuang
+          const i = job.H.i, L = redo.get(i), old = open.get(i);
+          if (!old || L) {
+            r.value.traverse((o) => o.geometry && o.geometry.dispose());
+            if (L) L.unshift(...job.re); else for (const d of job.re) d();
+            job = null;
+            continue;
+          }
+          scene.remove(old); old.traverse((o) => o.geometry && o.geometry.dispose());
+          scene.add(r.value);
+          open.set(i, r.value);
+          if (furn) { furn.drop(frec.get(i)); const rec = furn.commit(job.fb); frec.set(i, rec); furn.show(rec); }
+          const re = job.re;
+          job = null;
+          for (const d of re) d();
+          continue;
+        }
         scene.add(r.value);
         open.set(job.H.i, r.value);
         setOpen(job.H, true);

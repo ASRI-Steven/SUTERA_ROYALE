@@ -78,6 +78,13 @@ export const CHAR_SKINS = [
     { shirt: '#0b0a0c', sleeve: '#0b0a0c', pants: '#0b0a0c', glove: '#0b0a0c', cuff: '#d6a446', inner: '#f1ede4', gear: '#141218', pack: '#0b0a0c' }, { aura: { style: 1, c1: '#0fbf9a', c2: '#ffb830' } }),
   C('char_reaktor', 'Reaktor Sutera', 'legendaris', 'neo', 'Zirah keramik putih & grafit dengan kanal energi biru yang mengalir, inti dada berdenyut, dan aura plasma.', CHAR_FX.reaktor,
     { shirt: '#e6eaee', sleeve: '#e6eaee', pants: '#1c1f25', glove: '#1c1f25', cuff: '#9fe9ff', inner: '#20242c', gear: '#e6eaee', pack: '#1c1f25' }, { aura: { style: 2, c1: '#1fb8ff', c2: '#dffbff' }, cuffGlow: '#33d6ff' }),
+  // ---- Kostum bundel Skin v2 (rancangan 2026-12-04): kostum bermodel; fx 0 = cadangan palet polos, lengan orang pertama polos ----
+  C('char_maung', 'Pendekar Maung', 'epik', 'satwa', 'Iket hitam berpita loreng, pangsi hitam berlengan gulung, kain loreng maung terselempang di bahu kiri dan melilit pinggul, golok bersarung di pinggang belakang.', 0,
+    { shirt: '#15161a', sleeve: '#15161a', pants: '#3a2012', glove: '#c68c66', cuff: '#dd5f14', inner: '#e3b23a', gear: '#3a2416', pack: '#dd5f14' }, { costume: true, spring: true }),
+  C('char_angklung', 'Mang Angklung', 'epik', 'panggung', 'Dudukuy cetok anyam, kampret putih tanpa kerah berompi hijau, komprang hitam bersarung kotak hijau tua bergaris kuning, dan pikulan tiga angklung bambu yang berayun di punggung.', 0,
+    { shirt: '#eef0f2', sleeve: '#eef0f2', pants: '#14161a', glove: '#c68c66', cuff: '#d9c24a', inner: '#5c8f2f', gear: '#e0c878', pack: '#d9c24a' }, { costume: true, spring: true }),
+  C('char_ranger', 'Ranger Komodo', 'langka', 'satwa', 'Topi lapangan hijau toska bertepi datar, kemeja khaki bersetangan leher hijau, celana pendek, gaiter, pelindung bersisik manik, botol minum, dan tongkat cagak kayu di punggung.', 0,
+    { shirt: '#b8964e', sleeve: '#b8964e', pants: '#48858c', glove: '#c68c66', cuff: '#8f9470', inner: '#1f4a3a', gear: '#c0a070', pack: '#b08a55' }, { costume: true }),
 ];
 
 // ---------- Senjata ----------
@@ -218,7 +225,7 @@ export function skinFeatures(s) {
   } else {
     if (s.costume) f.push(['model', 'Kostum bermodel']);
     if (s.costume && s.spring) f.push(['spring', 'Kain & rumbai bergerak']); // ringkasan costume.json (spring) di katalog
-    if (RARITY[s.rarity].rank >= 2 || s.fx === CHAR_FX.samudra) f.push(['anim', 'Pola beranimasi']);
+    if ((RARITY[s.rarity].rank >= 2 && s.fx) || s.fx === CHAR_FX.samudra) f.push(['anim', 'Pola beranimasi']);
     if (s.cuffGlow) f.push(['glow', 'Manset menyala']);
     if (s.aura) f.push(['aura', 'Aura api / energi beranimasi']);
     const b = bundleOf(s.id); if (b) f.push(['set', 'Bagian dari ' + b.name]);
@@ -379,6 +386,15 @@ export function applyEquipped(char, vm, base = DEFAULT_OUTFIT) {
   equipCostume(char, cid); // kostum bermodel menyusul (tidak menahan); sampai siap / bila gagal: palet + aura di atas
   if (vm && vm.compile && R0) { try { vm.compile(R0, warmRT()); } catch (e) { console.warn('Kompilasi shader skin gagal:', e.message); } }
   if (char && char.aura && SCENE && CAM) compileSkinAsync(char.root, CAM, SCENE); // selubung aura: siap sebelum orang ketiga pertama (terjun)
+}
+// Menonton orang pertama (game/player.js): view-model memakai pakaian yang ditonton. o = palet pakaian bot (tanpa sarung
+// tangan → warna kulit, manset = lengan); senjata tampilan pabrik tanpa efek skin (bot tidak punya skin senjata).
+// Kembali ke skin pemain: applyEquipped(null, vm, base).
+export function wearVm(vm, o) {
+  setVmArms({ sleeve: o.sleeve || o.shirt, glove: o.glove || o.skin, cuff: o.cuff || o.sleeve || o.shirt });
+  for (const g of vm.gunRoots()) applyGunSkin(g, null);
+  if (SFX) SFX.setThemes(null);
+  setSkinFx(null);
 }
 let RTW = null;
 const warmRT = () => RTW || (RTW = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: true }));

@@ -246,7 +246,7 @@ function start(D, realAssets, envAssets, furnAssets) {
     audio.shot(def.sound, dist, shooter.isPlayer ? 0 : panOf(origin), muffled, shooter.isPlayer); // pemain: suara skin senjata
     shooter.lastShot = now;
     if (shooter.protUntil) shooter.protUntil = 0; // perlindungan muncul (mode arena) gugur saat menembak
-    if (!shooter.isPlayer) { gunTip.copy(origin).addScaledVector(dir, 0.75); gunTip.y -= 0.12; if (dist < 300) fx.muzzle(gunTip); }
+    if (!shooter.isPlayer) { gunTip.copy(origin).addScaledVector(dir, 0.75); gunTip.y -= 0.12; if (!player.specShot(shooter, gunTip, dir) && dist < 300) fx.muzzle(gunTip); } // ditonton orang pertama: kilatan view-model, pelacak dari moncongnya
     else if (shooter.state === 'drive' && tracerFrom && !player.st.vfp) fx.muzzle(tracerFrom); // menembak dari kendaraan, kamera belakang
     for (let i = 0; i < n; i++) {
       const d = spreadDir(dir, spreadDeg, sd);
@@ -627,6 +627,7 @@ function start(D, realAssets, envAssets, furnAssets) {
     // pemain menahan F di dekat rekan tumbang: on = sedang memulihkan (kemajuan dihitung squadTick)
     reviveHold(t, on) { if (on && t && t.down && t.alive) { t.reviver = me; me.reviving = t; } else me.reviving = null; },
     specNext: (d) => { if (spec || !me.alive) specNext(d || 1); },
+    botAim: (b, o, d) => bots.aim(b, o, d), // menonton orang pertama: arah bidik bot = arah tembakannya
     throwNade: (a, kind, o, v, cooked) => nades.throwNade(a, kind, o, v, cooked),
     nadeCook: (left) => nades.cook(left),
     nadeAim: (o, v) => nades.aim(o, v),
@@ -694,9 +695,10 @@ function start(D, realAssets, envAssets, furnAssets) {
   // API host untuk mode arena (game/modes/*: create(env)); dirakit sekali, setelah player & post ada
   const env = {
     D, W, scene, camera, col, zone, loot, bots, vehicles, nades, hud, audio, fx, agents, me, player, combat, homes, inArea, post, sun, hemi, stat,
+    interiors, furniture, // mode Ronda (dorong perabot): bangun ulang interior + pengganti perabot 3D; furniture null = perabot kotak
     now: () => now, diff: () => diff, skill: () => DIFFICULTY[diff],
     setTeams, spawn: spawnAgent,
-    dress: (b, palet) => bots.crowd.setOutfit(b.i, { ...b.outfit, ...palet }, b.look || undefined), // look kosong → bawaan (lihat bots.js)
+    dress: (b, palet) => bots.crowd.setOutfit(b.i, b.wear = { ...b.outfit, ...palet }, b.look || undefined), // look kosong → bawaan (lihat bots.js); wear = lengan orang pertama saat ditonton
     finish: (win) => finish(win),
     spectate: (a) => { spec = a || null; player.spectate(a || null); },
     refreshShadows,
@@ -1104,7 +1106,8 @@ function start(D, realAssets, envAssets, furnAssets) {
       // HUD (game/hud.js): kompas, panah minimap & bidikan tiap frame; sisanya ±20×/dtk — DOM hanya disentuh saat nilainya berubah
       const w = player.weapon(), moving = me.moveSpeed > 1, vArmed = me.state === 'drive' && player.st.vArmed;
       const spread = vArmed ? player.st.vSpread : w ? (player.st.ads ? w.def.ads : w.def.spread * (moving ? w.def.move : 1)) : 1.5;
-      hud.frame(player.st.yaw, spread, vArmed ? view.scoped : !view.fp || view.scoped || me.state !== 'ground' || me.down, player.st.ads ? (view.fp ? (player.vm.opticOn ? 'optic' : 'iron') : 'dot') : '', vArmed && player.st.vBlock, view.scoped && player.vm.scopeFallback); // optik berlensa: retikel di lensa; pisir besi: pejera model (titik HUD menutupi sasaran 50 m) — keduanya tanpa titik HUD; overlay teropong lama hanya cadangan tanpa model optik
+      const sv = view.spec; // menonton orang pertama: titik bidik mengikuti senjata & bidikan yang ditonton
+      hud.frame(player.st.yaw, sv ? sv.spread : spread, sv ? view.scoped : vArmed ? view.scoped : !view.fp || view.scoped || me.state !== 'ground' || me.down, sv ? sv.ads : player.st.ads ? (view.fp ? (player.vm.opticOn ? 'optic' : 'iron') : 'dot') : '', !sv && vArmed && player.st.vBlock, view.scoped && player.vm.scopeFallback); // optik berlensa: retikel di lensa; pisir besi: pejera model (titik HUD menutupi sasaran 50 m) — keduanya tanpa titik HUD; overlay teropong lama hanya cadangan tanpa model optik
       hud.mates(mateMarks());
       if (M.frame) M.frame(camera);
       if (hud.due(t)) {

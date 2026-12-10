@@ -25,6 +25,11 @@ const CUES = {
   palu: (T, B, k, p) => { B({ dur: 0.035, freq: 2400, q: 2.5, gain: 0.32 * k, type: 'bandpass', p }); T({ f0: 420, f1: 300, dur: 0.07, gain: 0.22 * k, type: 'triangle', p }); },
   patah: (T, B, k, p) => { B({ dur: 0.06, freq: 3000, q: 1.1, gain: 0.45 * k, type: 'bandpass', p }); B({ t: 0.04, dur: 0.16, freq: 900, q: 0.8, gain: 0.35 * k, type: 'bandpass', p }); T({ t: 0.02, f0: 180, f1: 70, dur: 0.2, gain: 0.3 * k, type: 'sine', p }); },
   jebol: (T, B, k, p) => { T({ f0: 70, f1: 32, dur: 0.4, gain: 0.7 * k, type: 'sine', p }); B({ dur: 0.3, freq: 1400, q: 0.6, gain: 0.55 * k, type: 'lowpass', p }); B({ t: 0.05, dur: 0.18, freq: 3800, q: 1.2, gain: 0.3 * k, type: 'bandpass', p }); },
+  // Ronda milestone 2b (dorong perabot): seret (gesek kayu di lantai, tiap 0,35 dtk selama bergerak), tok (benturan tumpul:
+  // terhalang / ganjal terkunci), roboh (perabot terdorong Terjangkit: luncur lalu dentum)
+  seret: (T, B, k, p) => { B({ dur: 0.3, freq: 520, q: 1.6, gain: 0.16 * k, type: 'bandpass', p }); B({ t: 0.04, dur: 0.22, freq: 1500, q: 2.2, gain: 0.06 * k, type: 'bandpass', p }); },
+  tok: (T, B, k, p) => { T({ f0: 150, f1: 95, dur: 0.1, gain: 0.32 * k, type: 'triangle', p }); B({ dur: 0.05, freq: 900, q: 1, gain: 0.2 * k, type: 'lowpass', p }); },
+  roboh: (T, B, k, p) => { B({ dur: 0.32, freq: 700, q: 1.2, gain: 0.3 * k, type: 'bandpass', p }); T({ t: 0.28, f0: 90, f1: 42, dur: 0.3, gain: 0.55 * k, type: 'sine', p }); B({ t: 0.28, dur: 0.16, freq: 500, q: 0.7, gain: 0.4 * k, type: 'lowpass', p }); },
 };
 export function cue(name, dist = 0, pan = 0) {
   if (name === 'ledak') { audio.boom(dist, pan); return; }
