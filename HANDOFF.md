@@ -2756,3 +2756,23 @@ tampilan ketiga butir ini keputusan Steven** — yang di bawah hanya apa yang di
 - **Masih menunggu**: butir 13 §72 (tiga alur mesin Steven); otentikasi `/api/complaints` dan `/api/stream` (§57, perlu
   keputusan cara otentikasinya sebelum BFF dipasang); kriteria terukur §1.3 rancangan M5 dan filmstrip finisher M4.
 
+## 78. Uji susulan atas daftar "belum diuji" §75–§77 (10 Des 2026, ±10:00, Jason + Claude, mesin Jason) — tanpa perubahan kode; main `1cb6f50`, cap `?v=202612091430`
+
+Cara uji sama (Chrome berjendela lewat CDP). Potret di `.wt/_shots/2026-12-10/uji/`; 0 galat konsol di semua jalan. Tidak ada
+cacat baru yang ditemukan; lulus tidaknya tampilan tetap keputusan Steven.
+
+- **Hemat + gerimis / badai** (`b9_gerimis_*`, `b9_badai_*`, lembar `hemat_lembar.jpg`): langit kelabu rata (badai lebih
+  gelap), tanpa kubah biru; air danau kelabu-cokelat, tidak jingga. Sama perilakunya dengan "hujan" §75 butir 9.
+- **Cincin kaki Tarung Tim di Hemat** (`b2_tim.png`, `b2_tim_potong.jpg`): cincin jingga dan ungu terbaca pada ±20 m dan
+  ±40 m. **Tirai arena di Hemat** (`b8_dm_tepi.png`): pita rendah terlihat, langit tidak tertutup.
+- **Badan Perak dan Layang di Hemat** (`b10_hemat_*`): Perak tetap terbaca perak berpola kawat, Layang tetap wajik tiga
+  warna. Catatan: di Hemat langit siang jauh lebih jenuh (tanpa pasca-proses), bukan akibat perubahan ini.
+- **Finisher + kill di senjata empat tema M4 sesudah `px10`** (kill ke-5, korban 12 m dan 45 m, 0,4 / 0,9 / 1,4 dtk;
+  `fin12_lembar.jpg`, `fin45_lembar.jpg`): Phinisi, Cendrawasih, Api Biru, Tari Piring semua tampil utuh, tidak ada kartu
+  raksasa atau hilang. Pada 45 m finisher di korban kecil tetapi masih terlihat. Pengamatan (bukan perubahan): siluet kill
+  di senjata Cendrawasih (burung), Tari Piring (piring), dan lidah api Api Biru masih cukup besar di kanan layar pada
+  0,4 dtk — butir 3 §72 hanya menyebut Jepara dan Phinisi, jadi dibiarkan; perlu keputusan bila ingin disamakan.
+- **Masih belum diuji**: ponsel; layar 144 Hz dpr 1; Gardu sebagai Penjaga dengan rekan regu; malam/dinding gelap untuk
+  dampak; senjata selain AR; laga penuh oleh manusia; kriteria terukur §1.3 rancangan M5.
+- **Masih menunggu**: butir 13 §72 (tiga alur mesin Steven); cara otentikasi `/api/complaints` dan `/api/stream` (§57).
+
