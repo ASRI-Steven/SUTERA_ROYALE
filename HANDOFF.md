@@ -2703,13 +2703,24 @@ Batal semua: `git revert -m 1 a6433d8`; per butir: revert commit di bawah (cap `
       - Uji 6 + 6 laga BR 'hard': isi ulang 3,1/bot/menit tempur; kill+tumbang/menit +1 %; bot kering ≤ 10 menit 6,2 %
         (sasaran < 5 % tercapai di 4 dari 6 laga).
       - Bot yang terus menembak pemain diam: kill per 30 dtk −36 % (jeda isi ulang); tidak disetel.
+   6. **Peti korban saat cadangan tipis** (butir 5b, `c29d57d`; `bots.js`; digabung ke main 10 Des sore lewat `09d459f`, cap
+      `?v=202612101506`):
+      - Bot yang semua senjatanya bercadangan < 2 magasin (`lowAmmo`), di luar tempur, tidak sedang lari ke zona dan tidak
+        menjaga rekan tumbang, dicek tiap 1,5 dtk. Ia mendatangi peti korban ≤ 50 m di dalam lingkaran berikutnya yang berisi
+        peluru sejenis atau senjata yang akan ia ambil (`victimCrate`, aturan peti sama dengan `applyItem`).
+      - Peti diklaim, bot lari ≤ 12 dtk, lalu mengambil lewat jalur jarah biasa (`steer` → `applyItem`). Berlaku juga untuk
+        anggota regu.
+      - Uji sampai laga selesai (BR 'hard', 99 bot, benih 1–6, 12 vs 12 laga, 14–20 menit): bot pernah kering seluruh laga
+        11,0 → 10,0 % (dalam derau), dtk-bot kering −21 %, dua lingkaran terakhir 2,5 → 2,2 %, kill+tumbang 9,15 → 9,41/menit,
+        0 galat.
+      - Sisa kering terjadi saat tempur (96–98 % awal kering), jadi aturan sesudah tempur tidak mencegahnya; `BOT_AMMO` tetap 5.
+        Bagian waktu kering seluruh laga 2,64 %.
+      - Tim, Ronda, Gardu (1 laga per mode, tanpa peti): 0 kering, tanpa perubahan.
 
-- **Masih jalan di mesin Steven**: butir 5b, yaitu bot kering sampai akhir laga. Bila perlu, bot akan menjarah peti korban saat
-  cadangannya < 2 magasin (`bots.js`, `loot.js`).
 - **Untuk Jason**:
   - Butir 13 §72 (Ronda Malam jadi senja) kini bisa dikerjakan karena ketiga alur sudah di main.
   - `ronda.js`, `web/map/*`, dan `weapons.js` bebas lagi.
-  - `bots.js` dan `loot.js` tunggu catatan butir 5b.
+  - `bots.js` dan `loot.js` juga bebas (butir 5b selesai, 4.6).
 - **Belum diuji**: ponsel; layar 144 Hz dpr 1; laga penuh oleh manusia; tingkat kesulitan selain 'hard' (butir 4.5).
 
 ## 74. Kostum bundel G1–G2 (8–10 Des 2026, eksekutor Opus di `wip/kostum-bundel`, integrator di mesin Steven) — `char_maung`, `char_angklung`, `char_ranger` + teks lobi; digabung ke main 10 Des (merge `a6433d8`, §73)
@@ -2876,4 +2887,4 @@ mesin Steven.
   - E7 gelondong hanya lulus bila diukur di pusat.
   - Hijau dekat m1 kadang muncul 1 px (2 dari 5 ulangan).
 - **Uji integrator di main**: asap 0 galat; beli/pakai Layang ↔ Ranger ↔ Maung, konsol 0.
-- **Masih jalan di mesin Steven**: G2 Piring lalu Gebyok (akan ditambahkan ke bagian ini); butir 5b (§73).
+- **Masih jalan di mesin Steven**: G2 Piring lalu Gebyok (akan ditambahkan ke bagian ini).
