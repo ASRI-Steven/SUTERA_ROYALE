@@ -912,8 +912,158 @@ def ranting(ctx, col='#b08a55', kulit='#6b4a2c', buku='#4a3220', kulit_p=0.28, j
     return _out(ctx, alb, rough + 0.2 * bark + 0.1 * kn, 0.0, 0.0003 * fib - 0.0004 * kn + 0.0002 * bark, use_src_normal=False)
 
 
+# ---------- Kostum bundel G2 (arahan 2026-12-09): Pelayang ----------
+def _putus(t, period=0.009):
+    """tusuk jahit putus-putus sepanjang koordinat t (m) → 0..1"""
+    return sstep(-0.25, 0.25, np.sin(t * 2 * math.pi / period))
+
+
+def _ripstop(a, y, sel):
+    """kisi ripstop halus (sel m) → 0..1 di garis benang penguat"""
+    g = np.maximum(np.abs(((a / sel) % 1) - 0.5), np.abs(((y / sel) % 1) - 0.5))
+    return sstep(0.38, 0.47, g)
+
+
+def blok(ctx, dasar='#1f5fd0', bahu='#ffc83a', aksen='#e8372c', manset='#e8372c', jahit='#f4f1e8', bahu_y=1.40, bahu_miring=0.05,
+         lengan_bahu=1.36, aksen_a=(0.20, 1.18), aksen_b=(-0.05, 1.38), sisi=1.30, manset_w=0.045, jahit_w=0.009, sel=0.008, grain=0.05,
+         rough=0.8, k=0.0, seed=0):
+    """jaket panel blok (Pelayang, buatan): blok warna datar besar yang tidak seragam (bukan papan catur, aturan G2 1.1) — kuk bahu `bahu`
+    bertepi miring y = bahu_y + bahu_miring·x/0,2 (menyambung keliling; lengan: tutup bahu di atas lengan_bahu), baji `aksen` di dada kiri
+    di atas garis miring aksen_a → aksen_b (depan saja, |θ| < sisi rad), sisa badan & lengan `dasar`, manset `manset` selebar manset_w di
+    ujung lengan. Tiap batas blok dijahit pita putih selebar jahit_w (≥ 8 mm, §2.3) bertusuk putus-putus; kisi ripstop halus `sel` m
+    (±3 % warna, timbul di normal); k = bayangan lipatan dari diffuse sumber (0 = AO saja: tekstur sumber casualsuit02 berlogo)."""
+    P = ctx['P']; n = len(P); x, y = P[:, 0], P[:, 1]
+    arm = ctx.get('arm'); arm = np.zeros(n) if arm is None else arm
+    sl = arm > 0.5
+    yk = bahu_y + bahu_miring * x / 0.2
+    kuk = np.where(sl, y > lengan_bahu, y > yk)
+    dk = np.where(sl, np.abs(y - lengan_bahu), np.abs(y - yk) / math.sqrt(1 + (bahu_miring / 0.2) ** 2))
+    th = np.arctan2(x, P[:, 2] + 0.01); r = np.hypot(x, P[:, 2] + 0.01)
+    depan = (~sl) & (np.abs(th) < sisi)
+    m = (aksen_b[1] - aksen_a[1]) / (aksen_b[0] - aksen_a[0])
+    yl = aksen_a[1] + m * (x - aksen_a[0])
+    baji = depan & (y > yl) & (~kuk)
+    dl = np.where(depan & (y < yk + jahit_w), np.abs(y - yl) / math.sqrt(1 + m * m), 9.0)
+    ds = np.where((~sl) & (x > 0) & (y > yl - jahit_w) & (y < yk + jahit_w), np.abs(np.abs(th) - sisi) * r, 9.0)
+    cuff = np.zeros(n, dtype=bool); dc = np.full(n, 9.0)
+    for sg in (1, -1):
+        s = sl & (x * sg > 0.12)
+        if s.sum() < 50:
+            continue
+        ye = np.percentile(y[s], 0.5)
+        cuff |= s & (y - ye < manset_w)
+        dc = np.where(s, np.abs(y - ye - manset_w), dc)
+    alb = np.tile(lin(dasar), (n, 1))
+    alb[kuk] = lin(bahu); alb[baji] = lin(aksen); alb[cuff] = lin(manset)
+    d = np.minimum(np.minimum(dk, dl), np.minimum(ds, dc))
+    seam = sstep(0.5 * jahit_w + 0.0008, 0.5 * jahit_w - 0.0008, d)
+    a, yy = wrap_coords(ctx)
+    tus = _putus(a + yy, 0.008) * sstep(0.0018, 0.0006, d)
+    f = fbm(P, 9.0, 3, seed)
+    rs = _ripstop(a, yy, sel)
+    alb = alb * (1 - grain + 2 * grain * f)[:, None] * (1 + 0.03 * rs)[:, None]
+    alb = mix(alb, np.tile(lin(jahit), (n, 1)) * (1 - 0.3 * tus)[:, None], seam)
+    alb = alb * shade(ctx, k)[:, None]
+    h = 0.0002 * rs + 0.0004 * seam - 0.0003 * tus
+    return _out(ctx, alb, rough - 0.05 * rs + 0.04 * (f - 0.5), 0.0, h)
+
+
+def layang(ctx, warna=('#e8372c', '#ffd23a', '#1f5fd0', '#f4f1e8'), jahit='#fff8e8', tepi='#f2ead2', garis=((0.08, 0.70), (-0.08, 0.05), (-0.25, -0.55)),
+           hw=0.30, yt=0.30, yb=-0.48, pu=1.05, pl=1.2, jahit_w=0.009, tepi_w=0.014, balik=0.0, sel=0.007, rough=0.72, seed=0,
+           balik_desat=0.35, balik_gelap=1.0):
+    """kain layangan (Pelayang, buatan): q = (x, y) lokal layangan (m; x + = kiri karakter, y = 0 di tinggi terlebar, puncak yt, ujung bawah yb;
+    setengah lebar hw·f^pu (atas) / hw·f^pl (bawah) seperti layangan()). Empat panel miring `warna` dibatasi tiga garis yl = c + m·xl yang
+    tidak sejajar dan bertemu di luar tepi kanan (kipas, bukan lajur bendera; aturan G2 1.1; rawan 8: tidak ada garis tegak/mendatar di
+    tengah → tanpa salib), tiap batas dijahit pita putih selebar
+    jahit_w bertusuk putus-putus; tepi berlapis `tepi` selebar tepi_w mengikuti garis luar + tusuk di sisi dalamnya; ripstop halus. balik > 0:
+    sisi dalam (warna dicampur ke kelabu rata-ratanya sebesar balik_desat, lalu ke krem sebesar balik, dikali balik_gelap; tanpa tusuk)."""
+    P = ctx['P']; n = len(P)
+    xl, yl = ctx['q'][:, 0], ctx['q'][:, 1]
+    b = np.zeros(n, dtype=np.int64); dg = np.full(n, 9.0); tg = np.zeros(n)
+    for c, m in garis:
+        s = yl < c + m * xl; b += s
+        dd = np.abs(yl - c - m * xl) / math.sqrt(1 + m * m)
+        w = dd < dg; dg[w] = dd[w]; tg[w] = ((xl + m * (yl - c)) / math.sqrt(1 + m * m))[w]
+    alb = np.stack([lin(w_) for w_ in warna])[np.clip(b, 0, len(warna) - 1)]
+    up = yl >= 0
+    f_ = np.where(up, np.clip((yt - yl) / yt, 0, 1), np.clip((yl - yb) / -yb, 0, 1))
+    hwy = np.where(up, hw * f_ ** pu, hw * f_ ** pl)
+    dh = np.where(up, hw * pu * np.maximum(f_, 1e-3) ** (pu - 1) / yt, hw * pl * np.maximum(f_, 1e-3) ** (pl - 1) / -yb)
+    de = (hwy - np.abs(xl)) / np.sqrt(1 + dh * dh)
+    f = fbm(P, 11.0, 3, seed)
+    rs = _ripstop(xl + yl, xl - yl, sel)
+    alb = alb * (0.94 + 0.12 * f)[:, None] * (1 + 0.04 * rs)[:, None]
+    seam = sstep(0.5 * jahit_w + 0.0008, 0.5 * jahit_w - 0.0008, dg)
+    te = sstep(tepi_w + 0.0008, tepi_w - 0.0008, de)
+    tus = 0.0
+    if balik <= 0:
+        tus = np.maximum(_putus(tg, 0.009) * sstep(0.0018, 0.0006, dg), _putus(yl + np.abs(xl), 0.009) * sstep(0.0018, 0.0006, np.abs(de - tepi_w - 0.004)))
+    alb = mix(alb, np.tile(lin(jahit), (n, 1)), seam)
+    alb = mix(alb, np.tile(lin(tepi), (n, 1)) * (0.92 + 0.1 * f)[:, None], te)
+    alb = alb * (1 - 0.3 * tus)[:, None] if balik <= 0 else alb
+    if balik > 0:
+        g = alb.mean(axis=1, keepdims=True)
+        alb = mix(mix(alb, np.tile(g, (1, 3)), balik_desat), np.tile(lin('#efe6cf'), (n, 1)), balik) * balik_gelap
+    alb = alb * (0.7 + 0.3 * ctx['ao'])[:, None]
+    return _out(ctx, alb, rough + 0.06 * (f - 0.5) - 0.06 * te, 0.0, 0.0002 * rs + 0.0004 * seam + 0.0005 * te - 0.0002 * (tus if balik <= 0 else 0),
+                use_src_normal=False)
+
+
+def bandana(ctx, dasar='#cc2b2b', motif='#f2efe6', ukuran=0.026, jarak=0.05, acak=0.3, tepi=(0.012, 0.010), coords=None, rough=0.86, seed=0,
+            motif2=None, bagian2=0.45):
+    """bandana (Pelayang, buatan): kain polos `dasar` + motif koma (kepala bulat + ekor meruncing melengkung, panjang ±ukuran m ≥ 2,5 cm, §2.3)
+    tersebar berjarak `jarak` dengan pusat ±acak/2, ukuran ±25 % dan arah acak berbiji tetap (bukan kisi seragam, aturan G2 1.1) + pita
+    tepi `motif` selebar tepi[0] m berjarak tepi[1] m dari kelim (tepi=None: tanpa pita). Koordinat bawaan q bagian buatan dalam meter
+    (bandana(): busur keliling, jarak dari kelim); coords(ctx) → (u, v) meter untuk simpul/ujung (uv). motif2: sebagian koma (±bagian2, acak
+    per sel) berwarna motif2 (paisley dua warna; m1b: koma putih saja di kubah merah terbaca bintik jamur)."""
+    P = ctx['P']; n = len(P)
+    u, v = coords(ctx) if coords else (ctx['q'][:, 0], ctx['q'][:, 1])
+    i0, j0 = np.floor(u / jarak).astype(np.int64), np.floor(v / jarak).astype(np.int64)
+    best = np.zeros(n); best2 = np.zeros(n)
+    for di in (-1, 0, 1):
+        for dj in (-1, 0, 1):
+            i, j = i0 + di, j0 + dj
+            cx = (i + 0.5 + acak * (_hash(i, j, 1, seed) - 0.5)) * jarak; cy = (j + 0.5 + acak * (_hash(i, j, 2, seed) - 0.5)) * jarak
+            sz = ukuran * (0.75 + 0.5 * _hash(i, j, 3, seed)); an = _hash(i, j, 4, seed) * 2 * math.pi
+            du, dv = u - cx, v - cy
+            ax = du * np.cos(an) + dv * np.sin(an); ay = -du * np.sin(an) + dv * np.cos(an)
+            head = sstep(0.0012, -0.0004, np.hypot(ax + 0.2 * sz, ay) - 0.3 * sz)          # kepala bulat Ø 0,6 × ukuran
+            t = np.clip((ax + 0.2 * sz) / (0.7 * sz), 0, 1)                                  # ekor meruncing & melengkung (koma)
+            tail = sstep(0.0012, -0.0004, np.abs(ay - 0.15 * sz * t * t) - 0.3 * sz * (1 - t) ** 1.3) * (ax > -0.2 * sz) * (ax < 0.5 * sz)
+            cell = np.maximum(head, tail)
+            if motif2 is None:
+                best = np.maximum(best, cell)
+            else:
+                k2 = _hash(i, j, 5, seed) < bagian2
+                best = np.maximum(best, np.where(k2, 0.0, cell)); best2 = np.maximum(best2, np.where(k2, cell, 0.0))
+    alb = mix(np.tile(lin(dasar), (n, 1)), np.tile(lin(motif), (n, 1)), best * 0.92)
+    if motif2 is not None:
+        alb = mix(alb, np.tile(lin(motif2), (n, 1)), best2 * 0.92)
+        best = np.maximum(best, best2)
+    band = 0.0
+    if tepi is not None:
+        band = sstep(tepi[1] - 0.0008, tepi[1] + 0.0008, v) * sstep(tepi[1] + tepi[0] + 0.0008, tepi[1] + tepi[0] - 0.0008, v)
+        alb = mix(alb, np.tile(lin(motif), (n, 1)), band * 0.9)
+    f = fbm(P, 9.0, 3, seed + 1)
+    alb = alb * (0.9 + 0.2 * f)[:, None] * (0.55 + 0.45 * ctx['ao'])[:, None]
+    return _out(ctx, alb, rough + 0.06 * (f - 0.5), 0.0, 0.0002 * np.maximum(best, band), use_src_normal=False)
+
+
+def benang(ctx, col='#f2efe6', col2='#c9c0aa', period=0.0028, rough=0.9, coords=None, seed=0):
+    """lilitan benang layangan (Pelayang, buatan): helai melingkar rapat tegak lurus sumbu gelondong (v = sepanjang sumbu, meter) dengan
+    alur gelap tipis + silang lilitan miring tiap ±2 cm (bukan garis seragam penuh)"""
+    P = ctx['P']; n = len(P)
+    u, v = coords(ctx) if coords else (ctx['uv'][:, 0], ctx['uv'][:, 1])
+    g = np.abs(np.sin((v + 0.12 * u) * math.pi / period))
+    x2 = np.abs(np.sin((v - 0.35 * u) * math.pi / 0.021))
+    alb = mix(np.tile(lin(col), (n, 1)), np.tile(lin(col2), (n, 1)), 0.55 * sstep(0.35, 0.0, g) + 0.25 * sstep(0.12, 0.0, x2))
+    f = fbm(P, 30.0, 2, seed)
+    alb = alb * (0.92 + 0.12 * f)[:, None] * (0.6 + 0.4 * ctx['ao'])[:, None]
+    return _out(ctx, alb, rough, 0.0, 0.00025 * (1 - sstep(0.35, 0.0, g)), use_src_normal=False)
+
+
 MATS = dict(ijuk=ijuk, bunga=bunga, cloth=cloth, ripstop=ripstop, knit=knit, leather=leather, nylon=nylon, flat=flat, gold=gold, steel=steel,
             batik_parang=batik_parang, feather=feather, satin=satin, wood=wood, kembang8=kembang8, poleng=poleng, topeng=topeng,
             digicam=digicam, fleece=fleece, rubber=rubber, neoprene=neoprene, loreng_organik=loreng_organik, goni=goni, daun=daun, ikat=ikat,
             lurik=lurik, anyam=anyam, bambu=bambu, loreng_tumpal=loreng_tumpal, kotak_sarung=kotak_sarung, rambut=rambut,
-            kotak_garis=kotak_garis, sisik=sisik, ranting=ranting)
+            kotak_garis=kotak_garis, sisik=sisik, ranting=ranting, blok=blok, layang=layang, bandana=bandana, benang=benang)
