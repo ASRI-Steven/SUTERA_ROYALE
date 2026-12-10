@@ -132,8 +132,10 @@ void main() {
       }
       if (thunderAt >= 0 && t >= thunderAt) { thunderAt = -1; if (audio && audio.finisher) audio.finisher('petir', boltD < 900 ? 3 : 1, boltD / 12, (Math.random() - 0.5) * 1.2); }
       const k = flash * (1.1 - Math.min(1, boltD / 3000) * 0.5);
-      r.exposure = EXPO[n] * (1 + 1.6 * k);
-      if (hemi) hemi.intensity = hemiI0 * (1 + 2.5 * k);
+      // kilat menerangi, tidak memutihkan layar: eksposur ≤ ×1,39 dan cahaya langit ≤ ×1,88 (semula ×2,76 dan ×3,75; di Ultra
+      // lebih dari separuh layar > 200 selama 1–2 frame)
+      r.exposure = EXPO[n] * (1 + 0.35 * k);
+      if (hemi) hemi.intensity = hemiI0 * (1 + 0.8 * k);
       if (audio && audio.rainLevel) audio.rainLevel(under ? 0 : VOL[n] * (indoor ? 0.45 : 1), indoor || under);
     },
     dispose() {

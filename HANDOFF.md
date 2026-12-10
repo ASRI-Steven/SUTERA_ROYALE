@@ -2642,3 +2642,92 @@ keputusan Steven; bila Steven menilai lain saat mencoba, butir itu dibuka lagi. 
   13. Setelah tiga alur mesin Steven masuk main: Ronda Malam jadi senja memakai kendali langit cuaca §60 (Hemat boleh tetap
       siang bila langit tidak bisa diatur).
 - **Catatan**: `/api/complaints` dan `/api/stream` masih tanpa otentikasi (§57); wajib ditutup sebelum BFF dipasang di server.
+
+## 75. Antrean §72 butir 1–9 (9 Des 2026, ±12:50, Jason + Claude, mesin Jason) — cap `?v=202612091250`; nomor §73–§74 dibiarkan untuk catatan mesin Steven (§72)
+
+Sembilan butir pertama antrean §72 dikerjakan berurutan, satu commit per butir + satu commit cap/HANDOFF. Berkas yang diminta
+dihindari (`ronda.js`, `bots.js`, `web/map/*`, `weapons.js`, akhir `CHAR_SKINS`, dua kalimat bundel `lobby.js`) tidak disentuh.
+Uji: Chrome sungguhan berjendela lewat CDP (bukan headless, §60), layar 120 Hz dpr 2 (1512×805), beban mesin 6–8. Alat dan
+potret: `.wt/_shots/2026-12-09/antrean/` (di luar git). 0 galat konsol di semua uji (404 `/api/stream`, `/api/game/live` =
+server uji tanpa BFF). Batal per butir: `git revert <commit>`.
+
+1. **Tarung Bebas** (`modes/ui.js`, `modes/dm.js`, `modes/modes.css`, `lobby.js`): `createModeUi(hud, { solo })` → kotak KILL,
+   panel regu, penanda rekan disembunyikan (kill pemain sudah ada di bilah atas). Subjudul merek lobi: "Alam Sutera · <nama
+   mode>"; BR = "mode solo" / "mode regu" menurut jumlah anggota. Tim, Gardu, Ronda, BR: HUD tidak berubah (diuji).
+2. **Tarung Tim** (`modes/dm.js`): cincin kaki per petarung selain pemain, satu `InstancedMesh` (1 draw call): cincin tanah +
+   pita tegak 22 cm yang memudar ke atas, membesar dengan jarak (×1–2,5). Ungu `#7B5CFF`, jingga `#FF7A1A`. Potret 20 m dan
+   40 m: kedua warna terbaca. Uji kedalaman hidup (tidak tembus dinding).
+3. **Kill di senjata** (`fxlib.js`): siluet gebyok Jepara 12 → 5,6 cm dan kapal Phinisi 14 → 5,6 cm, 1,5 → 0,9 dtk (etalase
+   ×1,35 seperti lainnya). Potret orang pertama 0,68 dtk: efek di atas senjata, tengah layar bebas; 1,18 dtk: sudah hilang.
+   Daun ukir / layar 8–10 cm di sepanjang receiver tidak diubah (tidak diminta).
+4. **Perak kill 5** (`skins.js`): putihnya berasal dari selubung aditif kill ke-3+ (`weapons.js`) yang memakai warna tema
+   `#dfe6ee`, bukan dari shader badan. Tema boleh memberi `shell` (Perak `#46566e`); `setSkinFx` memakai `th.shell || th.color`.
+   Metrik 3 Des ditemukan lagi: kuadran kanan-bawah (x ≥ 56 %, y ≥ 50 %), rata kanal > 235. Hemat frame 10: **13,8 → 3,2 %**
+   (sasaran ≤ 5 %), frame 45: 7,3 → 1,3 %; Ultra 1,5 % (potret Ultra telat, ±320 ms). Pola kawat tetap terbaca.
+5. **Kilat** (`rainfx.js`): eksposur puncak ×2,76 → ≤ ×1,39, cahaya langit ×3,75 → ≤ ×1,88. Ultra, badai, puncak kilatan:
+   rata-rata layar 200 → 155–159 (tenang 129), piksel > 200: **52,5 → 6–7 %**. Kilat masih terlihat jelas.
+6. **Pesan pembuka hujan** (`floodui.js`): memakai spanduk kecil yang sama dengan "Air naik" (kanan atas, 213×44 px).
+7. **Gardu** (`modes/gardu.js`):
+   - Rekan lobi masuk regu pemain (panel regu + penanda rekan HUD lama; penanda mode hanya untuk bot pengisi, kecuali tanda
+     "Pengacau" di atas rekan pembawa). Akibat: pikiran BR membuat rekan regu mengekor pemain. Itu dibatasi: mengawal hanya
+     selama Pengacau masih dibawa dan pemain hidup; selain itu pemimpin regu dilepas selama berpikir dan rekan menuju tujuan
+     mode. Diuji: pemain diam → rekan 10–14 m (mengawal); pemain gugur → rekan memungut Pengacau dan berangkat ke gardu.
+   - Cincin gardu + pita tegak 0,55 m dalam geometri yang sama (tetap 1 draw call); dari 40 m terbaca sebagai pita emas.
+   - **Spanduk "Mulai!" menumpuk di lapisan gugur: tidak terulang.** Log 100 ms dua ronde (pemain gugur di ronde 1): spanduk
+     200–313 px, lapisan gugur/bersiap 675–790 px, tidak pernah tampil bersamaan dengan "Mulai!". Tidak ada kode yang diubah;
+     butuh contoh kasus (ukuran jendela, ronde, keadaan pemain).
+8. **Tirai arena** (`zone.js`, `modes/core.js`): kait `uBand` (rentang pudar + alfa) di shader dinding zona; bawaan = dinding
+   BR, rumus sama. `setupArena`: pekat sampai 2,5 m, habis pada 9 m, alfa 0,26 → langit dan lantai atas tidak lagi tertutup.
+   Catatan ukur: dasar dinding di y −50 (bukan −30).
+9. **Hemat saat hujan** (`main.js`, `flood.js`): tanpa pasca-proses + hujan → kubah langit dan piringan matahari
+   disembunyikan, latar = kabut kelabu per intensitas (`#b4b9c0` / `#a0a5ad` / `#868b94`), kilat mencerahkannya 30 %;
+   `flood.mute(true)` menggeser lumpur 60 % ke kelabu. Tepi danau L 1,5: air RGB 108/87/56 → 97/90/80, langit 75/80/91 →
+   160/165/173 (Ultra: 145/149/157). Kembali ke kubah begitu tingkat naik. Pantulan air masih memakai tekstur kubah.
+
+- **Belum dikerjakan**: butir 13 (menunggu tiga alur mesin Steven). Butir 10–12: lihat §76.
+- **Belum diuji**: ponsel; layar 144 Hz dpr 1; cincin kaki dan tirai di Hemat; Gardu sebagai Penjaga dengan rekan regu;
+  hujan gerimis dan badai di Hemat (hanya "hujan"); laga penuh oleh manusia. Ukuran kinerja tidak diambil (beban mesin 6–8).
+- **Gabung dengan `uji` mesin Steven**: cap di `royale.html` pasti bentrok (ambil yang terbaru lalu naikkan); `skins.js`
+  berubah di baris `gun_perak` dan `setSkinFx`, bukan di akhir `CHAR_SKINS`.
+
+## 76. Antrean §72 butir 10–12 (9 Des 2026, ±14:10, Jason + Claude, mesin Jason) — cap `?v=202612091409`
+
+Satu commit per butir + satu commit cap (`?v=202612091409`). Cara uji sama dengan §75 (Chrome berjendela lewat CDP, tanpa
+headless). Potret di `.wt/_shots/2026-12-09/antrean/` (`b10*`, `b11*`, `b12*`). 0 galat konsol di semua jalan. **Lulus tidaknya
+tampilan ketiga butir ini keputusan Steven** — yang di bawah hanya apa yang diubah dan apa yang terlihat di potret.
+
+10. **Badan Perak dan Layang** (`skinfx.js`, blok `SF_GUN == 31` dan `== 32`, hanya cabang `body`):
+    - Perak: dasar hitam + spiral per sel → dasar perak oksidasi kelabu (`#5d6672`–`#7f8995`) + kawat terang: kisi wajik
+      2,6 cm, motif hati per wajik (selang-seling atas-bawah) dengan dua ukel, butir di simpul. `metal` diturunkan (dasar
+      0,45, kawat 0,7): dengan logam penuh badan hanya memantulkan lingkungan dan terbaca hitam di etalase. Warna jauh
+      `#b6bec8`. `kWire`/`kGran`/`kPh` tetap ada, jadi animasi kill tidak berubah cara kerjanya. Putih kill sesudah badan
+      lebih terang (metrik §75 butir 4, Hemat): kill 5 frame 10 **4,1 %** (tadinya 3,2 %, sasaran ≤ 5 %), frame 45 1,8 %;
+      kill 1: 0,9 / 0,7 %.
+    - Layang: panel miring sejajar → deret wajik layangan 10 × 7 cm, tiap wajik dibelah rangka bambu (tulang + palang) jadi
+      bidang berwarna, susunan merah/kuning/biru bergilir per wajik, jahitan putih putus-putus di tepi wajik. Bilah bambu
+      punggung, ripstop, dan `kSt`/`kPan` tetap.
+    - Potret: `b10_awal_lembar.jpg` (sebelum) ↔ `b10_b_lembar.jpg` (sesudah), etalase + orang pertama. Belum dilihat: Hemat,
+      malam, senjata selain AR, orang ketiga dari jauh.
+11. **Ekor layangan dipanggang** (`fxshapes.js` `DRAW.layang`, `fxlib.js` `kite()`; `shapefx.js` tidak disentuh): layangan
+    mengisi 60 % atas sel `layang`, pita ekor merah bersimpul kuning (palet `layang`) di 40 % bawah. `kite()` sekarang satu
+    kartu (tinggi kartu = tinggi layangan / 0,6); di dunia kartu diturunkan supaya layangan tetap di tempat lamanya. Sel
+    `ekor` masih dipakai isi ulang, pentalan, selongsong, periksa senjata. Akibat sampingan: **semua** pemakai sel `layang`
+    ikut berekor (kilas tembak, cap dampak, kokang, siluet kill ke-5) dan layangannya 60 % ukuran lama di kartu yang
+    ukurannya tidak lewat `kite()`. Laju sudut masih 0 (ayun belum dicoba). Potret kill ke-5 pada 12 m dan 30 m:
+    `b11_d12_lembar.jpg`, `b11_d30_lembar.jpg`, `b11_d12_dekat.jpg` — ekor menempel di semua frame. Belum diukur: kriteria
+    celah ≤ 4 % (kini tidak ada celah karena satu kartu) dan tinggi layangan induk pada 60 m.
+12. **Penyetelan M4** (`fxlib.js`, `skins.js`; bawaan #5 rancangan M5):
+    - Phinisi, Cendrawasih, Api Biru, Tari Piring: dampak `hit(… × ik)` → `capM5` (sel dan palet sama), semua `px6` → `px10`
+      (18 tempat: pentalan + kartu kecil finisher). `ikOf` dan `px6` dihapus (tidak ada pemakai lagi).
+    - Sembilan skin lite lama (Senja, Merah Naga, Mega Mendung, Kawung, Wayang, Ondel-ondel, Marmer, + dua lite M4) diberi
+      `v: 2`.
+    - Potret lama ↔ baru pada 15 m dan 45 m, latar langit siang: `b12_lembar.jpg` (kolom: 15 lama, 15 baru, 45 lama, 45
+      baru; baris: Phinisi, Cendrawasih, Api Biru, Piring, Naga, Kawung). Lite lama tadinya tidak tergambar sama sekali
+      pada dua jarak itu, sekarang terbaca; tema M4 membesar. **Cendrawasih dan Tari Piring masih pucat di langit terang**
+      (sel `kilau4` + palet tanpa warna gelap — syarat palet §1.3 butir 3 rancangan tidak dipenuhi; perlu sel/palet lain,
+      belum dikerjakan).
+    - Belum dijalankan: `skin4-lint.mjs` (alatnya membuka Chrome sendiri dan gagal "chrome tidak siap"), `skin4-diff.py`,
+      kriteria terukur §1.3 (tinggi cap, % piksel beda, dinding gelap/malam), filmstrip finisher M4 sesudah `px10`.
+
+- **Gabung dengan `uji` mesin Steven**: selain catatan §75, `skins.js` kini berubah di sembilan baris skin lite (`v: 2`) dan
+  komentar di atas `G`; tetap tidak menyentuh akhir `CHAR_SKINS`.

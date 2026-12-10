@@ -1158,24 +1158,41 @@ DRAW.filigri = function (K, w, h) {
   K.g.strokeStyle = gray(0.62); K.g.setLineDash([3, 3]); line(K.g, S1, 9); line(K.g, S2, 8); K.g.setLineDash([]);
 };
 
-// layang (Layang, 256², siluet pahlawan): layangan tampak depan, KEPALA DI ATAS (mode 7 `helix`: ujung atas memimpin). Wajik melebar
-// di bahu dengan dua sirip kecil di ujung bahu dan ekor walet (takik V, puncak takik y 205 = v 0,2: titik sambung ekor, fxlib kite()).
-// Tiga panel warna datar berbatas CHEVRON (bukan pita lurus → bukan bendera): atas merah B 0,4, tengah kuning 0,2, bawah biru 0,6;
-// tepi putih B 0 (7 px); rangka bambu silang B 1,0 bertepi G. A 0,2. Bentuk rancangan sendiri, tanpa wajah/tulisan
+// layang (Layang, 256², siluet pahlawan): layangan tampak depan BEREKOR, KEPALA DI ATAS (mode 7 `helix`: ujung atas memimpin).
+// Layangan mengisi 60 % atas sel (skala KS = 0,6 terhadap gambar asal 256²), ekor pita pendek dipanggang di 40 % bawah (cadangan
+// §9 rancangan M5: ekor satu kartu dengan layangan → tidak bisa lepas, berapa pun laju sudutnya). Wajik melebar di bahu dengan
+// dua sirip kecil di ujung bahu dan ekor walet (takik V; puncak takik = pangkal pita). Tiga panel warna datar berbatas CHEVRON
+// (bukan pita lurus → bukan bendera): atas merah B 0,4, tengah kuning 0,2, bawah biru 0,6; tepi putih B 0 (7 px sesudah skala);
+// rangka bambu silang B 1,0 bertepi G. Pita ekor merah (B 0,4) bergelombang lebar 14 px dengan dua simpul kupu-kupu kuning
+// (B 0,2) — palet layang saja, bukan palet pita. A 0,2. Bentuk rancangan sendiri, tanpa wajah/tulisan.
+// Sel `ekor` tetap dipakai untuk isi ulang, pentalan, selongsong, dan periksa senjata.
 DRAW.layang = function (K, w, h) {
-  const m = SPREAD + 3, T = [128, m], Lb = [22, 100], Rb = [234, 100], N = [128, 205], BL = [104, h - m], BR = [152, h - m];
+  const m = SPREAD + 3, KS = 0.6, T = [128, m], Lb = [22, 100], Rb = [234, 100], N = [128, 205], BL = [104, h - m], BR = [152, h - m];
   const kite = (ctx) => { ctx.beginPath(); ctx.moveTo(...T); ctx.quadraticCurveTo(178, 40, ...Rb); ctx.lineTo(...BR); ctx.lineTo(...N); ctx.lineTo(...BL); ctx.lineTo(...Lb); ctx.quadraticCurveTo(78, 40, ...T); ctx.closePath(); };
   const fins = [[[30, 92], [15, 74], [24, 108]], [[226, 92], [241, 74], [232, 108]]];
-  K.s.fillStyle = '#fff'; kite(K.s); K.s.fill(); for (const f of fins) { poly(K.s, f); K.s.fill(); }
   fillAll(K.a, 0.2, w, h); fillAll(K.b, 0.6, w, h);
+  // gambar asal diperkecil ke 60 % atas sel; puncak tetap di y = m. Lebar garis dibagi KS supaya tebalnya di sel tidak ikut mengecil
+  const TY = m * (1 - KS), TX = 128 * (1 - KS);
+  for (const ctx of [K.s, K.b, K.g]) { ctx.save(); ctx.translate(TX, TY); ctx.scale(KS, KS); }
+  K.s.fillStyle = '#fff'; kite(K.s); K.s.fill(); for (const f of fins) { poly(K.s, f); K.s.fill(); }
   K.b.save(); kite(K.b); K.b.clip();
   K.b.fillStyle = gray(0.2); poly(K.b, [[0, 0], [256, 0], [256, 150], [128, 178], [0, 150]]); K.b.fill();
   K.b.fillStyle = gray(0.4); poly(K.b, [[0, 0], [256, 0], [256, 96], [128, 124], [0, 96]]); K.b.fill();
   K.b.restore();
-  K.b.strokeStyle = gray(0); K.b.lineWidth = 14; K.b.lineJoin = 'round'; kite(K.b); K.b.stroke(); for (const f of fins) { K.b.fillStyle = gray(0); poly(K.b, f); K.b.fill(); }
-  K.g.strokeStyle = gray(0.55); K.g.lineWidth = 2; K.g.setLineDash([5, 4]); for (const y of [124, 178]) { K.g.beginPath(); K.g.moveTo(24, y - 28); K.g.lineTo(128, y); K.g.lineTo(232, y - 28); K.g.stroke(); } K.g.setLineDash([]);
-  const bam = (pts) => { for (const [ctx, v, lw] of [[K.g, 0.5, 9], [K.b, 1, 6]]) { ctx.strokeStyle = gray(v); ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke(); } };
+  K.b.strokeStyle = gray(0); K.b.lineWidth = 14 / KS; K.b.lineJoin = 'round'; kite(K.b); K.b.stroke(); for (const f of fins) { K.b.fillStyle = gray(0); poly(K.b, f); K.b.fill(); }
+  K.g.strokeStyle = gray(0.55); K.g.lineWidth = 2 / KS; K.g.setLineDash([5, 4]); for (const y of [124, 178]) { K.g.beginPath(); K.g.moveTo(24, y - 28); K.g.lineTo(128, y); K.g.lineTo(232, y - 28); K.g.stroke(); } K.g.setLineDash([]);
+  const bam = (pts) => { for (const [ctx, v, lw] of [[K.g, 0.5, 9], [K.b, 1, 6]]) { ctx.strokeStyle = gray(v); ctx.lineWidth = lw / KS; ctx.lineCap = 'round'; ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke(); } };
   bam([[128, m + 6], [128, N[1] - 4]]); bam([[28, 100], [80, 92], [128, 90], [176, 92], [228, 100]]);
+  for (const ctx of [K.s, K.b, K.g]) ctx.restore();
+  // ekor pita: dari puncak takik (sedikit masuk ke badan layangan supaya menyatu) sampai dasar sel
+  const y0 = TY + N[1] * KS - 6, y1 = h - m, X = (y) => 128 + 9 * Math.sin((y - y0) / 15), P = [];
+  for (let y = y0; y <= y1; y += 3) P.push([X(y), y]);
+  const Lp = P.map(([x, y], i) => [x - 7 + i * 0.03, y]), Rp = P.map(([x, y], i) => [x + 7 - i * 0.03, y]), band = [...Lp, ...Rp.slice().reverse()];
+  const bows = [y0 + (y1 - y0) * 0.42, y0 + (y1 - y0) * 0.8].map((y) => [X(y), y]);
+  const bow = (ctx) => { for (const [x, y] of bows) { for (const sg of [-1, 1]) { poly(ctx, [[x, y], [x + sg * 16, y - 8], [x + sg * 16, y + 8]]); ctx.fill(); } ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.fill(); } };
+  K.s.fillStyle = '#fff'; poly(K.s, band); K.s.fill(); bow(K.s);
+  K.b.fillStyle = gray(0.4); poly(K.b, band); K.b.fill(); K.b.fillStyle = gray(0.2); bow(K.b);
+  K.g.strokeStyle = gray(0.7); K.g.lineWidth = 1.5; K.g.beginPath(); P.forEach(([x, y], i) => (i ? K.g.lineTo(x, y) : K.g.moveTo(x, y))); K.g.stroke();
 };
 // ekor (Layang, 64×256): pita ekor, sambungan di ATAS (y 15 = v 0,94, x 16: menutup lengkung `bend` mode 7 sehingga ujung atas
 // tampak tepat di bawah takik layangan); pita bergelombang lebar 16 → 14 px dengan tiga simpul kupu-kupu berjarak sama; B 0 → 1 ke bawah

@@ -145,7 +145,7 @@ export function createFloodUI({ flood, hud, mapImg, D, cuacaText = '' }) {
       const ft = feet > 0.15 ? (feet < 0.5 ? 'Air selutut' : feet < 0.9 ? 'Air sepinggang' : feet < 1.2 ? 'Air sedada' : 'Berenang') : '';
       if (ft !== feetTxt) { feetTxt = ft; elFeet.textContent = ft; elFeet.hidden = !ft; chip.classList.toggle('deep', feet >= 0.9); }
       // pesan besar: awal laga (setelah sapaan laga) dan tiap muka air melewati 1 / 2 / 3 m
-      if (!startMsg && t > 7) { startMsg = true; hud.message('Hujan turun · air kanal mulai naik', 'Tanah rendah dekat kanal & danau tergenang lebih dulu', 'warn'); }
+      if (!startMsg && t > 7) { startMsg = true; banner('Hujan turun · air kanal mulai naik', 'Tanah rendah dekat kanal & danau tergenang lebih dulu'); } // spanduk kecil (sama dengan "Air naik"), bukan pesan besar di tengah layar
       if (L >= nextMark && nextMark <= 3) { // spanduk kecil di bawah kepingan banjir (bukan pesan besar di tengah layar)
         banner('Air naik · banjir +' + nextMark + ' m', nextMark === 1 ? 'Kendaraan mogok di genangan dalam' : nextMark === 2 ? 'Lantai 2 dan atap tetap kering' : 'Hanya tanah tinggi yang kering');
         nextMark++;

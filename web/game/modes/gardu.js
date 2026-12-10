@@ -93,8 +93,10 @@ function create(env) {
     const on = partySlots(), mates = [1, 2, 3].filter((k) => on[k - 1]).map((k) => agents[k]);
     const mine = [me, ...mates, ...free.slice(0, SIDE_N - 1 - mates.length)];
     const foe = free.slice(SIDE_N - 1 - mates.length, SIDE_N - 1 - mates.length + SIDE_N);
-    // satu regu per agen (bot tidak mengekor); regu pemain hanya pemain
-    env.setTeams([...mine.map((a) => ({ team: 0, members: [a] })), ...foe.map((a) => ({ team: 1, members: [a] }))]);
+    // regu pemain = pemain + rekan lobi (panel regu & penanda rekan HUD lama); bot pengisi satu regu per agen (tidak mengekor).
+    // Gerak rekan lobi tetap dari otak mode (brain), sama dengan bot pengisi.
+    const regu = [me, ...mates];
+    env.setTeams([{ team: 0, members: regu }, ...mine.filter((a) => !regu.includes(a)).map((a) => ({ team: 0, members: [a] })), ...foe.map((a) => ({ team: 1, members: [a] }))]);
     S.T[0] = mine; S.T[1] = foe;
     for (const a of [...mine, ...foe]) { S.dana.set(a, DANA.start); S.deaths.set(a, 0); a.gGear = null; }
   }
@@ -206,19 +208,26 @@ function create(env) {
   const G = { root: new THREE.Group(), bomb: null, lamp: null, cabs: [], ring: null, cols: [] };
   function placeProps() {
     env.scene.add(G.root);
-    // lingkaran gardu: dua cincin cat di tanah dalam satu geometri (satu draw call)
-    const pos = [], idx = [], SEG = 72;
+    // lingkaran gardu: dua cincin cat di tanah + pita tegak 0,55 m yang memudar ke atas, satu geometri (satu draw call). Cincin
+    // cat saja tinggal ±1 px pada 40 m (sudut pandang ±2°); pita tegak yang membuatnya terbaca dari jauh.
+    const pos = [], colr = [], idx = [], SEG = 72, BAND = 0.55;
     for (const k in A.sites) {
       const s = A.sites[k], h = (col.floorAt ? col.floorAt(s.x, s.y, 0) : 0) + 0.035, base = pos.length / 3;
       for (let i = 0; i <= SEG; i++) {
         const t = i / SEG * Math.PI * 2, c = Math.cos(t), si = Math.sin(t);
-        pos.push(s.x + c * (s.r - 0.22), h, -(s.y + si * (s.r - 0.22)), s.x + c * s.r, h, -(s.y + si * s.r));
+        pos.push(s.x + c * (s.r - 0.22), h, -(s.y + si * (s.r - 0.22)), s.x + c * s.r, h, -(s.y + si * s.r)); colr.push(1, 1, 1, 0.85, 1, 1, 1, 0.85);
         if (i < SEG) { const a = base + i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+      }
+      const b2 = pos.length / 3;
+      for (let i = 0; i <= SEG; i++) {
+        const t = i / SEG * Math.PI * 2, c = Math.cos(t), si = Math.sin(t);
+        pos.push(s.x + c * s.r, h, -(s.y + si * s.r), s.x + c * s.r, h + BAND, -(s.y + si * s.r)); colr.push(1, 1, 1, 0.6, 1, 1, 1, 0);
+        if (i < SEG) { const a = b2 + i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
       }
     }
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
-    G.ring = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#D29F52', transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }));
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(colr, 4)); g.setIndex(idx);
+    G.ring = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#D29F52', vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }));
     G.ring.renderOrder = 2; G.root.add(G.ring);
     // kabinet gardu di tepi utara lingkaran (ber-collider kecil; bot & pemain memutarinya)
     const cabAt = (s) => [s.x, s.y + 2.6];
@@ -506,8 +515,15 @@ function create(env) {
     if (S.state !== 'aksi' && S.state !== 'sumbu') { K.think(b, now); return; }
     if (S.acts.has(b)) { a.nav = null; a.goal = null; a.route = null; a.mode = 'gact'; a.target = null; a.losOk = false; b.vel.set(0, 0); b.crouch = true; return; }
     if (a.mode === 'gact') a.mode = 'roam';
-    K.think(b, now);
     const atk = isAtk(b), B = S.bomb;
+    // rekan regu pemain (rekan lobi) mengawal pemain seperti di BR hanya selama Pengacau masih dibawa dan pemain hidup; begitu
+    // Pengacau terpasang/jatuh, pemain gugur, atau bot ini punya tugas (pembawa, pemungut, penjinak) → pemimpin regu dilepas
+    // selama berpikir, sehingga ia menuju tujuan mode seperti bot pengisi
+    const sq = b.sq, L = sq ? sq.leader : null;
+    const bebas = L && (L !== me || !me.alive || B.st !== 'carried' || B.by === b || S.picker === b || S.defuser === b);
+    if (bebas) sq.leader = null;
+    K.think(b, now);
+    if (bebas) sq.leader = L;
     if (a.mode === 'fight') {
       const t = a.target, dt0 = t ? d2(b, t.pos.x, -t.pos.z) : 0;
       const lim = atk ? (B.by === b ? 1.5 : B.st === 'planted' ? 3 : 4) : (B.st === 'planted' ? 2 : 6);
@@ -735,7 +751,9 @@ function create(env) {
           if (k >= mateBuf.length || a.isPlayer || !live(a)) continue;
           const d = Math.hypot(a.pos.x - cx, a.pos.z - cz);
           if (d > MARK_R || d < 2) continue;
-          const m = mateBuf[k++]; m.x = a.pos.x; m.y = -a.pos.z; m.h = a.pos.y + (a.crouch ? 1.7 : 2.15); m.text = a.name + (S.bomb.by === a ? ' · Pengacau' : ''); m.c = c; m.icon = 'chev';
+          const reguKu = a.sq === me.sq; // rekan regu: nama & jarak dari penanda HUD lama; di sini hanya tanda pembawa Pengacau
+          if (reguKu && S.bomb.by !== a) continue;
+          const m = mateBuf[k++]; m.x = a.pos.x; m.y = -a.pos.z; m.h = a.pos.y + (a.crouch ? 1.7 : 2.15) + (reguKu ? 0.4 : 0); m.text = reguKu ? 'Pengacau' : a.name + (S.bomb.by === a ? ' · Pengacau' : ''); m.c = c; m.icon = 'chev';
           marks.push(m);
         }
       }
@@ -746,7 +764,7 @@ function create(env) {
       if (bombKnown()) { bombPin.x = S.bomb.x; bombPin.y = S.bomb.y; list.push(bombPin); }
       let k = 0;
       for (const a of S.T[0]) {
-        if (k >= matePins.length || a.isPlayer || !live(a)) continue;
+        if (k >= matePins.length || a.isPlayer || !live(a) || a.sq === me.sq) continue; // rekan regu: titik minimap HUD lama
         const p = matePins[k++]; p.x = a.pos.x; p.y = -a.pos.z; p.color = ROLE[roleOf(0)].pin; list.push(p);
       }
       return list;

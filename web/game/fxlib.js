@@ -886,12 +886,10 @@ function make({ scene, camera }) {
   };
 
   // ===== Layar Phinisi (legendaris, M4): layar krem, tali rami, percik ombak berpalet laut; finisher = kapal phinisi tampak samping
-  // (sel halaman 2). Cap dampak dikali ik = clamp(jarak/12, 1, 4) supaya ≥ 8 px sampai 60 m (rancangan M4 §3.0) =====
-  const ikOf = (p) => Math.min(4, Math.max(1, Math.sqrt(dist2(p)) / 12));
-  // anti-titik: kartu kecil (tetes, layar lepas, ombak) tidak lebih kecil dari jarak/75 m (≈ 6,3 px tinggi pada 720p, FOV 75°)
-  const px6 = (s, d) => Math.max(s, d / 75);
+  // (sel halaman 2). Penyetelan M4 (rancangan M5 §8 #5): empat tema M4 (phinisi, cendrawasih, ijen, piring) memakai px10 + capM5
+  // seperti tema M5; pembantu lama ikOf (cap × clamp(jarak/12, 1, 4)) dan px6 (minimum jarak/75) sudah tidak dipakai dan dihapus =====
   // M5 (rancangan 2026-12-01 §1.1, §1.3): px10 = minimum jarak/46 m (≈ 10,2 px: shader shapefx menggambar penuh mulai 10 px;
-  // kartu px6 hanya ±1 % terlihat). capM5 = cap dampak dua lapis pada sel & sudut yang sama: lapis potong (terbaca di permukaan
+  // kartu 6 px hanya ±1 % terlihat). capM5 = cap dampak dua lapis pada sel & sudut yang sama: lapis potong (terbaca di permukaan
   // terang) + lapis aditif 1,25× sedikit di depannya (terbaca di permukaan gelap); ukuran clamp(d/26, 0,36, 2,2) m = ±18 px dari
   // 9,4 m sampai 57 m. o = { aCell, aPal, aGain } lapis aditif lain (mis. kilau4). → jarak (m)
   const px10 = (s, d) => Math.max(s, d / 46);
@@ -912,7 +910,7 @@ function make({ scene, camera }) {
       if (!R.auto || (n & 1)) spray(L, R, R.muzzle, cell.layar, 1, 0.1 * (R.show ? 1.3 : 1), 1.4, 2.2, pal.phinisi, P.flip, 0.55, 1.3, 0.5, 0.4);
     },
     fireWorld(p, d, n, k, floorY, sp) { wShed(p, d, Math.min(2, Math.max(1, n)), cell.layar, 0.18, 0.24, pal.phinisi, P.drift, 1.3, k, floorY, sp, 1.3, 0.5); },
-    impact(p, d, full) { const ik = ikOf(p), dd = Math.sqrt(dist2(p)); hit(p, d, cell.ombak, 0.34 * ik, pal.laut, 2.0, 0.42, P.bloom, 0, 2); if (full) ricochet(p, d, cell.tetes, 2, px6(0.07 * ik, dd), px6(0.1 * ik, dd), pal.laut, P.flip, 0.6, 1.8, 1); },
+    impact(p, d, full) { const dd = capM5(p, d, cell.ombak, pal.laut); if (full) ricochet(p, d, cell.tetes, 2, px10(0.07, dd), px10(0.1, dd), pal.laut, P.flip, 0.6, 1.8, 1); },
     cue(L, R, ev, k) { // keluar: tali terulur (cap berputar membesar) + 2 tetes; masuk: tali ditarik kencang (mengerut) + layar kecil; kokang: layar 5 cm
       const s = vmL(L) ? 1 : 1.4;
       if (ev === 'out') { gunStamp(L, R, R.mag, cell.tali, 0.07 * s, pal.phinisi, 1.5, 0.55, 0.4, 0, P.ring); gunShed(L, R.mag, cell.tetes, cnt(L, 2 * k), 0.03 * s, 0, -0.2, 0, 0.12, dropP(L), 0.55, 1.6, 0.04, pal.laut, 1); }
@@ -924,13 +922,14 @@ function make({ scene, camera }) {
       gunRun(L, R, cell.layar, qn(5, 3), 0.08, pal.phinisi, P.wave, 0.7, 0.13, 1.3, 0.5, 0, 0.1, 0);
       pop(L, R.muzzle, cell.ombak, 0.06 * (R.show ? 1.4 : 1), pal.laut, 2.0, 0.3, P.bloom, 0.55, ZERO, 2);
     },
-    // kill di senjata: layar tumbuh berurutan sepanjang receiver; ≥ 3: 7 layar + cap tali di moncong; ≥ 5: + siluet phinisi 14 cm
+    // kill di senjata: layar tumbuh berurutan sepanjang receiver; ≥ 3: 7 layar + cap tali di moncong; ≥ 5: + siluet phinisi 5,6 cm selama 0,9 dtk
+    // (14 cm / 1,5 dtk menutup tengah layar orang pertama; ukuran & lama mengikuti layangan)
     killGun(L, R, tier, head) {
       if (R.ads > 0.5) { spray(L, R, R.muzzle, cell.layar, 2, 0.06, 1.2, 1.8, pal.phinisi, P.flip, 0.45, 1.3); return; }
       const k = R.show ? 1.35 : 1, N = qn((tier >= 1 ? 7 : 5) + (head && tier < 1 ? 1 : 0), 4);
       gunRun(L, R, cell.layar, N, (0.07 + 0.015 * tier) * k, pal.phinisi, P.grow, 0.95, 0.07, 1.3, 0.5, 0, 0, 0.01);
       if (tier >= 1) gunStamp(L, R, R.muzzle, cell.tali, 0.07 * k, pal.phinisi, 1.6, 0.6, 0.3, 0.1, P.ring);
-      if (tier >= 2) { const p = v3.copy(R.top).addScaledVector(R.a, 0.02); L.emit(p.x, p.y, p.z, R.b.x, R.b.y, R.b.z, R.a.x, R.a.y, R.a.z, 0, (R.show ? 0.19 : 0.14), 1, P.hero, L.rand(), pal.phinisi, 1.5, 1, 0, cell.phinisi, 1.5, 0.15); }
+      if (tier >= 2) { const p = v3.copy(R.top).addScaledVector(R.a, 0.02); L.emit(p.x, p.y, p.z, R.b.x, R.b.y, R.b.z, R.a.x, R.a.y, R.a.z, 0, (R.show ? 0.076 : 0.056), 1, P.hero, L.rand(), pal.phinisi, 1.5, 1, 0, cell.phinisi, 0.9, 0.15); }
       pop(L, R.muzzle, cell.ombak, 0.06 * k, pal.laut, 2.0, 0.35, P.bloom, 0.05, ZERO, 2);
     },
     // "Layar Terkembang" (2,2 dtk): riak + 8 ombak tumbuh melingkar r 1,3 m; phinisi 3,2 m × dk tumbuh 0,5 m di belakang korban
@@ -943,7 +942,7 @@ function make({ scene, camera }) {
         W.emit(x, p.y, z, F.sx, 0, F.sz, 0, 1, 0, 0, size, 1, P.hero, W.rand(), pal.phinisi, 1.4, 0, 0, cell.phinisi, 2.2 - dl, dl);
         if (!far) for (let i = 0, n = qn(sails, 2); i < n; i++) {
           const u = n > 1 ? i / (n - 1) : 0.5, y = p.y + size * (0.4 + 0.45 * u), s = rr(W, -1, 1);
-          W.emit(x + F.sx * s * size * 0.25, y, z + F.sz * s * size * 0.25, F.sx * s * 0.8 - F.bx * 0.3, rr(W, 0.1, 0.6), F.sz * s * 0.8 - F.bz * 0.3, rr(W, -0.5, 0.5), 1, rr(W, -0.5, 0.5), 0, px6(rr(W, 0.26, 0.34) * size / 3.2, dd), 0.5, P.drift, W.rand(), pal.phinisi, 1.3, 0, p.y, cell.layar, rr(W, 1.0, 1.4), dl + 1.55 + 0.4 * (1 - u));
+          W.emit(x + F.sx * s * size * 0.25, y, z + F.sz * s * size * 0.25, F.sx * s * 0.8 - F.bx * 0.3, rr(W, 0.1, 0.6), F.sz * s * 0.8 - F.bz * 0.3, rr(W, -0.5, 0.5), 1, rr(W, -0.5, 0.5), 0, px10(rr(W, 0.26, 0.34) * size / 3.2, dd), 0.5, P.drift, W.rand(), pal.phinisi, 1.3, 0, p.y, cell.layar, rr(W, 1.0, 1.4), dl + 1.55 + 0.4 * (1 - u));
         }
       };
       stamp(p, 0.04, cell.cincin2, 2.6 + 0.4 * tier, pal.laut, 1.6, 0.9, P.ring, 0.15);
@@ -951,7 +950,7 @@ function make({ scene, camera }) {
       ship(0, 0, 3.2 * dk, 0.1, 6);
       if (tier >= 1) { ship(-1.7 * dk, 0.4, 2.0 * dk, 0.22, 0); ship(1.7 * dk, 0.4, 2.0 * dk, 0.26, 0); }
       if (tier >= 2) stamp(p, 0.05, cell.cincin2, 3.8, pal.laut, 1.5, 0.9, P.ring, 0.15, 0.3);
-      if (!far) burst(p, 0.5, cell.tetes, tier >= 2 ? 12 : 8, px6(0.1, dd), px6(0.14, dd), 0.6, 1.8, 1.5, 3.0, pal.laut, P.flip, 0.8, 1.6, p.y, 1, 1.6, 0.01);
+      if (!far) burst(p, 0.5, cell.tetes, tier >= 2 ? 12 : 8, px10(0.1, dd), px10(0.14, dd), 0.6, 1.8, 1.5, 3.0, pal.laut, P.flip, 0.8, 1.6, p.y, 1, 1.6, 0.01);
     },
   };
 
@@ -988,7 +987,7 @@ function make({ scene, camera }) {
       spray(L, R, R.muzzle, cell.bulu_surai, 1, (ads ? 0.07 : 0.12) * (R.show ? 1.3 : 1), 0.9, 1.5, pal.cendrawasih, driftP(L), 0.45, 1.3, 0.5, 0.4);
     },
     fireWorld(p, d, n, k, floorY, sp) { wShed(p, d, Math.min(2, Math.max(1, n)), cell.bulu_surai, 0.22, 0.3, pal.cendrawasih, P.drift, 1.5, k, floorY, sp, 1.3, 0.5); },
-    impact(p, d, full) { const ik = ikOf(p), dd = Math.sqrt(dist2(p)); hit(p, d, cell.kilau4, 0.28 * ik, pal.keris, 2.2, 0.4, P.bloom); if (full) ricochet(p, d, cell.bulu_surai, 2, px6(0.12, dd), px6(0.14, dd), pal.cendrawasih, P.drop, 0.7, 1.3, 0.5); },
+    impact(p, d, full) { const dd = capM5(p, d, cell.kilau4, pal.keris); if (full) ricochet(p, d, cell.bulu_surai, 2, px10(0.12, dd), px10(0.14, dd), pal.cendrawasih, P.drop, 0.7, 1.3, 0.5); },
     cue(L, R, ev, k) { // keluar: 2 surai menjuntai dari magasin; masuk: kipas 4 surai 6 cm (dua sisi, cermin); kokang: 1 surai + kilau zamrud
       const s = vmL(L) ? 1 : 1.4;
       if (ev === 'out') gunShed(L, R.mag, cell.bulu_surai, Math.max(1, cnt(L, 2 * k)), 0.06 * s, 0, -0.12, 0, 0.08, driftP(L), 0.7, 1.3, 0, pal.cendrawasih, 0.5, 0.05);
@@ -1026,7 +1025,7 @@ function make({ scene, camera }) {
       if (far) return;
       if (tier >= 1) wSurai(F, 0, 0.06, y0, qn(7, 4), 1.0, 1.2, 60, 0.15, 1.25, 1.5, false, 1.9, 0.3);
       if (tier >= 2) { growRing(p, 0, cell.bulu_surai, 8, 0.9, 1.1, 1.5, 0.45, pal.cendrawasih, P.grow, 1.6, 1.3, 0.5, 0.2, 0.04); bird(1.2 * dk, 1.8 * dk, -w, 0.45, -1.0, 1.4); }
-      VZ.set(F.cx, p.y, F.cz); for (let i = 0; i < 3; i++) wpop(VZ, 1.0 + 0.55 * i, cell.kilau4, px6(0.32 + 0.06 * i, dd), pal.keris, 2.6, 0.6, P.glint, 1.2 + i * 0.08);
+      VZ.set(F.cx, p.y, F.cz); for (let i = 0; i < 3; i++) wpop(VZ, 1.0 + 0.55 * i, cell.kilau4, px10(0.32 + 0.06 * i, dd), pal.keris, 2.6, 0.6, P.glint, 1.2 + i * 0.08);
     },
   };
 
@@ -1048,7 +1047,7 @@ function make({ scene, camera }) {
       wShed(p, d, 1, cell.belerang, 0.1, 0.14, pal.belerang, P.flip, 0.9, k, floorY, sp, 1.2, 1, 3, 5, 0.6, 1.6);
       if (W.rand() < 0.5) W.emit(p.x + d.x * 0.3, p.y + 0.1, p.z + d.z * 0.3, d.x * 0.5, 0.5, d.z * 0.5, 0, 1, 0, W.rand() * TAU, 0.3 * k, 1, P.smoke, W.rand(), pal.komodo, 0, 0, 0, cell.asap, 1.0);
     },
-    impact(p, d, full) { const ik = ikOf(p), dd = Math.sqrt(dist2(p)); hit(p, d, cell.retak, 0.3 * ik, pal.ijen, 2.2, 0.55, P.bloom); if (full) ricochet(p, d, cell.belerang, 2, px6(0.07, dd), px6(0.1, dd), pal.belerang, P.flip, 0.6, 1.4, 1); },
+    impact(p, d, full) { const dd = capM5(p, d, cell.retak, pal.ijen); if (full) ricochet(p, d, cell.belerang, 2, px10(0.07, dd), px10(0.1, dd), pal.belerang, P.flip, 0.6, 1.4, 1); },
     cue(L, R, ev, k) { // keluar: asap pucat; masuk: 3 lidah biru dari lubang magasin bergiliran; kokang: 2 kristal + lidah kecil
       const s = vmL(L) ? 1 : 1.4;
       if (ev === 'out') pop(L, R.mag, cell.asap, 0.07 * s, pal.komodo, 0, 0.8, P.smoke, 0.05, VZ.set(0, 0.08, 0));
@@ -1085,11 +1084,11 @@ function make({ scene, camera }) {
       stamp(p, 0.06, cell.cincin, 3.0, pal.ijen, 1.6, 0.9, P.ring, 0.15);
       const NL = qn(tier >= 1 ? 8 : 6, 4);
       for (let i = 0; i < NL; i++) { const a = a0 + (i + 0.5) / NL * TAU, r = 0.5; lick(F.cx + Math.cos(a) * r, F.cz + Math.sin(a) * r, 1.2 + 0.9 * ((i * 0.618) % 1), 1.5, 0.05 + 0.03 * i); }
-      for (let i = 0; i < 3; i++) { const a = a0 + i / 3 * TAU + 0.5; W.emit(F.cx + Math.cos(a) * 0.35, p.y, F.cz + Math.sin(a) * 0.35, 0, 0, 0, Math.cos(a) * 0.35, 1, Math.sin(a) * 0.35, 0, px6(0.5 + 0.2 * i, dd), 1, P.grow, W.rand(), pal.belerang, 1.2, 0, 0, cell.belerang, 1.7, 0.08 + 0.05 * i); }
+      for (let i = 0; i < 3; i++) { const a = a0 + i / 3 * TAU + 0.5; W.emit(F.cx + Math.cos(a) * 0.35, p.y, F.cz + Math.sin(a) * 0.35, 0, 0, 0, Math.cos(a) * 0.35, 1, Math.sin(a) * 0.35, 0, px10(0.5 + 0.2 * i, dd), 1, P.grow, W.rand(), pal.belerang, 1.2, 0, 0, cell.belerang, 1.7, 0.08 + 0.05 * i); }
       // api merambat di tanah: tiga garis retakan memancar dari korban, lidah muncul makin jauh bergiliran
-      const crawl = (d0, n) => { for (let j = 0; j < 3; j++) { const a = a0 + j / 3 * TAU + 1.0; for (let i = 0; i < n; i++) { const r = 0.9 + 0.6 * i; lick(p.x + Math.cos(a) * r, p.z + Math.sin(a) * r, px6(0.5, dd), 0.7, d0 + 0.2 * i); } } };
+      const crawl = (d0, n) => { for (let j = 0; j < 3; j++) { const a = a0 + j / 3 * TAU + 1.0; for (let i = 0; i < n; i++) { const r = 0.9 + 0.6 * i; lick(p.x + Math.cos(a) * r, p.z + Math.sin(a) * r, px10(0.5, dd), 0.7, d0 + 0.2 * i); } } };
       crawl(0.2, 2); if (tier >= 1) crawl(0.55, 1);
-      burst(p, 0.4, cell.belerang, tier >= 2 ? 6 : 8, px6(0.16, dd), px6(0.22, dd), 1.2, 2.8, 2, 4, pal.belerang, P.flip, 1.0, 1.2, p.y, 1, 0.3, 0.01);
+      burst(p, 0.4, cell.belerang, tier >= 2 ? 6 : 8, px10(0.16, dd), px10(0.22, dd), 1.2, 2.8, 2, 4, pal.belerang, P.flip, 1.0, 1.2, p.y, 1, 0.3, 0.01);
       for (let i = 0; i < 3; i++) W.emit(p.x + rr(W, -0.5, 0.5), p.y + 0.8, p.z + rr(W, -0.5, 0.5), rr(W, -0.2, 0.2), rr(W, 0.9, 1.4), rr(W, -0.2, 0.2), 0, 1, 0, W.rand() * TAU, rr(W, 0.9, 1.2), 1, P.smoke, W.rand(), pal.komodo, 0, 0, 0, cell.asap, 1.5, 0.3 + i * 0.12);
       if (tier >= 2) { lick(F.cx, F.cz, 4 * dk, 1.2, 0.3, 2.6); stamp(p, 0.06, cell.cincin, 4.4, pal.ijen, 1.5, 0.9, P.ring, 0.1, 0.35); }
     },
@@ -1108,7 +1107,7 @@ function make({ scene, camera }) {
       spray(L, R, R.muzzle, cell.piring, 1, 0.05 * s, 0.9, 1.4, pal.piring, P.flip, 0.45, 1.3, 1, 0.5);
     },
     fireWorld(p, d, n, k, floorY, sp) { wShed(p, d, 1, cell.serpih, 0.08, 0.12, pal.mendung, P.flip, 0.9, k, floorY, sp, 1.2, 1); },
-    impact(p, d, full) { const ik = ikOf(p), dd = Math.sqrt(dist2(p)); hit(p, d, cell.kilau4, 0.25 * ik, pal.piring, 2.2, 0.35, P.bloom); if (full) ricochet(p, d, cell.serpih, 3, px6(0.06, dd), px6(0.1, dd), pal.mendung, P.flip, 0.6, 1.3, 1); },
+    impact(p, d, full) { const dd = capM5(p, d, cell.kilau4, pal.piring); if (full) ricochet(p, d, cell.serpih, 3, px10(0.06, dd), px10(0.1, dd), pal.mendung, P.flip, 0.6, 1.3, 1); },
     cue(L, R, ev, k) { // keluar: dua piring kecil jatuh berputar; masuk: cincin emas + kilau; kokang: piring berputar di port
       const s = vmL(L) ? 1 : 1.4;
       if (ev === 'out') gunShed(L, R.mag, cell.piring, Math.max(1, cnt(L, 2 * k)), 0.045 * s, 0, -0.2, 0, 0.1, P.flip, 0.6, 1.3, 0, pal.piring, 1, 0.05);
@@ -1139,10 +1138,10 @@ function make({ scene, camera }) {
       W.emit(F.cx, ys, F.cz, 0, 0, 0, 0, 1, 0, 0, 2.4 * dk, 1, P.bloomC, W.rand(), pal.piring, 1.3, 0, 0, cell.piring, 0.95, 0.25);
       VZ.set(F.cx, p.y, F.cz); wpop(VZ, 1.35 * dk, cell.cincin, 6, pal.emas, 1.8, 0.7, P.ring, 0.95);
       if (far) return;
-      const orbit = (n, dir, y0, ph) => { for (let i = 0; i < n; i++) W.emit(F.cx, p.y + y0 + 0.12 * (i % 3), F.cz, 0.35, dir * 6.5, 0, 0, 1, 0, ph + i / n * TAU, px6(0.5, dd), 1, P.helix, W.rand(), pal.piring, 1.4, 0, 1.1, cell.piring, 0.9, 0.02 * i); };
+      const orbit = (n, dir, y0, ph) => { for (let i = 0; i < n; i++) W.emit(F.cx, p.y + y0 + 0.12 * (i % 3), F.cz, 0.35, dir * 6.5, 0, 0, 1, 0, ph + i / n * TAU, px10(0.5, dd), 1, P.helix, W.rand(), pal.piring, 1.4, 0, 1.1, cell.piring, 0.9, 0.02 * i); };
       if (tier >= 1) { orbit(qn(5, 3), 1, 1.2, 0); orbit(qn(5, 3), -1, 1.5, 0.3); } else orbit(qn(6, 4), 1, 1.2, 0);
-      burst(VZ.set(F.cx, p.y, F.cz), 1.35 * dk, cell.serpih, qn(18, 9), px6(0.14, dd), px6(0.26, dd), 1.4, 3.6, 2, 5, pal.mendung, P.flip, 1.0, 1.3, p.y, 1, 0.95, 0.004);
-      for (let i = 0; i < 3; i++) wpop(VZ, 1.35 * dk + 0.4 * (i - 1), cell.kilau4, px6(0.4, dd), pal.piring, 2.4, 0.45, P.glint, 0.97 + 0.05 * i);
+      burst(VZ.set(F.cx, p.y, F.cz), 1.35 * dk, cell.serpih, qn(18, 9), px10(0.14, dd), px10(0.26, dd), 1.4, 3.6, 2, 5, pal.mendung, P.flip, 1.0, 1.3, p.y, 1, 0.95, 0.004);
+      for (let i = 0; i < 3; i++) wpop(VZ, 1.35 * dk + 0.4 * (i - 1), cell.kilau4, px10(0.4, dd), pal.piring, 2.4, 0.45, P.glint, 0.97 + 0.05 * i);
       if (tier >= 2) stamp(p, 0.07, cell.cincin, 4.4, pal.emas, 1.5, 0.9, P.ring, 0.1, 0.95);
     },
   };
@@ -1175,14 +1174,14 @@ function make({ scene, camera }) {
       spray(L, R, R.muzzle, cell.serutan, 1, 0.04 * k, 0.8, 1.3, pal.jepara, P.flip, 0.5, 1.2, 1, 0.3, 0.6);
     },
     // kill di senjata: 3/5/5 daun ukir 8–11 cm tumbuh berurutan pegangan → moncong, tiap daun melepas 1 serutan; ≥ 3: cincin lilin di
-    // moncong; ≥ 5: gebyok 12 cm berdiri di atas receiver. ADS: 2 serutan ke samping moncong
+    // moncong; ≥ 5: gebyok 5,6 cm selama 0,9 dtk berdiri di atas receiver (12 cm / 1,5 dtk menutup tengah layar). ADS: 2 serutan ke samping moncong
     killGun(L, R, tier) {
       if (R.ads > 0.5) { spray(L, R, R.muzzle, cell.serutan, 2, 0.035, 1.0, 1.6, pal.jepara, P.flip, 0.45, 1.2, 1); return; }
       const k = R.show ? 1.35 : 1, N = qn([3, 5, 5][tier], 3);
       gunRun(L, R, cell.ukir, N, (0.08 + 0.015 * tier) * k, pal.jepara, P.grow, 0.95, 0.07, 1.3, 0.5, 0, 0, 0.01);
       gunShed(L, R.top, cell.serutan, N, 0.03 * k, 0, 0.3, 0, 0.25, P.flip, 0.6, 1.2, 0.15, pal.jepara, 1, 0.07);
       if (tier >= 1) pop(L, R.muzzle, cell.cincin, 0.08 * k, pal.lilin, 1.8, 0.5, P.ring, 0.1);
-      if (tier >= 2) { const p = v3.copy(R.top).addScaledVector(R.a, 0.02); L.emit(p.x, p.y, p.z, R.b.x, R.b.y, R.b.z, R.a.x, R.a.y, R.a.z, 0, R.show ? 0.16 : 0.12, 1, P.hero, L.rand(), pal.jepara, 1.4, 1, 0, cell.gebyok, 1.5, 0.15); }
+      if (tier >= 2) { const p = v3.copy(R.top).addScaledVector(R.a, 0.02); L.emit(p.x, p.y, p.z, R.b.x, R.b.y, R.b.z, R.a.x, R.a.y, R.a.z, 0, R.show ? 0.076 : 0.056, 1, P.hero, L.rand(), pal.jepara, 1.4, 1, 0, cell.gebyok, 0.9, 0.15); }
     },
     // "Gebyok Mekar" (2,0 dtk): cincin lilin r 0,3 → 1,6 m; t 0,08 gebyok 3,0 m × dk tumbuh 0,5 m di belakang korban (hero; korban di
     // lubang pintu); t 0,35 lima daun ukir 1,0–1,4 m × dk tumbuh dari kaki & mahkota gerbang condong keluar (sedikit & lebar: bukan
@@ -1264,13 +1263,14 @@ function make({ scene, camera }) {
   // ===== Layang-layang (epik, M5, rancangan 2026-12-01 §4.4): layangan tiga warna (layang, sel halaman 2, KEPALA DI ATAS) berekor pita
   // (ekor), kilas & ekor berpalet pita. Finisher "Naik Layangan" = layangan induk naik dari belakang korban + layangan kecil mengipas.
   // Hanya palet layang + pita (§1.4). Kartu kecil px10; layangan induk dk = max(1, d/34).
-  // kite(): layangan + ekor = dua kartu P.helix (potong) dengan laju naik, hanyut, fase & aux SAMA dan laju sudut 0 (sumbu kartu = sumbu n
-  // sepanjang umur; dengan laju sudut ≠ 0 kartu miring dan ekor lepas). Ekor lahir di sumbu yang sama, sambungannya (v 0,94) tepat di takik
-  // layangan (v 0,2) → tetap menempel (rumus mode 7 shapefx.js; ±0,15 dtk pertama selama kartu tumbuh). Hanyut = laju radius ke arah an
+  // kite(): SATU kartu P.helix (potong) — ekor pita sudah dipanggang ke sel `layang` (layangan = 60 % atas sel, fxshapes.js), jadi
+  // ekor tidak bisa lepas. size = tinggi layangan (kartu = size / 0,6); `tail` hanya menandai "berekor" (panjang ekor tetap ±0,67
+  // tinggi layangan). Di dunia (anc 0) kartu diturunkan 0,4 tinggi kartu sepanjang sumbu n supaya layangan tetap di tempat lamanya
+  // dan ekor menjuntai di bawahnya; di senjata (anc 1) dasar kartu tetap di punggung senjata (ekor keluar lebih dulu).
+  // Hanyut = laju radius ke arah an. Laju sudut masih 0 (ayun belum dicoba lagi).
   function kite(L, x, y, z, nx, ny, nz, up, dr, an, size, tail, gain, life, dl, anc = 0) {
-    L.emit(x, y, z, up, 0, dr, nx, ny, nz, an, size, 1, P.helix, L.rand(), pal.layang, gain, anc, 0, cell.layang, life, dl);
-    if (!tail) return; const o = tail * 0.94 - size * 0.2;
-    L.emit(x - nx * o, y - ny * o, z - nz * o, up, 0, dr, nx, ny, nz, an, tail, 0.25, P.helix, L.rand(), pal.pita, gain, anc, 0, cell.ekor, life, dl);
+    const hc = size / 0.6, o = anc ? 0 : 0.4 * hc;
+    L.emit(x - nx * o, y - ny * o, z - nz * o, up, 0, dr, nx, ny, nz, an, hc, 1, P.helix, L.rand(), pal.layang, gain, anc, 0, cell.layang, life, dl);
   }
   function gunKites(L, R, N, size, tail, up, life, step) { // N layangan naik dari punggung senjata, condong selang-seling kiri-kanan
     for (let i = 0; i < N; i++) { VZ.lerpVectors(R.top, R.muzzle, 0.1 + 0.7 * (N > 1 ? i / (N - 1) : 0.5)); const lean = (i & 1 ? 0.3 : -0.3); v2.copy(R.a).addScaledVector(R.b, lean).normalize();
