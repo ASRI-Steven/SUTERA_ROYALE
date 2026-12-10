@@ -85,6 +85,8 @@ export const CHAR_SKINS = [
     { shirt: '#eef0f2', sleeve: '#eef0f2', pants: '#14161a', glove: '#c68c66', cuff: '#d9c24a', inner: '#5c8f2f', gear: '#e0c878', pack: '#d9c24a' }, { costume: true, spring: true }),
   C('char_ranger', 'Ranger Komodo', 'langka', 'satwa', 'Topi lapangan hijau toska bertepi datar, kemeja khaki bersetangan leher hijau, celana pendek, gaiter, pelindung bersisik manik, botol minum, dan tongkat cagak kayu di punggung.', 0,
     { shirt: '#b8964e', sleeve: '#b8964e', pants: '#48858c', glove: '#c68c66', cuff: '#8f9470', inner: '#1f4a3a', gear: '#c0a070', pack: '#b08a55' }, { costume: true }),
+  C('char_layang', 'Pelayang', 'epik', 'panggung', 'Bandana merah bermotif dan goggle di dahi, jaket panel biru berjahit putih dengan baji merah, celana pendek merah di atas legging gelap, gulungan benang, dan layangan belah ketupat berekor tiga pita di punggung.', 0,
+    { shirt: '#1f5fd0', sleeve: '#1f5fd0', pants: '#1a2030', glove: '#c68c66', cuff: '#e8372c', inner: '#ffc83a', gear: '#ffc83a', pack: '#e8372c' }, { costume: true, spring: true }),
 ];
 
 // ---------- Senjata ----------
