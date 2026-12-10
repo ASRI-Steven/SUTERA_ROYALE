@@ -2755,7 +2755,7 @@ Rancangan dan laporan ada di `.wt/_plans/2026-12-0{4,8,9}/` (mesin Steven, di lu
   - Ranger: cabang Y tongkat tidak terbaca pada skala kecil, segitiga setangan "seperti panah", pita setangan f1 bergerigi.
   - Kain di paha/lutut sedikit lebih menembus sejak IK kaki (§73 butir 4.3).
 - **Masih jalan di mesin Steven**:
-  - G2 Layang (revisi; dicek serasi dengan badan gun_layang baru §76), lalu Piring dan Gebyok.
+  - G2 Layang (revisi; dicek serasi dengan badan gun_layang baru §76), lalu Piring dan Gebyok. **Layang masuk main 10 Des sore: §77.**
   - Kerah leher Samudra (§58) dikerjakan sesudah G2.
   - Selama itu jangan sentuh akhir `CHAR_SKINS`, `tools/blender/`, dan `web/game/assets/costumes/`.
 
@@ -2847,3 +2847,33 @@ tampilan ketiga butir ini keputusan Steven** — yang di bawah hanya apa yang di
 
 - **Gabung dengan `uji` mesin Steven**: selain catatan §75, `skins.js` kini berubah di sembilan baris skin lite (`v: 2`) dan
   komentar di atas `G`; tetap tidak menyentuh akhir `CHAR_SKINS`.
+
+## 77. Kostum bundel G2 lanjutan (10 Des 2026, eksekutor Opus di `wip/kostum-bundel`, integrator di mesin Steven) — `char_layang`; digabung ke main (merge `f46445c`), cap `?v=202612101502`
+
+Alur dan gerbang sama dengan §74. Mulai 10 Des tidak ada lagi branch `uji`: kostum yang lulus langsung digabung ke main lokal
+mesin Steven.
+
+1. **`char_layang` Pelayang** (epik, panggung, pegas; `243a627`):
+   - Bandana merah bermotif + goggle berbingkai krem di dahi, jaket panel biru berjahit putih dengan baji merah, celana pendek merah
+     di atas legging gelap, gulungan benang kayu di pinggul kiri-belakang.
+   - Layangan belah ketupat 0,48 × 0,60 m di punggung, di bawah kepala: layar menggembung 1,5 cm, busur bambu di muka luar, panel
+     merah tua/kuning/biru, tiga ekor pita berpegas.
+   - LOD0 13.610–13.990, GLB 505–519 KB, 4 varian 3,00 MB; muat 159/15 ms. `costumes/` 46,57 MB (plafon 55).
+   - Set Layangan = gun_layang 1.800 + char_layang 1.800 = 3.600 (`bundles()` 12 → 13); serasi dengan badan gun_layang baru §76.
+- **Pustaka** (parameter baru, bawaan = perilaku lama): tekstur `blok`, `layang`, `bandana(motif2)`, `benang`; bagian `bandana`,
+  `layangan(penyangga, gembung, tegak_bawah)`, `ekor_pita`, `gulungan_benang`; `goggle(tali, hidung, bingkai)`,
+  `manset_tangan(tangan)`, `legging`. Regresi `char_batik`, `char_garuda`, `char_maung`, `char_gurun` m1 identik byte.
+- **Gerbang**:
+  - Semua baris §4 lulus: tembus lobi 0,53, maks 0,88; kapsul 3,74/1,44; kapsul paha rig IK 0/0; kamera 39/37 px; kedip 0.
+  - Uji beda 14 kostum: 0 GAGAL.
+  - Baca buta: "pemuda … membawa layang-layang raksasa di punggung, seperti maskot festival layang-layang". Kata gagal "papan" muncul
+    hanya sebagai perumpamaan untuk layangan yang sudah dikenali, jadi diterima integrator dengan penyimpangan. Putaran pertama
+    (layangan 0,60 × 0,78 m menutupi kepala dari belakang, terbaca "papan/sayap") direvisi satu kali.
+- **Kekurangan**:
+  - Layangan kaku ke dada dan ikut berputar −28,6° saat bersenjata. Dari kamera laga ia tampak sebagai bidang miring di kiri punggung,
+    dan ujung bawah yang biru menyatu dengan jaket.
+  - Sisi dalam layangan kelabu datar bila dilihat dari depan atau ¾.
+  - E7 gelondong hanya lulus bila diukur di pusat.
+  - Hijau dekat m1 kadang muncul 1 px (2 dari 5 ulangan).
+- **Uji integrator di main**: asap 0 galat; beli/pakai Layang ↔ Ranger ↔ Maung, konsol 0.
+- **Masih jalan di mesin Steven**: G2 Piring lalu Gebyok (akan ditambahkan ke bagian ini); butir 5b (§73).
