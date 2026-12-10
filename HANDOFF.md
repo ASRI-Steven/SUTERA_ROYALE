@@ -2603,7 +2603,7 @@ keputusan Steven; bila Steven menilai lain saat mencoba, butir itu dibuka lagi. 
 - **`sql/004_EXPORT_jenis_keluhan_read_only.sql`**: tidak dijalankan sekarang; kategori cadangan tetap dipakai.
 - **Sudah dikerjakan di mesin Steven, jangan diulang**: dorong perabot + ganjal pintu (rancangan `2026-12-03/dorong-perabot.md`,
   semua bawaan; langkah 0 §67 dipakai), anggaran `bots.draw` A + C (Ronda 0,43 → ±0,29 ms; B dimatikan), Senjata C7b.
-  Ketiganya di branch lokal `uji` mesin Steven, menunggu Steven mencoba; digabung ke main dengan catatan HANDOFF sendiri.
+  Ketiganya di branch lokal `uji` mesin Steven, menunggu Steven mencoba; digabung ke main dengan catatan HANDOFF sendiri. **10 Des: sudah di main, lihat §73.**
 - **Kostum (mesin Steven)**: kostum bundel G1b (Maung, Angklung; 8 Des pagi) GAGAL, tidak di-commit (patch di
   `.wt/_stage/kb-revisi/patch/`). Keputusan integrator atas (a)–(i) laporan G1b + arahan seni ada di
   `.wt/_plans/2026-12-08/kostum-bundel-g1c.md`:
@@ -2617,7 +2617,7 @@ keputusan Steven; bila Steven menilai lain saat mencoba, butir itu dibuka lagi. 
     - Maung: loreng tidak seragam, kain pinggul A-line berwiru, iket berlipat, hulu golok terang;
     - Angklung: rambut matte bervolume, angklung lebih besar/terang, sarung kotak, ketiak.
   Hasil (8 Des sore): G1 LULUS. Maung `bb068b8` (G1c) dan Angklung `99ce2d7` (G1c-2) sudah digabung ke `uji`
-  (cap 202612081721). Paragraf HANDOFF kostum ada di `.wt/_plans/2026-12-08/laporan-kostum-bundel-g1c.md` (→ §74).
+  (cap 202612081721). Paragraf HANDOFF kostum ada di `.wt/_plans/2026-12-08/laporan-kostum-bundel-g1c.md` (→ §74). **10 Des: Maung, Angklung, Ranger sudah di main, lihat §74.**
   G2 (Ranger, Layang, Piring, Gebyok) dimulai 9 Des: arahan `.wt/_plans/2026-12-09/kostum-bundel-g2.md` (pelajaran G1 jadi
   aturan), eksekutor Opus di `wip/kostum-bundel`, berhenti per kostum; tiap kostum yang lulus digabung ke `uji`. Kerah leher
   kostum Samudra (§58) masuk antrean kostum ini (sesudah G2).
@@ -2642,6 +2642,122 @@ keputusan Steven; bila Steven menilai lain saat mencoba, butir itu dibuka lagi. 
   13. Setelah tiga alur mesin Steven masuk main: Ronda Malam jadi senja memakai kendali langit cuaca §60 (Hemat boleh tetap
       siang bila langit tidak bisa diatur).
 - **Catatan**: `/api/complaints` dan `/api/stream` masih tanpa otentikasi (§57); wajib ditutup sebelum BFF dipasang di server.
+
+## 73. Kerja mesin Steven 3–10 Des: dorong perabot Ronda, Senjata C7b, anggaran `bots.draw` Ronda, masukan Steven 9 Des butir 1–5 (integrator + eksekutor Opus, mesin Steven) — digabung ke main 10 Des (merge `a6433d8`), cap `?v=202612101101`
+
+Tiap alur dikerjakan eksekutor Opus di cabang `wip/*` (worktree `.wt/`, di luar git) lalu digabung integrator ke branch lokal
+`uji`, tempat Steven mencobanya di 8765. 10 Des seluruh `uji` masuk main dalam satu merge `a6433d8`. Isinya identik byte dengan
+`uji` `2b36224`, yang lulus asap (0 galat). Branch `uji` sudah dihapus; mesin Steven kini menguji main. Kostum: §74.
+Batal semua: `git revert -m 1 a6433d8`; per butir: revert commit di bawah (cap `royale.html` pasti bentrok, ambil yang terbaru).
+
+1. **Ronda: dorong perabot + ganjal pintu** (`acd7ca0`…`ae4d1d5`; rancangan `docs/rancangan/2026-12-03/dorong-perabot.md`, semua
+   bawaan; `modes/ronda.js`, `modes/sfx.js`, `map/collide.js`, `map/interiors.js`, `nav.js`, `main.js`):
+   - Tahan F 0,4 dtk di perabot (lemari, rak, kulkas, sofa, meja makan, meja kerja) → W dorong / S tarik 0,6–0,9 m/dtk, lepas F
+     = letakkan. Kalau didorong ke ambang pintu luar yang tertutup atau jebol, perabot otomatis jadi ganjal (`f.w ≥ D.w − 0,8`;
+     kulkas ditolak). Urutan lapis: palang → daun → ganjal.
+   - Terjangkit mendobrak ganjal dan rintangan geser yang ditempelinya ≥ 1,2 dtk. HP 0 → perabot terdorong 0,9 m (reyot) atau
+     hancur. Perabot pulih tiap gelombang bersih. Suara baru: seret, tok, roboh.
+   - Kait baru: `col.moveFurn/furnSolid` + `f.pi/f.h0`; `nav.forget`; `interiors.refresh(i, done)` + `f.off` + `addFurn` (biji
+     dari `f.p0`); `env.interiors/furniture`. BR tidak memanggil satu pun.
+   - Uji (headless, waktu virtual): P0–P11 lulus, P12 sebagian; laga penuh 10/10; memegang 0,14 ms; median laga sama dengan dasar.
+     Contoh di game: rumah #783 tepat di selatan Pos Ronda (Sutera Palma); lemari kamar tidur bisa didorong ke pintu utara.
+2. **Senjata C7b** (`801d6ec` cherry-pick C7 + `3233e37`, hanya `weapons.js`): bahan gelap view-model diisi hanya di tempat teduh.
+   - Gerbang: `uVmSh = 1 − smoothstep(keyK; 0,2; 0,9)`, transisi ±0,5 dtk, hanya selama adegan VM pemain digambar. Topeng = kanal
+     maksimum albedo 0,04–0,14. Skin (`SF_GUN`) dan kaca tidak diisi.
+   - Hasil: teduh terendah 0,0379 (C7 0,0258); di matahari tidak berubah (98 potret, 0/255); kayu/merah 0 % keluar merah.
+   - Kekurangan: skin gelap tetap siluet di teduh; sarung tangan gelap ikut terangkat; Baja Standar di teduh kini lebih terang
+     daripada di matahari.
+3. **Anggaran `bots.draw` Ronda** (`bots.js`, `map/rig.js`, `modes/ronda.js`):
+   - A `e7257e1`: kait `Rig.post` sebelum satu `updateWorld`.
+   - C `ebb09d8`: bot di luar layar < 30 m dipose tiap 3 frame (Ronda saja).
+   - B `16be375` (pita 25–60 m tiap 2 frame) dimatikan lagi di `36a59ed`.
+   - Hasil: Ronda 48 `drawRata` 0,442 → ±0,29–0,32 ms (batas 0,35). BR identik (0 beda keputusan pose, 3 × 7.200 frame).
+     Regresi Ronda, BR, Gardu: 0 pesan.
+4. **Masukan Steven 9 Des** (`wip/masukan-9des`):
+   1. **Tembus gedung saat terjun** (`7a5580d`; `player.js`, `bots.js`, `map/collide.js`):
+      - Gerak datar di udara (pemain, "Ikut rekan", bot, rekan formasi) kini lewat `col.step`, jadi tertahan dan meluncur di
+        sepanjang dinding.
+      - Batas 40 m untuk masuk lewat atap dihapus. Bot melayang di atas atap menuju titik mendarat di luar tapak gedung, tidak di
+        bawah kanopi.
+      - Biaya 100 bot: +0,02–0,12 ms/frame.
+   2. **Peluru dan heal lebih banyak** (`600c69b` + `4dc1424`; `loot.js`):
+      - Bobot `TABLE` tetap seperti semula.
+      - Tiap senjata ditemani 2 pak peluru sejenis di titik lapang 0,6–2,2 m (`spotNear`, tidak menembus sekat).
+      - 80 % gedung berbarang mendapat +1 heal (`bonusHeal`); gedung besar 1 per 4 barang.
+      - Hasil: peluru +74 %, heal per 1.000 m² rumah ×2,9, senjata berpeluru dalam 8 m 100 %, waktu muat +1,6 %.
+   3. **Kaki bot masuk tanah** (`6b112b8`; `map/rigair.js`, `map/rig.js`):
+      - Kaki dilipat dengan IK dua tulang (`legIK`) sesudah pose FK: jongkok, mendarat (`poseLand`), transisi tiarap.
+      - Telapak jongkok −14,5 → ≥ −0,8 cm; tiarap↔jongkok −41 → −1,6 cm.
+      - Akibat: kain kostum di paha/lutut sedikit lebih menembus kapsul paha (+1,5…+4 cm, 10 dari 12 kostum).
+   4. **Menonton orang pertama** (`51f598e`; `player.js`, `main.js`, `hud.js`, `bots.js`, `skins.js wearVm`):
+      - Saat menonton, V = orang pertama ⇄ ketiga, C = kamera ikut/bebas (dulu V).
+      - Kamera di mata yang ditonton dengan arah `bots.aim`; frame tembakan dipatok lewat `player.specShot`.
+      - View-model memakai senjata, isi ulang, obat, tinju, ADS, dan palet pakaian bot.
+      - Di kendaraan, di udara, tumbang, atau berenang: sementara orang ketiga.
+   5. **Magasin bot** (`a8fe8e3`; `bots.js`, `loot.js`, `player.js`):
+      - Tiap tembakan bot mengurangi magasin. Magasin 0 → isi ulang dari cadangan sejenis selama `WEAPONS[k].reload` (sama
+        dengan pemain). Cadangan habis → `swapBest`. Semua senjata kosong → perilaku tangan kosong lama.
+      - Isi ulang taktis hanya bila magasin < 30 % dan sasaran tak terlihat > 2 dtk.
+      - Ekonomi peluru bot: `ammoValue`, `takePacks`, **`loot.js BOT_AMMO = 5`** (isi pak × 5 khusus bot; keuntungan
+        tersembunyi). Tanpa itu 46–70 % bot kehabisan peluru dalam 10 menit.
+      - Uji 6 + 6 laga BR 'hard': isi ulang 3,1/bot/menit tempur; kill+tumbang/menit +1 %; bot kering ≤ 10 menit 6,2 %
+        (sasaran < 5 % tercapai di 4 dari 6 laga).
+      - Bot yang terus menembak pemain diam: kill per 30 dtk −36 % (jeda isi ulang); tidak disetel.
+
+- **Masih jalan di mesin Steven**: butir 5b, yaitu bot kering sampai akhir laga. Bila perlu, bot akan menjarah peti korban saat
+  cadangannya < 2 magasin (`bots.js`, `loot.js`).
+- **Untuk Jason**:
+  - Butir 13 §72 (Ronda Malam jadi senja) kini bisa dikerjakan karena ketiga alur sudah di main.
+  - `ronda.js`, `web/map/*`, dan `weapons.js` bebas lagi.
+  - `bots.js` dan `loot.js` tunggu catatan butir 5b.
+- **Belum diuji**: ponsel; layar 144 Hz dpr 1; laga penuh oleh manusia; tingkat kesulitan selain 'hard' (butir 4.5).
+
+## 74. Kostum bundel G1–G2 (8–10 Des 2026, eksekutor Opus di `wip/kostum-bundel`, integrator di mesin Steven) — `char_maung`, `char_angklung`, `char_ranger` + teks lobi; digabung ke main 10 Des (merge `a6433d8`, §73)
+
+Tiap kostum = satu commit:
+- tiga skrip pustaka Blender (`tools/blender/costume_parts.py`, `costume_tex.py`, `costumes.py`);
+- folder `web/game/assets/costumes/<id>/` (4 varian m1/f1/m2/f2, LOD0/LOD1, WebP);
+- `CREDITS.md`;
+- satu baris di akhir `CHAR_SKINS` (`skins.js`).
+
+Gerbang tiap kostum:
+- semua baris tabel §4 rancangan: tembus, bolong, kapsul, regang, kamera, gerak pegas, amplop, ukuran, muat, konsol, blokir,
+  dan fungsi beli → pakai → bundel;
+- baca buta oleh sub-agen tanpa konteks, tanpa kata gagal sebagai kesan utama;
+- uji beda antar-kostum: 0 GAGAL;
+- regresi pustaka: kostum lama identik byte.
+
+Rancangan dan laporan ada di `.wt/_plans/2026-12-0{4,8,9}/` (mesin Steven, di luar git).
+
+1. **`char_maung` Pendekar Maung** (epik, satwa, pegas; `bb068b8`, G1c):
+   - Iket hitam berpita loreng, pangsi berlengan gulung, golok bersarung berhulu terang.
+   - Kain loreng tak seragam (biji tetap) terselempang di bahu kiri, plus kain pinggul A-line berwiru.
+   - `skins.js`: fitur "Pola beranimasi" kini hanya untuk skin ber-fx, jadi kostum fx 0 tidak lagi mengaku beranimasi.
+2. **`char_angklung` Mang Angklung** (epik, panggung, pegas; `99ce2d7`, G1c-2):
+   - Dudukuy anyam, kampret putih berompi hijau, rambut cokelat berhelai dengan jumbai tengkuk, pikulan tiga angklung.
+   - Komprang hitam bersarung kotak, gulungan sarung pipih dua lipatan.
+   - LOD0 15.768–15.981, GLB 619–625 KB, 4 varian 3,70 MB.
+3. **Teks lobi** (`74349b0`, `lobby.js`): teks bundel menyebut finisher hanya bila skin senjatanya ber-fx penuh; kaki tab
+   Karakter menyebut kostum.
+4. **`char_ranger` Ranger Komodo** (langka, satwa, tanpa pegas; `0df0adc`, G2c):
+   - Topi kampanye toska bertepi datar berpita cokelat, kemeja khaki bersetangan hijau, celana pendek, gaiter.
+   - Pelindung bersisik manik, botol kanvas, tongkat cagak kayu bercabang Y di punggung kiri.
+   - LOD0 15.016–15.337, GLB 579–589 KB, 4 varian 3,42 MB; muat 125/13 ms.
+   - Set Komodo = gun_komodo 800 + char_ranger 800 = 1.600 (`bundles()` 11 → 12).
+
+- **Pustaka**: parameter baru dengan bawaan = perilaku lama, antara lain `_kaki_tree` + `pelat_tungkai(satu_sisi)`,
+  `sarung_sampir(gulung, pinggang, atas)`, tekstur `rambut(gelap)`, dan `topi_dalam`. Regresi `char_batik`, `char_garuda`,
+  `char_maung` m1 identik byte; untuk Ranger juga `char_gurun`.
+- **Ukuran**: `costumes/` 43,57 MB (plafon kumulatif 55 MB).
+- **Kekurangan**:
+  - Angklung: pelat anyam di sela tabung terbaca "lubang bersudut", sarung juga terbaca "kilt/tartan", lengan kampret "sosis",
+    dan baji ketiak kiri saat bidik −70°.
+  - Ranger: cabang Y tongkat tidak terbaca pada skala kecil, segitiga setangan "seperti panah", pita setangan f1 bergerigi.
+  - Kain di paha/lutut sedikit lebih menembus sejak IK kaki (§73 butir 4.3).
+- **Masih jalan di mesin Steven**:
+  - G2 Layang (revisi; dicek serasi dengan badan gun_layang baru §76), lalu Piring dan Gebyok.
+  - Kerah leher Samudra (§58) dikerjakan sesudah G2.
+  - Selama itu jangan sentuh akhir `CHAR_SKINS`, `tools/blender/`, dan `web/game/assets/costumes/`.
 
 ## 75. Antrean §72 butir 1–9 (9 Des 2026, ±12:50, Jason + Claude, mesin Jason) — cap `?v=202612091250`; nomor §73–§74 dibiarkan untuk catatan mesin Steven (§72)
 
