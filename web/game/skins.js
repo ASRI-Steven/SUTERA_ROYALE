@@ -83,6 +83,8 @@ export const CHAR_SKINS = [
     { shirt: '#15161a', sleeve: '#15161a', pants: '#3a2012', glove: '#c68c66', cuff: '#dd5f14', inner: '#e3b23a', gear: '#3a2416', pack: '#dd5f14' }, { costume: true, spring: true }),
   C('char_angklung', 'Mang Angklung', 'epik', 'panggung', 'Dudukuy cetok anyam, kampret putih tanpa kerah berompi hijau, komprang hitam bersarung kotak hijau tua bergaris kuning, dan pikulan tiga angklung bambu yang berayun di punggung.', 0,
     { shirt: '#eef0f2', sleeve: '#eef0f2', pants: '#14161a', glove: '#c68c66', cuff: '#d9c24a', inner: '#5c8f2f', gear: '#e0c878', pack: '#d9c24a' }, { costume: true, spring: true }),
+  C('char_ranger', 'Ranger Komodo', 'langka', 'satwa', 'Topi lapangan hijau toska bertepi datar, kemeja khaki bersetangan leher hijau, celana pendek, gaiter, pelindung bersisik manik, botol minum, dan tongkat cagak kayu di punggung.', 0,
+    { shirt: '#b8964e', sleeve: '#b8964e', pants: '#48858c', glove: '#c68c66', cuff: '#8f9470', inner: '#1f4a3a', gear: '#c0a070', pack: '#b08a55' }, { costume: true }),
 ];
 
 // ---------- Senjata ----------
