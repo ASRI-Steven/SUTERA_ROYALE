@@ -116,9 +116,11 @@ def _out(ctx, alb, rough, metal=0.0, h=None, use_src_normal=True):
 
 
 # ---------- kain polos ----------
-def cloth(ctx, col='#333333', col2=None, rough=0.9, k=0.6, grain=0.08, weave=0.0, seed=0, manset=None, siku=0):
+def cloth(ctx, col='#333333', col2=None, rough=0.9, k=0.6, grain=0.08, weave=0.0, seed=0, manset=None, siku=0, kuk=None):
     """kain polos. manset = lebar (m) manset di ujung lengan baju; siku = jumlah lipatan di lekuk siku (revisi G1c A7, kampret Angklung:
-    lengan tidak "sosis"): garis bayang + undak di normal, dari bobot lengan (ctx['arm']) dan tinggi pose diam, tanpa geometri"""
+    lengan tidak "sosis"): garis bayang + undak di normal, dari bobot lengan (ctx['arm']) dan tinggi pose diam, tanpa geometri.
+    kuk = (y, kali) (kostum bundel G2 Ranger, kemeja lapangan): bahu belakang (punggung di atas y, bukan lengan) dikali `kali` + garis jahit
+    melintang di y (punggung baju tidak polos datar); None = perilaku lama"""
     P = ctx['P']
     c = lin(col)
     f = fbm(P, 9.0, 3, seed)
@@ -155,6 +157,15 @@ def cloth(ctx, col='#333333', col2=None, rough=0.9, k=0.6, grain=0.08, weave=0.0
                     gl = np.maximum(gl, ln * 0.32)
                     h = h - 0.0005 * ln
         alb = alb * (1 - gl)[:, None]
+    if kuk is not None:
+        h = np.zeros(len(P)) if h is None else h
+        bk = (ctx['N'][:, 2] < -0.05) & (ctx['arm'] < 0.3)
+        up = bk & (P[:, 1] > kuk[0])
+        alb = alb * np.where(up, kuk[1], 1.0)[:, None]
+        sm = bk * sstep(0.0026, 0.0008, np.abs(P[:, 1] - kuk[0]))
+        st = bk * sstep(0.0012, 0.0004, np.abs(P[:, 1] - kuk[0] + 0.005)) * (np.sin(P[:, 0] * 2 * math.pi / 0.006) > 0.2)
+        alb = alb * (1 - 0.35 * sm - 0.15 * st)[:, None]
+        h = h - 0.0005 * sm + 0.0002 * up
     return _out(ctx, alb, rough + 0.06 * (f - 0.5), 0.0, h)
 
 
@@ -836,8 +847,73 @@ def rambut(ctx, col='#17120f', kilap='#6a5a4c', coords=None, rough=0.5, seed=0, 
     return _out(ctx, alb, rough - 0.12 * band + 0.08 * (hl - 0.5), 0.0, 0.00025 * hl + 0.0002 * hl2, use_src_normal=False)
 
 
+# ---------- Kostum bundel G2 (arahan 2026-12-09): Ranger Komodo ----------
+def sisik(ctx, col='#8f9470', col2='#767c58', kuning='#b9aa5c', celah='#4a4b38', tepi='#4a3020', manik=0.012, kuning_p=0.10, tepi_w=0.010,
+          acak=0.8, rough=0.6, coords=None, seed=0):
+    """sisik manik komodo (Ranger, buatan; selaras skin senjata 'Sisik Komodo'): manik bulat berselang baris (sarang lebah) ±`manik` m, pusat
+    bergeser ±acak/2 jarak dan jari-jari ±20 % berbiji tetap (aturan G2 1.1: tidak seragam), abu-zaitun dua nada + ±kuning_p manik kuning pudar,
+    celah gelap di antara manik (kubah timbul di normal, manik lebih licin), tepi kulit selebar `tepi_w` m di tepi bagian (q 0/1). Koordinat
+    bawaan uv bagian buatan (u keliling, v sepanjang; meter)."""
+    P = ctx['P']; n = len(P)
+    u, v = coords(ctx) if coords else (ctx['uv'][:, 0], ctx['uv'][:, 1])
+    dy = manik * 0.866
+    bd = np.full(n, 9.0); bc = np.zeros(n, dtype=np.int64); br = np.zeros(n, dtype=np.int64); r0 = np.floor(v / dy).astype(np.int64)
+    for dr in (-1, 0, 1):
+        row = r0 + dr; off = 0.5 * (row % 2)
+        c0 = np.floor(u / manik - off).astype(np.int64)
+        for dc in (-1, 0, 1):
+            cc = c0 + dc
+            hx, hy, hs = _hash(cc, row, 1, seed) - 0.5, _hash(cc, row, 2, seed) - 0.5, _hash(cc, row, 3, seed)
+            cx = (cc + off + 0.5 + acak * 0.5 * hx) * manik; cy = (row + 0.5 + acak * 0.5 * hy) * dy
+            d = np.hypot(u - cx, v - cy) / (0.5 * manik * (0.8 + 0.4 * hs))
+            m = d < bd; bd[m] = d[m]; bc[m] = cc[m]; br[m] = row[m]
+    bead = sstep(1.0, 0.86, bd); dome = np.sqrt(np.clip(1 - bd * bd, 0, 1))
+    ht = _hash(bc, br, 5, seed + 3)   # nada per manik dari (kolom, baris) 2D: hash indeks linear berpola diagonal (lajur kuning = 'rajutan')
+    base = np.where((ht < kuning_p)[:, None], lin(kuning)[None], np.where((ht < kuning_p + 0.36)[:, None], lin(col2)[None], lin(col)[None]))
+    f = fbm(P, 40.0, 2, seed)
+    alb = mix(np.tile(lin(celah), (n, 1)), base * (0.80 + 0.26 * dome)[:, None] * (0.93 + 0.14 * f)[:, None], bead)
+    h = 0.0007 * dome * bead - 0.0002 * (1 - bead)
+    r = 0.92 + (rough - 0.92) * bead * dome
+    q = ctx.get('q')
+    if q is not None:
+        ev = np.minimum(q[:, 1], 1 - q[:, 1]) * max(float(np.ptp(v)), 1e-3)
+        te = sstep(tepi_w + 0.0012, tepi_w - 0.0012, ev)
+        alb = mix(alb, np.tile(lin(tepi), (n, 1)) * (0.85 + 0.25 * f)[:, None], te); h = h * (1 - te) + 0.0004 * te; r = r * (1 - te) + 0.55 * te
+    alb = alb * (0.6 + 0.4 * ctx['ao'])[:, None]
+    return _out(ctx, alb, r, 0.0, h, use_src_normal=False)
+
+
+def ranting(ctx, col='#b08a55', kulit='#6b4a2c', buku='#4a3220', kulit_p=0.28, jarak=0.085, rough=0.62, coords=None, seed=0):
+    """tongkat kayu kering (Ranger, buatan): serat memanjang terang, sisa kulit kayu (bercak memanjang lebih gelap & kasar, ±kulit_p luas)
+    dan mata kayu lonjong gelap per ruas berjarak `jarak` ±30 % berbiji tetap (aturan G2 1.1) di sudut acak — dua nada, tanpa logam/hitam.
+    G2b: sisa kulit berupa bercak/gelang ±11 cm dari derau 3D posisi (bukan lajur memanjang satu sisi — baca buta G2: lajur gelap sepanjang
+    batang = tali busur; tanpa kampuh u); mata kayu lebih rapat & besar. Koordinat bawaan uv bagian buatan (u keliling, v sepanjang; meter)."""
+    P = ctx['P']; n = len(P)
+    u, v = coords(ctx) if coords else (ctx['uv'][:, 0], ctx['uv'][:, 1])
+    fib = fbm(np.stack([u * 90.0, v * 2.0, np.zeros(n)], axis=1), 1.0, 3, seed)
+    alb = np.tile(lin(col), (n, 1)) * (0.84 + 0.3 * fib)[:, None]
+    bk = fbm(P, 9.0, 3, seed + 5)   # G2b-2: bercak kulit dari posisi 3D (tanpa kampuh u; ±11 cm → gelang kulit terlihat dari jauh)
+    th = np.quantile(bk, 1 - kulit_p) if n > 50 else 0.55
+    bark = sstep(th - 0.02, th + 0.02, bk)
+    alb = mix(alb, np.tile(lin(kulit), (n, 1)) * (0.8 + 0.35 * fbm(np.stack([u * 60.0, v * 9.0, np.zeros(n)], axis=1), 1.0, 2, seed + 9))[:, None], bark)
+    C = max(float(np.ptp(u)), 0.03)
+    sg = np.floor(v / jarak).astype(np.int64)
+    kn = np.zeros(n)
+    for ds in (-1, 0, 1):
+        s_ = sg + ds
+        vc = (s_ + 0.5 + 0.6 * (_hash(s_, 11, 0, seed) - 0.5)) * jarak
+        uc = _hash(s_, 12, 0, seed) * C
+        du = ((u - uc + 0.5 * C) % C) - 0.5 * C; dv = v - vc
+        sz = 0.8 + 0.4 * _hash(s_, 13, 0, seed)
+        d = np.hypot(du / (0.0105 * sz), dv / (0.016 * sz))
+        kn = np.maximum(kn, sstep(1.0, 0.75, d) * (0.55 + 0.45 * sstep(0.3, 0.7, d)))
+    alb = mix(alb, np.tile(lin(buku), (n, 1)), kn * 0.9)
+    alb = alb * (0.62 + 0.38 * ctx['ao'])[:, None]
+    return _out(ctx, alb, rough + 0.2 * bark + 0.1 * kn, 0.0, 0.0003 * fib - 0.0004 * kn + 0.0002 * bark, use_src_normal=False)
+
+
 MATS = dict(ijuk=ijuk, bunga=bunga, cloth=cloth, ripstop=ripstop, knit=knit, leather=leather, nylon=nylon, flat=flat, gold=gold, steel=steel,
             batik_parang=batik_parang, feather=feather, satin=satin, wood=wood, kembang8=kembang8, poleng=poleng, topeng=topeng,
             digicam=digicam, fleece=fleece, rubber=rubber, neoprene=neoprene, loreng_organik=loreng_organik, goni=goni, daun=daun, ikat=ikat,
             lurik=lurik, anyam=anyam, bambu=bambu, loreng_tumpal=loreng_tumpal, kotak_sarung=kotak_sarung, rambut=rambut,
-            kotak_garis=kotak_garis)
+            kotak_garis=kotak_garis, sisik=sisik, ranting=ranting)
