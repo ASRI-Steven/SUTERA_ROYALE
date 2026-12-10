@@ -862,6 +862,24 @@ export function createBots(ctx, n = 50) {
     loot.near(x, y, 3, (it) => { if (it.def.kind === 'ammo' && (!it.claim || it.claim === b) && Math.abs(it.z - b.pos.y) < 1.2) got.push(it); });
     for (const it of got) if (ammoValue(b, it.def.ammo, packCap(it.def.ammo)) && applyItem(b, it, { bot: true })) loot.remove(it);
   }
+  // cadangan tipis: tidak ada senjata yang cadangan pelurunya ≥ 2 magasin
+  const lowAmmo = (b) => b.weapons.some(Boolean) && b.weapons.every((w) => !w || (b.ammo[WEAPONS[w.kind].ammo] || 0) < 2 * magCap(w));
+  // peti korban terdekat (≤ 50 m, di dalam lingkaran berikutnya) yang berisi peluru sejenis senjatanya / senjata yang mau ia pakai
+  function victimCrate(b, x, y, now) {
+    const z = zone.next || zone.cur;
+    let best = null, bd = 1e9;
+    loot.near(x, y, 50, (it) => {
+      const c = it.contents;
+      if (it.def.kind !== 'crate' || !c || (it.claim && it.claim !== b) || skipped(b, it, now)) return;
+      if (it.z > 0.5 && !homeUp(it.x, it.y, it.z) && !roofLift(it.x, it.y, it.z)) return;
+      if (z && Math.hypot(it.x - z.x, it.y - z.y) > z.r * 0.92) return;
+      const takes = (k) => (WEAPONS[k].slot === 2 ? !b.weapons[2] : !b.weapons[0] || !b.weapons[1] || Math.min(TIER[b.weapons[0].kind], TIER[b.weapons[1].kind]) < TIER[k]); // aturan peti di applyItem
+      if (!b.weapons.some((w) => w && c.ammo[WEAPONS[w.kind].ammo] > 0) && !c.weapons.some(takes)) return;
+      const d = Math.hypot(it.x - x, it.y - y) + Math.abs(it.z - b.pos.y) * 1.5;
+      if (d < bd) { bd = d; best = it; }
+    });
+    return best;
+  }
   function weaponValue(b, k) { // senjata k berguna? (aturan sama dengan giveWeapon untuk bot: tier harus lebih tinggi)
     const W = WEAPONS[k];
     if (W.slot === 2) return b.weapons[2] && TIER[b.weapons[2].kind] >= TIER[k] ? 0 : b.weapons[0] || b.weapons[1] ? 1.5 : 9;
@@ -1692,6 +1710,15 @@ export function createBots(ctx, n = 50) {
     }
     const x = b.pos.x, y = -b.pos.z;
     if (b.healEnd) return; // sedang mengobati
+    // cadangan tipis: peti korban didatangi dulu (≤ 12 dtk), juga oleh anggota regu yang biasanya hanya menjarah saat
+    // pemimpin diam; diambil lewat jalur jarah peti biasa (steer → applyItem)
+    if (a.crateRun && !(a.mode === 'loot' && a.item && a.item.alive && now < a.crateRun)) { if (a.item && a.item.claim === b) a.item.claim = null; a.item = null; a.crateRun = 0; }
+    if (a.crateRun) { if (!a.nav) go(b, a.item.x, a.item.y, SKILL.sprint, a.item.z); return; }
+    if (!guard && !run && now > (a.crateAt || 0) && lowAmmo(b)) {
+      a.crateAt = now + 1.5;
+      const c = victimCrate(b, x, y, now);
+      if (c) { if (a.item && a.item.claim === b) a.item.claim = null; a.item = c; c.claim = b; a.mode = 'loot'; a.crateRun = now + 12; go(b, c.x, c.y, SKILL.sprint, c.z); return; }
+    }
     // L = pemimpin yang diikuti; null = bot ini pemimpin regunya, atau anggota yang menyelamatkan diri sendiri
     // (di luar zona, darah menipis, dan pemimpinnya juga masih di luar zona → masuk zona dengan logika pemimpin)
     let L0 = guard || now < a.soloUntil ? null : leaderOf(b); // soloUntil: pemimpin tak terkejar (lihat abandon)
