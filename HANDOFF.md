@@ -2731,3 +2731,28 @@ tampilan ketiga butir ini keputusan Steven** — yang di bawah hanya apa yang di
 
 - **Gabung dengan `uji` mesin Steven**: selain catatan §75, `skins.js` kini berubah di sembilan baris skin lite (`v: 2`) dan
   komentar di atas `G`; tetap tidak menyentuh akhir `CHAR_SKINS`.
+
+## 77. Sisa §76 + izin `curl` BMKG §72 (9 Des 2026, ±15:00, Jason + Claude, mesin Jason) — cap `?v=202612091430`
+
+1. **Dampak Cendrawasih dan Tari Piring** (`fxlib.js`): lapis potong `capM5` memakai sel tema yang punya warna gelap
+   (`cendrawasih` + palet `cendrawasih`; `piring` + palet `piring`), lapis aditif tetap `kilau4`. Di langit siang pada 15 m
+   dan 45 m keduanya sekarang terbaca (burung berwarna, piring berpita kobalt): `b12_c_lembar.jpg` (kolom: 15 sebelum,
+   15 sesudah, 45 sebelum, 45 sesudah). Menutup catatan "masih pucat" §76 butir 12. Belum dilihat: dinding gelap/malam.
+2. **Lint skin**: `skin4-lint.mjs` dijalankan lewat salinan di luar repo yang menyambung ke Chrome berjendela (alat aslinya
+   membuka Chrome headless, dilarang §60; satu percobaan pukul 14:09 sempat memanggilnya dan langsung gagal "chrome tidak
+   siap"). Hasil: 10 pelanggaran, semuanya warisan §59 (4 nama kembar, `cas`/`kn` tema lama); 0 baru, 0 galat.
+3. **BMKG nyata** (satu `curl` baca, izin §72): `GET https://api.bmkg.go.id/publik/prakiraan-cuaca?adm4=36.74.02.1001`
+   → 200, JSON 8,9 KB. `lokasi`: Pakulonan, Serpong Utara, Kota Tangerang Selatan (106,651; −6,245). `data[0].cuaca` =
+   3 hari (4 + 8 + 8 slot, tiap 3 jam, hari pertama hanya sisa hari). Slot memuat `utc_datetime`, `local_datetime`,
+   `datetime`, `weather` (int), `weather_desc`, `tp` (float), dll. — **cocok dengan `Parse`**, tidak perlu diubah.
+   - **Temuan**: kode 61 datang dengan deskripsi "Hujan Ringan"; tabel `Intensity` (dari ingatan) menganggap 61 = sedang.
+     Ditambah `IntensityDesc(kode, deskripsi, tp)`: deskripsi yang dikenal menentukan tingkat (ringan 1, sedang 2,
+     lebat/petir 3, cerah/berawan/kabut 0), selain itu jatuh ke tabel kode; aturan `tp` tetap. `Current()` memakainya.
+   - Respons disimpan sebagai `bff/internal/weather/testdata/bmkg-nyata-2026-12-09.json` + dua uji baru; `go vet` dan
+     `go test ./internal/weather/` lulus (tanpa DB, tanpa jaringan).
+   - `.env.example`: komentar kode adm4 diperbarui; `BMKG_ADM4` **tetap kosong** (keputusan §72). Yang belum diketahui:
+     arti kode 60/63/80/95/97 di data nyata (hanya 2, 3, 61 yang terlihat), dan apakah Pakulonan kelurahan yang tepat
+     untuk seluruh kawasan (Pakualam bersebelahan).
+- **Masih menunggu**: butir 13 §72 (tiga alur mesin Steven); otentikasi `/api/complaints` dan `/api/stream` (§57, perlu
+  keputusan cara otentikasinya sebelum BFF dipasang); kriteria terukur §1.3 rancangan M5 dan filmstrip finisher M4.
+
