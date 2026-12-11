@@ -2925,7 +2925,7 @@ Jason (10 Des) menyetujui pengamatan §78 dikerjakan. Potret di `.wt/_shots/2026
   salah tempat yang baru ketahuan saat halaman dimuat); periksa dengan salinan berakhiran `.mjs`.
 - **Masih menunggu**: butir 13 §72; cara otentikasi `/api/complaints` dan `/api/stream`; ponsel, 144 Hz, laga oleh manusia.
 
-## 80. Kostum bundel G2 lanjutan (10 Des 2026, eksekutor Opus di `wip/kostum-bundel`, integrator di mesin Steven) — `char_layang`; digabung ke main (merge `f46445c`), cap `?v=202612101502`
+## 80. Kostum bundel G2 lanjutan (10–11 Des 2026, eksekutor Opus di `wip/kostum-bundel`, integrator di mesin Steven) — `char_layang` (merge `f46445c`, cap `?v=202612101502`), `char_piring` (merge `950ba0e`, cap `?v=202612111151`)
 
 Alur dan gerbang sama dengan §74. Mulai 10 Des tidak ada lagi branch `uji`: kostum yang lulus langsung digabung ke main lokal
 mesin Steven.
@@ -2953,7 +2953,35 @@ mesin Steven.
   - E7 gelondong hanya lulus bila diukur di pusat.
   - Hijau dekat m1 kadang muncul 1 px (2 dari 5 ulangan).
 - **Uji integrator di main**: asap 0 galat; beli/pakai Layang ↔ Ranger ↔ Maung, konsol 0.
-- **Masih jalan di mesin Steven**: G2 Piring lalu Gebyok (akan ditambahkan ke bagian ini).
+
+2. **`char_piring` Penari Piring** (epik, panggung, pegas; `88e2d3c`):
+   - m: saluak bertingkat marun berkelim emas. f: tengkuluk berpita marun, gulungan songket di ubun-ubun, kepala belakang ditutup dua
+     lilitan songket serong + simpul marun dengan dua ujung pendek menjuntai, rambut tampak di tengkuk.
+   - Baju kurung lembayung bersulam emas; salempang dan sesamping songket marun di atas galembong lembayung tua berkelim betis; cawek
+     emas berepek dan timang; dua piring porselen bermotif bunga biru bertumpuk serong di ikatan songket pinggang belakang.
+   - LOD0 16.238–16.921 (f1 sisa 79 dari plafon 17.000), GLB 582–602 KB, 4 varian 3,72 MB. `costumes/` 50,29 MB (plafon 55).
+   - Set Piring = gun_piring 1.800 + char_piring 1.800 = 3.600 (`bundles()` 13 → 14).
+- **Pustaka** (parameter baru, bawaan = perilaku lama): tekstur `songket`, `porselen`, `kurung`, `tepi_emas`; bagian `tengkuluk`
+  (lilit, simpul + ujung menjuntai), `saluak`, `piring_sabuk`; `jarik(naik)`, `jarik_dalam(off)`, `manset_tangan(baris, tris)`,
+  `selempang_kain(lengan_y)`. Regresi `char_batik`, `char_garuda`, `char_maung` m1 identik byte.
+- **Gerbang**:
+  - Semua baris §4 lulus: tembus lobi 0,51, maks 0,88; kapsul paha rig IK m1 4,56/3,58, f1 3,63/2,55. Uji beda 15 kostum: 0 GAGAL
+    (terdekat Maung laga D 1,30).
+  - Baca buta final: "pelayan atau penari tradisional … membawa piring di pinggang"; tengkuluk f "ikat kepala/udeng … turban", "simpul
+    besar dan dua ekor kain menjuntai". Putaran pertama gagal karena tengkuluk f dari belakang (kubah marun polos) terbaca helm →
+    direvisi sekali; "helm" 2 → 0.
+  - Penyimpangan diterima integrator: galembong lembayung tua (induk: hitam), bentang gulungan 0,30, `viking_tunic` tidak dicoba.
+  - Catatan alat: tembus 3,88 cm m2/pdw/rl30 di putaran pertama = positif palsu. Uji paritas `kb-tembus.js` bisa salah di depan kain
+    selembar yang terbuka (titiknya 4 cm di depan salempang); sel itu tidak muncul lagi pada aset m2 yang identik byte.
+- **Kekurangan**:
+  - Piring masih terbaca "menyembul/tertancap" dari pinggang.
+  - Tengkuluk f agak "menggumpal"; simpul sekali dibaca "pita kado". Saluak m terbaca "topi bertingkat/topi pet seragam".
+  - Kesan keseluruhan lebih dekat ke "pengantar piring" daripada penari. Wajah kepala dasar di luar lingkup.
+- **Uji integrator di main**: asap 0 galat; beli/pakai Piring, ganti cepat Piring ↔ Layang ↔ Ranger ↔ Maung, beli bundel `set_piring`
+  3.600, konsol 0.
+- **Bukti gerbang**: isi `.wt/_shots` di mesin Steven terhapus 11 Des ±10.47 oleh pembersihan disk (bukan oleh alur kostum). Bukti
+  gerbang G1–G2 sebelum 11 Des hilang; laporan `.wt/_plans/` dan patch `.wt/_stage/` utuh.
+- **Masih jalan di mesin Steven**: G2 Gebyok (akan ditambahkan ke bagian ini).
 
 ## 81. Penyatuan main mesin Steven dengan origin (11 Des 2026, integrator di mesin Steven) — cap `?v=202612110924`
 
