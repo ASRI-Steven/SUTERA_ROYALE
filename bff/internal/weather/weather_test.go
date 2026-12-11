@@ -267,3 +267,47 @@ func TestRunPolls(t *testing.T) {
 		t.Fatalf("%+v", s)
 	}
 }
+
+// Respons nyata BMKG (9 Des 2026, adm4 36.74.02.1001 Pakulonan): bentuknya terurai dan kode 61
+// berdeskripsi "Hujan Ringan" menjadi intensitas 1, bukan 2.
+func TestParseResponsNyata(t *testing.T) {
+	body, err := os.ReadFile("testdata/bmkg-nyata-2026-12-09.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	slots, err := Parse(body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(slots) != 20 {
+		t.Fatalf("slot = %d, ingin 20", len(slots))
+	}
+	for i := 1; i < len(slots); i++ {
+		if d := slots[i].Start.Sub(slots[i-1].Start); d != 3*time.Hour {
+			t.Errorf("jarak slot %d = %v, ingin 3 jam", i, d)
+		}
+	}
+	s := slots[0]
+	if s.Code != 61 || s.Desc != "Hujan Ringan" || s.TP != 1.7 || !s.Start.Equal(time.Date(2026, 12, 9, 7, 0, 0, 0, time.UTC)) {
+		t.Errorf("slot pertama = %+v", s)
+	}
+	if got := IntensityDesc(s.Code, s.Desc, s.TP); got != 1 {
+		t.Errorf("IntensityDesc(61, Hujan Ringan, 1.7) = %d, ingin 1", got)
+	}
+}
+
+func TestIntensityDesc(t *testing.T) {
+	for _, tc := range []struct {
+		code int
+		desc string
+		tp   float64
+		want int
+	}{
+		{61, "Hujan Ringan", 1.7, 1}, {61, "Hujan Ringan", 6, 2}, {61, "Hujan Sedang", 0, 2}, {63, "Hujan Lebat", 0, 3},
+		{95, "Hujan Petir", 0, 3}, {3, "Berawan", 0, 0}, {2, "Cerah Berawan", 0, 0}, {61, "", 0, 2}, {61, "???", 0, 2}, {3, "Berawan", 25, 3},
+	} {
+		if got := IntensityDesc(tc.code, tc.desc, tc.tp); got != tc.want {
+			t.Errorf("IntensityDesc(%d, %q, %v) = %d, ingin %d", tc.code, tc.desc, tc.tp, got, tc.want)
+		}
+	}
+}

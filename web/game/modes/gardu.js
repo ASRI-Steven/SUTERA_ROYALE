@@ -520,7 +520,8 @@ function create(env) {
     // Pengacau terpasang/jatuh, pemain gugur, atau bot ini punya tugas (pembawa, pemungut, penjinak) → pemimpin regu dilepas
     // selama berpikir, sehingga ia menuju tujuan mode seperti bot pengisi
     const sq = b.sq, L = sq ? sq.leader : null;
-    const bebas = L && (L !== me || !me.alive || B.st !== 'carried' || B.by === b || S.picker === b || S.defuser === b);
+    // Penjaga tidak pernah mengawal: mereka menuju pos jaganya (tanpa ini rekan regu Penjaga mengekor pemain selama Penyusup membawa Pengacau)
+    const bebas = L && (!atk || L !== me || !me.alive || B.st !== 'carried' || B.by === b || S.picker === b || S.defuser === b);
     if (bebas) sq.leader = null;
     K.think(b, now);
     if (bebas) sq.leader = L;

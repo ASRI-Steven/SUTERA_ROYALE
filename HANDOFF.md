@@ -2766,7 +2766,7 @@ Rancangan dan laporan ada di `.wt/_plans/2026-12-0{4,8,9}/` (mesin Steven, di lu
   - Ranger: cabang Y tongkat tidak terbaca pada skala kecil, segitiga setangan "seperti panah", pita setangan f1 bergerigi.
   - Kain di paha/lutut sedikit lebih menembus sejak IK kaki (§73 butir 4.3).
 - **Masih jalan di mesin Steven**:
-  - G2 Layang (revisi; dicek serasi dengan badan gun_layang baru §76), lalu Piring dan Gebyok. **Layang masuk main 10 Des sore: §77.**
+  - G2 Layang (revisi; dicek serasi dengan badan gun_layang baru §76), lalu Piring dan Gebyok. **Layang masuk main 10 Des sore: §80** (nomor §77–§79 dipakai Jason).
   - Kerah leher Samudra (§58) dikerjakan sesudah G2.
   - Selama itu jangan sentuh akhir `CHAR_SKINS`, `tools/blender/`, dan `web/game/assets/costumes/`.
 
@@ -2859,7 +2859,73 @@ tampilan ketiga butir ini keputusan Steven** — yang di bawah hanya apa yang di
 - **Gabung dengan `uji` mesin Steven**: selain catatan §75, `skins.js` kini berubah di sembilan baris skin lite (`v: 2`) dan
   komentar di atas `G`; tetap tidak menyentuh akhir `CHAR_SKINS`.
 
-## 77. Kostum bundel G2 lanjutan (10 Des 2026, eksekutor Opus di `wip/kostum-bundel`, integrator di mesin Steven) — `char_layang`; digabung ke main (merge `f46445c`), cap `?v=202612101502`
+## 77. Sisa §76 + izin `curl` BMKG §72 (9 Des 2026, ±15:00, Jason + Claude, mesin Jason) — cap `?v=202612091430`
+
+1. **Dampak Cendrawasih dan Tari Piring** (`fxlib.js`): lapis potong `capM5` memakai sel tema yang punya warna gelap
+   (`cendrawasih` + palet `cendrawasih`; `piring` + palet `piring`), lapis aditif tetap `kilau4`. Di langit siang pada 15 m
+   dan 45 m keduanya sekarang terbaca (burung berwarna, piring berpita kobalt): `b12_c_lembar.jpg` (kolom: 15 sebelum,
+   15 sesudah, 45 sebelum, 45 sesudah). Menutup catatan "masih pucat" §76 butir 12. Belum dilihat: dinding gelap/malam.
+2. **Lint skin**: `skin4-lint.mjs` dijalankan lewat salinan di luar repo yang menyambung ke Chrome berjendela (alat aslinya
+   membuka Chrome headless, dilarang §60; satu percobaan pukul 14:09 sempat memanggilnya dan langsung gagal "chrome tidak
+   siap"). Hasil: 10 pelanggaran, semuanya warisan §59 (4 nama kembar, `cas`/`kn` tema lama); 0 baru, 0 galat.
+3. **BMKG nyata** (satu `curl` baca, izin §72): `GET https://api.bmkg.go.id/publik/prakiraan-cuaca?adm4=36.74.02.1001`
+   → 200, JSON 8,9 KB. `lokasi`: Pakulonan, Serpong Utara, Kota Tangerang Selatan (106,651; −6,245). `data[0].cuaca` =
+   3 hari (4 + 8 + 8 slot, tiap 3 jam, hari pertama hanya sisa hari). Slot memuat `utc_datetime`, `local_datetime`,
+   `datetime`, `weather` (int), `weather_desc`, `tp` (float), dll. — **cocok dengan `Parse`**, tidak perlu diubah.
+   - **Temuan**: kode 61 datang dengan deskripsi "Hujan Ringan"; tabel `Intensity` (dari ingatan) menganggap 61 = sedang.
+     Ditambah `IntensityDesc(kode, deskripsi, tp)`: deskripsi yang dikenal menentukan tingkat (ringan 1, sedang 2,
+     lebat/petir 3, cerah/berawan/kabut 0), selain itu jatuh ke tabel kode; aturan `tp` tetap. `Current()` memakainya.
+   - Respons disimpan sebagai `bff/internal/weather/testdata/bmkg-nyata-2026-12-09.json` + dua uji baru; `go vet` dan
+     `go test ./internal/weather/` lulus (tanpa DB, tanpa jaringan).
+   - `.env.example`: komentar kode adm4 diperbarui; `BMKG_ADM4` **tetap kosong** (keputusan §72). Yang belum diketahui:
+     arti kode 60/63/80/95/97 di data nyata (hanya 2, 3, 61 yang terlihat), dan apakah Pakulonan kelurahan yang tepat
+     untuk seluruh kawasan (Pakualam bersebelahan).
+- **Masih menunggu**: butir 13 §72 (tiga alur mesin Steven); otentikasi `/api/complaints` dan `/api/stream` (§57, perlu
+  keputusan cara otentikasinya sebelum BFF dipasang); kriteria terukur §1.3 rancangan M5 dan filmstrip finisher M4.
+
+## 78. Uji susulan atas daftar "belum diuji" §75–§77 (10 Des 2026, ±10:00, Jason + Claude, mesin Jason) — tanpa perubahan kode; main `1cb6f50`, cap `?v=202612091430`
+
+Cara uji sama (Chrome berjendela lewat CDP). Potret di `.wt/_shots/2026-12-10/uji/`; 0 galat konsol di semua jalan. Tidak ada
+cacat baru yang ditemukan; lulus tidaknya tampilan tetap keputusan Steven.
+
+- **Hemat + gerimis / badai** (`b9_gerimis_*`, `b9_badai_*`, lembar `hemat_lembar.jpg`): langit kelabu rata (badai lebih
+  gelap), tanpa kubah biru; air danau kelabu-cokelat, tidak jingga. Sama perilakunya dengan "hujan" §75 butir 9.
+- **Cincin kaki Tarung Tim di Hemat** (`b2_tim.png`, `b2_tim_potong.jpg`): cincin jingga dan ungu terbaca pada ±20 m dan
+  ±40 m. **Tirai arena di Hemat** (`b8_dm_tepi.png`): pita rendah terlihat, langit tidak tertutup.
+- **Badan Perak dan Layang di Hemat** (`b10_hemat_*`): Perak tetap terbaca perak berpola kawat, Layang tetap wajik tiga
+  warna. Catatan: di Hemat langit siang jauh lebih jenuh (tanpa pasca-proses), bukan akibat perubahan ini.
+- **Finisher + kill di senjata empat tema M4 sesudah `px10`** (kill ke-5, korban 12 m dan 45 m, 0,4 / 0,9 / 1,4 dtk;
+  `fin12_lembar.jpg`, `fin45_lembar.jpg`): Phinisi, Cendrawasih, Api Biru, Tari Piring semua tampil utuh, tidak ada kartu
+  raksasa atau hilang. Pada 45 m finisher di korban kecil tetapi masih terlihat. Pengamatan (bukan perubahan): siluet kill
+  di senjata Cendrawasih (burung), Tari Piring (piring), dan lidah api Api Biru masih cukup besar di kanan layar pada
+  0,4 dtk — butir 3 §72 hanya menyebut Jepara dan Phinisi, jadi dibiarkan; perlu keputusan bila ingin disamakan.
+- **Masih belum diuji**: ponsel; layar 144 Hz dpr 1; Gardu sebagai Penjaga dengan rekan regu; malam/dinding gelap untuk
+  dampak; senjata selain AR; laga penuh oleh manusia; kriteria terukur §1.3 rancangan M5.
+- **Masih menunggu**: butir 13 §72 (tiga alur mesin Steven); cara otentikasi `/api/complaints` dan `/api/stream` (§57).
+
+## 79. Siluet kill tiga tema M4 + Gardu sebagai Penjaga + uji senjata lain (10 Des 2026, Jason + Claude, mesin Jason) — cap `?v=202612101001`
+
+Jason (10 Des) menyetujui pengamatan §78 dikerjakan. Potret di `.wt/_shots/2026-12-10/uji/`; 0 galat konsol.
+
+1. **Kill di senjata Cendrawasih, Api Biru, Tari Piring** (`fxlib.js`, hanya di laga; etalase/`R.show` tidak berubah), aturan
+   butir 3 §72: burung Cendrawasih 12 → 5,6 cm dan 1,3 → 0,9 dtk, kipas bulu 10–13 → 8–9 cm; lidah Api Biru rata 10 cm
+   (tadinya sampai 19 cm) dan ≤ 0,9 dtk; piring Tari Piring 7,5–10 → 5,6 cm, 0,9 dtk. Sebelum ↔ sesudah (kill ke-5, 0,4 dan
+   0,9 dtk): `kill_lembar.jpg` (kolom 1–2 sebelum, 3–4 sesudah; baris Cendrawasih sesudah masih memakai kipas 10–13 cm,
+   versi kipas 9 cm ada di `b11_k2cendrawasih_*`). Lulus tidaknya tampilan: Steven.
+2. **Gardu, tim pemain sebagai Penjaga — cacat ditemukan dan diperbaiki** (`modes/gardu.js`, `brain`): aturan kawal §75
+   butir 7 juga berlaku saat lawan yang membawa Pengacau, sehingga rekan regu Penjaga mengekor pemain (4–11 m pada detik
+   10 dan 20) dan pos jaganya kosong; bot pengisi berjaga benar. Sekarang kawal hanya untuk Penyusup. Sesudah perbaikan
+   (pemain diam): detik 20 kedua rekan `hold` ≤ 2 m dari pos jaganya; sebagai Penyusup tetap mengawal (2–10 m). Cara uji:
+   peran ditukar lewat `st.atk` lalu ronde 2 dimulai (`alat/b13.mjs`).
+3. **Badan Perak dan Layang di senjata lain** (`senjata_lembar.jpg`: sniper, shotgun, pistol, SMG): pola kawat dan wajik
+   terbaca di semuanya; tidak ada perubahan.
+4. **Dampak di malam: tidak bisa diuji** — Ronda di main masih siang (`malam_lembar.jpg` hanya menunjukkan dampak di
+   langit siang mode Ronda); menunggu butir 13 §72.
+- **Catatan alat**: `node --check` pada berkas `.js` proyek tidak menangkap galat sintaks modul (sempat lolos satu komentar
+  salah tempat yang baru ketahuan saat halaman dimuat); periksa dengan salinan berakhiran `.mjs`.
+- **Masih menunggu**: butir 13 §72; cara otentikasi `/api/complaints` dan `/api/stream`; ponsel, 144 Hz, laga oleh manusia.
+
+## 80. Kostum bundel G2 lanjutan (10 Des 2026, eksekutor Opus di `wip/kostum-bundel`, integrator di mesin Steven) — `char_layang`; digabung ke main (merge `f46445c`), cap `?v=202612101502`
 
 Alur dan gerbang sama dengan §74. Mulai 10 Des tidak ada lagi branch `uji`: kostum yang lulus langsung digabung ke main lokal
 mesin Steven.
@@ -2888,3 +2954,12 @@ mesin Steven.
   - Hijau dekat m1 kadang muncul 1 px (2 dari 5 ulangan).
 - **Uji integrator di main**: asap 0 galat; beli/pakai Layang ↔ Ranger ↔ Maung, konsol 0.
 - **Masih jalan di mesin Steven**: G2 Piring lalu Gebyok (akan ditambahkan ke bagian ini).
+
+## 81. Penyatuan main mesin Steven dengan origin (11 Des 2026, integrator di mesin Steven) — cap `?v=202612110924`
+
+- `origin/main` `43db4ff` (Jason §77–§79: dampak Cendrawasih/Tari Piring, BMKG `IntensityDesc`, siluet kill tiga tema M4,
+  Gardu sebagai Penjaga) digabung ke main mesin Steven. Konflik hanya nomor HANDOFF dan `?v=`: bagian kostum mesin Steven yang
+  tadinya §77 dinomori ulang jadi §80.
+- Butir 13 §72 (Ronda Malam senja) tidak menunggu lagi: tiga alur mesin Steven sudah di main sejak `a6433d8` (§73–§74).
+  Otentikasi `/api/complaints` dan `/api/stream` tetap menunggu keputusan (§57).
+- `bff/bin/alsut3d-bff` di mesin Steven dibangun ulang (perubahan `weather.go`); `go test ./internal/weather/` lulus.

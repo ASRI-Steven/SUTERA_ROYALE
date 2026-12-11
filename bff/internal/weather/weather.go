@@ -59,7 +59,7 @@ type Slot struct {
 }
 
 // Intensity memetakan kode cuaca BMKG + curah hujan (mm per 3 jam) ke intensitas game 0–3.
-// Satu-satunya tabel pemetaan; diperiksa ulang terhadap respons nyata sebelum dipakai di prod.
+// Tabel kode (dari ingatan); yang dipakai klien adalah IntensityDesc di bawah.
 //
 //	kode < 60                 → 0 (cerah, berawan, kabut, asap)
 //	60 (hujan ringan), 80 (hujan lokal) → 1
@@ -89,7 +89,38 @@ func Intensity(code int, tp float64) int {
 	return n
 }
 
-// Parse mengurai respons BMKG. Bentuk yang diharapkan (dari ingatan):
+// IntensityDesc: seperti Intensity, tetapi deskripsi BMKG yang dikenal menentukan tingkat dasarnya.
+// Alasan: respons nyata 9 Des 2026 (testdata/bmkg-nyata-2026-12-09.json) memberi kode 61 dengan
+// deskripsi "Hujan Ringan", tidak cocok dengan tabel kode di atas (61 = sedang). Deskripsi yang
+// tidak dikenal atau kosong → jatuh ke tabel kode. Aturan tp tetap berlaku.
+func IntensityDesc(code int, desc string, tp float64) int {
+	d := strings.ToLower(strings.TrimSpace(desc))
+	n := -1
+	switch {
+	case d == "":
+	case strings.Contains(d, "petir") || strings.Contains(d, "lebat"):
+		n = 3
+	case strings.Contains(d, "hujan sedang"):
+		n = 2
+	case strings.Contains(d, "hujan"):
+		n = 1
+	case strings.Contains(d, "cerah") || strings.Contains(d, "berawan") || strings.Contains(d, "kabut") ||
+		strings.Contains(d, "asap") || strings.Contains(d, "udara kabur"):
+		n = 0
+	}
+	if n < 0 {
+		return Intensity(code, tp)
+	}
+	if tp >= 20 {
+		n = 3
+	} else if tp >= 5 && n < 2 {
+		n = 2
+	}
+	return n
+}
+
+// Parse mengurai respons BMKG. Bentuk di bawah sudah dicocokkan dengan respons nyata 9 Des 2026
+// (adm4 36.74.02.1001 = Pakulonan, Serpong Utara; 3 hari, slot 3 jam, hari pertama hanya sisa hari):
 //
 //	{ "lokasi": {...}, "data": [ { "lokasi": {...}, "cuaca": [ [ {slot}, ... ], [ ... ] ] } ] }
 //
@@ -323,7 +354,7 @@ func (c *Client) Current() Snapshot {
 		return none
 	}
 	return Snapshot{
-		Sumber: SourceBMKG, Intensitas: Intensity(s.Code, s.TP), Desc: s.Desc, TP: s.TP,
+		Sumber: SourceBMKG, Intensitas: IntensityDesc(s.Code, s.Desc, s.TP), Desc: s.Desc, TP: s.TP,
 		Berlaku: s.Start.In(wib), Diambil: fetched.In(wib), Stale: now.Sub(fetched) > staleAfter,
 	}
 }
