@@ -89,6 +89,8 @@ export const CHAR_SKINS = [
     { shirt: '#1f5fd0', sleeve: '#1f5fd0', pants: '#1a2030', glove: '#c68c66', cuff: '#e8372c', inner: '#ffc83a', gear: '#ffc83a', pack: '#e8372c' }, { costume: true, spring: true }),
   C('char_piring', 'Penari Piring', 'epik', 'panggung', 'Baju kurung lembayung bersulam emas, tutup kepala kain berlipat, salempang dan sesamping songket marun di atas galembong lembayung tua, dan dua piring porselen bertumpuk di ikatan pinggang belakang.', 0,
     { shirt: '#7a3d97', sleeve: '#7a3d97', pants: '#8a1f2e', glove: '#c68c66', cuff: '#d6a446', inner: '#8a1f2e', gear: '#d6a446', pack: '#8a1f2e' }, { costume: true, spring: true }),
+  C('char_gebyok', 'Zirah Gebyok', 'epik', 'kriya', 'Pelat jati berukir sulur-daun di dada, bahu kiri, lengan, dan betis di atas kemeja linen dan celana nila; ikat kepala nila dengan jamang ukir dan visor kayu kerawang, dan panel gebyok berumbo kuningan dan bermahkota kerawang di punggung.', 0,
+    { shirt: '#a8582a', sleeve: '#ece6d6', pants: '#3c5f94', glove: '#4a2f18', cuff: '#a8582a', inner: '#ece6d6', gear: '#a8582a', pack: '#7a3c1a' }, { costume: true, spring: true }),
 ];
 
 // ---------- Senjata ----------

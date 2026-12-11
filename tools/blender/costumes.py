@@ -399,6 +399,53 @@ def _piring(B):
     return out
 
 
+# palet Zirah Gebyok (gerbang dini A, .wt/_stage/kb-g2/beda-dini-gebyok.txt)
+GEBYOK = dict(linen='#ece6d6', nila='#3c5f94', jati=('#7a3c1a', '#c0682e', '#eab06a'), lis='#5a2c12', kayu='#b0602e')
+
+
+def _gebyok(B):
+    # Zirah Gebyok (G2, desain sendiri; zirah kayu jati ukir Jepara, tanpa wajah/simbol): pelat dada jati berukir sulur-daun (tekstur ukir,
+    # selaras badan gun_jepara) berlis gelap + paku kuningan dua nada, sudut kanan-atas dipotong untuk popor; panel gebyok punggung mengikuti
+    # lengkung + mahkota kerawang runcing condong ke belakang; pauldron kiri dua lapis (kanan kecil di belakang garis bahu); pelat lengan
+    # bawah & betis; ikat kepala nila penuh + jamang ukir kecil + visor kayu kerawang (dua bukaan mata sungguhan, sayap pelipis berkisi);
+    # stagen nila + dua rumbai di samping-belakang; kemeja linen, celana nila, bot kulit gelap
+    G = GEBYOK
+    uv = lambda c: (c['uv'][:, 0], c['uv'][:, 1])
+    jati = lambda **kw: M('ukir', coords=uv, dasar=G['jati'][0], relief=G['jati'][1], puncak=G['jati'][2], **kw)
+    lis = M('wood', col=G['lis'], rough=0.55)
+    paku, paku2 = M('gold', tint='#d6a446', rough=0.3), M('gold', tint='#7a5526', rough=0.5)
+    nila = lambda **kw: M('cloth', col=G['nila'], weave=0.006, rough=0.9, k=0.0, **kw)
+    ye, ze = BLP.eye_center(B)
+    print(f'   gebyok: yc {B.yc:.3f} zc {B.zc:.3f} a {B.a:.3f} b {B.b:.3f} top {B.top:.3f} · mata y {ye:.3f} z {ze:.3f}')
+    out = (BLP.rambut(B, M('rambut', col='#3d2e23', gelap='#1f1711', kilap='#7d644e', rough=0.86), t=0.008, kulit=0.007, cambang=0.03,
+                      jumbai=(0.012, 0.02), nt=48, tris=360)
+           + BLP.bandana(B, nila(), nila(seed=5), nila(seed=8), depan=ye + 0.036 - B.yc)
+           + BLP.jamang_ukir(B, jati(periode=0.05, daun=0.022, baris=0.03, seed=3), ye + 0.029)
+           + BLP.visor_kerawang(B, M('wood', col=G['kayu'], rough=0.5), M('wood', col=G['kayu'], rough=0.6), bawah=-0.019,
+                                mata=(0.0125, 0.0525, -0.0105, 0.0105)))
+    out += BLP.pelat_dada(B, jati(seed=5), lis, paku, paku2)
+    pg, inf = BLP.panel_gebyok(B, jati(seed=7), lis, jati(periode=0.06, daun=0.026, baris=0.045, seed=9), paku, paku2,
+                               mat_tepi=M('gold', tint='#c49a45', rough=0.45))
+    out += pg
+    hp = math.pi / 2
+    out += BLP.pelat_lengan(B, jati(seed=11), lis, 'arm', 'L', 1.375, 1.47, arc=210.0, pusat=hp, lift=0.012, mekar=0.012, n=12, nrow=5, name='pauldron_L1')
+    out += BLP.pelat_lengan(B, jati(seed=13), lis, 'arm', 'L', 1.30, 1.385, arc=190.0, pusat=hp, lift=0.009, mekar=0.010, n=12, nrow=4, name='pauldron_L2')
+    sk = B.skin; Pk, Ok = sk['rest'], sk['ow']
+    for S in 'LR':
+        sg = 1 if S == 'L' else -1
+        hand = Pk[(Ok[:, BI['hand' + S]] > 0.5) & (Pk[:, 0] * sg > 0.1)]; fore = Pk[(Ok[:, BI['fore' + S]] > 0.5) & (Pk[:, 0] * sg > 0.1)]
+        y0 = float(hand[:, 1].max()) + 0.035 if len(hand) else 1.0
+        y1 = float(fore[:, 1].max()) - 0.05 if len(fore) else 1.16
+        out += BLP.pelat_lengan(B, jati(seed=17 + sg), lis, 'fore', S, y0, y1, arc=200.0, pusat=sg * (hp - 0.35), lift=0.007, n=12, nrow=6, dalam=False, name='pelat_lengan_' + S)
+        out += BLP.pelat_tungkai(B, jati(seed=21 + sg), None, 'shin', S, 0.292, 0.432, arc=220.0, lift=0.010, n=12, nrow=6, name='pelat_betis_' + S, tris=150, satu_sisi=True)
+        for i, (yy, busur) in enumerate(((0.280, 360.0), (0.428, 220.0))):
+            out += BLP.pelat_tungkai(B, lis, None, 'shin', S, yy, yy + 0.014, arc=busur, lift=0.0125, n=12, nrow=2, name=f'betis_lis{i}_{S}', tris=48, satu_sisi=True)
+    out += BLP.stagen(B, nila(seed=11), M('leather', col='#3a2214', rough=0.6), M('gold', tint='#d6a446', rough=0.3), lift=0.004)
+    out += BLP.rumbai(B, M('cloth', col=G['linen'], weave=0.003, rough=0.85, k=0.0), M('gold', tint='#c9a040', rough=0.35), panjang=0.075,
+                      r=(0.006, 0.014), pegas=dict(stiff=28, damp=5.0, grav=0.5, slack=0.03, limit=22))   # pendek: di luar jangkauan kapsul paha (mulai 0,3 panjang paha)
+    return out
+
+
 COSTUMES = {
     'char_malam': dict(
         name='Operator Malam',
@@ -565,6 +612,17 @@ COSTUMES = {
         skin_cut=[(0.36, 1.03, 0.30, -0.5, ('hips', 'thighL', 'thighR', 'shinL', 'shinR'))],   # kulit pinggul/paha di bawah galembong (tangan dikecualikan)
         keep_hand=True,  # sesamping A-line (off 3 cm) menyelubungi tangan di pose diam (seperti Maung)
         far=dict(shirt='#7a3d97', sleeve='#7a3d97', pants='#8a1f2e', glove='#c68c66', cuff='#d6a446', inner='#8a1f2e')),
+    'char_gebyok': dict(
+        name='Zirah Gebyok',
+        # kemeja linen = kaus lengan panjang leher bulat SYS casualsuit02 (atasan Angklung/Layang/Piring; k=0: tekstur sumbernya berlogo);
+        # celana nila = celana SYS casualsuit01 (celana Ondel); bot SYS shoes03 kulit gelap
+        layers=[dict(src='SYS:male_casualsuit01', keep='pants', mat=M('cloth', col=GEBYOK['nila'], weave=0.012, rough=0.9, k=0.4), tris=1400),
+                dict(src='SYS:male_casualsuit02', keep='top', delete='above_hip', mat=M('cloth', col=GEBYOK['linen'], weave=0.012, rough=0.9, k=0.0), tris=2900, prio=1.15, ketiak=9),
+                dict(src='SYS:shoes03', kind='shoe', mat=M('leather', col='#2b1d12', rough=0.55), tris=1300)],
+        bl=_gebyok, glove='#4a2f18', glove_fore=True, hairline=(0.034, 0.03), hideHair=True, hideHelmet=True, hideVest=True, hidePack=True, seams=True,
+        texq=80, thumbcam=(1.38, 1.26),
+        head_tris=(2800, 1000),  # ubun-ubun di bawah rambut & ikat kepala: jatah kulit kepala dipindah ke wajah/leher saja
+        far=dict(shirt='#a8582a', sleeve=GEBYOK['linen'], pants=GEBYOK['nila'], glove='#4a2f18', cuff='#a8582a', inner=GEBYOK['linen'])),
 }
 
 

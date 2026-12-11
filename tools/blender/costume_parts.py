@@ -3778,3 +3778,417 @@ def piring_sabuk(B, mat_piring, mat_ikat, mat_simpul=None, mat_ujung=None, lift=
     tl.grid(g, q=q2)
     out.append(tl)
     return out, dict(piring=[(float(p[:, 1].min()), float(p[:, 1].max()), float(p[:, 0].min()), float(p[:, 0].max()), float(p[:, 2].min())) for p in plates])
+
+
+# ============================================================ KOSTUM BUNDEL G2: Zirah Gebyok (11 Des) ============================================================
+def _kuad(m, qd, keluar):
+    """satu quad (4, 3) dengan normal searah `keluar`"""
+    qd = np.asarray(qd, dtype=np.float64)
+    if np.dot(np.cross(qd[1] - qd[0], qd[3] - qd[0]), keluar) < 0:
+        qd = qd[::-1]
+    m.grid(np.array([[qd[0], qd[1]], [qd[3], qd[2]]]))
+
+
+def _kisi_tebal(m, F, Bk, mask, md=None, dalam=True):
+    """kisi bertopeng bertebal: F (r, c, 3) muka luar (urutan kolom × baris memberi normal keluar), Bk muka dalam (bentuk sama), mask
+    (r−1, c−1) True = sel ada. Muka dalam dibalik (dalam=False: tanpa muka dalam, mis. benda yang menempel); dinding (md, bawaan m) di
+    sisi sel yang bertetangga sel kosong / tepi kisi, satu jalur per deret sisi berurutan di garis yang sama (verteks hemat), normal
+    keluar dari sel (bukaan kerawang & mata berdinding, tidak setipis kertas)"""
+    md = m if md is None else md
+    mask = np.asarray(mask, dtype=bool)
+    m.grid(F, mask=mask)
+    if dalam:
+        m.grid(Bk[:, ::-1], mask=mask[:, ::-1])
+    R, Cc = mask.shape
+    ada = lambda i, j: 0 <= i < R and 0 <= j < Cc and mask[i, j]
+
+    def jalur(idx, keluar):
+        P0 = np.array([F[i] for i in idx]); P1 = np.array([Bk[i] for i in idx])
+        st = np.stack([P0, P1])
+        if np.dot(np.cross(st[0, 1] - st[0, 0], st[1, 0] - st[0, 0]), keluar) < 0:
+            st = st[:, ::-1]
+        md.grid(st)
+    for r in range(R + 1):            # garis baris verteks r: sel di bawahnya (r−1) / di atasnya (r)
+        for sel_i, kos_i in ((r, r - 1), (r - 1, r)):
+            j = 0
+            while j < Cc:
+                if ada(sel_i, j) and not ada(kos_i, j):
+                    j0 = j
+                    while j < Cc and ada(sel_i, j) and not ada(kos_i, j):
+                        j += 1
+                    jalur([(r, k) for k in range(j0, j + 1)], F[r, j0] - F[min(max(sel_i + (1 if sel_i == r else 0), 0), R), j0])
+                else:
+                    j += 1
+    for c in range(Cc + 1):           # garis kolom verteks c
+        for sel_j, kos_j in ((c, c - 1), (c - 1, c)):
+            i = 0
+            while i < R:
+                if ada(i, sel_j) and not ada(i, kos_j):
+                    i0 = i
+                    while i < R and ada(i, sel_j) and not ada(i, kos_j):
+                        i += 1
+                    jalur([(k, c) for k in range(i0, i + 1)], F[i0, c] - F[i0, min(max(sel_j + (1 if sel_j == c else 0), 0), Cc)])
+                else:
+                    i += 1
+
+
+def _muka_kepala(B, th, ys, r0=0.25):
+    """jari-jari permukaan terluar kepala/wajah dari sumbu kepala (0, zc) per sudut th (0 = depan, + = kiri) pada tinggi-tinggi ys
+    (sinar dari luar) → (len(ys), len(th))"""
+    return np.array([np.linalg.norm((_outer_ring(B, y, th, axis=(0.0, B.zc), r0=r0) - np.array([0.0, y, B.zc]))[:, [0, 2]], axis=1) for y in ys])
+
+
+def visor_kerawang(B, mat, mat_dinding=None, bawah=-0.017, atas=0.031, jarak=(0.013, 0.009), th=1.0, mata=(0.0125, 0.0525, -0.0095, 0.0095),
+                   sel=0.0095, tebal=0.006, sayap=(1.0, 0.75, 1.2, 0.85, 1.25), lubang=(1, 3), tris=None):
+    """visor kayu kerawang (Zirah Gebyok G2, turunan goggle; desain sendiri): pita kayu dari pelipis ke pelipis di depan mata, tinggi
+    mata+bawah … mata+atas, mengikuti muka (jari-jari terluar wajah per sudut, dimaksimalkan atas tinggi pita lalu dihaluskan) + jarak
+    (tengah, tepi). Dua bukaan mata SUNGGUHAN (sel kosong) di |x| mata[0]…mata[1], tinggi mata[2]…mata[3] dari pusat mata; sayap
+    pelipis berkisi kerawang geometris: sel sayap selebar `sayap` (relatif, tidak seragam, aturan G2 1.1), sel `lubang` = celah tegak
+    dari baris kedua sampai baris kedua dari atas (bilah ≥ 8 mm; tanpa hidung/mulut/alis). Tebal `tebal`, dinding di semua tepi &
+    bukaan. Kaku ke kepala. → [Mesh]"""
+    ye, ze = eye_center(B)
+    zc = B.zc
+    ys = np.linspace(ye + bawah, ye + atas, 6)
+    t0 = np.linspace(-th, th, 81)
+    r = _muka_kepala(B, t0, ys).max(axis=0)
+    for _ in range(6):
+        r = np.maximum(r, np.convolve(np.pad(r, 2, mode='edge'), np.ones(5) / 5, mode='valid'))
+    r = r + jarak[1] + (jarak[0] - jarak[1]) * np.cos(np.clip(t0 / th, -1, 1) * math.pi / 2) ** 2
+    Rc = float(np.interp(0.0, t0, r))
+    # batas kolom: bukaan mata tepat di |x| mata[0]/mata[1] (sudut dari jari-jari tengah), sayap bersel ±`sel`
+    a_in, a_out = math.asin(mata[0] / Rc), math.asin(mata[1] / Rc)
+    n_w = len(sayap)
+    cw = np.concatenate([[0.0], np.cumsum(sayap)]) / float(np.sum(sayap))
+    half = np.concatenate([[0.0, a_in], np.linspace(a_in, a_out, 4)[1:], (a_out + (th - a_out) * cw)[1:]])
+    cols = np.concatenate([-half[::-1], half[1:]])
+    # batas baris: bukaan mata ye+mata[2] … ye+mata[3]
+    yb, yt = ye + bawah, ye + atas
+    n_lo = max(1, int(round((mata[2] - bawah) / sel))); n_hi = max(1, int(round((atas - mata[3]) / sel)))
+    rows_y = np.concatenate([np.linspace(yb, ye + mata[2], n_lo + 1), np.linspace(ye + mata[2], ye + mata[3], 3)[1:], np.linspace(ye + mata[3], yt, n_hi + 1)[1:]])
+    rc = np.interp(cols, t0, r)
+    F = np.zeros((len(rows_y), len(cols), 3)); Bk = np.zeros_like(F)
+    for i, y in enumerate(rows_y):
+        # tepi atas/bawah sedikit melengkung ke belakang (pita mengikuti dahi/pipi, bukan papan datar)
+        e = abs((y - 0.5 * (yb + yt)) / (0.5 * (yt - yb)))
+        rr = rc - 0.004 * e ** 2
+        F[i, :, 0] = rr * np.sin(cols); F[i, :, 1] = y; F[i, :, 2] = zc + rr * np.cos(cols)
+        Bk[i, :, 0] = (rr - tebal) * np.sin(cols); Bk[i, :, 1] = y; Bk[i, :, 2] = zc + (rr - tebal) * np.cos(cols)
+    R_, C_ = len(rows_y) - 1, len(cols) - 1
+    mask = np.ones((R_, C_), dtype=bool)
+    xm = 0.5 * (cols[:-1] + cols[1:]); ym = 0.5 * (rows_y[:-1] + rows_y[1:])
+    for i in range(R_):
+        for j in range(C_):
+            ax = abs(math.sin(xm[j]) * Rc)
+            if mata[0] < ax < mata[1] and ye + mata[2] < ym[i] < ye + mata[3]:
+                mask[i, j] = False   # bukaan mata
+            elif abs(xm[j]) > a_out and 0 < i < R_ - 1:
+                jw = sum(1 for c_ in half if c_ < abs(xm[j]) and c_ >= a_out) - 1   # indeks sel sayap dari bukaan mata ke pelipis
+                if jw in lubang:
+                    mask[i, j] = False   # celah kerawang tegak
+    m = Mesh('visor_kerawang', mat, ('bone', 'head'), tris=tris, prio=1.6)
+    md = Mesh('visor_dinding', mat_dinding, ('bone', 'head'), prio=1.6) if mat_dinding is not None else None
+    _kisi_tebal(m, F, Bk, mask, md)
+    return [m] + ([md] if md is not None and not md.empty() else [])
+
+
+def jamang_ukir(B, mat, bawah, tinggi=0.022, puncak=0.020, lebar=0.30, th=1.05, t=0.013, kulit=0.012, angkat=0.004, tebal=0.004, nt=29, nr=4, tris=None):
+    """jamang kayu berukir kecil (Zirah Gebyok G2, desain sendiri): pita di atas tepi depan ikat kepala/bandana (cangkang bandana t, kulit
+    + angkat), dari y `bawah` setinggi `tinggi`, tepi atas naik membentuk satu puncak runcing di tengah (+puncak, setengah lebar `lebar`
+    rad, bukan gunungan berwajah), dari pelipis ke pelipis (|θ| ≤ th). Dinding tepi atas (tebal) & tepi bawah. Kaku ke kepala."""
+    ths = np.linspace(-th, th, nt)
+    up = bawah + tinggi + puncak * np.clip(1 - np.abs(ths) / lebar, 0, 1) ** 1.6
+    up = up - 0.006 * (np.abs(ths) / th) ** 2
+    F = np.zeros((nr, nt, 3)); Bk = np.zeros_like(F)
+    for k in range(nr):
+        yv = bawah + (up - bawah) * k / (nr - 1)
+        F[k] = _cincin_kepala(B, ths, yv, t + angkat + tebal, kulit=kulit, t0=t)
+        Bk[k] = _cincin_kepala(B, ths, yv, t + angkat, kulit=kulit, t0=t + tebal)
+    m = Mesh('jamang_ukir', mat, ('bone', 'head'), tris=tris, prio=1.6)
+    _kisi_tebal(m, F, Bk, np.ones((nr - 1, nt - 1), dtype=bool), dalam=False)
+    return [m]
+
+
+def _paku(m, m2, c, n, r=(0.0085, 0.0058), tinggi=0.0042, sisi=6, skala=(1.0, 1.0)):
+    """paku kuningan dua nada: cincin ring (m2, gelap) + kubah (m) di titik c bernormal n; sisi/skala (sumbu t1, t2) untuk umbo lonjong"""
+    n = nrm(np.asarray(n, dtype=np.float64)); t1 = nrm(np.cross(n, [0.0, 1.0, 0.0] if abs(n[1]) < 0.9 else [1.0, 0.0, 0.0])); t2 = np.cross(n, t1)
+    a = np.arange(sisi) / sisi * 2 * math.pi
+    ring = lambda rad, h: c + n * h + rad * (skala[0] * np.cos(a)[:, None] * t1 + skala[1] * np.sin(a)[:, None] * t2)
+    m2.grid(np.stack([ring(r[0], 0.0005), ring(r[0] * 0.92, 0.0016), ring(r[1], 0.0016)]), wrap=True)
+    if sisi > 6:   # kubah umbo lebih bulat
+        m.grid(np.stack([ring(r[1], 0.0016), ring(r[1] * 0.86, 0.0016 + tinggi * 0.5), ring(r[1] * 0.55, 0.0016 + tinggi * 0.88), np.tile(c + n * (0.0016 + tinggi), (sisi, 1))]), wrap=True)
+    else:
+        m.grid(np.stack([ring(r[1], 0.0016), ring(r[1] * 0.7, 0.0016 + tinggi * 0.8), np.tile(c + n * (0.0016 + tinggi), (sisi, 1))]), wrap=True)
+
+
+def pelat_dada(B, mat, mat_lis, mat_paku, mat_paku2, y0=1.115, y1=1.445, leher=1.415, th=0.95, potong_kanan=(-0.07, 1.36), t=0.012, lis=0.016,
+               nb=26, nrow=11, paku=((-0.098, 1.172), (0.098, 1.172), (0.118, 1.405), (-0.04, 1.4), (-0.112, 1.33), (0.0, 1.132)), lengkung=0.035,
+               tris=None, tris_lis=None):
+    """pelat dada jati berukir (Zirah Gebyok G2, desain sendiri; pola rompi_hull ikut='luar'): busur depan |θ| ≤ th dari y0 ke tepi atas
+    (leher di tengah, naik ke y1 di |θ| ≥ 0,55), sudut kanan-atas dipotong untuk popor (kolom x < potong_kanan[0] berhenti di
+    potong_kanan[1], §2.2 E4), jari-jari = permukaan TERLUAR pakaian + t (sinar dari luar, dihaluskan), lis tepi gelap selebar `lis` +
+    dinding tebal ke dalam (r + 3 mm), paku kuningan dua nada di `paku` (x, y). Bobot = permukaan terdekat tanpa lengan."""
+    yf = np.linspace(y0 - 0.01, y1 + 0.01, 34)
+    zcf, Rf, thf = B.hull(yf, nb=96, band=0.028, xmax=0.24)
+    Rs = Rf.copy()
+    for k, y in enumerate(yf):
+        for j, a in enumerate(thf):
+            if abs(a) > th + 0.25:
+                continue
+            d = np.array([math.sin(a), 0.0, math.cos(a)]); c = np.array([0.0, y, zcf[k]])
+            hit, _n = B.ray(c + d * 0.4, -d, 0.4)
+            if hit is not None:
+                Rs[k, j] = min(Rf[k, j], float(np.linalg.norm((hit - c)[[0, 2]])))
+    Rm = (np.roll(Rs, 1, axis=1) + 2 * Rs + np.roll(Rs, -1, axis=1)) / 4
+    Rm = np.concatenate([Rm[:1], (Rm[:-2] + 2 * Rm[1:-1] + Rm[2:]) / 4, Rm[-1:]])
+    Rf = np.maximum(Rm, Rs)
+    Rfr = Rf[:, int(np.argmin(np.abs(thf)))].mean()
+    d0 = lis / max(Rfr, 0.05)
+    cols = np.concatenate([[-th, -th + d0], np.linspace(-th + d0, th - d0, nb)[1:-1], [th - d0, th]])
+
+    def top(a):
+        v = leher + (y1 - leher) * float(sstep(0.0, 0.55, abs(a)))
+        if potong_kanan is not None and math.sin(a) * Rfr < potong_kanan[0]:
+            v = min(v, potong_kanan[1])
+        return v
+    tops = np.array([top(a) for a in cols])
+    nc = len(cols)
+    rows = np.zeros((nrow, nc, 3)); inner = np.zeros_like(rows)
+    Rcol = []
+    for j, a in enumerate(cols):
+        b0 = y0 + lengkung * (abs(a) / th) ** 2   # tepi bawah melengkung naik ke sisi (zirah dada, bukan celemek persegi)
+        e = min(lis / max(tops[j] - b0, 0.05), 0.3)
+        fr_ = np.concatenate([[0.0, e], np.linspace(e, 1 - e, nrow - 2)[1:-1], [1 - e, 1.0]])
+        yj = b0 + (tops[j] - b0) * fr_
+        Rj = np.array([np.interp(a, thf, Rf[k], period=2 * math.pi) for k in range(len(yf))])
+        Rcol.append(Rj)
+        rr = np.interp(yj, yf, Rj); z = np.interp(yj, yf, zcf)
+        for k in range(nrow):
+            rows[k, j] = ((rr[k] + t) * math.sin(a), yj[k], z[k] + (rr[k] + t) * math.cos(a))
+            inner[k, j] = ((rr[k] + 0.003) * math.sin(a), yj[k], z[k] + (rr[k] + 0.003) * math.cos(a))
+    K = nrow - 1; J = nc - 1
+    edge = np.zeros((K, J), dtype=bool)
+    edge[0, :] = True; edge[K - 1, :] = True; edge[:, 0] = True; edge[:, J - 1] = True
+    jc = [j for j in range(J) if abs(tops[j] - tops[j + 1]) > 0.01]   # kolom tangga potongan popor: lis juga
+    for j in jc:
+        edge[:, j] = edge[:, j] | (np.arange(K) >= K - 2)
+    ws = ('fn', surface_w(B, 'all', 4, lengan=False))
+    m = Mesh('pelat_dada', mat, ws, tris=tris, prio=1.2)
+    m.grid(rows, mask=~edge)
+    li = Mesh('pelat_dada_lis', mat_lis, ws, tris=tris_lis, prio=1.25)
+    li.grid(rows, mask=edge)
+    li.grid(np.stack([inner[0], rows[0]]))                    # dinding kelim bawah
+    li.grid(np.stack([rows[K], inner[K]]))                    # dinding tepi atas (leher, potongan popor)
+    li.grid(np.stack([inner[:, 0], rows[:, 0]], axis=1)); li.grid(np.stack([rows[:, -1], inner[:, -1]], axis=1))
+    out = [m, li]
+    if paku:
+        pk = Mesh('pelat_dada_paku', mat_paku, ws, prio=1.6); pk2 = Mesh('pelat_dada_paku2', mat_paku2, ws, prio=1.6)
+        for (x, y) in paku:
+            Ry = lambda a_: float(np.interp(y, yf, np.array([np.interp(a_, thf, Rf[k], period=2 * math.pi) for k in range(len(yf))])))
+            lo, hi = -th, th
+            for _ in range(28):   # x = (R(θ) + t)·sin θ pada y paku (bukan jari-jari depan; paku tidak boleh lewat tepi pelat)
+                mid = 0.5 * (lo + hi)
+                lo, hi = (mid, hi) if (Ry(mid) + t) * math.sin(mid) < x else (lo, mid)
+            a = 0.5 * (lo + hi)
+            lim = th - (0.5 * lis + 0.006) / max(Ry(a), 0.05)
+            a = float(np.clip(a, -lim, lim))
+            j = int(np.argmin(np.abs(cols - a)))
+            if y > tops[j] - 0.012 or y < y0 + lengkung * (abs(a) / th) ** 2 + 0.008:
+                continue
+            rr = Ry(a)
+            z = float(np.interp(y, yf, zcf))
+            c = np.array([(rr + t) * math.sin(a), y, z + (rr + t) * math.cos(a)])
+            _paku(pk, pk2, c, [math.sin(a), 0.0, math.cos(a)])
+        out += [pk, pk2]
+    return out
+
+
+def _dinding_sel(m, F, Bk, keep):
+    """dinding di sisi sel yang ada (keep (r−1, c−1)) yang bertetangga sel kosong / tepi kisi: F muka depan, Bk muka belakang (urutan
+    sama dengan dinding tepi panel_gebyok lama), satu jalur per deret sisi berurutan di garis yang sama"""
+    K, J = keep.shape
+    kp = np.pad(keep, 1, constant_values=False)
+    for j in range(J + 1):
+        for kiri in (True, False):
+            run = []
+            for k in range(K + 1):
+                ok = k < K and (bool(kp[k + 1, j + 1]) and not kp[k + 1, j] if kiri else bool(kp[k + 1, j]) and not kp[k + 1, j + 1])
+                if ok:
+                    run.append(k)
+                elif run:
+                    k0, k1 = run[0], run[-1] + 2
+                    m.grid(np.stack([F[k0:k1, j], Bk[k0:k1, j]], axis=1) if kiri else np.stack([Bk[k0:k1, j], F[k0:k1, j]], axis=1))
+                    run = []
+    for k in range(K + 1):
+        for bawah in (True, False):
+            run = []
+            for j in range(J + 1):
+                ok = j < J and (bool(kp[k + 1, j + 1]) and not kp[k, j + 1] if bawah else bool(kp[k, j + 1]) and not kp[k + 1, j + 1])
+                if ok:
+                    run.append(j)
+                elif run:
+                    j0, j1 = run[0], run[-1] + 2
+                    m.grid(np.stack([Bk[k, j0:j1], F[k, j0:j1]], axis=0) if bawah else np.stack([F[k, j0:j1], Bk[k, j0:j1]], axis=0))
+                    run = []
+
+
+def panel_gebyok(B, mat, mat_lis, mat_mahkota, mat_paku, mat_paku2, y0=1.10, y1=1.455, hw=0.132, sempit=0.6, sempit_h=0.17, celah=0.004, tebal=0.012,
+                 lis=0.014, belah=0.04, palang=0.05, n_in=3, n_rows=8, umbo=(1.30, 0.036, 0.046, 0.016), mahkota=(0.20, 0.05, 0.118), mahkota_kol=(1.0, 0.7, 1.15, 1.0, 1.45, 1.0, 1.15, 0.7, 1.0),
+                 mahkota_baris=(1.0, 1.15, 0.9, 0.8, 1.05, 0.9, 1.0, 1.2), mahkota_lubang=(((1, 2, 3), (1, 3, 5, 7)), ((5,), (3, 5))),
+                 paku=((-0.105, 1.432), (0.105, 1.432), (-0.082, 1.24), (0.082, 1.24)), mat_tepi=None, tris=None, tris_lis=None, tris_m=None):
+    """panel gebyok punggung (Zirah Gebyok G2, desain sendiri): pelat jati berukir dengan umbo kuningan lonjong di tengah (`umbo` =
+    (y, jari-jari x, jari-jari y, tinggi)); muka belakang tiap baris = selubung cembung (kayu kaku menjembatani alur tulang belakang),
+    muka depan TIDAK ada di |x| < belah (alur/celah baju garis tengah tidak ditutup; dinding kanal + tutup ujung). Pelat mengikuti
+    lengkung punggung (sinar dari belakang,
+    muka depan `celah` dari pakaian, tebal `tebal`; §2.5 menempel ≤ 8 mm), setengah lebar hw (E10: ≤ 0,14 di y 1,2–1,35), menyempit
+    ke bawah seperti perisai (× sempit di y0, sepanjang sempit_h), lis tepi gelap + paku kuningan dua nada; bobot permukaan terdekat
+    tanpa lengan. Mahkota kerawang (mahkota = (tinggi, condong ke belakang, setengah lebar dasar)): dari tepi atas panel naik runcing &
+    condong ke belakang (E9: jauh di belakang tengkorak), kolom/baris selebar mahkota_kol/mahkota_baris (relatif, tidak seragam, aturan
+    G2 1.1), bukaan bertingkat mahkota_lubang = ((baris…), (kolom…)) (bilah ≥ satu sel), dinding di semua tepi, kaku ke dada.
+    → (daftar Mesh, info)"""
+    out = []
+    yc = y1 - palang
+    yv = np.concatenate([[y0, y0 + lis], np.linspace(y0 + lis, yc, n_rows + 2)[1:-1], [yc, yc + lis, y1 - lis, y1]])
+    ny, nx = len(yv), 9 + 2 * n_in
+    hwy = hw * (sempit + (1 - sempit) * sstep(y0, y0 + sempit_h, yv))
+    F = np.zeros((ny, nx, 3))
+    for a, y in enumerate(yv):
+        h = hwy[a]
+        xs = np.concatenate([[-h, -h + lis], np.linspace(-h + lis, -belah - lis, n_in + 2)[1:-1], [-belah - lis, -belah, 0.0, belah, belah + lis],
+                             np.linspace(belah + lis, h - lis, n_in + 2)[1:-1], [h - lis, h]])
+        for b, x in enumerate(xs):
+            hit, _n = B.ray((x, y, -0.6), (0, 0, 1), 1.0)
+            F[a, b] = (x, y, (hit[2] if hit is not None else -0.12) - celah)
+    for _ in range(2):   # haluskan lengkung (lipatan baju tidak tercetak di pelat kayu)
+        F[:, 1:-1, 2] = np.minimum(F[:, 1:-1, 2], 0.25 * F[:, :-2, 2] + 0.5 * F[:, 1:-1, 2] + 0.25 * F[:, 2:, 2])
+        F[1:-1, :, 2] = np.minimum(F[1:-1, :, 2], 0.25 * F[:-2, :, 2] + 0.5 * F[1:-1, :, 2] + 0.25 * F[2:, :, 2])
+    Fh = F.copy()
+    for a in range(ny):   # muka belakang: selubung cembung per baris (menjembatani alur tulang belakang)
+        px_, pz_ = F[a, :, 0], -F[a, :, 2]
+        H = []
+        for i in range(nx):
+            while len(H) >= 2 and (px_[H[-1]] - px_[H[-2]]) * (pz_[i] - pz_[H[-2]]) - (pz_[H[-1]] - pz_[H[-2]]) * (px_[i] - px_[H[-2]]) >= 0:
+                H.pop()
+            H.append(i)
+        Fh[a, :, 2] = -np.interp(px_, px_[H], pz_[H])
+    Bk = Fh.copy(); Bk[..., 2] -= tebal
+    # muka depan tanpa kanal tengah |x| < belah (2 kolom sel tengah); lis = cincin tepi
+    K, J = ny - 1, nx - 1
+    jL, jR = nx // 2 - 1, nx // 2 + 1
+    depan = np.ones((K, J), dtype=bool); depan[:, jL:jR] = False
+    edge = np.zeros((K, J), dtype=bool); edge[0, :] = True; edge[K - 1, :] = True; edge[:, 0] = True; edge[:, J - 1] = True
+    ws = ('fn', surface_w(B, 'all', 4, lengan=False))
+    m = Mesh('panel_gebyok', mat, ws, tris=tris, prio=1.2)
+    m.grid(Bk[:, ::-1], mask=(~edge)[:, ::-1])
+    li = Mesh('panel_gebyok_lis', mat_lis, ws, tris=tris_lis, prio=1.25)
+    li.grid(Bk[:, ::-1], mask=edge[:, ::-1])
+    li.grid(F, mask=depan)   # muka depan (menghadap punggung; ukuran celah tempel_cek)
+    dn = li if mat_tepi is None else Mesh('panel_gebyok_tepi', mat_tepi, ws, prio=1.25)   # dinding tebal (tepi emas: kontras tampak serong)
+    _dinding_sel(dn, F, Bk, depan)
+    dn.grid(np.stack([Bk[0, jL:jR + 1], F[0, jL:jR + 1]], axis=0)); dn.grid(np.stack([F[-1, jL:jR + 1], Bk[-1, jL:jR + 1]], axis=0))   # tutup ujung kanal
+    out += [m, li] + ([dn] if dn is not li else [])
+    if paku:
+        pk = Mesh('panel_gebyok_paku', mat_paku, ws, prio=1.6); pk2 = Mesh('panel_gebyok_paku2', mat_paku2, ws, prio=1.6)
+        for (x, y) in paku:
+            a = int(np.argmin(np.abs(yv - y))); b = int(np.argmin(np.abs(F[a, :, 0] - x)))
+            _paku(pk, pk2, Bk[a, b] + np.array([0.0, y - yv[a], 0.0]), [0.0, 0.0, -1.0])
+        if umbo is not None:
+            uy, ux, uyr, uh = umbo
+            a = int(np.argmin(np.abs(yv - uy)))
+            c = Bk[a, nx // 2] + np.array([0.0, uy - yv[a], 0.0])
+            _paku(pk, pk2, c, [0.0, 0.0, -1.0], r=(1.0, 0.78), tinggi=uh, sisi=20, skala=(ux, uyr))
+        out += [pk, pk2]
+    info = dict(zb=float(Bk[..., 2].min()), top=Bk[-1])
+    if mahkota is not None:
+        H, cd, hb = mahkota
+        nu, nv = len(mahkota_kol), len(mahkota_baris)
+        zt = float(Bk[-1, nx // 2, 2]) + 0.002
+        vs = np.concatenate([[0.0], np.cumsum(mahkota_baris)]) / float(np.sum(mahkota_baris))
+        hwv = hb * (1 - vs) ** 0.9 * (1 + 0.35 * vs) + 0.006 * (1 - vs)   # gunungan polos: dasar lebar, menyempit ke puncak runcing
+        us = np.concatenate([[0.0], np.cumsum(mahkota_kol)]) / float(np.sum(mahkota_kol)) * 2 - 1
+        Fm = np.zeros((nv + 1, nu + 1, 3)); Bm = np.zeros_like(Fm)
+        for i, v in enumerate(vs):
+            for j, u in enumerate(us):
+                x = u * hwv[i]; y = y1 - 0.004 + v * H
+                z = zt - cd * v ** 1.15 - 0.012 * (1 - u * u) * math.sin(math.pi * v)   # sedikit menggembung ke belakang
+                Fm[i, j] = (x, y, z - tebal * 0.85); Bm[i, j] = (x, y, z)
+        msk = np.ones((nv, nu), dtype=bool)
+        for bs, ks in mahkota_lubang:
+            for i in bs:
+                for j in ks:
+                    msk[i, j] = False
+        mk = Mesh('mahkota_kerawang', mat_mahkota, ('near', (0.0, 1.44, 0.0)), tris=tris_m, prio=1.3)
+        _kisi_tebal(mk, Fm[:, ::-1], Bm[:, ::-1], msk[:, ::-1])
+        out.append(mk)
+        info['mahkota'] = Fm
+    return out, info
+
+
+def _sumbu_lengan(B, side, y):
+    sg = 1 if side == 'L' else -1
+    sel = (np.abs(B.P[:, 1] - y) < 0.02) & (B.arms > 0.5) & (B.P[:, 0] * sg > 0.12)
+    q = B.P[sel]
+    return (float(np.median(q[:, 0])), float(np.median(q[:, 2]))) if len(q) > 8 else (0.2 * sg, 0.0)
+
+
+def pelat_lengan(B, mat, mat_lis, bone, side, y0, y1, arc=200.0, pusat=0.0, lift=0.008, mekar=0.0, tudung=None, n=12, nrow=6, lis_baris=1,
+                 tebal=0.005, dalam=True, name=None, tris=None, tris_lis=None, prio=1.2):
+    """pelat kayu lengan (Zirah Gebyok G2, pola pelat_tungkai luar=True + _arm_tree): busur `arc` derajat berpusat di sudut `pusat`
+    rad (0 = depan, + = kiri, mis. sisi luar lengan kiri +π/2), permukaan terluar lengan (sinar dari luar, hanya geometri lengan) + lift,
+    mekar = tambahan jari-jari di tepi bawah (bentuk lonceng pauldron), tudung = (naik, skala) baris puncak tambahan yang menutup bahu,
+    lis_baris baris tepi bawah berbahan mat_lis + dinding tebal di tepi bawah & sisi (+ muka dalam bila dalam). Kaku ke tulang bone+side."""
+    sg = 1 if side == 'L' else -1
+    nm = name or f'pelat_{bone}_{side}'
+    ang = pusat + np.linspace(-math.radians(arc) / 2, math.radians(arc) / 2, n)
+    tr = _arm_tree(B)
+    ys = np.linspace(y0, y1, nrow)
+    rows = []
+    for y in ys:
+        cx, cz = _sumbu_lengan(B, side, y)
+        f = min(max((y1 - y) / max(y1 - y0, 1e-6), 0.0), 1.0)
+        rows.append(_outer_ring(B, y, ang, axis=(cx, cz), r0=0.12, rmax=0.075, lift=lift + mekar * f ** 1.5, tree=tr))
+    rows = np.array(rows)
+    if tudung is not None:
+        naik, s = tudung
+        top = rows[-1]; c = top.mean(axis=0)
+        cap = c + (top - c) * s; cap[:, 1] = top[:, 1] + naik
+        rows = np.concatenate([rows, cap[None]], axis=0)
+    ctr = rows.mean(axis=(0, 1))
+    o = rows - ctr; o[..., 1] = 0; o /= np.maximum(np.linalg.norm(o, axis=2, keepdims=True), 1e-9)
+    inner = rows - o * tebal
+    W = ('bone', bone + side)
+    m = Mesh(nm, mat, W, tris=tris, prio=prio)
+    K = len(rows) - 1
+    mk = np.ones((K, n - 1), dtype=bool); mk[:lis_baris] = False
+    m.grid(rows, mask=mk)
+    li = Mesh(nm + '_lis', mat_lis, W, tris=tris_lis, prio=prio)
+    li.grid(rows, mask=~mk)
+    li.grid(np.stack([inner[0], rows[0]]))
+    li.grid(np.stack([inner[:, 0], rows[:, 0]], axis=1)); li.grid(np.stack([rows[:, -1], inner[:, -1]], axis=1))
+    if dalam:
+        li.grid(inner[:, ::-1])
+    return [m, li]
+
+
+def rumbai(B, mat, mat_kepala, sisi=(1, -1), y=0.995, x=0.132, panjang=0.15, r=(0.006, 0.016), lift=0.024, pegas=None, tris=(70, 40)):
+    """rumbai sabuk (Zirah Gebyok G2): dua rumbai benang tergantung di samping-belakang sabuk (|x| = x, z ≤ −0,08; §2.2 E7) — kepala
+    kuningan kecil + badan rumbai mekar ke bawah (8 sisi, beralur dari tekstur), satu rantai pegas × 1 ruas per rumbai (induk pinggul)"""
+    out = []
+    zc, R, th = B.hull(np.array([y]), nb=96)
+    for s in sisi:
+        cand = [(abs(R[0, j] * math.sin(a) - s * x), j) for j, a in enumerate(th) if math.cos(a) < -0.2 and math.sin(a) * s > 0]
+        j = min(cand)[1]; a = th[j]
+        d = np.array([math.sin(a), 0.0, math.cos(a)])
+        c = np.array([0.0, y, zc[0]]) + d * (R[0, j] + lift)
+        nmn = 'rumbai_' + ('L' if s > 0 else 'R')
+        kp = Mesh(nmn + '_kepala', mat_kepala, ('skin',), tris=tris[1], prio=1.4)
+        kp.ellipsoid(c + np.array([0.0, -0.012, 0.0]), 0.011, 0.014, 0.011, nu=8, nv=5)
+        out.append(kp)
+        p0 = c + np.array([0.0, -0.022, 0.0]); p1 = p0 + np.array([0.0, -panjang, 0.0]) + d * 0.01
+        j0, wf = gantung(B, nmn, 'hips', [p0, p1], base=0.12, **(pegas or dict(stiff=24, damp=4.5, grav=0.5, slack=0.03, limit=30)))
+        rb = Mesh(nmn, mat, ('fn', wf), tris=tris[0], prio=1.3)
+        u = np.linspace(0, 1, 7)
+        path = p0[None] + (p1 - p0)[None] * u[:, None]
+        rad = r[0] + (r[1] - r[0]) * np.sin(u * math.pi / 2) ** 1.4
+        rb.tube(path, rad, n=8, caps=True)
+        out.append(rb)
+    return out

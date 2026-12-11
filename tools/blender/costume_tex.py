@@ -1249,9 +1249,93 @@ def tepi_emas(ctx, col='#8a1f2e', emas='#d6a446', coords=None, garis=(), weave=0
 
 
 
+def ukir(ctx, dasar='#553017', relief='#8e4f26', puncak='#d2a25c', celah='#1c0f07', urat='#6e4120', coords=None, periode=0.11, daun=0.05,
+         baris=0.078, acak=0.25, lis=None, lis_w=0.012, lis_col='#3d2311', rough=(0.72, 0.55, 0.35), tinggi=0.0012, seed=0):
+    """ukir Jepara (Zirah Gebyok G2, desain sendiri; selaras badan gun_jepara: jati tua, relief sulur madu, celah gelap, kilap lilin di
+    puncak): sulur meliuk sepanjang s (amplitudo 0,16·baris) dalam baris setinggi `baris` m (lebar baris & periode berbiji ±acak, tabel
+    _geser_kisi → tidak ada tiga unsur serupa berturut-turut), satu daun tiap setengah periode berselang kiri-kanan, panjang daun
+    `daun` × 0,8..1,2 berbiji, sudut 45..68° dari batang, bertulang, + satu daun kecil (× 0,72) di sisi seberang tiap sel; celah gelap ±2,5 mm mengelilingi relief; dasar cokelat gelap berserat.
+    Kilap lilin hanya di puncak relief (rough = (celah/dasar, relief, puncak)); tinggi relief → normal (tanpa normal sumber).
+    coords(ctx) → (s, v) METER (bawaan wrap_coords). lis(ctx) → jarak (m) ke tepi: lajur lis_w berwarna lis_col (bingkai gelap, tanpa
+    relief)."""
+    P = ctx['P']; n = len(P)
+    s, v = coords(ctx) if coords else wrap_coords(ctx)
+    s = np.asarray(s, dtype=np.float64) + 0.0; v = np.asarray(v, dtype=np.float64) + 0.0
+    dr = _geser_kisi(53, acak * 0.6, seed + 11)
+    row0, _, _ = _sel_kisi(v / baris, dr)
+    posk = lambda k: (k + dr[np.mod(k, len(dr))]) * baris
+    ph = np.array([_hash(int(k), 3, 0, seed) for k in range(64)]) * 2 * math.pi
+    hp = periode / 2
+    ds = _geser_kisi(61, acak, seed + 5)
+    amp = 0.16 * baris
+    rs = np.random.RandomState(seed + 17)
+    sz = np.empty(67)
+    for k in range(67):
+        for _ in range(60):
+            sz[k] = rs.uniform(0.8, 1.2)
+            if k < 2 or abs((sz[k] - sz[k - 1]) - (sz[k - 1] - sz[k - 2])) >= 0.05:
+                break
+    ang_t = rs.uniform(math.radians(45), math.radians(68), 71)
+    leaf = np.zeros(n); vein = np.zeros(n); gl = np.zeros(n); pk = np.zeros(n); stem = np.zeros(n); gs = np.zeros(n); pks = np.zeros(n)
+    for o_r in (-1, 0, 1):
+        row = row0 + o_r
+        vr = v - 0.5 * (posk(row) + posk(row + 1))
+        so = s + ph[np.mod(row, 64)] / (2 * math.pi) * periode
+        ph2 = ph[np.mod(row + 7, 64)]
+        vine = lambda x: amp * np.sin(2 * math.pi * x / periode + ph2)
+        vc = vine(so)
+        cell, _, _ = _sel_kisi(so / hp, ds)
+        for o in (-1, 0, 1):
+            c = cell + o
+            for kd, (dsb, fz) in enumerate(((0.12, 1.0), (0.62, 0.72))):
+                sb = (c + ds[np.mod(c, len(ds))]) * hp + dsb * hp
+                vb = vine(sb)
+                sg = np.where(np.mod(c + row, 2) == 0, 1.0, -1.0) * (1 - 2 * kd)
+                L = daun * fz * sz[np.mod(c * 7 + row * 3 + kd * 29, 67)]
+                a0 = 2 * math.pi * amp / periode * np.cos(2 * math.pi * sb / periode + ph2)
+                th = np.arctan(a0) + sg * ang_t[np.mod(c * 5 + row + kd * 13, 71)]
+                dx, dy = so - sb, vr - vb
+                a = dx * np.cos(th) + dy * np.sin(th); b = -dx * np.sin(th) + dy * np.cos(th)
+                t = a / L
+                hw = 0.26 * L * np.sin(math.pi * np.clip(t, 0, 1) ** 0.8) * (1 - 0.2 * np.clip(t, 0, 1)) + 1e-4
+                e = np.where((t > -0.05) & (t < 1.05), np.abs(b - sg * 0.05 * L * np.sin(math.pi * np.clip(t, 0, 1)) ** 2) / hw, 9.0)
+                m = (1 - sstep(0.82, 1.0, e)) * sstep(-0.02, 0.04, t) * (1 - sstep(0.97, 1.03, t))
+                leaf = np.maximum(leaf, m)
+                vein = np.maximum(vein, m * (1 - sstep(0.07, 0.13, e)) * (1 - sstep(0.75, 0.9, t)))
+                gl = np.maximum(gl, sstep(0.9, 1.0, e) * (1 - sstep(1.25, 1.4, e)) * sstep(-0.08, 0.0, t) * (1 - sstep(1.0, 1.1, t)))
+                pk = np.maximum(pk, m * sstep(0.15, 0.8, 1 - e) * (1 - sstep(0.5, 0.95, t)))
+        ws = 0.0055 * (0.8 + 0.4 * vnoise(so * 9.0, row * 1.3, seed=seed + 2))
+        dv = np.abs(vr - vc)
+        stem = np.maximum(stem, 1 - sstep(ws * 0.85, ws, dv))
+        gs = np.maximum(gs, sstep(ws * 0.9, ws, dv) * (1 - sstep(ws + 0.0022, ws + 0.0032, dv)))
+        pks = np.maximum(pks, (1 - sstep(ws * 0.85, ws, dv)) * sstep(0.2, 1.0, 1 - dv / ws))
+    r = np.maximum(stem, leaf)
+    cel = np.maximum(gs, gl) * (1 - r)
+    pk = np.maximum(pk, pks)
+    f = fbm(P, 14.0, 3, seed)
+    gr = 0.5 + 0.5 * np.sin(s * 2 * math.pi / 0.006 + 5.0 * vnoise(s * 30.0, v * 140.0, seed=seed + 4))
+    if lis is not None:
+        band = 1 - sstep(lis_w * 0.85, lis_w, lis(ctx))
+        r = r * (1 - band); cel = cel * (1 - band); pk = pk * (1 - band); vein = vein * (1 - band)
+    else:
+        band = np.zeros(n)
+    gnd = lin(dasar)[None] * (0.82 + 0.3 * f + 0.08 * gr)[:, None]
+    rel = mix(lin(relief)[None] * (0.9 + 0.1 * gr)[:, None], lin(puncak)[None], 0.75 * pk)
+    col = mix(gnd, rel, r)
+    col = mix(col, lin(urat)[None], 0.6 * vein)
+    col = mix(col, lin(celah)[None], 0.92 * cel)
+    col = mix(col, lin(lis_col)[None] * (0.85 + 0.25 * f + 0.1 * gr)[:, None], band)
+    col = col * (0.6 + 0.4 * ctx['ao'])[:, None]
+    rr = mix(np.full(n, rough[0]), rough[1], r)
+    rr = mix(rr, rough[2], pk)
+    h = tinggi * (0.75 * r + 0.35 * pk) - 0.0004 * cel + 0.00006 * gr
+    return _out(ctx, col, rr, 0.0, h, use_src_normal=False)
+
+
+
 MATS = dict(ijuk=ijuk, bunga=bunga, cloth=cloth, ripstop=ripstop, knit=knit, leather=leather, nylon=nylon, flat=flat, gold=gold, steel=steel,
             batik_parang=batik_parang, feather=feather, satin=satin, wood=wood, kembang8=kembang8, poleng=poleng, topeng=topeng,
             digicam=digicam, fleece=fleece, rubber=rubber, neoprene=neoprene, loreng_organik=loreng_organik, goni=goni, daun=daun, ikat=ikat,
             lurik=lurik, anyam=anyam, bambu=bambu, loreng_tumpal=loreng_tumpal, kotak_sarung=kotak_sarung, rambut=rambut,
             kotak_garis=kotak_garis, sisik=sisik, ranting=ranting, blok=blok, layang=layang, bandana=bandana, benang=benang,
-            songket=songket, porselen=porselen, kurung=kurung, tepi_emas=tepi_emas)
+            songket=songket, porselen=porselen, kurung=kurung, tepi_emas=tepi_emas, ukir=ukir)
