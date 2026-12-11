@@ -3052,3 +3052,23 @@ mesin Steven (tidak di git) sekarang ikut di repo:
    - tekstur wajah kepala dasar (di semua baca buta terbaca "murung/topeng/boneka").
 5. Belum diuji (§79): ponsel, layar 144 Hz dpr 1, laga oleh manusia, dampak di malam (menunggu butir 13), kriteria terukur §1.3
    rancangan M5.
+
+## 83. Butir 13 §72: Ronda Malam jadi senja berkabut (11 Des 2026, ±16.50, Jason + Claude, mesin Jason) — cap `?v=202612111647`
+
+- **Berkas**: `web/game/duskfx.js` (baru), `web/game/main.js` (kait), `web/game/modes/ronda.js` (satu baris `dusk: true` di ekspor mode).
+- **Cara kerja** (`createDusk`, dipasang sekali di `startArena` bila `MODES[id].dusk`; halaman dimuat ulang sesudah laga):
+  - matahari × 0,42 dan digeser ke jingga, cahaya langit × 0,72 dan sedikit kebiruan, piringan matahari × 0,25;
+  - kubah langit foto ditambal jadi gradasi senja (zenit biru tua, kaki langit jingga), bentuk awan foto tetap;
+  - pasca-proses: eksposur × 0,8, kabut × 5 dengan warna tetap `#8c7c78` (varian tanpa peta langit), saturasi × 0,9;
+  - lampu jalan dan jendela gedung memakai fase `dusk` milik peta (`lamps.userData.set('dusk')`, `nightU` 0,6);
+  - lampu senjata orang pertama ikut diredupkan (`player.vm.setLight`).
+  - `main.js`: `dusk` memakai jalur yang sama dengan hujan untuk kabut, latar datar Hemat, dan `exposure`/`fogK` ke `post.render`.
+    Mode lain dan BR tidak berubah (`fogK` 1 = bawaan lama).
+- **Hemat**: tanpa pasca-proses, jadi tanpa eksposur. Langit = latar datar kelabu hangat, lampu diredupkan; terbaca mendung
+  berkabut, bukan senja. Diterima sesuai butir 13 ("Hemat boleh tetap siang").
+- **Uji** (Chrome berjendela lewat CDP, bukti `.wt/_shots/2026-12-11/senja/`):
+  - Ultra empat arah + menengadah (`b_lembar.jpg`, `s13_ultrab_*`), Hemat (`hemat_lembar.jpg`), konsol 0 galat.
+  - Laga 40 dtk dengan bot bebas (`laga_lembar.jpg`): Terjangkit terbaca di 45 m, 13 m, dan jarak dekat; 114–120 FPS; konsol 0.
+- **Belum diuji**: dampak tembakan skin di senja (§79), laga penuh 10 gelombang, mode lain sesudah perubahan `main.js` (hanya
+  dibaca dari kode), ponsel, layar 144 Hz.
+- **Kekurangan**: bayangan di Ultra cukup gelap di sisi teduh rumah; arah matahari tetap arah siang (bayangan tidak memanjang).

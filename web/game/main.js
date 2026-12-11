@@ -19,6 +19,7 @@ import { createFlood, readCuaca, loadPeilOnce, peilLoaded, NAMES as CUACA_NAMES 
 import { createFloodUI } from './floodui.js';
 import { createEvents } from './events.js'; // Posko Tanggap + Titik Luapan (laporan tersamar dari live.js); hanya bila cuaca ≠ cerah
 import { createLive } from './live.js'; // Alam Sutera live: GET api/game/live + cadangan; dibuat hanya bila cuaca ≠ cerah
+import { createDusk } from './duskfx.js'; // senja berkabut mode arena (MODES[id].dusk: Ronda Malam)
 import { createRain } from './rainfx.js'; // hujan laga (garis hujan, mendung, kilat, suara); hanya bila cuaca ≠ cerah
 import { createBorder } from './border.js';
 import { createLoot, bagWeight, bagCap, armorHp, armorPct, giveWeapon } from './loot.js';
@@ -186,6 +187,7 @@ function start(D, realAssets, envAssets, furnAssets) {
   // mode permainan (game/modes/): BR tetap di berkas ini; mode lain = aturan M dari MODES[id].create(env) saat laga mulai
   const BR = { id: 'br', br: true };
   let modeId = storedMode(), M = BR;
+  let dusk = null; // senja berkabut (game/duskfx.js): hanya mode arena ber-`dusk` (Ronda Malam), dibuat di startArena
   let flood = null, floodUI = null, rain = null, events = null, live = null; // zona banjir + hujan + posko: hanya laga BR dengan royale.cuaca ≠ cerah (startFlood)
   const getLive = () => live || (live = createLive({ meta: D.meta })); // dibuat saat pertama dibutuhkan (lobi: cuaca ≠ cerah; laga)
   if (readCuaca() !== 'cerah') loadPeilOnce();
@@ -545,6 +547,10 @@ function start(D, realAssets, envAssets, furnAssets) {
     player.reset();
     startedAt = now;
     audio.engineLevel(0);
+    if (MODES[modeId].dusk && !dusk) {
+      dusk = createDusk({ post, sky, sun, hemi, lamps, nightU });
+      if (R) player.vm.setLight({ sky: R.skyColor, ground: R.groundColor, skyI: R.skyIntensity * dusk.hemiK, sun: dusk.sunCol, sunI: R.sunIntensity * dusk.sunK });
+    }
     M.start();
     if (matchHooks.onStart) matchHooks.onStart({ diff, mode: M.id });
   }
@@ -1153,6 +1159,7 @@ function start(D, realAssets, envAssets, furnAssets) {
     }
     else if (postOn) { scene.fog.near = 1e6; scene.fog.far = 2e6; } // kabut atmosfer dikerjakan post-processing (warna = langit di arah itu)
     else if (rain) { scene.fog.color.copy(RAIN_SKY[rain.intensity] || scene.fog.color.set(horizon)); if (rain.flash > 0) scene.fog.color.lerp(WHITE, 0.3 * rain.flash); scene.fog.near = (260 + alt * 1.6) / rain.fogK; scene.fog.far = (2500 + alt * 6) / rain.fogK; } // hujan: kabut lebih dekat (tingkat Hemat)
+    else if (dusk) { scene.fog.color.copy(dusk.sky); scene.fog.near = (260 + alt * 1.6) / dusk.fogK; scene.fog.far = (2500 + alt * 6) / dusk.fogK; } // senja (tingkat Hemat)
     else { scene.fog.color.set(horizon); scene.fog.near = 260 + alt * 1.6; scene.fog.far = 2500 + alt * 6; }
     if (under !== !!scene.userData.under) { // di bawah air: pandang ≤ 90 m (kabut menutup sisanya) → gedung jauh tidak digambar
       scene.userData.under = under; sky.visible = sunDisc.visible = !under; scene.background = under ? scene.fog.color.clone() : null;
@@ -1162,6 +1169,10 @@ function start(D, realAssets, envAssets, furnAssets) {
     if (rain) { // Hemat saat hujan: latar = kabut kelabu, tanpa kubah langit; kembali ke kubah begitu pasca-proses hidup lagi
       const flat = !postOn && !under && !!RAIN_SKY[rain.intensity];
       if (flat !== rainFlat) { rainFlat = flat; if (!under) { sky.visible = sunDisc.visible = !flat; scene.background = flat ? scene.fog.color : null; } if (flood) flood.mute(flat); }
+    }
+    else if (dusk) { // Hemat saat senja: latar = kabut senja, tanpa kubah langit (sama dengan hujan)
+      const flat = !postOn && !under;
+      if (flat !== rainFlat) { rainFlat = flat; if (!under) { sky.visible = sunDisc.visible = !flat; scene.background = flat ? scene.fog.color : null; } }
     }
     document.body.classList.toggle('underwater', under);
     sky.position.copy(camera.position);
@@ -1195,7 +1206,7 @@ function start(D, realAssets, envAssets, furnAssets) {
       if (view.fp) { camQ.copy(camera.quaternion).invert(); player.vm.setSun(sunCam.copy(sunDir).applyQuaternion(camQ), shade, dt); } // senjata disinari dari arah matahari sebenarnya
     }
     player.vm.setPost(postOn);
-    if (postOn) post.render(scene, camera, view.fp ? player.vm : null, rain ? { sunDir, exposure: exposure * rain.exposure, fogK: rain.fogK, under, time: t / 1000, scope: view.fp ? player.vm.scopeMask : null } : { sunDir, exposure, under, time: t / 1000, scope: view.fp ? player.vm.scopeMask : null });
+    if (postOn) post.render(scene, camera, view.fp ? player.vm : null, rain ? { sunDir, exposure: exposure * rain.exposure, fogK: rain.fogK, under, time: t / 1000, scope: view.fp ? player.vm.scopeMask : null } : { sunDir, exposure: dusk ? exposure * dusk.exposure : exposure, fogK: dusk ? dusk.fogK : 1, under, time: t / 1000, scope: view.fp ? player.vm.scopeMask : null });
     else {
       renderer.render(scene, camera);
       if (view.fp) {

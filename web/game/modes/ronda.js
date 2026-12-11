@@ -1162,5 +1162,6 @@ function create(env) {
 export default {
   id: 'ronda', label: 'Ronda Malam', tag: 'Bertahan 10 gelombang Terjangkit · regu 4', soon: false,
   info: (n) => ({ name: 'Ronda Malam', sub: '10 gelombang · ' + A.name + (n > 1 ? ' · regu ' + n + ' orang' : ' · bersama 3 rekan'), start: 'Mulai ronda' }),
+  dusk: true, // senja berkabut (game/duskfx.js, dipasang main.js startArena)
   create: (env) => create(env),
 };
