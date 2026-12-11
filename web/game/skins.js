@@ -87,6 +87,8 @@ export const CHAR_SKINS = [
     { shirt: '#b8964e', sleeve: '#b8964e', pants: '#48858c', glove: '#c68c66', cuff: '#8f9470', inner: '#1f4a3a', gear: '#c0a070', pack: '#b08a55' }, { costume: true }),
   C('char_layang', 'Pelayang', 'epik', 'panggung', 'Bandana merah bermotif dan goggle di dahi, jaket panel biru berjahit putih dengan baji merah, celana pendek merah di atas legging gelap, gulungan benang, dan layangan belah ketupat berekor tiga pita di punggung.', 0,
     { shirt: '#1f5fd0', sleeve: '#1f5fd0', pants: '#1a2030', glove: '#c68c66', cuff: '#e8372c', inner: '#ffc83a', gear: '#ffc83a', pack: '#e8372c' }, { costume: true, spring: true }),
+  C('char_piring', 'Penari Piring', 'epik', 'panggung', 'Baju kurung lembayung bersulam emas, tutup kepala kain berlipat, salempang dan sesamping songket marun di atas galembong lembayung tua, dan dua piring porselen bertumpuk di ikatan pinggang belakang.', 0,
+    { shirt: '#7a3d97', sleeve: '#7a3d97', pants: '#8a1f2e', glove: '#c68c66', cuff: '#d6a446', inner: '#8a1f2e', gear: '#d6a446', pack: '#8a1f2e' }, { costume: true, spring: true }),
 ];
 
 // ---------- Senjata ----------

@@ -352,14 +352,15 @@ def blangkon(B, mat_body, mat_band):
 
 
 def jarik(B, mat, mat_wiron, y_top=1.045, y_hem=0.27, n=8, seg_ys=None, tris=2400, tris_w=700, off=0.014, follow=('thigh', 'shin'),
-          kembang=None, wiru=None):
+          kembang=None, wiru=None, naik=None):
     """jarik sebetis (dinaikkan dari semata kaki supaya kaki bebas melangkah): selubung kain jatuh dari pinggul, wiron (lipatan
     akordeon) di depan agak ke kiri.
     Revisi G1c (M2, kain pinggul Maung): kembang = k → kain melebar ke kelim (A-line): jari-jari tiap kolom ≥ jari-jari baris atas ×
     (1 + (k − 1)·f^1,2), f = 0 di y_top … 1 di kelim (keliling kelim ≥ k × keliling atas); k boleh (depan, samping, belakang), dibaurkan
     menurut cos θ (depan < 1 = kelim depan tidak didorong keluar). wiru = (θ, n, lebar, naik): wiron diganti
     tumpang di sudut θ dengan n lipit wiru selebar `lebar` m (lebar jalur tetap), kelim di bawah tumpang naik `naik` m (meluruh halus
-    0,3 rad di luar jalur)."""
+    0,3 rad di luar jalur). naik = (dy, p) (kostum bundel G2 Penari Piring): kelim belakang naik dy m, meluruh ((1 − cos θ)/2)^p ke
+    depan (sesamping dililit menyerong; betis yang menekuk saat lari tidak masuk kelim belakang, uji kapsul darat)."""
     ys = np.linspace(y_top, y_hem, 34)
     zc, R, th = B.hull(ys, nb=64)
     Rd = drape_radii(R, off, taper=0.990)
@@ -370,11 +371,14 @@ def jarik(B, mat, mat_wiron, y_top=1.045, y_hem=0.27, n=8, seg_ys=None, tris=240
             cs = np.cos(th); kk = np.where(cs >= 0, kembang[0] * cs + kembang[1] * (1 - cs), kembang[2] * -cs + kembang[1] * (1 + cs))
         Rd = np.maximum(Rd, Rd[:1] * (1 + (kk - 1) * fy ** 1.2))
     rows = B.ring_pts(ys, zc, Rd, th)
-    sc = np.ones(len(th))
+    sc = np.ones(len(th)); scw = sc
     if wiru is not None:   # kelim tumpang naik: tiap kolom dimampatkan ke atas, jari-jari & pusat diambil ulang di tinggi barunya
-        thw, npl_, lw, naik = wiru
+        thw, npl_, lw, naik_w = wiru
         hwa = npl_ * lw / 2 / float(np.mean(Rd[-1]))
-        sc = 1 - naik / (y_top - y_hem) * sstep(hwa + 0.3, hwa, np.abs(np.angle(np.exp(1j * (th - thw)))))
+        sc = scw = 1 - naik_w / (y_top - y_hem) * sstep(hwa + 0.3, hwa, np.abs(np.angle(np.exp(1j * (th - thw)))))
+    if naik is not None:
+        sc = sc - naik[0] / (y_top - y_hem) * ((1 - np.cos(th)) / 2) ** naik[1]
+    if wiru is not None or naik is not None:
         for j in range(len(th)):
             yj = y_top + (ys - y_top) * sc[j]
             r = np.interp(-yj, -ys, Rd[:, j]); z = np.interp(-yj, -ys, zc)
@@ -388,7 +392,7 @@ def jarik(B, mat, mat_wiron, y_top=1.045, y_hem=0.27, n=8, seg_ys=None, tris=240
     npl, nc = (5, 11) if wiru is None else (wiru[1], 2 * wiru[1] + 1)
     th0 = 0.2 if wiru is None else wiru[0]
     pts = np.zeros((len(ys), nc, 3)); qq = np.zeros((len(ys), nc, 2))
-    sw = float(np.min(sc))
+    sw = float(np.min(scw))
     for k, y in enumerate(ys):
         f = k / (len(ys) - 1)
         half = 0.030 + 0.022 * f if wiru is None else npl * wiru[2] / 2
@@ -418,21 +422,22 @@ def dalam_weights(P):
     return O.astype(np.float32)
 
 
-def jarik_dalam(B, mat, y_top=1.0, y_knee=0.47):
+def jarik_dalam(B, mat, y_top=1.0, y_knee=0.47, off=0.005):
     """celana dalam gelap selutut di bawah jarik (§43): yang tampak saat jarik terbuka (terjun, lari lebar, dilihat dari bawah) adalah
     kain gelap, bukan paha/pinggul telanjang. Lingkar panggul dari selubung badan (turun sampai di bawah selangkangan, menutup celah
     di antara paha), lalu tabung per paha mengikuti permukaan paha sampai bawah lutut, bobot pinggul ↔ paha menurut tinggi & sisi
-    (dalam_weights) — tidak memakai pegas, jadi tidak pernah membuka."""
+    (dalam_weights) — tidak memakai pegas, jadi tidak pernah membuka. off: jarak lingkar dari selubung (tabung + 1 mm); Penari Piring
+    1,5 cm di atas galembong (kapsul paha f1 jongkok)."""
     out = []
     ys = np.linspace(y_top, 0.8, 6)
     zc, R, th = B.hull(ys, nb=48)
     m = Mesh('jarik_dalam', mat, ('fn', dalam_weights), tris=300, prio=0.6)
-    m.grid(B.ring_pts(ys, zc, R, th, 0.005), wrap=True)
+    m.grid(B.ring_pts(ys, zc, R, th, off), wrap=True)
     for S, sg in (('L', 1), ('R', -1)):
         yy = np.linspace(0.88, y_knee, 7)
         rows = []
         for y in yy:
-            pp, nn = B.around(sg * 0.1, y, 0.0, n=12, lift=0.006, rmax=0.16)
+            pp, nn = B.around(sg * 0.1, y, 0.0, n=12, lift=off + 0.001, rmax=0.16)
             rows.append(pp)
         m.grid(np.array(rows), wrap=True)
     out.append(m)
@@ -1413,13 +1418,14 @@ def surface_w(B, pool='all', k=3, lengan=True):
     return f
 
 
-def manset_tangan(B, mat, overlap=0.04, lift=0.004, name='manset', flare=0.0, tangan=0.05):
+def manset_tangan(B, mat, overlap=0.04, lift=0.004, name='manset', flare=0.0, tangan=0.05, baris=5, tris=120):
     """manset/pangkal sarung tangan (M3b-2 lanjutan): tabung pendek di lengan bawah dari ujung lengan baju (verteks pakaian berbobot
     lengan bawah terendah, + overlap ke dalam lengan baju) sampai pangkal tangan (slot tangan teratas − 1 cm). Menutup sela kulit
     lengan bawah di antara manset & sarung tangan (uji kulit hijau saat bidik). Bobot = verteks kulit terdekat (ikut lengan & pergelangan).
     flare: tambahan angkat (m) yang tumbuh kuadratik ke ujung lengan baju (corong gauntlet; kostum bundel). tangan: ujung bawah tabung =
     verteks kulit berbobot tangan > 0,5 tertinggi − tangan (bawaan 0,05 = masuk ke pangkal sarung tangan; tangan telanjang, kostum bundel
-    G2 Pelayang: 0 = berhenti di batas kulit tangan/pergelangan, manset rajut jaket)"""
+    G2 Pelayang: 0 = berhenti di batas kulit tangan/pergelangan, manset rajut jaket). baris: cincin sepanjang tabung (bawaan 5; Penari
+    Piring 9: tali busur antarcincin memotong lengkung pergelangan yang menekuk, kulit punggung pergelangan tembus saat lobiSmg)"""
     out = []
     sk = B.skin; P, O, sl = sk['rest'], sk['ow'], sk.get('slot')
     for S, sg in (('L', 1), ('R', -1)):
@@ -1432,8 +1438,9 @@ def manset_tangan(B, mat, overlap=0.04, lift=0.004, name='manset', flare=0.0, ta
         if ys <= yh + 0.01:
             continue
         ax = hand[hand[:, 1] > yh - 0.02]; cx, cz = float(ax[:, 0].mean()), float(ax[:, 2].mean())
-        rows = [B.around(cx + (0.2 * sg - cx) * f, y, cz * (1 - f), n=12, lift=lift + flare * f * f, rmax=0.08)[0] for f, y in ((k / 4, ys - (ys - yh) * (1 - k / 4)) for k in range(5))]
-        m = Mesh(f'{name}_{S}', mat, ('fn', surface_w(B, 'skin', 3)), tris=120, prio=1.1)
+        kb = baris - 1
+        rows = [B.around(cx + (0.2 * sg - cx) * f, y, cz * (1 - f), n=12, lift=lift + flare * f * f, rmax=0.08)[0] for f, y in ((k / kb, ys - (ys - yh) * (1 - k / kb)) for k in range(baris))]
+        m = Mesh(f'{name}_{S}', mat, ('fn', surface_w(B, 'skin', 3)), tris=tris, prio=1.1)
         m.grid(np.array(rows)[::-1], wrap=True)
         out.append(m)
     return out
@@ -2601,11 +2608,13 @@ def dudukuy(B, mat, mat_dalam, mat_lis, mat_tali, r=0.22, h=0.14, miring=12.0, c
     return out
 
 
-def selempang_kain(B, mat, a0=(0.115, 1.52, 0.0), a1=(-0.17, 1.0, 0.0), hw=0.062, lift=0.014, y_potong=1.12, n=48, tris=380):
+def selempang_kain(B, mat, a0=(0.115, 1.52, 0.0), a1=(-0.17, 1.0, 0.0), hw=0.062, lift=0.014, y_potong=1.12, n=48, tris=380, lengan_y=None):
     """selempang kain lebar (turunan selempang_polos TANPA simpul & ujung): lingkar miring bahu KIRI → pinggul kanan, 5 kolom dengan tepi
     terlipat (lebih tebal), muka yang seluruhnya di bawah y_potong dibuang (ujung terselip di tepi atas stagen). Bobot permukaan
     terdekat (ikut kaus). Lingkar dimulai di titik terendah → sambungan motif jatuh di bagian yang dibuang. q = (lintas 0..1,
-    sepanjang lingkar dalam meter)."""
+    sepanjang lingkar dalam meter). lengan_y = (y0, y1) (kostum bundel G2 Penari Piring): di bawah y0 bobot permukaan TANPA lengan
+    (surface_w lengan=False), di atas y1 bobot semua lapisan, baur di antaranya: ujung terselip di pinggul kanan tidak ikut lengan kanan
+    yang terangkat memegang senjata (m1b: ujung mencuat "bulu/sendok" dari belakang laga)."""
     p, nrm_, side = _sash_loop(B, a0, a1, 0.0, 0.085, lift, n=n)
     k0 = int(np.argmin(p[:, 1])); p = np.roll(p, -k0, axis=0); nrm_ = np.roll(nrm_, -k0, axis=0)
     pc, nc = np.concatenate([p, p[:1]]), np.concatenate([nrm_, nrm_[:1]])
@@ -2613,7 +2622,14 @@ def selempang_kain(B, mat, a0=(0.115, 1.52, 0.0), a1=(-0.17, 1.0, 0.0), hw=0.062
     L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(pc, axis=0), axis=1))])
     q = np.zeros(G.shape[:2] + (2,)); q[:, :, 0] = np.array([0.0, 0.07, 0.5, 0.93, 1.0])[None, :]; q[:, :, 1] = L[:, None]
     mask = np.array([[bool((G[i:i + 2, j:j + 2, 1] >= y_potong).any()) for j in range(G.shape[1] - 1)] for i in range(G.shape[0] - 1)])
-    m = Mesh('selempang', mat, ('fn', surface_w(B, 'all', 4)), tris=tris, prio=1.2)
+    wf = surface_w(B, 'all', 4)
+    if lengan_y is not None:
+        fa, fb = wf, surface_w(B, 'all', 4, lengan=False)
+
+        def wf(Q):
+            h = sstep(lengan_y[0], lengan_y[1], np.asarray(Q)[:, 1])[:, None]
+            return (fa(Q) * h + fb(Q) * (1 - h)).astype(np.float32)
+    m = Mesh('selempang', mat, ('fn', wf), tris=tris, prio=1.2)
     m.grid(G, q=q, mask=mask)
     return [m]
 
@@ -3442,3 +3458,323 @@ def gulungan_benang(B, mat_kayu, mat_bibir, mat_benang, mat_tali, sudut=2.35, y=
     tl.grid(np.array([[c - w_, c + w_], [a0 - w_, a0 + w_], [am - w_, am + w_], [a1 - w_, a1 + w_]]))
     out.append(tl)
     return out
+
+
+# ============================================================ PENARI PIRING (kostum bundel G2) ============================================================
+def _cincin_kepala(B, th, yv, tt, kulit=None, t0=0.0):
+    """titik pada elipsoid tengkorak + tt di tinggi yv (per kolom θ) → (nt, 3); kulit: jarak minimum dari kulit kepala sebenarnya
+    (+ tt − t0, seperti pita iket)"""
+    yv = np.asarray(yv, dtype=np.float64)
+    ph = np.arccos(np.clip((yv - B.yc) / (B.crv + tt), -1, 1))
+    P = B.skull(th, ph, tt); P[:, 1] = yv
+    if kulit is not None:
+        P = _angkat_kulit(B, P, kulit + tt - t0)
+    return P
+
+
+def _gulungan_kain(X, yc_, zc_, hy, hz, turun=(0.0, 0.0), nl=22, nc=16, lipat=3, kuat=0.10, ujung=0.8, kotak=1.0):
+    """gulungan kain melintang (tengkuluk): sumbu x −X[1]..X[0] (X = (kiri, kanan) m, boleh tak sama) pada tinggi yc_ − turun[sisi]·f²,
+    z = zc_ (f = x/X[sisi]); penampang superelips (pangkat `kotak`: 1 = elips, < 1 = persegi membulat = kain terlipat pipih, bukan
+    sosis) setengah tinggi hy(f) × setengah tebal hz(f) (fungsi), `lipat` lipatan timbul memanjang,
+    kedua ujung TUMPUL membulat (tutup elips sepanjang ujung × hy di ujung). → (pts (baris, kolom, 3), q (sepanjang 0..1 dari kanan ke
+    kiri, keliling 0..1: 0 atas, 0,25 depan, 0,5 bawah, 0,75 belakang)); normal keluar"""
+    he = hy(1.0); rc = ujung * he; xk, xn = X[0] - rc, X[1] - rc
+    xs = np.concatenate([-xn - rc * np.cos(np.linspace(0, math.pi / 2, 5))[:-1], np.linspace(-xn, xk, nl),
+                         xk + rc * np.cos(np.linspace(math.pi / 2, 0, 5))[1:]])
+    ph = np.arange(nc) / nc * 2 * math.pi
+    mod = 1 + kuat * np.maximum(0.0, np.cos(lipat * ph)) ** 2
+    cy, sz = np.sign(np.cos(ph)) * np.abs(np.cos(ph)) ** kotak, np.sign(np.sin(ph)) * np.abs(np.sin(ph)) ** kotak
+    pts = np.zeros((len(xs), nc, 3)); q = np.zeros((len(xs), nc, 2))
+    for i, x in enumerate(xs):
+        Xs, xe = (X[0], xk) if x >= 0 else (X[1], xn)
+        f = min(abs(x), xe) / Xs
+        sc = 1.0 if abs(x) <= xe else math.sqrt(max(0.0, 1 - ((abs(x) - xe) / rc) ** 2))
+        tr = turun[0] if x >= 0 else turun[1]
+        c = np.array([x, yc_ - tr * f * f, zc_])
+        pts[i, :, 0] = x; pts[i, :, 1] = c[1] + hy(f) * sc * mod * cy; pts[i, :, 2] = c[2] + hz(f) * sc * mod * sz
+        q[i, :, 0] = (x + X[1]) / (X[0] + X[1]); q[i, :, 1] = ph / (2 * math.pi)
+    return pts, q
+
+
+def tengkuluk(B, mat, mat_pita, mat_ujung, mat_ekor=None, t=0.011, kulit=0.018, depan=0.034, samping=0.008, belakang=-0.072, pita=0.032,
+              tonjol=0.004, bentang=0.34, geser=0.01, tinggi=0.092, tebal=((0.034, 0.028), (0.068, 0.040)), turun=(0.030, 0.018), lipat=3,
+              kotak=0.55, ekor=(0.075, 0.19, 0.60, 0.034, 0.010), ekor_bentuk=(0.16, 0.012), tris_kubah=520, lilit=None, mat_lilit=None,
+              lilit_th=1.62, lilit_atas=0.072, simpul=None, mat_simpul=None, mat_juntai=None, juntai=(0.036, 0.10, 0.085)):
+    """tengkuluk (Penari Piring varian f, desain sendiri, polos tanpa lambang §2.7): kubah kain menutup kepala penuh (tutup_kepala, ubun-
+    ubun tertutup, ≥ kulit dari kulit kepala sebenarnya = di atas cangkang rambut) bertepi depan yc+depan, samping yc+samping, belakang
+    yc+belakang; pita lilitan setinggi `pita` m menonjol `tonjol` m di tepi kubah; gulungan kain lebar melintang DUDUK di ubun-ubun
+    (sumbu di yc+tinggi, z kepala; tebal depan-belakang di tengah ≈ tengkorak → menutup kubah, menyatu dengan pita, bukan papan melayang)
+    sepanjang `bentang` m, digeser `geser` m ke kiri (ujung kiri lebih panjang & lebih turun: tak simetris = kain, bukan tanduk/telinga
+    sepasang — rawan 6; ujung kanan menjauhi garis bidik): tebal = ((setengah tinggi tengah, ujung), (setengah tebal depan-belakang
+    tengah, ujung)) m, penampang persegi membulat (`kotak`, kain terlipat pipih, bukan sosis), menipis ke ujung hanya dari depan-
+    belakang (bukan meruncing), kedua ujung TUMPUL membulat, `lipat` lipatan timbul memanjang, melentur turun turun = (kiri, kanan) m. q pita = (keliling 0..1, lintas 0..1); q gulungan lihat _gulungan_kain. Kaku ke kepala.
+    m1c (baca buta m1b: kubah dari belakang "helm/mangkuk terbalik", gulungan tebal 22 cm dari laga "sombrero/topi koki pipih"):
+    gulungan setebal 13,6 cm (bukan cakram) + ekor kain (mat_ekor; None = tanpa) menjuntai dari bawah gulungan menutup belakang kubah
+    sampai tengkuk: ekor = (puncak di yc + ekor[0], panjang ekor[1] m, setengah sudut lebar ekor[2] rad, menggantung menjauh ekor[3] m
+    di kelim, tiga lipatan tegak ±ekor[4] m yang membesar ke bawah); lembar mengikuti kubah (≥ kubah + 6 mm) lalu jatuh lurus, kelim
+    sedikit melengkung. q ekor = (lintas 0..1, turun 0..1). ekor_bentuk = (lebar kelim relatif −1 + …, kelim tengah turun m) (bawaan
+    (0,16; 0,012) = m1c/m1d: melebar ke kelim; Penari Piring varian: menyempit ke kelim berujung membulat = ujung kain, bukan panel
+    persegi tirai/handuk, dan tidak menyembul di samping rahang dari depan).
+    Revisi G2 (baca buta final: dari belakang kubah marun polos licin sampai tengkuk + gulungan = "tudung/helm"): lilit = daftar
+    lilitan kain serong (u0, u1, tau, tt) yang menutup kubah belakang di antara tepi atas pita dan yc + lilit_atas (u = 0..1 di rentang
+    itu), sepanjang θ lilit_th → 2π − lilit_th lewat belakang; batas lilitan miring u += tau·sin θ (lebih tinggi di kiri), menonjol tt m di
+    atas kubah dengan kelim bawah membulat (profil tonjol × 0,35 / 1,2 / 0,9 / 0,3 dari tepi bawah ke atas, 24 ruas; lilitan berikut 3 mm
+    lebih luar → menumpuk seperti kain dililit), kedua ujung terselip (tonjol → 1,5 mm). mat_lilit = satu bahan atau satu per lilitan
+    (bawaan mat_ujung); q lilitan = (sepanjang 0..1, lintas 0 tepi bawah .. 1). simpul = (θ, u, (a, b, c)): simpul ikatan elipsoid +
+    gelung kedua (pola iket) di kubah belakang pada sudut θ & tinggi u, dua ujung pendek menjuntai (juntai = (lebar, panjang 1, panjang 2)
+    m; 1 rantai × 1 ruas, induk kepala; q = (turun 0..1, lintas 0..1)). Bawaan None = tanpa (perilaku lama)."""
+    out = []
+
+    def brim(th):
+        c = np.cos(th)
+        return B.yc + np.where(c >= 0, samping + (depan - samping) * np.clip(c, 0, 1) ** 1.2, samping + (belakang - samping) * np.clip(-c, 0, 1) ** 0.9)
+    m = Mesh('tengkuluk', mat, ('bone', 'head'), tris=tris_kubah, prio=1.4)
+    rows, th = tutup_kepala(B, t, brim, nt=40, nr=10, kulit=kulit)
+    m.grid(rows, wrap=True)
+    out.append(m)
+    yb = rows[-1, :, 1]
+    ring = np.zeros((4, len(th), 3)); q = np.zeros((4, len(th), 2))
+    for i, (f, tt) in enumerate(((0.0, t + 0.0005), (0.0, t + tonjol), (1.0, t + tonjol), (1.0, t + 0.0005))):
+        ring[i] = _cincin_kepala(B, th, yb - 0.003 + pita * f, tt, kulit, t)
+        q[i, :, 0] = (th + math.pi) / (2 * math.pi); q[i, :, 1] = f
+    w = Mesh('tengkuluk_pita', mat_pita, ('bone', 'head'), tris=280, prio=1.5)
+    w.grid(ring, wrap=True, q=q)
+    out.append(w)
+    (h0, h1), (d0, d1) = tebal
+    pts, qq = _gulungan_kain((bentang / 2 + geser, bentang / 2 - geser), B.yc + tinggi, B.zc + 0.004, lambda f: h1 + (h0 - h1) * math.sqrt(max(0.0, 1 - f * f)),
+                             lambda f: d1 + (d0 - d1) * math.sqrt(max(0.0, 1 - f * f)), turun=turun, lipat=lipat, kotak=kotak)
+    u = Mesh('tengkuluk_ujung', mat_ujung, ('bone', 'head'), prio=1.4)
+    u.grid(pts, wrap=True, q=qq)
+    out.append(u)
+    if lilit:
+        nb = 25
+        s_ = np.linspace(0.0, 1.0, nb)
+        th_b = lilit_th + s_ * (2 * math.pi - 2 * lilit_th)
+        y_lo = brim(th_b) + pita - 0.004
+        y_hi = B.yc + lilit_atas
+        g = sstep(0.0, 0.16, s_) * sstep(1.0, 0.84, s_)
+        mats = list(mat_lilit) if isinstance(mat_lilit, (list, tuple)) else [mat_lilit or mat_ujung] * len(lilit)
+        prof = ((0.0, 0.35), (0.07, 1.2), (0.6, 0.9), (1.0, 0.3))
+        for k, (u0, u1, tau, tt) in enumerate(lilit):
+            G = np.zeros((len(prof), nb, 3)); q = np.zeros((len(prof), nb, 2))
+            for i, (f, of) in enumerate(prof):
+                uu = np.clip(u0 + (u1 - u0) * f + tau * np.sin(th_b), -0.05, 1.1)
+                P = _cincin_kepala(B, th_b, y_lo + (y_hi - y_lo) * uu, t + 0.0015, kulit, t)
+                dP = P - np.array([0.0, B.yc, B.zc])
+                G[i] = P + dP / np.linalg.norm(dP, axis=1, keepdims=True) * ((tt * of + 0.003 * k) * g)[:, None]
+                q[i, :, 0] = s_; q[i, :, 1] = f
+            ln = Mesh(f'tengkuluk_lilit{k}', mats[k], ('bone', 'head'), prio=1.45 + 0.01 * k)
+            ln.grid(G, q=q)
+            out.append(ln)
+    if simpul is not None:
+        th_s, u_s, (ra, rb, rc) = simpul
+        yl = float(brim(np.array([th_s]))[0]) + pita - 0.004
+        c = _cincin_kepala(B, np.array([th_s]), np.array([yl + (B.yc + lilit_atas - yl) * u_s]), t + 0.010, kulit, t)[0]
+        o = nrm(np.array([c[0], 0.0, c[2] - B.zc])); tg = nrm(np.cross([0.0, 1.0, 0.0], o))
+        c0 = c + o * (0.6 * rc)
+        kn = Mesh('tengkuluk_simpul', mat_simpul or mat_ujung, ('bone', 'head'), tris=100, prio=1.5)
+        kn.ellipsoid(c0, ra, rb, rc, nu=9, nv=5, R=np.stack([tg, [0.0, 1.0, 0.0], o], axis=1))
+        a2 = math.radians(35); up2 = nrm(np.array([0.0, 1.0, 0.0]) * math.cos(a2) + tg * math.sin(a2)); tg2 = nrm(np.cross(up2, o))
+        kn.ellipsoid(c0 - tg * 0.4 * ra + np.array([0.0, 0.45 * rb, 0.0]) + o * 0.003, 0.7 * ra, 0.62 * rb, 0.8 * rc, nu=9, nv=5,
+                     R=np.stack([tg2, up2, o], axis=1))
+        out.append(kn)
+        lw, L1, L2 = juntai
+        pts = [c0 + o * 0.004 + [0, -0.012, 0], c0 + o * 0.022 + [0, -0.012 - L1, 0]]
+        j0, wf = gantung(B, 'tengkuluk_juntai', 'head', pts, base=0.15, stiff=26, damp=4.0, grav=0.45, slack=0.04, limit=35)
+        tl = Mesh('tengkuluk_juntai', mat_juntai or mat_simpul or mat_ujung, ('fn', wf), tris=80, prio=1.3)
+        for dx, L in ((0.016, L1), (-0.012, L2)):
+            gg = np.array([[c0 + o * (0.004 + 0.018 * v_) + tg * (dx + u_ * lw / 2 + 0.012 * v_ * np.sign(dx)) + np.array([0, -0.012 - L * v_, 0])
+                            + o * 0.003 * (1 - u_ * u_) for u_ in (-1, 0, 1)] for v_ in np.linspace(0, 1, 5)])
+            q2 = np.zeros(gg.shape[:2] + (2,)); q2[:, :, 0] = np.linspace(0, 1, 5)[:, None]; q2[:, :, 1] = np.array([0.0, 0.5, 1.0])[None, :]
+            tl.grid(gg, q=q2)
+        out.append(tl)
+    if mat_ekor is not None:
+        y0e, Le, ae, ge, le = ekor
+        nu, nv = 13, 9
+        tu = math.pi + np.linspace(-ae, ae, nu)
+        top = _cincin_kepala(B, tu, np.full(nu, B.yc + y0e), t + 0.006, kulit, t)
+        G = np.zeros((nv, nu, 3)); qe = np.zeros((nv, nu, 2))
+        for i, v_ in enumerate(np.linspace(0, 1, nv)):
+            uu = np.linspace(-1, 1, nu)
+            y = B.yc + y0e - Le * v_ - ekor_bentuk[1] * (1 - uu * uu) * v_ ** 2
+            d = np.stack([top[:, 0], np.zeros(nu), top[:, 2] - B.zc], axis=1); d /= np.linalg.norm(d, axis=1, keepdims=True)
+            P = top + d * (ge * v_ ** 1.3 + le * np.sin(3 * math.pi * (uu + 1) / 2) * (0.25 + 0.75 * v_))[:, None]
+            P[:, 0] *= 1 + ekor_bentuk[0] * v_
+            P[:, 1] = y
+            ys_ = np.clip(y, B.yc - B.crv * 0.95, B.yc + B.crv * 0.95)
+            Hs = _cincin_kepala(B, tu, ys_, t + 0.006, kulit, t)
+            r_h = np.hypot(Hs[:, 0], Hs[:, 2] - B.zc); r_p = np.hypot(P[:, 0], P[:, 2] - B.zc)
+            P[:, [0, 2]] = np.where((r_p < r_h)[:, None], np.stack([Hs[:, 0], Hs[:, 2]], axis=1), P[:, [0, 2]])
+            G[i] = P
+            qe[i, :, 0] = (uu + 1) / 2; qe[i, :, 1] = v_
+        e = Mesh('tengkuluk_ekor', mat_ekor, ('bone', 'head'), prio=1.45)
+        e.grid(G, q=qe)
+        out.append(e)
+    return out
+
+
+def saluak(B, mat, mat_tingkat, mat_lipat, t=0.012, kulit=0.018, depan=0.030, samping=0.020, belakang=-0.024, tingkat=3, puncak=0.128,
+           mekar=(0.003, 0.008, 0.012), bibir=(0.010, 0.007), serong=0.018, atap=(0.010, 0.004), lipat=(0.088, 0.040, 0.42, 20.0),
+           tris_atap=200):
+    """saluak (Penari Piring varian m, desain sendiri, polos tanpa lambang §2.7): kain kaku berlipat bertingkat — BUKAN kubah helm yang
+    menyempit ke atas dan bukan silinder peci. Dinding `tingkat` lipatan dari garis tepi (depan yc+depan, samping yc+samping, belakang
+    yc+belakang; tengkuk & cambang berambut tampak) naik ke atap di yc+puncak; tiap tingkat = penampang mendatar garis tepi (di atas
+    kulit kepala ≥ kulit) didorong keluar mekar[k]: makin ke atas makin lebar (berundak mekar). Batas antartingkat serong bergantian
+    ±serong/2 (tepi bawah: kanan lebih tinggi, kotak pipi kanan E5 lega; tingkat berikut kiri lebih tinggi …) = lilitan kain bersilang,
+    bukan cincin mendatar. Tiap tingkat berbibir gulung emas setinggi bibir[0] yang menonjol bibir[1] di kakinya (garis emas ≥ 8 mm).
+    Atap = cakram cembung atap[0] m, tepinya menjorok atap[1] m di luar tingkat atas dan menekuk turun 4 mm. Lipatan muka berpuncak
+    bulat (lipat = (lebar alas, tinggi, sudut keliling rad (+ = kiri), condong ke belakang °), dua lapis) berdiri di tepi atap
+    depan-kiri: siluet tak simetris kain dilipat (bukan sepasang tanduk). q tingkat = (keliling 0..1, lintas 0 bawah .. 1 atas; bibir
+    ≈ 0,1–0,45); q atap = (keliling 0..1, 0 pusat .. 1 tepi); q lipatan = (lintas 0..1, naik 0..1). Kaku ke kepala.
+    m1c (baca buta m1b: "kue lapis/pagoda, melayang di atas kepala, pentol di puncak"): tepi belakang turun ke yc + belakang (< yc:
+    dinding tegak dari lingkar terlebar tengkorak menutup tonjolan belakang kepala, duduk dalam), mekar lebih kecil, lipatan muka lebih
+    rendah & lebar, lebih condong."""
+    out = []
+    nt = 40
+    th = (np.arange(nt) + 0.5) / nt * 2 * math.pi - math.pi
+    cth, sth = np.cos(th), np.sin(th)
+    y00 = B.yc + np.where(cth >= 0, samping + (depan - samping) * np.clip(cth, 0, 1) ** 1.2,
+                          samping + (belakang - samping) * np.clip(-cth, 0, 1) ** 2.0)   # m1c: turun hanya di belakang (E5 pipi kanan tetap lega)
+    ytop = B.yc + puncak
+    ybatas = [y00 + (ytop - y00) * k / tingkat - (serong * 0.5 * sth * (-1) ** k if k < tingkat else 0.0) for k in range(tingkat + 1)]
+    Pb = _cincin_kepala(B, th, np.maximum(ybatas[0], B.yc + 0.004), t, kulit, t)
+    d = np.stack([Pb[:, 0], np.zeros(nt), Pb[:, 2] - B.zc], axis=1)
+    d /= np.linalg.norm(d, axis=1, keepdims=True)
+
+    def cincin(y, off):
+        P = Pb + d * off
+        P[:, 1] = y
+        return P
+    tk = Mesh('saluak_tingkat', mat_tingkat, ('bone', 'head'), tris=240 * tingkat, prio=1.5)
+    for k in range(tingkat):
+        y0, y1, m_ = ybatas[k], ybatas[k + 1], mekar[k]
+        prof = ((y0 - 0.002, m_ - 0.003, 0.0), (y0, m_ + bibir[1], 0.1), (y0 + bibir[0], m_ + bibir[1], 0.45),
+                (y0 + bibir[0] + 0.003, m_, 0.55), (y1 + (0.0 if k == tingkat - 1 else 0.004), m_, 1.0))
+        ring = np.zeros((len(prof), nt, 3)); q = np.zeros((len(prof), nt, 2))
+        for i, (yy, off, qv) in enumerate(prof):
+            ring[i] = cincin(yy, off)
+            q[i, :, 0] = (th + math.pi) / (2 * math.pi); q[i, :, 1] = qv
+        tk.grid(ring, wrap=True, q=q)
+    out.append(tk)
+    # atap cembung: baris pusat → tepi (seperti tutup_kepala), tepi menjorok lalu menekuk turun
+    nr = 7
+    E = cincin(ytop, mekar[-1] + atap[1])
+    ctr = np.array([0.0, ytop + atap[0], float(np.mean(E[:, 2]))])
+    rows = np.zeros((nr + 1, nt, 3)); qa = np.zeros((nr + 1, nt, 2))
+    for i in range(nr):
+        s = i / (nr - 1)
+        rows[i] = ctr + (E - ctr) * s
+        rows[i, :, 1] = ytop + atap[0] * (1 - s * s)
+        qa[i, :, 0] = (th + math.pi) / (2 * math.pi); qa[i, :, 1] = s
+    rows[nr] = cincin(ytop - 0.004, mekar[-1] + atap[1] - 0.001)
+    qa[nr, :, 0] = qa[0, :, 0]; qa[nr, :, 1] = 1.0
+    rows[0] = rows[0].mean(axis=0)
+    m = Mesh('saluak', mat, ('bone', 'head'), tris=tris_atap, prio=1.4)
+    m.grid(rows, wrap=True, q=qa)
+    out.append(m)
+    # lipatan muka: lembar dua lapis berpuncak bulat dari tepi atap di sudut lipat[2], condong ke belakang lipat[3]°
+    j = int(np.argmin(np.abs((th - lipat[2] + math.pi) % (2 * math.pi) - math.pi)))
+    base = E[j] - d[j] * 0.006 + np.array([0.0, -0.002, 0.0])
+    tg = np.array([cth[j], 0.0, -sth[j]])
+    up = np.array([0.0, math.cos(math.radians(lipat[3])), 0.0]) - d[j] * math.sin(math.radians(lipat[3]))
+    lp = Mesh('saluak_lipat', mat_lipat, ('bone', 'head'), prio=1.5)
+    for sisi, tebal in ((1, 0.005), (-1, -0.001)):
+        G = np.zeros((7, 7, 3)); qq = np.zeros((7, 7, 2))
+        for i, f in enumerate(np.linspace(0, 1, 7)):
+            hw = 0.5 * lipat[0] * math.sqrt(max(0.0, 1 - f ** 2.2)) + 0.002
+            for jj, uu in enumerate(np.linspace(-1, 1, 7)):
+                G[i, jj] = base + up * (lipat[1] * f) + tg * (hw * uu * sisi) + d[j] * (tebal + 0.004 * (1 - uu * uu) * (1 - f))
+                qq[i, jj] = ((uu * sisi + 1) / 2, f)
+        lp.grid(G, q=qq)
+    out.append(lp)
+    return out
+
+
+def piring_sabuk(B, mat_piring, mat_ikat, mat_simpul=None, mat_ujung=None, lift=0.016, R=0.095, piring=((0.035, 1.098, 24.0, 10.0, 0.0), (-0.025, 1.078, 30.0, 10.0, 0.013)),
+                 ikat_y=(1.082, 1.126), ikat_x=0.138, simpul=(0.026, 0.020, 0.013), ujung=(0.034, 0.13), nth=18,
+                 pegas=dict(stiff=26, damp=4.0, grav=0.5, slack=0.04, limit=35)):
+    """dua piring porselen Ø 2R di pinggang belakang (Penari Piring, desain sendiri; rawan 5: BUKAN dua cakram sejajar di bokong). Tiap
+    piring = (x, y_bawah, condong°, putar°, tumpuk m): bibir bawah menempel di muka luar cawek (stagen dengan lift yang sama) pada
+    (x, y_bawah ≥ 1,06), bagian atas condong menjauhi punggung `condong`°, diputar `putar`° pada sumbu tegak, piring kedua `tumpuk` m di
+    luar piring pertama & lebih condong (tidak bersilang) → dua elips bertumpuk serong. Penampang: sumur datar, lereng, sayap, bibir
+    membulat 4 mm, muka bawah bercincin kaki (q = (sudut 0..1, q1 0..1 muka atas pusat → bibir, 1..2 muka bawah); bahan `porselen`).
+    Ikatan kain: pita setinggi ikat_y dari cawek kiri (x +ikat_x) melingkari muka luar bagian bawah kedua piring ke cawek kanan, simpul di
+    kiri + satu ujung kain (lebar ujung[0] × panjang ujung[1] m, 1 rantai × 2 ruas, induk spine) menjuntai di samping-belakang kiri (E7).
+    Piring, pita & simpul kaku ke campuran bobot tubuh di tinggi pita ('near'). mat_simpul / mat_ujung: bahan simpul / ujung (bawaan =
+    mat_ikat; Penari Piring m1c: simpul emas + ujung marun berkepala emas → kelompok dua nada dari ¾ kiri, m1a/m1b nada minor 5,3–5,4 %:
+    corak songket kecil melebur jadi satu nada di jarak lobi). q ujung = (turun 0..1, lintas 0..1). → (meshes, info)"""
+    out = []
+    ys = np.linspace(0.985, 1.125, 8)
+    zc, Rr, th = B.hull(ys, nb=96)
+
+    def muka(x, y):   # titik muka luar cawek (belakang) di (x, y) + normal keluar
+        k = float(np.interp(y, ys, np.arange(len(ys)))); k0 = int(min(math.floor(k), len(ys) - 2)); f = k - k0
+        r = Rr[k0] * (1 - f) + Rr[k0 + 1] * f + 0.019 + lift + 0.003 * math.sin(math.pi * min(1.0, max(0.0, (y - 0.985) / 0.14)))
+        z0 = zc[k0] * (1 - f) + zc[k0 + 1] * f
+        px, pz = r * np.sin(th), z0 + r * np.cos(th)
+        j = int(np.argmin(np.where(pz < z0, np.abs(px - x), 9.0)))
+        return np.array([x, y, pz[j]]), np.array([math.sin(th[j]), 0.0, math.cos(th[j])])
+    ym = 0.5 * (ikat_y[0] + ikat_y[1])
+    _, n_mid = muka(0.0, ym)
+    W = ('near', (0.0, ym, float(muka(0.0, ym)[0][2])))
+    # profil (r, h) muka atas pusat → bibir, lalu muka bawah bibir → pusat
+    top = ((0.0, 0.0025), (0.03, 0.0022), (0.052, 0.002), (0.060, 0.004), (0.070, 0.0095), (0.078, 0.0122), (0.088, 0.0133), (0.093, 0.0128), (0.095, 0.0110))
+    bot = ((0.0942, 0.0092), (0.088, 0.0078), (0.070, 0.0042), (0.056, 0.0012), (0.051, -0.0028), (0.046, -0.0030), (0.042, 0.0), (0.0, 0.0006))
+    s_ = R / 0.095
+    prof = [(r * s_, h, r / 0.095) for r, h in top] + [(r * s_, h, 2 - r / 0.095) for r, h in bot]
+    pm = Mesh('piring', mat_piring, W, prio=1.6)
+    ang = np.arange(nth) / nth * 2 * math.pi
+    plates = []
+    for (x, yb_, cd, pt, tp) in piring:
+        Pc, nc_ = muka(x, yb_)
+        en = nrm(np.array([nc_[0], 0.0, nc_[2]])); eu = np.array([0.0, 1.0, 0.0])
+        a = math.radians(cd)
+        eu2 = eu * math.cos(a) + en * math.sin(a); en2 = en * math.cos(a) - eu * math.sin(a)
+        b = math.radians(pt); Ry = np.array([[math.cos(b), 0, math.sin(b)], [0, 1, 0], [-math.sin(b), 0, math.cos(b)]])
+        eu2, en2 = Ry @ eu2, Ry @ en2
+        es = np.cross(eu2, en2)
+        c = Pc + eu2 * R + en2 * (0.006 + tp)
+        G = np.zeros((len(prof), nth, 3)); q = np.zeros((len(prof), nth, 2))
+        for i, (r, h, qv) in enumerate(prof):
+            G[i] = c + (es[None] * (r * np.cos(ang))[:, None] - eu2[None] * (r * np.sin(ang))[:, None]) + en2[None] * h   # θ menurun: normal muka atas = en2
+            q[i, :, 0] = ang / (2 * math.pi); q[i, :, 1] = qv
+        pm.grid(G, wrap=True, q=q)
+        plates.append(G.reshape(-1, 3))
+    out.append(pm)
+    PL = np.concatenate(plates)
+    # pita ikatan: dari cawek kiri melingkari muka luar bagian bawah piring ke cawek kanan
+    xs = np.linspace(ikat_x, -ikat_x, 23)
+    rows = []
+    for yy in (ikat_y[0], ym, ikat_y[1]):
+        row = []
+        for x in xs:
+            p, nn = muka(x, yy)
+            sel = PL[(np.abs(PL[:, 0] - x) < 0.012) & (np.abs(PL[:, 1] - yy) < 0.022)]
+            z = p[2]
+            if len(sel):
+                z = min(z, float(sel[:, 2].min()) - 0.004)
+            row.append([x, yy, z - (0.003 if yy == ym else 0.0) - 0.004])
+        rows.append(row)
+    rows = np.array(rows)
+    for _ in range(3):   # haluskan lengkung pita (tanpa undak tajam di tepi piring)
+        rows[:, 1:-1, 2] = np.minimum(rows[:, 1:-1, 2], 0.25 * rows[:, :-2, 2] + 0.5 * rows[:, 1:-1, 2] + 0.25 * rows[:, 2:, 2])
+    qi = np.zeros(rows.shape[:2] + (2,)); qi[:, :, 0] = np.linspace(0, 1, rows.shape[1])[None]; qi[:, :, 1] = np.array([0.0, 0.5, 1.0])[:, None]
+    ik = Mesh('piring_ikat', mat_ikat, W, tris=160, prio=1.3)
+    ik.grid(rows, q=qi)
+    out.append(ik)
+    # simpul di kiri + ujung menjuntai
+    pk, nk = muka(ikat_x, ym)
+    tg = nrm(np.cross([0.0, 1.0, 0.0], nk))
+    c0 = pk + nk * 0.013
+    kn = Mesh('piring_simpul', mat_simpul or mat_ikat, W, tris=120, prio=1.3)
+    kn.ellipsoid(c0, simpul[0], simpul[1], simpul[2], nu=10, nv=5, R=np.stack([tg, [0.0, 1.0, 0.0], nk], axis=1))
+    out.append(kn)
+    pts = [c0 + nk * 0.004 + [0, -0.010, 0], c0 + nk * 0.014 + [0, -0.010 - ujung[1] * 0.5, 0], c0 + nk * 0.022 + [0, -0.010 - ujung[1], 0]]
+    j0, wf = gantung(B, 'piring_ujung', 'spine', pts, base=0.15, **pegas)
+    tl = Mesh('piring_ujung', mat_ujung or mat_simpul or mat_ikat, ('fn', wf), tris=60, prio=1.3)
+    g = np.array([[c0 + nk * (0.004 + 0.018 * v_) + tg * (u_ * ujung[0] / 2 * (1 - 0.15 * v_)) + np.array([0, -0.010 - ujung[1] * v_, 0]) + nk * 0.002 * (1 - u_ * u_)
+                   for u_ in (1, 0, -1)] for v_ in np.linspace(0, 1, 6)])
+    q2 = np.zeros(g.shape[:2] + (2,)); q2[:, :, 0] = np.linspace(0, 1, 6)[:, None]; q2[:, :, 1] = np.array([0.0, 0.5, 1.0])[None, :]
+    tl.grid(g, q=q2)
+    out.append(tl)
+    return out, dict(piring=[(float(p[:, 1].min()), float(p[:, 1].max()), float(p[:, 0].min()), float(p[:, 0].max()), float(p[:, 2].min())) for p in plates])

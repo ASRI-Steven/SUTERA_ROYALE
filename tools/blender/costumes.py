@@ -344,6 +344,61 @@ def _layang(B):
     out += BLP.manset_tangan(B, M('cloth', col='#e8372c', weave=0.004, rough=0.85, k=0.0), overlap=0.03, lift=0.004, tangan=0.015)
     return out
 
+
+def _piring(B):
+    # Penari Piring (G2, desain sendiri; Tari Piring Minangkabau, tanpa lambang): tutup kepala per varian (f tengkuluk: kubah kain + pita
+    # lilitan + gulungan kain duduk di ubun-ubun, kedua ujung tumpul melentur ke kiri-kanan, bentang 0,34 m + ekor kain menjuntai menutup
+    # belakang kepala sampai tengkuk; m saluak: tiga lipatan bertingkat berbibir emas, bersilang serong, duduk dalam menutup belakang
+    # kepala, atap datar + lipatan muka rendah di depan-kiri), rambut cokelat di cambang & tengkuk; baju kurung lembayung bersulam emas di
+    # leher & manset (lapisan casualsuit02, matte) + manset emas sampai pangkal tangan; salempang songket bahu KIRI terselip di cawek
+    # (ujung tidak ikut lengan kanan); sesamping songket selutut A-line bertumpang wiru berkelim emas di atas celana galembong lembayung
+    # tua 3/4 (lapisan viking, seperti Maung/Angklung) berkelim bercincin emas; celana dalam gelap menutup rongga pinggul (uji bolong:
+    # pegas sesamping dibekukan saat kamera berputar, m1b tanpa jarik_dalam 1.692 px); cawek emas berepek marun + timang; dua piring
+    # porselen putih bermedali kobalt delapan kelopak & berlis emas bertumpuk serong condong di pinggang belakang dalam ikatan kain songket
+    # bersimpul kiri berkepala kain padat emas menjuntai; kaki telanjang. Palet: gerbang dini A (.wt/_stage/kb-g2/beda-dini-piring.txt)
+    # tangga (i)+(ii) sejak bangun pertama, dinaikkan lagi di m1c (uji beda laga Maung D 1,01 < 1,02): lembayung #7a3d97, songket marun
+    # #8a1f2e emas ±47 %; varian: galembong hitam keunguan #1c1424 → lembayung tua #43205c (m1d laga Maung D 0,99 < 1,02; pratinjau atlas
+    # termuat .wt/_stage/kb-g2/coba/beda-cat: 1,31)
+    marun, emas = '#8a1f2e', '#d6a446'
+    H = 1.04 - 0.52
+    ulang = 28
+    kel = lambda c: (1 - c['q'][:, 1]) * H
+    sk = lambda **kw: M('songket', dasar=marun, emas=emas, sel=(0.048, 0.042), **{'garis': 0.006, 'motif': (0.85, 1.35), **kw})
+    kain = sk(coords=lambda c: (c['q'][:, 0] * ulang * 0.048, (1 - c['q'][:, 1]) * H), ulang=ulang, kelim=kel)
+    wiru = sk(coords=lambda c: (c['q'][:, 0] * 0.022, (1 - c['q'][:, 1]) * H), kelim=kel, seed=3)
+    tepi = lambda garis, **kw: M('tepi_emas', col=marun, emas=emas, garis=garis, **kw)
+    out = BLP.rambut(B, M('rambut', col='#3d2e23', gelap='#1f1711', kilap='#7d644e', rough=0.86), t=0.008, kulit=0.007, cambang=0.03,
+                     jumbai=(0.012, 0.02), nt=48, tris=360)
+    if B.var['key'][0] == 'f':
+        out += BLP.tengkuluk(B, tepi((), lipat=(0.035, 0.22)), tepi(((0.12, 0.12), (0.88, 0.12))),
+                             sk(coords=lambda c: (c['q'][:, 0] * 0.34, c['q'][:, 1] * 0.34), seed=13),   # gulungan songket (m1c laga: gulungan marun polos menyatu dengan kubah → dua tonjolan "telinga")
+                             None, belakang=-0.040, tris_kubah=420, bentang=0.30, geser=0.03, turun=(0.06, 0.02), tebal=((0.034, 0.023), (0.068, 0.036)),   # m1d laga: ujung mencuat (rawan telinga/tanduk) → bentang 0,30, tak simetris
+                             lilit=((0.0, 0.56, 0.25, 0.0055), (0.46, 1.04, 0.25, 0.0055)), lilit_atas=0.095,   # revisi: baca buta final "helm" (kubah polos licin + ekor sampai tengkuk) → tanpa ekor, tepi belakang naik (rambut tengkuk tampak), dua lilitan songket serong berkelim emas menutup kubah belakang
+                             mat_lilit=[sk(coords=lambda c: (c['q'][:, 0] * 0.26, c['q'][:, 1] * 0.045), kelim=lambda c: c['q'][:, 1] * 0.045, seed=s_) for s_ in (17, 19)],
+                             simpul=(2.6, 0.35, (0.034, 0.025, 0.015)), mat_simpul=tepi((), lipat=(0.02, 0.3), coords=lambda c: (c['P'][:, 0] + c['P'][:, 1], c['P'][:, 2])),   # simpul marun belakang-kiri + dua ujung pendek berujung emas (pola iket Maung), kontras dengan lilitan songket
+                             mat_juntai=tepi(((0.86, 0.14),), lipat=(0.25, 0.15), coords=lambda c: (c['q'][:, 1], c['q'][:, 0])))
+    else:
+        out += BLP.saluak(B, tepi((), lipat=(0.03, 0.15)), tepi(((0.27, 0.36),)), tepi(((0.1, 0.12), (0.9, 0.12)), coords=lambda c: (c['q'][:, 1], c['q'][:, 0])))
+    out += BLP.selempang_kain(B, sk(coords=lambda c: (c['q'][:, 1], (c['q'][:, 0] - 0.5) * 0.116), kelim=lambda c: np.minimum(c['q'][:, 0], 1 - c['q'][:, 0]) * 0.116,
+                                    kelim_w=(0.002, 0.005), seed=5), hw=0.058, lengan_y=(1.28, 1.38))   # m1a: kapsul udara f1 3,08 (terjun selempang×armR) → 5,8 cm; m1b: ujung ikut lengan kanan
+    out += BLP.jarik(B, kain, wiru, y_top=1.04, y_hem=0.52, n=6, seg_ys=[0.95, 0.75, 0.53], follow=('thigh', 'thigh'), off=0.035, tris=1500, tris_w=420,
+                     kembang=(0.85, 1.33, 1.42), wiru=(0.42, 5, 0.022, 0.035), naik=(0.06, 1.5))   # kapsul darat m1 (lari0/4 jarik×betis): m1a 7,07, m1b 7,35 → kelim belakang 0,58
+    out += BLP.jarik_dalam(B, M('cloth', col='#43205c', rough=0.92, grain=0.05), y_top=1.0, y_knee=0.80, off=0.02)   # m1a (selubung + 5 mm) kapsul paha f1 4,15
+    out += BLP.stagen(B, M('satin', col='#c9963c', rough=0.5), tepi(((0.18, 0.2), (0.82, 0.2))), M('gold', rough=0.38), lift=0.016)
+    pr, _inf = BLP.piring_sabuk(B, M('porselen', medali=0.56, bawah=(0.80, 0.26)), sk(coords=lambda c: (c['P'][:, 0], c['P'][:, 1]), seed=9), M('satin', col=emas, rough=0.45),
+                                mat_ujung=tepi(((0.84, 0.32),), coords=lambda c: (c['q'][:, 1], c['q'][:, 0])), lift=0.016)   # simpul emas, ujung marun berkepala emas (m1b kotak gelap ¾ kiri minor 5,4 %)
+    out += pr
+    # manset emas dari dalam ujung lengan baju sampai melewati batas kulit tangan (m1a/m1b: kulit lengan bawah tampak di mulut manset saat
+    # pergelangan menekuk memegang senjata, hijau lobi m1 gugus 6–7 px → m 3 cm; f 1,5 cm: tangan f dekat paha, cincin bawah menangkap paha,
+    # kapsul udara f1 manset×armR 4,6), 9 cincin (tali busur 5 cincin memotong pergelangan yang menekuk)
+    out += BLP.manset_tangan(B, M('satin', col='#d6a446', rough=0.45), overlap=0.03, lift=0.004, tangan=0.015 if B.var['key'][0] == 'f' else 0.03,
+                             baris=9, tris=200)
+    for S in 'LR':   # kelim galembong satu sisi (seperti komprang Angklung: tanpa duri ke kaki seberang)
+        out += BLP.pelat_tungkai(B, M('cloth', col='#3a1b50', weave=0.006, rough=0.9), M('satin', col='#d6a446', rough=0.45), 'shin', S, 0.282, 0.330,
+                                 lift=0.007, n=14, nrow=5, luar=True, name='kelim_' + S, tris=140, satu_sisi=True)   # dua cincin emas 16 mm
+    return out
+
+
 COSTUMES = {
     'char_malam': dict(
         name='Operator Malam',
@@ -498,6 +553,18 @@ COSTUMES = {
         legging=0.95,  # kulit tungkai & pinggul di bawah 0,95 (di bawah ban pinggang celana pendek) = legging: slot celana, warna palet 'pants' katalog
                        # (m1b: batas 0,60 = kelim → kulit paha di atasnya tampak di bawah kelim saat jongkok/45°, uji hijau GAGAL)
         far=dict(shirt='#1f5fd0', sleeve='#1f5fd0', pants='#1a2030', glove='#c68c66', cuff='#e8372c', inner='#ffc83a')),
+    'char_piring': dict(
+        name='Penari Piring',
+        # baju kurung = kaus lengan panjang leher bulat SYS casualsuit02 (atasan Angklung/Layang; k=0: tekstur sumbernya berlogo) bertekstur
+        # kurung (lembayung + sulam emas leher/manset/kelim); galembong lembayung tua 3/4 = celana viking CC0 dipotong di betis (seperti Maung &
+        # Angklung, kulit di bawah kelim tetap), kaki telanjang
+        layers=[dict(src='PK:rehmanpolanski_viking_pants', cut=0.30, delete=('above_y', 0.33), mat=M('cloth', col='#43205c', weave=0.006, rough=0.9, grain=0.1), tris=1300, offset=0.004),
+                dict(src='SYS:male_casualsuit02', keep='top', delete='above_hip', mat=M('kurung', col='#7a3d97', rough=0.8), tris=2900, prio=1.15, ketiak=9)],
+        bl=_piring, glove=None, hairline=(0.034, 0.03), hideHair=True, hideHelmet=True, hideVest=True, hidePack=True, seams=False, texq=76, thumbcam=(1.32, 1.2),
+        head_tris=(2800, 1000),  # ubun-ubun di bawah rambut & tutup kepala: jatah kulit kepala dipindah ke wajah/leher saja
+        skin_cut=[(0.36, 1.03, 0.30, -0.5, ('hips', 'thighL', 'thighR', 'shinL', 'shinR'))],   # kulit pinggul/paha di bawah galembong (tangan dikecualikan)
+        keep_hand=True,  # sesamping A-line (off 3 cm) menyelubungi tangan di pose diam (seperti Maung)
+        far=dict(shirt='#7a3d97', sleeve='#7a3d97', pants='#8a1f2e', glove='#c68c66', cuff='#d6a446', inner='#8a1f2e')),
 }
 
 
