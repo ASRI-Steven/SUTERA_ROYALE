@@ -1,0 +1,26 @@
+{
+ "depan": {
+  "minD": 1.11,
+  "p25": 1.57,
+  "minPair": "gurun\u2194kabut",
+  "n": 45
+ },
+ "samping": {
+  "minD": 1.41,
+  "p25": 2.14,
+  "minPair": "gurun\u2194kabut",
+  "n": 45
+ },
+ "belakang": {
+  "minD": 1.11,
+  "p25": 1.51,
+  "minPair": "kabut\u2194malam",
+  "n": 45
+ },
+ "laga": {
+  "minD": 1.02,
+  "p25": 1.32,
+  "minPair": "gurun\u2194rimba",
+  "n": 45
+ }
+}

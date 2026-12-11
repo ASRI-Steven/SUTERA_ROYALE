@@ -1,0 +1,6 @@
+Baca satu berkas gambar dengan alat Read: __PATH__
+(berkas JPG; bila terlalu besar, tetap baca langsung, jangan diubah).
+
+Tugas: gambar itu berisi beberapa potongan foto sebuah karakter 3D. Untuk SETIAP potongan, tulis 1–2 kalimat dalam bahasa Indonesia: apa yang terlihat (pakaian, benda, bentuk, warna) dan kesan pertamamu "ini terlihat seperti apa". Tulis apa adanya, termasuk bila ada bagian yang terbaca janggal, rusak, murahan, atau seperti benda lain. Sebutkan juga bentuk atau simbol yang paling menonjol. Jangan menebak maksud pembuatnya dan jangan membaca berkas lain.
+
+Akhiri dengan satu paragraf ringkas: secara keseluruhan karakter ini terlihat seperti siapa/apa, dan tiga hal yang paling mengganggu mata.

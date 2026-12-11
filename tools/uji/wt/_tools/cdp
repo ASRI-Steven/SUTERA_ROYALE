@@ -1,0 +1,3 @@
+#!/bin/sh
+# usage: CDP_API=94xx cdp <cmd> ...
+exec node /Users/2403077/Documents/web/SENARA_DIGITAL_TWIN/.wt/_tools/cdp.mjs "$@"

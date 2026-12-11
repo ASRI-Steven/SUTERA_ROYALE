@@ -1,0 +1,357 @@
+diff --git a/tools/blender/costume_parts.py b/tools/blender/costume_parts.py
+index 545781b..c34150b 100644
+--- a/tools/blender/costume_parts.py
++++ b/tools/blender/costume_parts.py
+@@ -4034,30 +4034,69 @@ def _dinding_sel(m, F, Bk, keep):
+ def panel_gebyok(B, mat, mat_lis, mat_mahkota, mat_paku, mat_paku2, y0=1.10, y1=1.455, hw=0.132, sempit=0.6, sempit_h=0.17, celah=0.004, tebal=0.012,
+                  lis=0.014, belah=0.04, palang=0.05, n_in=3, n_rows=8, umbo=(1.30, 0.036, 0.046, 0.016), mahkota=(0.20, 0.05, 0.118), mahkota_kol=(1.0, 0.7, 1.15, 1.0, 1.45, 1.0, 1.15, 0.7, 1.0),
+                  mahkota_baris=(1.0, 1.15, 0.9, 0.8, 1.05, 0.9, 1.0, 1.2), mahkota_lubang=(((1, 2, 3), (1, 3, 5, 7)), ((5,), (3, 5))),
+-                 paku=((-0.105, 1.432), (0.105, 1.432), (-0.082, 1.24), (0.082, 1.24)), mat_tepi=None, tris=None, tris_lis=None, tris_m=None):
++                 paku=((-0.105, 1.432), (0.105, 1.432), (-0.082, 1.24), (0.082, 1.24)), mat_tepi=None, profil=None, lame=None, lengkung=0.0,
++                 leher=None, bahu=None, ukiran=None, mat_ukiran=None, mat_atas=None, tris=None, tris_lis=None, tris_m=None):
+     """panel gebyok punggung (Zirah Gebyok G2, desain sendiri): pelat jati berukir dengan umbo kuningan lonjong di tengah (`umbo` =
+     (y, jari-jari x, jari-jari y, tinggi)); muka belakang tiap baris = selubung cembung (kayu kaku menjembatani alur tulang belakang),
+     muka depan TIDAK ada di |x| < belah (alur/celah baju garis tengah tidak ditutup; dinding kanal + tutup ujung). Pelat mengikuti
+     lengkung punggung (sinar dari belakang,
+     muka depan `celah` dari pakaian, tebal `tebal`; §2.5 menempel ≤ 8 mm), setengah lebar hw (E10: ≤ 0,14 di y 1,2–1,35), menyempit
+     ke bawah seperti perisai (× sempit di y0, sepanjang sempit_h), lis tepi gelap + paku kuningan dua nada; bobot permukaan terdekat
+-    tanpa lengan. Mahkota kerawang (mahkota = (tinggi, condong ke belakang, setengah lebar dasar)): dari tepi atas panel naik runcing &
+-    condong ke belakang (E9: jauh di belakang tengkorak), kolom/baris selebar mahkota_kol/mahkota_baris (relatif, tidak seragam, aturan
+-    G2 1.1), bukaan bertingkat mahkota_lubang = ((baris…), (kolom…)) (bilah ≥ satu sel), dinding di semua tepi, kaku ke dada.
++    tanpa lengan. Mahkota kerawang (mahkota = (tinggi, condong ke belakang, setengah lebar dasar[, setengah lebar puncak])): dari tepi
++    atas panel naik & condong ke belakang (E9: jauh di belakang tengkorak), kolom/baris selebar mahkota_kol/mahkota_baris (relatif, tidak
++    seragam, aturan G2 1.1), bukaan bertingkat mahkota_lubang = ((baris…), (kolom…)) (bilah ≥ satu sel), dinding di semua tepi, kaku ke dada.
++    Revisi (pelat punggung lebar, keputusan integrator 11 Des):
++    - profil = ((y, setengah lebar), …) menggantikan hw/sempit;
++    - lame = ((y sambungan, undak), …): tiap segmen menumpang segmen di bawahnya (lis tepi bawah segmen atas + dinding undak; muka belakang
++      segmen bawah `undak` m lebih dekat ke badan, kumulatif);
++    - kontur: lengkung = tepi bawah naik ke sisi (× (|x|/0,14)²); leher = (dalam, setengah lebar) lekuk tengah tepi atas; bahu = (turun,
++      x0, x1) sudut atas luar membulat turun (koordinat y baris direntang ulang per kolom antara tepi bawah dan atas);
++    - mat_atas = bahan segmen paling atas (ukiran halus, menumpang paling luar);
++    - ukiran = (y, jari-jari x, jari-jari y, tinggi) medali ukir timbul kayu (mat_ukiran, bawaan mat_mahkota) berlis + dinding,
++      menggantikan umbo (umbo=None).
+     → (daftar Mesh, info)"""
+     out = []
+-    yc = y1 - palang
+-    yv = np.concatenate([[y0, y0 + lis], np.linspace(y0 + lis, yc, n_rows + 2)[1:-1], [yc, yc + lis, y1 - lis, y1]])
++    if lame is None:
++        yc = y1 - palang
++        yv = np.concatenate([[y0, y0 + lis], np.linspace(y0 + lis, yc, n_rows + 2)[1:-1], [yc, yc + lis, y1 - lis, y1]])
++        lm = []
++    else:
++        lm = sorted(tuple(l_) for l_ in (lame if isinstance(lame[0], (tuple, list)) else (lame,)))
++        seg = [y0] + [l_[0] for l_ in lm] + [y1]
++        yl = [y0]
++        for i in range(len(seg) - 1):
++            lo, hi = seg[i] + lis, (seg[i + 1] - 0.002) if i < len(seg) - 2 else (seg[i + 1] - lis)
++            yl += list(np.linspace(lo, hi, max(2, int(round((hi - lo) / 0.042)) + 1)))
++            yl.append(seg[i + 1])
++        yv = np.array(yl)
+     ny, nx = len(yv), 9 + 2 * n_in
+-    hwy = hw * (sempit + (1 - sempit) * sstep(y0, y0 + sempit_h, yv))
++    if profil is not None:
++        hwy = np.interp(yv, [p_[0] for p_ in profil], [p_[1] for p_ in profil])
++    else:
++        hwy = hw * (sempit + (1 - sempit) * sstep(y0, y0 + sempit_h, yv))
++
++    def ybot(x):
++        return y0 + lengkung * min(abs(x) / 0.14, 1.0) ** 2
++
++    def ytop(x):
++        v = y1
++        if leher:
++            v -= leher[0] * max(0.0, 1 - (x / leher[1]) ** 2)
++        if bahu:
++            v -= bahu[0] * float(sstep(bahu[1], bahu[2], abs(x)))
++        return v
++
++    def rentang(x, y):   # y baris (tanpa kontur) → y nyata di kolom x
++        return ybot(x) + (y - y0) / (y1 - y0) * (ytop(x) - ybot(x))
+     F = np.zeros((ny, nx, 3))
+     for a, y in enumerate(yv):
+         h = hwy[a]
+         xs = np.concatenate([[-h, -h + lis], np.linspace(-h + lis, -belah - lis, n_in + 2)[1:-1], [-belah - lis, -belah, 0.0, belah, belah + lis],
+                              np.linspace(belah + lis, h - lis, n_in + 2)[1:-1], [h - lis, h]])
+         for b, x in enumerate(xs):
+-            hit, _n = B.ray((x, y, -0.6), (0, 0, 1), 1.0)
+-            F[a, b] = (x, y, (hit[2] if hit is not None else -0.12) - celah)
++            yy = rentang(x, y)
++            hit, _n = B.ray((x, yy, -0.6), (0, 0, 1), 1.0)
++            F[a, b] = (x, yy, (hit[2] if hit is not None else -0.12) - celah)
+     for _ in range(2):   # haluskan lengkung (lipatan baju tidak tercetak di pelat kayu)
+         F[:, 1:-1, 2] = np.minimum(F[:, 1:-1, 2], 0.25 * F[:, :-2, 2] + 0.5 * F[:, 1:-1, 2] + 0.25 * F[:, 2:, 2])
+         F[1:-1, :, 2] = np.minimum(F[1:-1, :, 2], 0.25 * F[:-2, :, 2] + 0.5 * F[1:-1, :, 2] + 0.25 * F[2:, :, 2])
+@@ -4076,9 +4115,20 @@ def panel_gebyok(B, mat, mat_lis, mat_mahkota, mat_paku, mat_paku2, y0=1.10, y1=
+     jL, jR = nx // 2 - 1, nx // 2 + 1
+     depan = np.ones((K, J), dtype=bool); depan[:, jL:jR] = False
+     edge = np.zeros((K, J), dtype=bool); edge[0, :] = True; edge[K - 1, :] = True; edge[:, 0] = True; edge[:, J - 1] = True
++    atas = np.zeros((K, J), dtype=bool)
++    for yj, undak in lm:
++        kj = int(np.argmin(np.abs(yv - yj)))   # baris yj = tepi bawah segmen atas
++        Bk[:kj, :, 2] += undak                  # segmen bawah lebih tipis, menyusup di bawah segmen atas
++        edge[kj - 1, :] = True; edge[kj, :] = True   # dinding undak + lis tepi bawah segmen atas
++    if lm and mat_atas is not None:
++        atas[int(np.argmin(np.abs(yv - lm[-1][0]))):, :] = True
+     ws = ('fn', surface_w(B, 'all', 4, lengan=False))
+     m = Mesh('panel_gebyok', mat, ws, tris=tris, prio=1.2)
+-    m.grid(Bk[:, ::-1], mask=(~edge)[:, ::-1])
++    m.grid(Bk[:, ::-1], mask=(~edge & ~atas)[:, ::-1])
++    if atas.any():
++        ma = Mesh('panel_gebyok_atas', mat_atas, ws, prio=1.25)
++        ma.grid(Bk[:, ::-1], mask=(~edge & atas)[:, ::-1])
++        out.append(ma)
+     li = Mesh('panel_gebyok_lis', mat_lis, ws, tris=tris_lis, prio=1.25)
+     li.grid(Bk[:, ::-1], mask=edge[:, ::-1])
+     li.grid(F, mask=depan)   # muka depan (menghadap punggung; ukuran celah tempel_cek)
+@@ -4086,11 +4136,33 @@ def panel_gebyok(B, mat, mat_lis, mat_mahkota, mat_paku, mat_paku2, y0=1.10, y1=
+     _dinding_sel(dn, F, Bk, depan)
+     dn.grid(np.stack([Bk[0, jL:jR + 1], F[0, jL:jR + 1]], axis=0)); dn.grid(np.stack([F[-1, jL:jR + 1], Bk[-1, jL:jR + 1]], axis=0))   # tutup ujung kanal
+     out += [m, li] + ([dn] if dn is not li else [])
++
++    def zb(x, y):   # muka belakang pelat di (x, y): baris tanpa kontur lewat rentang balik, lalu bilinear
++        yu = y0 + (y - ybot(x)) / max(ytop(x) - ybot(x), 1e-6) * (y1 - y0)
++        a = int(np.clip(np.searchsorted(yv, yu) - 1, 0, ny - 2)); f = float(np.clip((yu - yv[a]) / max(yv[a + 1] - yv[a], 1e-6), 0, 1))
++        return (1 - f) * np.interp(x, Bk[a, :, 0], Bk[a, :, 2]) + f * np.interp(x, Bk[a + 1, :, 0], Bk[a + 1, :, 2])
++    if ukiran is not None:
++        uy, urx, ury, uh = ukiran
++        nr_, nc_ = 7, 11
++        Fu = np.zeros((nr_, nc_, 3)); Bu = np.zeros_like(Fu)
++        for i, v in enumerate(np.linspace(-0.97, 0.97, nr_)):
++            w = urx * math.sqrt(max(1 - v * v, 0.0))
++            for j, u in enumerate(np.linspace(-1, 1, nc_)):
++                x, y = u * w, uy + v * ury
++                z = zb(x, y)
++                Fu[i, j] = (x, y, z + 0.0005); Bu[i, j] = (x, y, z - uh)
++        ku = np.ones((nr_ - 1, nc_ - 1), dtype=bool)
++        eu = np.zeros_like(ku); eu[0, :] = True; eu[-1, :] = True; eu[:, 0] = True; eu[:, -1] = True
++        mu = Mesh('panel_gebyok_ukiran', mat_ukiran or mat_mahkota, ws, prio=1.3)
++        mu.grid(Bu[:, ::-1], mask=(~eu)[:, ::-1])
++        li.grid(Bu[:, ::-1], mask=eu[:, ::-1])   # cincin lis medali
++        _dinding_sel(li, Fu, Bu, ku)
++        out.append(mu)
+     if paku:
+         pk = Mesh('panel_gebyok_paku', mat_paku, ws, prio=1.6); pk2 = Mesh('panel_gebyok_paku2', mat_paku2, ws, prio=1.6)
+-        for (x, y) in paku:
++        for (x, y) in paku:   # (x, y tanpa kontur) → verteks kisi terdekat
+             a = int(np.argmin(np.abs(yv - y))); b = int(np.argmin(np.abs(F[a, :, 0] - x)))
+-            _paku(pk, pk2, Bk[a, b] + np.array([0.0, y - yv[a], 0.0]), [0.0, 0.0, -1.0])
++            _paku(pk, pk2, Bk[a, b] + (np.array([0.0, y - yv[a], 0.0]) if not (lm or lengkung or leher or bahu) else 0.0), [0.0, 0.0, -1.0])
+         if umbo is not None:
+             uy, ux, uyr, uh = umbo
+             a = int(np.argmin(np.abs(yv - uy)))
+@@ -4099,16 +4171,17 @@ def panel_gebyok(B, mat, mat_lis, mat_mahkota, mat_paku, mat_paku2, y0=1.10, y1=
+         out += [pk, pk2]
+     info = dict(zb=float(Bk[..., 2].min()), top=Bk[-1])
+     if mahkota is not None:
+-        H, cd, hb = mahkota
++        H, cd, hb, uj = (tuple(mahkota) + (0.0,))[:4]
+         nu, nv = len(mahkota_kol), len(mahkota_baris)
+         zt = float(Bk[-1, nx // 2, 2]) + 0.002
++        yt0 = float(F[-1, nx // 2, 1])
+         vs = np.concatenate([[0.0], np.cumsum(mahkota_baris)]) / float(np.sum(mahkota_baris))
+-        hwv = hb * (1 - vs) ** 0.9 * (1 + 0.35 * vs) + 0.006 * (1 - vs)   # gunungan polos: dasar lebar, menyempit ke puncak runcing
++        hwv = hb * (1 - vs) ** 0.9 * (1 + 0.35 * vs) + 0.006 * (1 - vs) + uj * vs   # gunungan polos: dasar lebar, menyempit ke puncak (uj: tumpul)
+         us = np.concatenate([[0.0], np.cumsum(mahkota_kol)]) / float(np.sum(mahkota_kol)) * 2 - 1
+         Fm = np.zeros((nv + 1, nu + 1, 3)); Bm = np.zeros_like(Fm)
+         for i, v in enumerate(vs):
+             for j, u in enumerate(us):
+-                x = u * hwv[i]; y = y1 - 0.004 + v * H
++                x = u * hwv[i]; y = yt0 - 0.004 + v * H
+                 z = zt - cd * v ** 1.15 - 0.012 * (1 - u * u) * math.sin(math.pi * v)   # sedikit menggembung ke belakang
+                 Fm[i, j] = (x, y, z - tebal * 0.85); Bm[i, j] = (x, y, z)
+         msk = np.ones((nv, nu), dtype=bool)
+@@ -4120,6 +4193,7 @@ def panel_gebyok(B, mat, mat_lis, mat_mahkota, mat_paku, mat_paku2, y0=1.10, y1=
+         _kisi_tebal(mk, Fm[:, ::-1], Bm[:, ::-1], msk[:, ::-1])
+         out.append(mk)
+         info['mahkota'] = Fm
++    info['ytop'] = ytop; info['muka'] = zb
+     return out, info
+ 
+ 
+@@ -4192,3 +4266,116 @@ def rumbai(B, mat, mat_kepala, sisi=(1, -1), y=0.995, x=0.132, panjang=0.15, r=(
+         rb.tube(path, rad, n=8, caps=True)
+         out.append(rb)
+     return out
++
++
++def tali_bahu(B, mat, mat_gesper, mat_gesper2, sisi=(1, -1), belakang=(0.10, 1.452), puncak=(0.074, 1.62), depan=(0.056, 1.425), hw=0.013,
++              lift=0.003, tebal=0.004, gesper=0.3, n=21, pelat=None, lift_p=0.003, tris=None):
++    """tali bahu kulit + gesper kuningan (Zirah Gebyok G2 revisi, desain sendiri): dari balik tepi atas pelat punggung (belakang = (|x|, y))
++    melewati bahu dekat leher (puncak = titik kendali Bézier (|x|, y)) ke balik tepi atas pelat dada (depan = (|x|, y)); menempel di
++    pakaian (B.onto, lift), penampang pipih selebar 2·hw setebal `tebal`; gesper bingkai kuningan dua nada di `gesper` (0..1 dari ujung
++    belakang). Tali kanan di puncak |x| ≈ 0,07 → ≥ 6 cm dari lekuk popor (−0,148; 1,54) (§2.2 E4). Bobot permukaan terdekat tanpa lengan.
++    pelat = info panel_gebyok (muka, ytop): ujung belakang terpaku DI ATAS pelat punggung (naik tegak lurus di muka pelat `lift_p` m,
++    melewati tepi atas, lalu turun ke pakaian dalam 3 cm) — tali terbaca pengikat zirah dari belakang; tanpa pelat = Bézier kuadrat lama."""
++    ws = ('fn', surface_w(B, 'all', 4, lengan=False))
++    m = Mesh('tali_bahu', mat, ws, tris=tris, prio=1.3)
++    g1 = Mesh('tali_bahu_gesper', mat_gesper, ws, prio=1.6); g2 = Mesh('tali_bahu_gesper2', mat_gesper2, ws, prio=1.6)
++    for s in sisi:
++        hb_, _ = B.ray((s * belakang[0], belakang[1], -0.6), (0.0, 0.0, 1.0), 1.0)
++        hf_, _ = B.ray((s * depan[0], depan[1], 0.6), (0.0, 0.0, -1.0), 1.0)
++        p0 = hb_ if hb_ is not None else np.array([s * belakang[0], belakang[1], -0.12])
++        p1 = hf_ if hf_ is not None else np.array([s * depan[0], depan[1], 0.12])
++        mid = np.array([s * puncak[0], puncak[1], 0.5 * (p0[2] + p1[2])])
++        u = np.linspace(0.0, 1.0, n)[:, None]
++        if pelat is None:
++            path = p0 * (1 - u) ** 2 + mid * 2 * u * (1 - u) + p1 * u ** 2
++        else:   # kubik: naik tegak di pelat (c1 setinggi tepi atas + 2 cm), lalu lewat puncak ke depan
++            c1 = np.array([p0[0], float(pelat['ytop'](p0[0])) + 0.02, p0[2]])
++            path = p0 * (1 - u) ** 3 + c1 * 3 * u * (1 - u) ** 2 + mid * 3 * u ** 2 * (1 - u) + p1 * u ** 3
++        ref = np.array([0.0, 1.38, 0.5 * (p0[2] + p1[2])])
++        pp, nn = B.onto(path, lift, ref=ref)
++        if pelat is not None:   # bagian belakang di bawah/dekat tepi atas pelat → di muka pelat, bercampur ke pakaian dalam 3 cm di atas tepi
++            for i in range(n):
++                x_, y_ = pp[i, 0], pp[i, 1]
++                if pp[i, 2] > -0.02:
++                    continue
++                yt = float(pelat['ytop'](x_)); d = y_ - yt
++                if d >= 0.03:
++                    continue
++                zc_ = float(pelat['muka'](x_, min(y_, yt))) - lift_p
++                w_ = float(sstep(0.0, 0.03, d)) if d > 0 else 0.0
++                pp[i, 2] = min(pp[i, 2], zc_ * (1 - w_) + pp[i, 2] * w_)
++            _paku(g1, g2, pp[0] + np.array([0.0, 0.0, -tebal]), [0.0, 0.0, -1.0], r=(0.0075, 0.005), tinggi=0.0035)
++        nn[1:-1] = 0.25 * nn[:-2] + 0.5 * nn[1:-1] + 0.25 * nn[2:]
++        nn /= np.maximum(np.linalg.norm(nn, axis=1, keepdims=True), 1e-9)
++        tang = np.gradient(pp, axis=0); tang /= np.maximum(np.linalg.norm(tang, axis=1, keepdims=True), 1e-9)
++        sd = np.cross(nn, tang); sd /= np.maximum(np.linalg.norm(sd, axis=1, keepdims=True), 1e-9)
++        m.grid(np.stack([pp - sd * hw, pp + nn * tebal - sd * (hw - 0.0015), pp + nn * tebal + sd * (hw - 0.0015), pp + sd * hw], axis=1))
++        i = int(round(gesper * (n - 1)))
++        c = pp[i] + nn[i] * (tebal + 0.0012); t_, s_, n_ = tang[i], sd[i], nn[i]
++        bl, bw, bar, ht = 0.016, hw + 0.003, 0.0045, 0.0015
++        for d in (1, -1):
++            g1.box(c + t_ * d * (bl - bar / 2), s_ * bw, t_ * bar / 2, n_ * ht)
++            g1.box(c + s_ * d * (bw - bar / 2), s_ * bar / 2, t_ * (bl - bar), n_ * ht)
++        g2.box(c + n_ * 0.0008, s_ * 0.0016, t_ * bl * 0.85, n_ * 0.0011)   # lidah gesper (nada gelap)
++    return [m, g1, g2]
++
++
++def lipatan_bandana(B, mat, lipatan=((1.75, 1.05), (-1.95, 1.0), (2.55, 0.5)), t=0.013, kulit=0.012, simpul_th=2.85, y_simpul=-0.050,
++                    h=0.0045, tris=None):
++    """lipatan kain timbul di kubah bandana (Zirah Gebyok G2 revisi; aturan G3 14: kubah kain jangan licin polos): geodesik dari pangkal
++    (θ, φ) di kubah (t, kulit sama dengan bandana) ke arah simpul belakang (sudut simpul_th, y = yc + y_simpul), penampang lima kolom
++    (tepi rata kubah, punggung setinggi h, lebar 2,4 → 1,2 cm), pola iket(lipatan) Maung. Kaku ke kepala."""
++    cc = np.array([0.0, B.yc, B.zc])
++    ph_k = math.acos(float(np.clip(y_simpul / (B.crv + t), -1, 1)))
++    uk = nrm(B.skull(np.array([simpul_th]), np.array([ph_k]), t)[0] - cc)
++    ax = np.array([B.a + t, B.crv + t, B.b + t])
++    lp = Mesh('bandana_lipat', mat, ('bone', 'head'), tris=tris, prio=1.4)
++    tau = np.linspace(0.0, 0.85, 12)
++    for th0, ph0 in lipatan:
++        us = nrm(B.skull(np.array([th0]), np.array([ph0]), t)[0] - cc)
++        om = math.acos(float(np.clip(us @ uk, -1, 1)))
++        U = np.array([nrm((math.sin((1 - a_) * om) * us + math.sin(a_ * om) * uk) / max(math.sin(om), 1e-6)) for a_ in tau])
++        S = _angkat_kulit(B, cc + U / np.sqrt(((U / ax) ** 2).sum(axis=1))[:, None], kulit)
++        tang = np.gradient(S, axis=0); tang /= np.maximum(np.linalg.norm(tang, axis=1, keepdims=True), 1e-9)
++        sd = np.cross(U, tang); sd /= np.maximum(np.linalg.norm(sd, axis=1, keepdims=True), 1e-9)
++        tt = tau[:, None]
++        hh = h * sstep(0.0, 0.25, tt) * (1 - 0.5 * sstep(0.65, 0.85, tt)); ww = 0.012 - 0.006 * tt
++        lp.grid(np.stack([S - sd * ww + U * 0.0005, S - sd * ww * 0.45 + U * (0.0005 + 0.6 * hh), S + U * (0.0005 + hh),
++                          S + sd * ww * 0.45 + U * (0.0005 + 0.6 * hh), S + sd * ww + U * 0.0005], axis=1))
++    return [lp]
++
++
++def stagen_lilit(B, mat, mat_lapis, y0=0.99, y1=1.12, off=0.012, tebal=0.004, lapis=0.0035, h=0.046, naik=0.06, th0=2.65, ujung=0.55,
++                 nb=40):
++    """stagen lilit (Zirah Gebyok G2 revisi, aturan G2 1.3: kain pipih merapat, bukan 'ban'/'pelampung'): sabuk kain rata `off` m dari
++    selubung badan (tepi atas & bawah bertebal `tebal`, sudut tegas) + satu lilitan luar (mat_lapis) setinggi h, `lapis` m di atas
++    sabuk, naik `naik` m sekali keliling (tepi miring terbaca lilitan kain), mulai di sudut th0 (0 = depan, + = kiri, π = belakang) dan
++    berakhir di sudut yang sama dengan ujung lipatan segitiga sepanjang `ujung` rad. Bobot kulit."""
++    yh = np.linspace(y0, y1, 5)
++    zc, R, th = B.hull(yh, nb=nb)
++    ym = 0.5 * (y0 + y1)
++    ys = np.array([y0, y0, ym, y1, y1])
++    zc2 = np.interp(ys, yh, zc); R2 = np.stack([np.array([np.interp(yy, yh, R[:, j]) for j in range(nb)]) for yy in ys])
++    m = Mesh('stagen', mat, ('skin',), prio=1.0)
++    m.grid(B.ring_pts(ys, zc2, R2, th, np.array([off - tebal, off, off, off, off - tebal])), wrap=True)
++    # lilitan luar: sudut φ dari th0 satu keliling; R & zc diinterpolasi per sudut (periodik) dan per tinggi
++    ph = th0 + np.linspace(0.0, 2 * math.pi, nb + 1)
++    phw = np.angle(np.exp(1j * ph))
++    thp = np.concatenate([th - 2 * math.pi, th, th + 2 * math.pi])
++
++    def pt(a, y, o):
++        Ry = np.array([np.interp(y, yh, R[:, j]) for j in range(nb)])
++        r = float(np.interp(a, thp, np.concatenate([Ry, Ry, Ry]))) + o
++        return np.array([r * math.sin(a), y, float(np.interp(y, yh, zc)) + r * math.cos(a)])
++    f = np.linspace(0.0, 1.0, nb + 1)
++    yb = y0 + 0.004 + naik * f
++    hh = h * np.clip((ph[-1] - ph) / ujung, 0.0, 1.0)
++    G = np.zeros((5, nb + 1, 3))
++    for k in range(nb + 1):
++        a = phw[k]
++        G[0, k] = pt(a, yb[k], off); G[1, k] = pt(a, yb[k], off + lapis); G[2, k] = pt(a, yb[k] + 0.5 * hh[k], off + lapis)
++        G[3, k] = pt(a, yb[k] + hh[k], off + lapis); G[4, k] = pt(a, yb[k] + hh[k], off)
++    ll = Mesh('stagen_lilit', mat_lapis, ('skin',), prio=1.1)
++    ll.grid(G)
++    ll.grid(np.stack([np.stack([G[0, 0], 0.5 * (G[0, 0] + G[4, 0]), G[4, 0]]), G[1:4, 0]], axis=0))   # tutup pangkal lilitan
++    return [m, ll]
+diff --git a/tools/blender/costumes.py b/tools/blender/costumes.py
+index 421c565..91f4cd6 100644
+--- a/tools/blender/costumes.py
++++ b/tools/blender/costumes.py
+@@ -405,10 +405,11 @@ GEBYOK = dict(linen='#ece6d6', nila='#3c5f94', jati=('#7a3c1a', '#c0682e', '#eab
+ 
+ def _gebyok(B):
+     # Zirah Gebyok (G2, desain sendiri; zirah kayu jati ukir Jepara, tanpa wajah/simbol): pelat dada jati berukir sulur-daun (tekstur ukir,
+-    # selaras badan gun_jepara) berlis gelap + paku kuningan dua nada, sudut kanan-atas dipotong untuk popor; panel gebyok punggung mengikuti
+-    # lengkung + mahkota kerawang runcing condong ke belakang; pauldron kiri dua lapis (kanan kecil di belakang garis bahu); pelat lengan
+-    # bawah & betis; ikat kepala nila penuh + jamang ukir kecil + visor kayu kerawang (dua bukaan mata sungguhan, sayap pelipis berkisi);
+-    # stagen nila + dua rumbai di samping-belakang; kemeja linen, celana nila, bot kulit gelap
++    # selaras badan gun_jepara) berlis gelap + paku kuningan dua nada, sudut kanan-atas dipotong untuk popor; pelat punggung tiga lame
++    # mengikuti lengkung (lame atas berukir rapat, menumpang paling luar) + mahkota kerawang rendah bertepi tumpul condong ke belakang, diikat
++    # ke pelat dada dengan tali bahu kulit bergesper kuningan; pauldron kiri dua lapis; pelat lengan bawah & betis; ikat kepala nila
++    # berlipat + jamang ukir kecil + visor kayu kerawang (dua bukaan mata sungguhan, sayap pelipis berkisi); stagen nila berlilit dengan
++    # ujung lipat + dua rumbai di samping-belakang; kemeja linen, celana nila, bot kulit gelap
+     G = GEBYOK
+     uv = lambda c: (c['uv'][:, 0], c['uv'][:, 1])
+     jati = lambda **kw: M('ukir', coords=uv, dasar=G['jati'][0], relief=G['jati'][1], puncak=G['jati'][2], **kw)
+@@ -420,16 +421,25 @@ def _gebyok(B):
+     out = (BLP.rambut(B, M('rambut', col='#3d2e23', gelap='#1f1711', kilap='#7d644e', rough=0.86), t=0.008, kulit=0.007, cambang=0.03,
+                       jumbai=(0.012, 0.02), nt=48, tris=360)
+            + BLP.bandana(B, nila(), nila(seed=5), nila(seed=8), depan=ye + 0.036 - B.yc)
++           + BLP.lipatan_bandana(B, nila(seed=6))
+            + BLP.jamang_ukir(B, jati(periode=0.05, daun=0.022, baris=0.03, seed=3), ye + 0.029)
+            + BLP.visor_kerawang(B, M('wood', col=G['kayu'], rough=0.5), M('wood', col=G['kayu'], rough=0.6), bawah=-0.019,
+                                 mata=(0.0125, 0.0525, -0.0105, 0.0105)))
+     out += BLP.pelat_dada(B, jati(seed=5), lis, paku, paku2)
+-    pg, inf = BLP.panel_gebyok(B, jati(seed=7), lis, jati(periode=0.06, daun=0.026, baris=0.045, seed=9), paku, paku2,
++    # revisi (keputusan integrator 11 Des): pelat punggung lebar tiga lame (belikat 0,164, ≤ 0,14 di y 1,2–1,35 untuk E10), ukiran timbul
++    # di lame atas (tanpa umbo), mahkota rendah (puncak ≤ 1,60) bertepi tumpul, tali bahu kulit + gesper ke pelat dada
++    pg, inf = BLP.panel_gebyok(B, jati(seed=7), lis, jati(periode=0.06, daun=0.026, baris=0.045, seed=9), paku, paku2, y0=1.10, y1=1.49,
++                               profil=((1.10, 0.15), (1.15, 0.148), (1.19, 0.139), (1.36, 0.138), (1.42, 0.158), (1.49, 0.164)),
++                               lame=((1.205, 0.003), (1.29, 0.003)), lengkung=0.025, leher=(0.022, 0.075), bahu=(0.035, 0.12, 0.17),
++                               mat_atas=jati(periode=0.08, daun=0.036, baris=0.055, tinggi=0.0018, seed=15), umbo=None, mahkota=(0.12, 0.03, 0.065, 0.022),
++                               paku=((-0.128, 1.475), (0.128, 1.475), (-0.122, 1.297), (0.122, 1.297), (-0.118, 1.212), (0.118, 1.212)),
+                                mat_tepi=M('gold', tint='#c49a45', rough=0.45))
+     out += pg
++    out += BLP.tali_bahu(B, M('leather', col='#4a2f18', rough=0.6), paku, paku2, belakang=(0.105, 1.40), puncak=(0.035, 1.62), depan=(0.045, 1.425),
++                         hw=0.012, gesper=0.2, n=21, pelat=inf)   # terpaku di lame atas, naik lewat bahu dekat leher (E4) ke balik pelat dada
+     hp = math.pi / 2
+     out += BLP.pelat_lengan(B, jati(seed=11), lis, 'arm', 'L', 1.375, 1.47, arc=210.0, pusat=hp, lift=0.012, mekar=0.012, n=12, nrow=5, name='pauldron_L1')
+-    out += BLP.pelat_lengan(B, jati(seed=13), lis, 'arm', 'L', 1.30, 1.385, arc=190.0, pusat=hp, lift=0.009, mekar=0.010, n=12, nrow=4, name='pauldron_L2')
++    out += BLP.pelat_lengan(B, jati(seed=13), lis, 'arm', 'L', 1.30, 1.385, arc=150.0, pusat=hp, lift=0.009, mekar=0.010, n=12, nrow=4, name='pauldron_L2')
+     sk = B.skin; Pk, Ok = sk['rest'], sk['ow']
+     for S in 'LR':
+         sg = 1 if S == 'L' else -1
+@@ -440,7 +450,7 @@ def _gebyok(B):
+         out += BLP.pelat_tungkai(B, jati(seed=21 + sg), None, 'shin', S, 0.292, 0.432, arc=220.0, lift=0.010, n=12, nrow=6, name='pelat_betis_' + S, tris=150, satu_sisi=True)
+         for i, (yy, busur) in enumerate(((0.280, 360.0), (0.428, 220.0))):
+             out += BLP.pelat_tungkai(B, lis, None, 'shin', S, yy, yy + 0.014, arc=busur, lift=0.0125, n=12, nrow=2, name=f'betis_lis{i}_{S}', tris=48, satu_sisi=True)
+-    out += BLP.stagen(B, nila(seed=11), M('leather', col='#3a2214', rough=0.6), M('gold', tint='#d6a446', rough=0.3), lift=0.004)
++    out += BLP.stagen_lilit(B, M('cloth', col='#2f4a76', weave=0.006, rough=0.9, k=0.0, seed=11), nila(seed=13))   # revisi: kain pipih berlilit + ujung lipat (bukan 'ban')
+     out += BLP.rumbai(B, M('cloth', col=G['linen'], weave=0.003, rough=0.85, k=0.0), M('gold', tint='#c9a040', rough=0.35), panjang=0.075,
+                       r=(0.006, 0.014), pegas=dict(stiff=28, damp=5.0, grav=0.5, slack=0.03, limit=22))   # pendek: di luar jangkauan kapsul paha (mulai 0,3 panjang paha)
+     return out
+diff --git a/web/game/skins.js b/web/game/skins.js
+index 4ab12b8..3c39c7a 100644
+--- a/web/game/skins.js
++++ b/web/game/skins.js
+@@ -89,7 +89,7 @@ export const CHAR_SKINS = [
+     { shirt: '#1f5fd0', sleeve: '#1f5fd0', pants: '#1a2030', glove: '#c68c66', cuff: '#e8372c', inner: '#ffc83a', gear: '#ffc83a', pack: '#e8372c' }, { costume: true, spring: true }),
+   C('char_piring', 'Penari Piring', 'epik', 'panggung', 'Baju kurung lembayung bersulam emas, tutup kepala kain berlipat, salempang dan sesamping songket marun di atas galembong lembayung tua, dan dua piring porselen bertumpuk di ikatan pinggang belakang.', 0,
+     { shirt: '#7a3d97', sleeve: '#7a3d97', pants: '#8a1f2e', glove: '#c68c66', cuff: '#d6a446', inner: '#8a1f2e', gear: '#d6a446', pack: '#8a1f2e' }, { costume: true, spring: true }),
+-  C('char_gebyok', 'Zirah Gebyok', 'epik', 'kriya', 'Pelat jati berukir sulur-daun di dada, bahu kiri, lengan, dan betis di atas kemeja linen dan celana nila; ikat kepala nila dengan jamang ukir dan visor kayu kerawang, dan panel gebyok berumbo kuningan dan bermahkota kerawang di punggung.', 0,
++  C('char_gebyok', 'Zirah Gebyok', 'epik', 'kriya', 'Pelat jati berukir sulur-daun di dada, bahu kiri, lengan, dan betis di atas kemeja linen dan celana nila; ikat kepala nila berlipat dengan jamang ukir dan visor kayu kerawang; pelat punggung tiga lame bermahkota kerawang yang diikat ke pelat dada dengan tali bahu kulit bergesper kuningan; stagen nila berlilit.', 0,
+     { shirt: '#a8582a', sleeve: '#ece6d6', pants: '#3c5f94', glove: '#4a2f18', cuff: '#a8582a', inner: '#ece6d6', gear: '#a8582a', pack: '#7a3c1a' }, { costume: true, spring: true }),
+ ];
+ 

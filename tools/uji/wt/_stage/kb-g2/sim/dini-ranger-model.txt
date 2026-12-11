@@ -1,0 +1,36 @@
+r0-katalog     min-terkoreksi 6.4 (batik depan) | dep bat6.4 gur8.4 rim13.7 ang12.5 gar16.2 | sam bat7.7 gur7.8 rim12.7 ang11.7 gar11.3 | bel bat8.9 gur7.6 rim13.6 ang15.2 gar13.9 | lag bat9.6 gur11.7 rim10.3 ang12.4 gar12.0
+   depan   L17 a7 b15 w0.11 | L52 a-1 b28 w0.45 | L76 a1 b21 w0.44
+   samping L10 a7 b10 w0.13 | L48 a-2 b27 w0.40 | L74 a2 b23 w0.47
+   belakangL22 a5 b16 w0.14 | L57 a2 b28 w0.50 | L79 a-0 b20 w0.36
+   laga    L15 a-2 b13 w0.29 | L30 a9 b21 w0.39 | L47 a-0 b21 w0.32
+   depan   batik 6.4 · gurun 8.4 · angklung 12.5 · rimba 13.7 · garuda 16.2 · malam 16.6 · kabut 17.3 · maung 19.8 · tenun 22.1 · merahputih 24.0 · ondel 25.2 · samudra 32.1
+   samping batik 7.7 · gurun 7.8 · garuda 11.3 · angklung 11.7 · rimba 12.7 · malam 16.8 · kabut 18.0 · tenun 20.1 · merahputih 22.5 · maung 24.5 · ondel 28.0 · samudra 33.3
+   belakanggurun 7.6 · batik 8.9 · rimba 13.6 · garuda 13.9 · angklung 15.2 · kabut 16.4 · merahputih 19.5 · malam 19.7 · tenun 21.4 · maung 24.3 · ondel 25.1 · samudra 35.5
+   laga    batik 9.6 · rimba 10.3 · gurun 11.7 · garuda 12.0 · angklung 12.4 · ondel 15.2 · malam 17.4 · maung 17.8 · tenun 18.0 · merahputih 21.7 · kabut 22.7 · samudra 29.5
+tangga-i-ii-iii min-terkoreksi 7.8 (batik laga) | dep bat7.9 gur10.1 rim11.2 ang15.5 gar19.4 | sam bat9.7 gur8.5 rim11.1 ang12.3 gar13.1 | bel bat12.7 gur9.6 rim11.7 ang18.1 gar18.2 | lag bat7.8 gur11.1 rim9.5 ang9.9 gar11.3
+   depan   L25 a-1 b18 w0.29 | L56 a4 b29 w0.31 | L78 a0 b24 w0.40
+   samping L20 a2 b16 w0.32 | L56 a4 b29 w0.28 | L77 a2 b24 w0.39
+   belakangL26 a1 b19 w0.29 | L62 a6 b29 w0.41 | L82 a-1 b20 w0.30
+   laga    L7 a-1 b7 w0.26 | L30 a8 b21 w0.41 | L50 a1 b25 w0.32
+   depan   batik 7.9 · gurun 10.1 · rimba 11.2 · angklung 15.5 · kabut 18.3 · malam 18.8 · garuda 19.4 · maung 19.6 · merahputih 22.4 · ondel 22.6 · tenun 22.7 · samudra 34.7
+   samping gurun 8.5 · batik 9.7 · rimba 11.1 · angklung 12.3 · garuda 13.1 · kabut 18.4 · malam 19.7 · merahputih 20.1 · tenun 20.3 · maung 21.7 · ondel 24.5 · samudra 34.1
+   belakanggurun 9.6 · rimba 11.7 · batik 12.7 · kabut 17.3 · angklung 18.1 · garuda 18.2 · merahputih 18.3 · tenun 21.1 · maung 22.7 · malam 22.8 · ondel 23.9 · samudra 37.6
+   laga    batik 7.8 · rimba 9.5 · angklung 9.9 · gurun 11.1 · garuda 11.3 · ondel 13.6 · maung 14.4 · malam 15.3 · tenun 15.7 · kabut 21.3 · merahputih 22.5 · samudra 26.5
+M15-pilihan    min-terkoreksi 11.2 (rimba laga) | dep bat19.7 gur18.7 rim21.2 ang25.2 gar26.3 | sam bat20.8 gur17.5 rim15.5 ang22.8 gar14.8 | bel bat18.2 gur17.1 rim16.9 ang26.3 gar22.1 | lag bat16.1 gur15.7 rim11.2 ang15.1 gar18.1
+   depan   L44 a-27 b7 w0.23 | L40 a11 b26 w0.25 | L74 a-0 b37 w0.52
+   samping L43 a-26 b7 w0.26 | L21 a12 b18 w0.16 | L71 a3 b37 w0.59
+   belakangL44 a-27 b8 w0.21 | L30 a11 b22 w0.14 | L74 a3 b33 w0.65
+   laga    L14 a-11 b6 w0.29 | L31 a11 b22 w0.27 | L48 a4 b35 w0.44
+   depan   gurun 18.7 · batik 19.7 · rimba 21.2 · angklung 25.2 · ondel 25.8 · garuda 26.3 · kabut 27.0 · tenun 27.8 · malam 28.2 · maung 28.6 · merahputih 33.4 · samudra 38.1
+   samping garuda 14.8 · rimba 15.5 · gurun 17.5 · batik 20.8 · angklung 22.8 · tenun 22.8 · maung 23.2 · kabut 24.4 · ondel 25.8 · malam 26.3 · merahputih 30.5 · samudra 36.5
+   belakangrimba 16.9 · gurun 17.1 · batik 18.2 · garuda 22.1 · kabut 23.2 · tenun 24.8 · ondel 25.7 · angklung 26.3 · maung 26.4 · malam 27.0 · merahputih 28.2 · samudra 38.4
+   laga    rimba 11.2 · angklung 15.1 · gurun 15.7 · batik 16.1 · ondel 16.2 · maung 17.9 · garuda 18.1 · tenun 18.9 · malam 20.0 · kabut 24.1 · merahputih 29.8 · samudra 30.4
+PILIHAN-cba85c min-terkoreksi 12.6 (rimba laga) | dep bat18.4 gur17.0 rim21.7 ang24.8 gar25.2 | sam bat19.4 gur16.2 rim17.2 ang22.2 gar13.7 | bel bat17.2 gur15.9 rim18.3 ang26.3 gar21.9 | lag bat14.6 gur14.6 rim12.6 ang13.8 gar17.1
+   depan   L44 a-24 b-3 w0.23 | L39 a11 b25 w0.24 | L74 a0 b34 w0.53
+   samping L43 a-23 b-4 w0.25 | L21 a11 b19 w0.16 | L71 a3 b33 w0.59
+   belakangL44 a-24 b-4 w0.21 | L30 a11 b22 w0.14 | L74 a3 b31 w0.66
+   laga    L14 a-10 b-0 w0.27 | L30 a11 b22 w0.28 | L48 a4 b32 w0.45
+   depan   gurun 17.0 · batik 18.4 · rimba 21.7 · kabut 24.3 · angklung 24.8 · tenun 25.0 · ondel 25.2 · garuda 25.2 · malam 26.4 · maung 27.9 · merahputih 31.1 · samudra 32.6
+   samping garuda 13.7 · gurun 16.2 · rimba 17.2 · batik 19.4 · tenun 21.7 · kabut 22.0 · angklung 22.2 · maung 23.3 · malam 24.8 · ondel 26.1 · merahputih 28.7 · samudra 33.1
+   belakanggurun 15.9 · batik 17.2 · rimba 18.3 · kabut 21.1 · garuda 21.9 · tenun 23.5 · ondel 25.9 · malam 26.2 · angklung 26.3 · merahputih 26.6 · maung 26.7 · samudra 34.1
+   laga    rimba 12.6 · angklung 13.8 · batik 14.6 · gurun 14.6 · ondel 15.7 · garuda 17.1 · maung 17.2 · tenun 17.2 · malam 18.1 · kabut 22.0 · samudra 26.9 · merahputih 28.3

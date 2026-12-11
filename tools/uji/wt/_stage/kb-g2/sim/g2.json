@@ -1,0 +1,13 @@
+{"A-c8a55a+2e4a3c": {"kemeja": "#c8a55a", "celana": "#2e4a3c"},
+ "B-c8a55a+24453a": {"kemeja": "#c8a55a", "celana": "#24453a"},
+ "C-c8a55a+355544": {"kemeja": "#c8a55a", "celana": "#355544"},
+ "D-c2ad7a+2e4a3c": {"kemeja": "#c2ad7a", "celana": "#2e4a3c"},
+ "E-c8a55a+2e4a3c+st": {"kemeja": "#c8a55a", "celana": "#2e4a3c", "setangan": "#1f4a3a"},
+ "F-c8a55a+2e4a3c+g": {"kemeja": "#c8a55a", "celana": "#2e4a3c", "gaiter": "#c0a070"},
+ "G-c8a55a+2e4a3c+gh": {"kemeja": "#c8a55a", "celana": "#2e4a3c", "gaiter": "#c0a070", "topi": "#b09060"},
+ "H-c8a55a+2e4a3c+st+g": {"kemeja": "#c8a55a", "celana": "#2e4a3c", "setangan": "#1f4a3a", "gaiter": "#c0a070", "tengkuk": "#d8c49a"},
+ "I-d0a850+2e4a3c": {"kemeja": "#d0a850", "celana": "#2e4a3c"},
+ "J-c8a55a+4f4a2e": {"kemeja": "#c8a55a", "celana": "#4f4a2e"},
+ "K-c8a55a+2e4a3c+gg": {"kemeja": "#c8a55a", "celana": "#2e4a3c", "gaiter": "#2e4a3c"},
+ "L-c8a55a+1f3d33": {"kemeja": "#c8a55a", "celana": "#1f3d33", "setangan": "#1f4a3a"}
+}

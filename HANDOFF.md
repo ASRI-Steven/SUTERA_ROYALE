@@ -2935,7 +2935,7 @@ mesin Steven.
      di atas legging gelap, gulungan benang kayu di pinggul kiri-belakang.
    - Layangan belah ketupat 0,48 × 0,60 m di punggung, di bawah kepala: layar menggembung 1,5 cm, busur bambu di muka luar, panel
      merah tua/kuning/biru, tiga ekor pita berpegas.
-   - LOD0 13.610–13.990, GLB 505–519 KB, 4 varian 3,00 MB; muat 159/15 ms. `costumes/` 46,57 MB (plafon 55).
+   - LOD0 13.610–13.990, GLB 505–519 KB, 4 varian 3,00 MB; muat 159/15 ms. `costumes/` 46,57 MB (+13,3 MB di atas 33,3 MB awal alur; plafon tambahan 55 MB).
    - Set Layangan = gun_layang 1.800 + char_layang 1.800 = 3.600 (`bundles()` 12 → 13); serasi dengan badan gun_layang baru §76.
 - **Pustaka** (parameter baru, bawaan = perilaku lama): tekstur `blok`, `layang`, `bandana(motif2)`, `benang`; bagian `bandana`,
   `layangan(penyangga, gembung, tegak_bawah)`, `ekor_pita`, `gulungan_benang`; `goggle(tali, hidung, bingkai)`,
@@ -2959,7 +2959,7 @@ mesin Steven.
      lilitan songket serong + simpul marun dengan dua ujung pendek menjuntai, rambut tampak di tengkuk.
    - Baju kurung lembayung bersulam emas; salempang dan sesamping songket marun di atas galembong lembayung tua berkelim betis; cawek
      emas berepek dan timang; dua piring porselen bermotif bunga biru bertumpuk serong di ikatan songket pinggang belakang.
-   - LOD0 16.238–16.921 (f1 sisa 79 dari plafon 17.000), GLB 582–602 KB, 4 varian 3,72 MB. `costumes/` 50,29 MB (plafon 55).
+   - LOD0 16.238–16.921 (f1 sisa 79 dari plafon 17.000), GLB 582–602 KB, 4 varian 3,72 MB. `costumes/` 50,29 MB (+17,0 MB di atas 33,3 MB awal alur; plafon tambahan 55 MB).
    - Set Piring = gun_piring 1.800 + char_piring 1.800 = 3.600 (`bundles()` 13 → 14).
 - **Pustaka** (parameter baru, bawaan = perilaku lama): tekstur `songket`, `porselen`, `kurung`, `tepi_emas`; bagian `tengkuluk`
   (lilit, simpul + ujung menjuntai), `saluak`, `piring_sabuk`; `jarik(naik)`, `jarik_dalam(off)`, `manset_tangan(baris, tris)`,
@@ -2981,7 +2981,7 @@ mesin Steven.
   3.600, konsol 0.
 - **Bukti gerbang**: isi `.wt/_shots` di mesin Steven terhapus 11 Des ±10.47 oleh pembersihan disk (bukan oleh alur kostum). Bukti
   gerbang G1–G2 sebelum 11 Des hilang; laporan `.wt/_plans/` dan patch `.wt/_stage/` utuh.
-- **Masih jalan di mesin Steven**: G2 Gebyok (akan ditambahkan ke bagian ini).
+- **G2 Gebyok**: belum lulus, dihentikan 11 Des sore; lanjutan diserahkan ke Jason, lihat §82.
 
 ## 81. Penyatuan main mesin Steven dengan origin (11 Des 2026, integrator di mesin Steven) — cap `?v=202612110924`
 
@@ -2991,3 +2991,64 @@ mesin Steven.
 - Butir 13 §72 (Ronda Malam senja) tidak menunggu lagi: tiga alur mesin Steven sudah di main sejak `a6433d8` (§73–§74).
   Otentikasi `/api/complaints` dan `/api/stream` tetap menunggu keputusan (§57).
 - `bff/bin/alsut3d-bff` di mesin Steven dibangun ulang (perubahan `weather.go`); `go test ./internal/weather/` lulus.
+
+## 82. Yang belum selesai, diserahkan ke Jason (11 Des 2026 sore, integrator di mesin Steven) — cap `?v=202612111151`
+
+Steven (11 Des ±16.10) menghentikan alur di mesin Steven; lanjutannya dikerjakan Jason. Semua bahan yang dulu hanya ada di `.wt/`
+mesin Steven (tidak di git) sekarang ikut di repo:
+- **Rancangan, arahan, laporan kostum bundel** di `docs/rancangan/`:
+  - `2026-12-04/kostum-bundel.md` (rancangan induk 13 kostum);
+  - `2026-12-07/` (revisi G1, laporan G1b), `2026-12-08/` (arahan + laporan G1c);
+  - `2026-12-09/` (arahan G2, laporan G2, `penilaian-gebyok.txt` = baca buta final Gebyok);
+  - `2026-12-11/` (arahan G3, `gebyok-revisi-sebagian.patch`).
+  - Di dalam dokumen, `.wt/_plans/<tgl>/` = `docs/rancangan/<tgl>/`.
+- **Alat uji kostum dan integrasi**: `tools/uji/wt/`, salinan `.wt/_tools/` + `.wt/_stage/kb-g2/{sk,alat,sim,…}` + `prompt-buta.txt` +
+  `dasar/ambang.*`.
+  - Cara pakai: `cp -R tools/uji/wt/. .wt/`, lalu ganti path absolut `/Users/2403077/Documents/web/SENARA_DIGITAL_TWIN` (±124 berkas)
+    dengan path repo sendiri.
+  - Butuh Blender 5.2.4 LTS (`-b -P`), Node, Chrome lewat CDP (`cdpd.mjs`), ImageMagick (`magick`). Urutan alat: induk §7, §9, §10.
+
+### 1. Kostum bundel: 5 dari 13 di main
+- **Di main**: Maung, Angklung, Ranger (§74), Layang, Piring (§80). `costumes/` 50,29 MB = +17,0 MB di atas 33,3 MB awal alur. Plafon
+  55 MB berlaku untuk tambahan (keputusan 2 induk); label "plafon 55" untuk total folder di `kb-ukuran.sh` menyesatkan.
+- **Gebyok (G2 terakhir) — WIP, belum lulus**: branch `wip/kostum-bundel` `d06fc75`, di atas `88e2d3c` (Piring, sudah di main).
+  - Final sudah diuji lengkap: semua baris §4 lulus, uji beda 16 kostum 0 GAGAL, regresi pustaka identik byte, `set_jepara` 3.600,
+    konsol 0.
+  - Gagal di baca buta final: dari kamera laga, panel punggung terbaca "papan/perisai yang diikat", bukan zirah.
+  - Keputusan integrator (laporan G2, "Keputusan integrator char_gebyok (11 Des 15.35)"): SATU putaran revisi, jatah m1 2 · final 1 ·
+    baca buta 1. Arah revisi:
+    - pelat punggung lebar + tali bahu/gesper ke pelat dada;
+    - umbo diganti ukiran timbul, mahkota ≤ 1,60;
+    - pauldron kiri lebih kecil;
+    - stagen/bandana bila murah.
+    Sesudah putaran itu kostum diterima dengan penyimpangan.
+  - `gebyok-revisi-sebagian.patch` = ±35 menit kerja revisi yang dihentikan; belum dibangun atau diuji. Hanya rujukan (di atas `d06fc75`).
+  - Bila lulus: gabung `wip/kostum-bundel` ke main dengan cap `?v=` baru, tambah paragraf di §80, lalu hapus branch.
+- **G3 (Perak → Kawah → Saudagar)**: belum dimulai. Arahan siap di `docs/rancangan/2026-12-11/kostum-bundel-g3.md`:
+  - pelajaran G2 menjadi aturan 13–24;
+  - kata gagal baru (Perak: vampir/halo; Kawah: astronot/penyelam; Saudagar: tasbih/sinterklas/pemulung/bajak laut);
+  - jatah per kostum; paling banyak satu putaran revisi.
+- **G4 legendaris** (Nakhoda dulu → lembar legendaris → Cendrawasih, Punggawa, Manta): belum ada arahan. Lembarnya di induk §5.10–§5.13;
+  keputusan 4 memakai bawaan.
+- **Cara kerja yang terbukti** (rinci di arahan G2/G3):
+  - satu Blender `-t 2` + satu Chrome;
+  - proses lama ditunggu sampai selesai, tanpa membaca log berulang;
+  - baca buta oleh satu sub-agen yang hanya diberi gambar + `prompt-buta.txt`;
+  - berhenti per kostum; yang menggabung ke main hanya integrator.
+- **Catatan alat**:
+  - Uji paritas `kb-tembus.js` bisa positif palsu di depan kain selembar yang terbuka (kasus Piring).
+  - Bukti gerbang G1–G2 sebelum 11 Des di mesin Steven terhapus oleh pembersihan disk; laporan tetap utuh.
+
+### 2. Antrean lain
+1. Butir 13 §72: Ronda Malam senja. Tidak menunggu lagi (§81).
+2. Otentikasi `/api/complaints` dan `/api/stream` (§57): perlu keputusan cara otentikasinya sebelum BFF dipasang di server.
+3. Peluru bot (§73 butir 4.6): ±10 % bot masih pernah kering saat tempur. Usulan yang belum dikerjakan:
+   - `AMMO_CAP` bot;
+   - memungut pak ≤ 50 m saat jeda;
+   - ganti ke senjata kedua lebih cepat.
+4. Kostum lama:
+   - kain paha/lutut menembus kapsul paha +1,5…+4 cm di 10 dari 12 kostum sejak rig jongkok IK (§73 butir 3);
+   - kerah leher Samudra (§56/§58);
+   - tekstur wajah kepala dasar (di semua baca buta terbaca "murung/topeng/boneka").
+5. Belum diuji (§79): ponsel, layar 144 Hz dpr 1, laga oleh manusia, dampak di malam (menunggu butir 13), kriteria terukur §1.3
+   rancangan M5.

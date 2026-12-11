@@ -1,0 +1,6 @@
+AMBANG UJI BEDA (Kostum bundel K0, dibekukan) — D = (1 − IoU)/0,18 + ΔE/22, pasangan kostum lama m1 tanpa senjata
+depan: D terkecil 1.11 (gurun↔kabut) · persentil 25 1.57 · 45 pasangan
+samping: D terkecil 1.41 (gurun↔kabut) · persentil 25 2.14 · 45 pasangan
+belakang: D terkecil 1.11 (kabut↔malam) · persentil 25 1.51 · 45 pasangan
+laga: D terkecil 1.02 (gurun↔rimba) · persentil 25 1.32 · 45 pasangan
+dibangun ulang 11 Des 10.55 dengan nilai beku nilai-beda.py (berkas K0 hilang bersama .wt/_shots ±10.48)

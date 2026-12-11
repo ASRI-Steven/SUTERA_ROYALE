@@ -1,0 +1,121 @@
+PENILAIAN char_gebyok — final 11 Des 15.04–15.16
+Worktree .wt/kostum-bundel (wip/kostum-bundel, HEAD 88e2d3c). Jatah dipakai: m1 4 dari 4 (m1a–m1d), varian 1, final 1, baca buta 2.
+Tidak di-commit. Patch: .wt/_stage/kb-g2/patch/char_gebyok.patch (23 berkas, di atas 88e2d3c).
+
+BANGUN FINAL (m1,f1,m2,f2 + lembar) rc 0, 1 359 dtk (14.41–15.04)
+  m1 LOD0 16 138 / LOD1 6 041 · GLB 642,0 KB · tekstur 313,9 KB · pegas 3 / 3 rantai
+  f1 LOD0 16 137 / LOD1 6 045 · GLB 641,1 KB · tekstur 320,0 KB · pegas 3 / 3 rantai
+  m2 LOD0 16 137 / LOD1 6 041 · GLB 641,7 KB · tekstur 314,4 KB · pegas 3 / 3 rantai
+  f2 LOD0 16 161 / LOD1 6 045 · GLB 641,4 KB · tekstur 317,4 KB · pegas 3 / 3 rantai
+  pocket None · glove #4a2f18 (glove_fore). Folder 3,85 MB (≤ 4,4) · kumulatif costumes/ 54,14 MB (≤ 55) · unduhan pakai
+  0,967–0,973 MB termasuk costume.json (≤ 1,3)
+
+BARIS §4 (rantai final 15.04–15.15)                                                        vonis
+  hijau dekat 0/0/0/0 · badan 0/0/0/0 · lobi 0/0/0/0 (m1/f1/m2/f2)                                                LULUS
+  tembus 704 sel: lobi 0,52 (m1 0,52 · m2 0,47 · f 0) · maks 1,4 (m1/shotgun/lari6) · > 1 cm 2 · sel > v3+0,5 2
+    (m1/shotgun/lari6 1,4 · m2/shotgun/lari6 1,26; ≤ 24) · p/r/smg 0 · padGap lobi ar/dmr/shotgun −0,6 (m1/dmr, v3 −0,75)
+    … 1,15 (f1/ar) dalam −1,2…3,1 · serong maks 0,54 (> 1 cm 0) · buttGap 1,1–6,76                                LULUS
+    (kata "GAGAL" alat untuk sel > v3 dan padGap = ambang lama; ambang G2 dipakai)
+  bolong m1 585 (≤ 1 439) · f1 219 (≤ 1 576)                                                                     LULUS
+  kapsul m1 4,22/1,6/7,93/0 · f1 3,57/1,78/6,77/0 (≤ 7,0/3,0/11,5/2,0)                                            LULUS
+  kapsul paha m1 3,6/2,56 (≤ 6,49/4,58) · f1 1,63/1,06 (≤ 3,92/3,74)                                              LULUS
+  regang m1 142 & 2,23 % (≤ 218 & 4,17) · f1 138 & 1,97 % (≤ 237 & 3,71)                                         LULUS
+  kamera m1 39 · 1 650 · 2,85 % (≥ 38/≤ 2 051) · f1 37 · 1 479 · 2,79 % (≥ 37/≤ 2 007) · tutupan ≤ 3,97            LULUS
+  tempel panel (panel_gebyok + lis) m1 diam 0,42/0,54 · semua min 0,26 p95 1,32; f1 0,42/0,71 · 0,09 · 1,32
+    (≤ 0,8/1,5 · ≥ −0,3/≤ 2,0)                                                                                     LULUS
+  gerak (3 rantai: ekor ikat kepala + 2 rumbai) m1 getar 0,045 · tenang 0,33 · kedip 0 · tembus diam 0 / lari 0 % ·
+    biaya 0,0007 ms; f1 getar 0,051 · tenang 0,33 · kedip 0 · tembus diam 0 / lari rata-rata 1,02 % (puncak 12,3) ·
+    biaya 0,0005 ms                                                                                                LULUS
+  kotak gelap pelat dada / panel (+ lis, tepi emas, paku) / mahkota: panel ¾ kiri m1 ΔL 16,9 minor 42,3 % p 0,48,
+    f1 19,9/46,3/0,34; panel belakang 33,0/25,9/0,79 · 33,8/26,6/0,79; pelat dada ΔL ≥ 34,5; mahkota ΔL ≥ 23,6        LULUS
+  lekuk popor [siaga; bidik] m1 [0,7; −0,2] · f1 [−1,2; −2,7] · m2 [0,8; −0,1] · f2 [−1,5; −3,1] cm; pocket None      LULUS
+  amplop E2 1,863 · E1 −0,149…−0,153 · E3 ≥ −0,183 · E4 kosong · E6 0,158–0,172 · E7 |x| ≥ 0,134, z ≤ −0,082 ·
+    E8 0,9–1,0 cm · E9 8,9–10,6 cm · E10 · E5 1,5–1,6 cm (ikat kepala di pelipis, diputus lewat tembus)             LULUS
+  LOD0 ≤ 17 000 (maks 16 161) · LOD1 ≤ 6 500 (maks 6 045) · GLB ≤ 700 (maks 642,0) · tekstur ≤ 550 (maks 320,0)    LULUS
+  muat median kartu 139 ms / pakai 16 ms (≤ 1,5 s; tugas panjang median 81 ms, maks 105) · konsol 0 ·
+    blokir tepat 1 warn ("Kostum char_gebyok tidak dimuat (diblokir alat uji)") · profil pulih sama               LULUS
+  fungsi: beli → pakai → Koleksi → ganti cepat → asap → laga 13 keadaan → rekan 4 anggota berkostum → set_jepara
+    3 600 = 1 800 + 1 800, dibeli, lengkap, terpasang char_gebyok + gun_jepara                                      LULUS
+    (rekan: f1 dan m2 sama-sama 16 137 segitiga, jadi alat menamai keduanya m2; susunan m1 + f1/m2 + f2 = rekan bawaan)
+  uji beda 16 kostum: GAGAL 0; terdekat kabut laga 0,064/18,1/D 1,18 (≥ 1,02), merahputih laga 0,071/17,7/1,20,
+    merahputih belakang 0,069/20,1/1,30 (≥ 1,11); kembar rencana batik laga 0,097/16,4/1,28, garuda D ≥ 1,67          LULUS
+  regresi pustaka: char_batik, char_garuda, char_maung m1 → 12 berkas SAMA dengan HEAD 88e2d3c                      LULUS
+  kelas epik §2.9: ciri ≥ 4 (ikat kepala + jamang + visor kerawang, pelat dada, pauldron kiri dua lapis + pelat lengan,
+    panel gebyok + umbo + mahkota, pelindung betis), ≥ 2 dari belakang (panel + mahkota, simpul + ekor ikat kepala,
+    rumbai), pegas tampak (ekor + 2 rumbai), visor kerawang dan panel bermahkota tidak dimiliki kostum lain           LULUS
+  §2.8 rawan 10 (panel mengikuti lengkung, bukan pintu datar): geometri lulus (tempel), bacaan laga lihat di bawah
+
+BACA BUTA FINAL (gerbang2/buta-gebyok.jpg, 12 potongan m1+f1; satu sub-agen sonnet tanpa nama, prompt-buta apa adanya), teks lengkap:
+  Gambar berisi 12 potongan foto dalam grid 2 baris x 6 kolom. Baris bawah hampir sama dengan baris atas (pasangan "sebelum/sesudah"
+  atau dua pengambilan dari sudut yang sama, dengan perbedaan kecil pada ukuran dan posisi). Saya tulis per kolom. Kalau ada perbedaan
+  antara baris atas dan bawah, saya sebut.
+  Kolom 1 (wajah dari depan, piksel sangat kasar)
+  - Atas: Wajah pria muda berekspresi cemberut atau kaget, memakai topi/kain biru dengan pita tebal cokelat-oranye di dahi. Pita itu
+    berlubang dua persegi panjang tepat di depan mata, jadi terbaca seperti topeng atau visor las. Bagian atasnya bergerigi runcing
+    berwarna krem. Kesan pertama: helm gladiator murahan atau topeng bandit.
+  - Bawah: Hampir sama. Lubang mata sedikit lebih lebar dan pita terlihat lebih tebal. Tetap terbaca seperti topeng atau penutup mata
+    yang dipaksakan.
+  Kolom 2 (bahu/lengan, tampak dekat)
+  - Atas: Lengan baju putih krem terlihat di atas kain cokelat bermotif sulur daun krem. Kain itu tampak tertekuk dan "menggigit"
+    lengan, dengan tepi gelap bergerigi. Kesan: selempang atau rompi kulit yang menembus lengan.
+  - Bawah: Mirip. Tekukan kain lebih kusut dan ada bayangan hitam di sudut kiri, seperti ada benda yang menusuk atau bertumpuk di
+    ketiak. Terbaca janggal, seperti clipping model.
+  Kolom 3 (belakang kepala)
+  - Atas: Bagian belakang kepala berupa kubah biru polos, dengan ikatan atau simpul biru kecil menyerupai kepala burung kecil. Dari
+    situ menjulur dua ekor kain berbentuk V terbalik (seperti ekor ikan atau celah gunting). Kesan: bandana atau topi biru yang licin
+    seperti plastik, simpulnya terlihat seperti tempelan.
+  - Bawah: Hampir sama. Kubah biru lebih besar dan lebih mengkilap, simpul tampak lebih nyata. Ada segitiga hitam di kiri bawah,
+    kemungkinan ujung benda lain yang menembus.
+  Kolom 4 (panel cokelat dengan kancing emas)
+  - Atas: Panel kain cokelat-merah bermotif sulur daun krem, dengan satu kancing atau cabochon emas oval di tengah dan paku-paku emas
+    kecil di tepinya. Ujung bawahnya melengkung seperti perisai atau lidah sepatu. Kesan: motif batik atau ukiran kayu yang dicetak di
+    kulit. Kancing emas itu paling menonjol dan terbaca seperti telur atau kacang.
+  - Bawah: Sama, tetapi kancing lebih besar dan lebih mengkilap, dan panelnya terlihat lebih lebar. Kesan sama: perisai atau pelindung
+    dada kulit bermotif.
+  Kolom 5 (belakang kepala dan punggung, dari jauh)
+  - Atas: Karakter dari belakang, dengan kepala berbandana biru dan rambut cokelat di bawahnya. Di punggung ada benda cokelat bermotif
+    bersisik, miring seperti sirip atau pelindung. Latar berupa dinding dengan garis kuning dan biru. Kesan: orang membawa perisai atau
+    papan di punggung.
+  - Bawah: Sama. Benda di punggung terlihat lebih besar dan menutup bahu kiri. Bentuknya terbaca seperti sirip hiu atau daun pintu yang
+    ditempel.
+  Kolom 6 (punggung penuh dan pinggang)
+  - Atas: Punggung berbaju putih keabu-abuan. Ada panel cokelat berbentuk daun/tameng runcing ke atas, bermotif sulur dan kancing emas,
+    menempel miring dari bahu ke pinggang. Di pinggang ada sabuk tebal hitam-biru berlapis seperti ban atau pelampung, dengan beberapa
+    tali putih menggantung. Kesan: ransel atau papan kayu ukir yang diikat dengan tali, bukan pakaian.
+  - Bawah: Sama, tetapi panel lebih tegak dan lebih ke tengah punggung. Sabuk biru-hitam tampak lebih tebal. Panelnya tetap terbaca
+    seperti papan tempelan di punggung.
+  Bentuk dan simbol paling menonjol: pita cokelat berlubang mata di dahi (seperti visor atau topeng), kancing emas oval di panel, motif
+  sulur daun krem di atas cokelat, dan panel runcing di punggung. Tidak ada simbol atau teks yang terbaca.
+  Ringkasan: Karakter ini terlihat seperti pria muda berbandana biru dan berbaju putih, yang memakai "kostum etnik" cokelat bermotif.
+  Namun hasilnya lebih mirip prajurit atau gladiator murahan berpelindung kayu, atau orang yang membawa papan ukir di punggung. Tiga hal
+  yang paling mengganggu: (1) pita dahi berlubang mata terbaca seperti topeng atau visor, bukan hiasan kepala, dan mengubah wajah jadi
+  galak atau cemberut. (2) Panel cokelat di bahu dan punggung tampak menempel, miring, dan menembus lengan atau badan, seperti benda lain
+  yang ditancapkan, ditambah tepi hitam bergerigi. (3) Bandana biru yang licin seperti plastik dengan simpul dan ekor V yang kaku,
+  ditambah sabuk biru-hitam tebal seperti ban, membuat siluet keseluruhan kaku dan tidak menyatu dengan badan. Tekstur wajah juga sangat
+  kasar (berpiksel besar) dibanding kainnya, sehingga terlihat tidak seragam kualitasnya.
+
+PENGHITUNGAN KATA GAGAL (dihitung bila kesan utama satu potongan atau muncul di ≥ 2 potongan/ringkasan; perumpamaan untuk benda yang sudah
+dikenali tidak dihitung; wajah kepala dasar di luar cakupan, G2 aturan 12)
+  - Panel punggung, "papan": kalimat kesan kolom 5 atas ("orang membawa perisai atau papan di punggung") dan kolom 6 atas ("ransel atau
+    papan kayu ukir yang diikat dengan tali, bukan pakaian"), juga kolom 6 bawah ("papan tempelan di punggung") dan ringkasan ("orang
+    yang membawa papan ukir di punggung") → DIHITUNG. Ini kesan utama (pola "helm" Piring putaran pertama), bukan sekadar perumpamaan
+    (pola "papan" Layang).
+  - Panel punggung, "pintu": 1× ("sirip hiu atau daun pintu yang ditempel", kolom 5 bawah), perumpamaan bentuk, satu potongan, tidak di
+    ringkasan → TIDAK DIHITUNG (dicatat). peti, lemari, tong: 0.
+  - Visor: "topeng atau visor las", "topeng bandit", "topeng atau penutup mata" (kolom 1 atas/bawah, ringkasan butir 1). Kata gagal
+    visor (topeng hoki, tengkorak, kacamata hitam, kurungan) 0; "wajah" hanya untuk wajah tokoh sendiri (kepala dasar) → TIDAK DIHITUNG.
+    "helm gladiator" tidak dihitung untuk Gebyok (§3).
+  - salib, huruf/tulisan ("Tidak ada simbol atau teks yang terbaca"), botak, kotak gelap: 0.
+  - Diawasi atas arahan integrator, bukan kata gagal: "perisai/tameng" kesan utama kolom 4 bawah dan kolom 5 atas (bersama "papan"),
+    bentuk di kolom 4 atas dan kolom 6 atas.
+  - Negatif bukan kata gagal: pauldron kiri "menggigit/menembus lengan … seperti clipping model" (kolom 2 atas/bawah + ringkasan butir 2;
+    uji tembus lulus); stagen nila "ban atau pelampung" (kolom 6 + ringkasan); bandana "licin seperti plastik", simpul "tempelan";
+    umbo "telur atau kacang"; panel tampak miring di potongan laga; wajah kasar/cemberut (di luar cakupan).
+  Dikenali benar: ukiran sulur-daun ("motif batik atau ukiran kayu", "papan kayu ukir"), paku dan umbo kuningan, bandana dengan simpul dan
+  ekor, kesan "prajurit … berpelindung kayu".
+
+VONIS: GAGAL (ketat, 1 butir visual) — semua baris §4 lulus; baca buta final menghitung 1 kata gagal ("papan", panel punggung, kesan
+utama kolom 5 dan 6 + ringkasan). Jatah habis → patch, tidak di-commit; keputusan diterima/revisi menunggu integrator.
+Penyimpangan (rinci di laporan G2 bagian char_gebyok): palet linen #ece6d6 / jati #7a3c1a-#c0682e-#eab06a / nila #3c5f94 sampai celana
+(kembar ternyata Merah Putih); casualsuit02 atasan + casualsuit01 celana; pauldron kanan dibuang; panel perisai + umbo + tepi emas;
+pelat_lengan baru; ikat kepala nila; E5 1,5–1,6 cm lewat tembus; mahkota y 1,451–1,651.

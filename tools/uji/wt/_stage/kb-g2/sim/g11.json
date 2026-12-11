@@ -1,0 +1,7 @@
+{"A-sekarang": {"kemeja": "#d0a850", "celana": "#356a66", "gaiter": "#c0a070", "bot": "#5a3a22", "setangan": "#1f4a3a", "topi": "#356a66", "tengkuk": "#e0cfa0", "gaiterAtas": 0.30},
+ "B-celana4a7f7a": {"kemeja": "#d0a850", "celana": "#4a7f7a", "gaiter": "#c0a070", "bot": "#5a3a22", "setangan": "#1f4a3a", "topi": "#4a7f7a", "tengkuk": "#e0cfa0", "gaiterAtas": 0.30},
+ "C-celana4a7f7a-bot7a5a3a": {"kemeja": "#d0a850", "celana": "#4a7f7a", "gaiter": "#c0a070", "bot": "#7a5a3a", "setangan": "#1f4a3a", "topi": "#4a7f7a", "tengkuk": "#e0cfa0", "gaiterAtas": 0.30},
+ "D-celana3f7a80": {"kemeja": "#d0a850", "celana": "#3f7a80", "gaiter": "#c0a070", "bot": "#5a3a22", "setangan": "#1f4a3a", "topi": "#3f7a80", "tengkuk": "#e0cfa0", "gaiterAtas": 0.30},
+ "E-celana4a7f7a-kemejac8a24e": {"kemeja": "#c8a24e", "celana": "#4a7f7a", "gaiter": "#c0a070", "bot": "#5a3a22", "setangan": "#1f4a3a", "topi": "#4a7f7a", "tengkuk": "#e0cfa0", "gaiterAtas": 0.30},
+ "F-celana558a84": {"kemeja": "#d0a850", "celana": "#558a84", "gaiter": "#c0a070", "bot": "#6a4a2c", "setangan": "#1f4a3a", "topi": "#4a7f7a", "tengkuk": "#e0cfa0", "gaiterAtas": 0.30}
+}
