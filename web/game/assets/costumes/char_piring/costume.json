@@ -1,0 +1,1456 @@
+{
+ "version": 1,
+ "id": "char_piring",
+ "name": "Penari Piring",
+ "bones": [
+  "hips",
+  "spine",
+  "chest",
+  "neck",
+  "head",
+  "armL",
+  "foreL",
+  "handL",
+  "armR",
+  "foreR",
+  "handR",
+  "thighL",
+  "shinL",
+  "footL",
+  "thighR",
+  "shinR",
+  "footR"
+ ],
+ "variants": {
+  "m1": {
+   "glb": "m1.glb",
+   "lods": [
+    "m1_lod0",
+    "m1_lod1"
+   ],
+   "tris": [
+    16238,
+    6011
+   ],
+   "verts": [
+    9765,
+    4085
+   ],
+   "detail": {
+    "head": 2799,
+    "hand": 2786,
+    "rehmanpolanski_viking_pants": 1299,
+    "male_casualsuit02": 2356,
+    "eye": 172,
+    "rambut": 359,
+    "saluak_tingkat": 720,
+    "saluak": 200,
+    "saluak_lipat": 144,
+    "selempang": 316,
+    "jarik": 1500,
+    "jarik_wiron": 419,
+    "jarik_dalam": 300,
+    "stagen": 480,
+    "epek": 192,
+    "timang": 24,
+    "piring": 1152,
+    "piring_ikat": 88,
+    "piring_simpul": 80,
+    "piring_ujung": 20,
+    "manset_L": 192,
+    "manset_R": 192,
+    "kelim_L": 112,
+    "kelim_L_tali": 112,
+    "kelim_R": 112,
+    "kelim_R_tali": 112
+   },
+   "glbBytes": 582076,
+   "springs": [
+    {
+     "name": "jarik0",
+     "parent": "hips",
+     "joint": 19,
+     "pts": [
+      [
+       0.0,
+       0.95,
+       0.1875
+      ],
+      [
+       0.0,
+       0.75,
+       0.1887
+      ],
+      [
+       0.0,
+       0.53,
+       0.1836
+      ]
+     ],
+     "stiff": 34,
+     "damp": 5,
+     "grav": 0.5,
+     "limit": 125,
+     "slack": 0.045,
+     "out": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "follow": [
+      [
+       "thighL",
+       "thighR"
+      ],
+      [
+       "thighL",
+       "thighR"
+      ]
+     ]
+    },
+    {
+     "name": "jarik1",
+     "parent": "hips",
+     "joint": 21,
+     "pts": [
+      [
+       0.1851,
+       0.95,
+       0.117
+      ],
+      [
+       0.1851,
+       0.75,
+       0.1197
+      ],
+      [
+       0.1875,
+       0.53,
+       0.1174
+      ]
+     ],
+     "stiff": 34,
+     "damp": 5,
+     "grav": 0.5,
+     "limit": 125,
+     "slack": 0.045,
+     "out": [
+      0.866,
+      0.0,
+      0.5
+     ],
+     "follow": [
+      [
+       "thighL",
+       "thighR"
+      ],
+      [
+       "thighL",
+       "thighR"
+      ]
+     ]
+    },
+    {
+     "name": "jarik2",
+     "parent": "hips",
+     "joint": 23,
+     "pts": [
+      [
+       0.1803,
+       0.95,
+       -0.0939
+      ],
+      [
+       0.1862,
+       0.75,
+       -0.0947
+      ],
+      [
+       0.1979,
+       0.53,
+       -0.1051
+      ]
+     ],
+     "stiff": 34,
+     "damp": 5,
+     "grav": 0.5,
+     "limit": 125,
+     "slack": 0.045,
+     "out": [
+      0.866,
+      0.0,
+      -0.5
+     ],
+     "follow": [
+      [
+       "thighL",
+       "thighR"
+      ],
+      [
+       "thighL",
+       "thighR"
+      ]
+     ]
+    },
+    {
+     "name": "jarik3",
+     "parent": "hips",
+     "joint": 25,
+     "pts": [
+      [
+       0.0,
+       0.95,
+       -0.166
+      ],
+      [
+       0.0,
+       0.75,
+       -0.1619
+      ],
+      [
+       0.0,
+       0.53,
+       -0.1642
+      ]
+     ],
+     "stiff": 34,
+     "damp": 5,
+     "grav": 0.5,
+     "limit": 125,
+     "slack": 0.045,
+     "out": [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     "follow": [
+      [
+       "thighL",
+       "thighR"
+      ],
+      [
+       "thighL",
+       "thighR"
+      ]
+     ]
+    },
+    {
+     "name": "jarik4",
+     "parent": "hips",
+     "joint": 27,
+     "pts": [
+      [
+       -0.1729,
+       0.95,
+       -0.0897
+      ],
+      [
+       -0.1828,
+       0.75,
+       -0.0927
+      ],
+      [
+       -0.1983,
+       0.53,
+       -0.1054
+      ]
+     ],
+     "stiff": 34,
+     "damp": 5,
+     "grav": 0.5,
+     "limit": 125,
+     "slack": 0.045,
+     "out": [
+      -0.866,
+      0.0,
+      -0.5
+     ],
+     "follow": [
+      [
+       "thighL",
+       "thighR"
+      ],
+      [
+       "thighL",
+       "thighR"
+      ]
+     ]
+    },
+    {
+     "name": "jarik5",
+     "parent": "hips",
+     "joint": 29,
+     "pts": [
+      [
+       -0.1857,
+       0.95,
+       0.1174
+      ],
+      [
+       -0.1846,
+       0.75,
+       0.1194
+      ],
+      [
+       -0.1868,
+       0.53,
+       0.1169
+      ]
+     ],
+     "stiff": 34,
+     "damp": 5,
+     "grav": 0.5,
+     "limit": 125,
+     "slack": 0.045,
+     "out": [
+      -0.866,
+      0.0,
+      0.5
+     ],
+     "follow": [
+      [
+       "thighL",
+       "thighR"
+      ],
+      [
+       "thighL",
+       "thighR"
+      ]
+     ]
+    },
+    {
+     "name": "piring_ujung",
+     "parent": "spine",
+     "joint": 31,
+     "pts": [
+      [
+       0.1504,
+       1.094,
+       -0.1182
+      ],
+      [
+       0.1577,
+       1.029,
+       -0.125
+      ],
+      [
+       0.1635,
+       0.964,
+       -0.1305
+      ]
+     ],
+     "stiff": 26,
+     "damp": 4.0,
+     "grav": 0.5,
+     "slack": 0.04,
+     "limit": 35
+    }
+   ],
+   "albedo": "m1_albedo.webp",
+   "normal": "m1_normal.webp",
+   "orm": "m1_orm.webp",
+   "texBytes": 305408
+  },
+  "f1": {
+   "glb": "f1.glb",
+   "lods": [
+    "f1_lod0",
+    "f1_lod1"
+   ],
+   "tris": [
+    16921,
+    6295
+   ],
+   "verts": [
+    10110,
+    4195
+   ],
+   "detail": {
+    "head": 2799,
+    "hand": 2518,
+    "rehmanpolanski_viking_pants": 1299,
+    "male_casualsuit02": 2360,
+    "eye": 172,
+    "rambut": 359,
+    "tengkuluk": 419,
+    "tengkuluk_pita": 240,
+    "tengkuluk_ujung": 928,
+    "tengkuluk_lilit0": 144,
+    "tengkuluk_lilit1": 144,
+    "tengkuluk_simpul": 100,
+    "tengkuluk_juntai": 32,
+    "selempang": 320,
+    "jarik": 1500,
+    "jarik_wiron": 420,
+    "jarik_dalam": 299,
+    "stagen": 480,
+    "epek": 192,
+    "timang": 24,
+    "piring": 1152,
+    "piring_ikat": 88,
+    "piring_simpul": 80,
+    "piring_ujung": 20,
+    "manset_L": 192,
+    "manset_R": 192,
+    "kelim_L": 112,
+    "kelim_L_tali": 112,
+    "kelim_R": 112,
+    "kelim_R_tali": 112
+   },
+   "glbBytes": 602448,
+   "springs": [
+    {
+     "name": "tengkuluk_juntai",
+     "parent": "head",
+     "joint": 19,
+     "pts": [
+      [
+       0.0561,
+       1.7555,
+       -0.0832
+      ],
+      [
+       0.064,
+       1.6555,
+       -0.0993
+      ]
+     ],
+     "stiff": 26,
+     "damp": 4.0,
+     "grav": 0.45,
+     "slack": 0.04,
+     "limit": 35
+    },
+    {
+     "name": "jarik0",
+     "parent": "hips",
+     "joint": 20,
+     "pts": [
+      [
+       0.0,
+       0.95,
+       0.1799
+      ],
+      [
+       0.0,
+       0.75,
+       0.1898
+      ],
+      [
+       0.0,
+       0.53,
+       0.1901
+      ]
+     ],
+     "stiff": 34,
+     "damp": 5,
+     "grav": 0.5,
+     "limit": 125,
+     "slack": 0.045,
+     "out": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "follow": [
+      [
+       "thighL",
+       "thighR"
+      ],
+      [
+       "thighL",
+       "thighR"
+      ]
+     ]
+    },
+    {
+     "name": "jarik1",
+     "parent": "hips",
+     "joint": 22,
+     "pts": [
+      [
+       0.2025,
+       0.95,
+       0.1191
+      ],
+      [
+       0.2009,
+       0.75,
+       0.1295
+      ],
+      [
+       0.1993,
+       0.53,
+       0.1303
+      ]
+     ],
+     "stiff": 34,
+     "damp": 5,
+     "grav": 0.5,
+     "limit": 125,
+     "slack": 0.045,
+     "out": [
+      0.866,
+      0.0,
+      0.5
+     ],
+     "follow": [
+      [
+       "thighL",
+       "thighR"
+      ],
+      [
+       "thighL",
+       "thighR"
+      ]
+     ]
+    },
+    {
+     "name": "jarik2",
+     "parent": "hips",
+     "joint": 24,
+     "pts": [
+      [
+       0.1989,
+       0.95,
+       -0.1126
+      ],
+      [
+       0.1973,
+       0.75,
+       -0.1004
+      ],
+      [
+       0.1993,
+       0.53,
+       -0.0998
+      ]
+     ],
+     "stiff": 34,
+     "damp": 5,
+     "grav": 0.5,
+     "limit": 125,
+     "slack": 0.045,
+     "out": [
+      0.866,
+      0.0,
+      -0.5
+     ],
+     "follow": [
+      [
+       "thighL",
+       "thighR"
+      ],
+      [
+       "thighL",
+       "thighR"
+      ]
+     ]
+    },
+    {
+     "name": "jarik3",
+     "parent": "hips",
+     "joint": 26,
+     "pts": [
+      [
+       0.0,
+       0.95,
+       -0.1747
+      ],
+      [
+       0.0,
+       0.75,
+       -0.1619
+      ],
+      [
+       0.0,
+       0.53,
+       -0.1587
+      ]
+     ],
+     "stiff": 34,
+     "damp": 5,
+     "grav": 0.5,
+     "limit": 125,
+     "slack": 0.045,
+     "out": [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     "follow": [
+      [
+       "thighL",
+       "thighR"
+      ],
+      [
+       "thighL",
+       "thighR"
+      ]
+     ]
+    },
+    {
+     "name": "jarik4",
+     "parent": "hips",
+     "joint": 28,
+     "pts": [
+      [
+       -0.1916,
+       0.95,
+       -0.1084
+      ],
+      [
+       -0.1928,
+       0.75,
+       -0.0978
+      ],
+      [
+       -0.1994,
+       0.53,
+       -0.0998
+      ]
+     ],
+     "stiff": 34,
+     "damp": 5,
+     "grav": 0.5,
+     "limit": 125,
+     "slack": 0.045,
+     "out": [
+      -0.866,
+      0.0,
+      -0.5
+     ],
+     "follow": [
+      [
+       "thighL",
+       "thighR"
+      ],
+      [
+       "thighL",
+       "thighR"
+      ]
+     ]
+    },
+    {
+     "name": "jarik5",
+     "parent": "hips",
+     "joint": 30,
+     "pts": [
+      [
+       -0.2018,
+       0.95,
+       0.1187
+      ],
+      [
+       -0.2002,
+       0.75,
+       0.1291
+      ],
+      [
+       -0.1986,
+       0.53,
+       0.13
+      ]
+     ],
+     "stiff": 34,
+     "damp": 5,
+     "grav": 0.5,
+     "limit": 125,
+     "slack": 0.045,
+     "out": [
+      -0.866,
+      0.0,
+      0.5
+     ],
+     "follow": [
+      [
+       "thighL",
+       "thighR"
+      ],
+      [
+       "thighL",
+       "thighR"
+      ]
+     ]
+    },
+    {
+     "name": "piring_ujung",
+     "parent": "spine",
+     "joint": 32,
+     "pts": [
+      [
+       0.1496,
+       1.094,
+       -0.1338
+      ],
+      [
+       0.1565,
+       1.029,
+       -0.1411
+      ],
+      [
+       0.1619,
+       0.964,
+       -0.147
+      ]
+     ],
+     "stiff": 26,
+     "damp": 4.0,
+     "grav": 0.5,
+     "slack": 0.04,
+     "limit": 35
+    }
+   ],
+   "albedo": "f1_albedo.webp",
+   "normal": "f1_normal.webp",
+   "orm": "f1_orm.webp",
+   "texBytes": 362834
+  },
+  "m2": {
+   "glb": "m2.glb",
+   "lods": [
+    "m2_lod0",
+    "m2_lod1"
+   ],
+   "tris": [
+    16263,
+    6009
+   ],
+   "verts": [
+    9779,
+    4089
+   ],
+   "detail": {
+    "head": 2799,
+    "hand": 2789,
+    "rehmanpolanski_viking_pants": 1299,
+    "male_casualsuit02": 2380,
+    "eye": 172,
+    "rambut": 359,
+    "saluak_tingkat": 720,
+    "saluak": 200,
+    "saluak_lipat": 144,
+    "selempang": 316,
+    "jarik": 1499,
+    "jarik_wiron": 419,
+    "jarik_dalam": 299,
+    "stagen": 480,
+    "epek": 192,
+    "timang": 24,
+    "piring": 1152,
+    "piring_ikat": 88,
+    "piring_simpul": 80,
+    "piring_ujung": 20,
+    "manset_L": 192,
+    "manset_R": 192,
+    "kelim_L": 112,
+    "kelim_L_tali": 112,
+    "kelim_R": 112,
+    "kelim_R_tali": 112
+   },
+   "glbBytes": 582796,
+   "albedo": "m2_albedo.webp",
+   "normal": "m2_normal.webp",
+   "orm": "m2_orm.webp",
+   "springs": [
+    {
+     "name": "jarik0",
+     "parent": "hips",
+     "joint": 19,
+     "pts": [
+      [
+       0.0,
+       0.95,
+       0.1871
+      ],
+      [
+       0.0,
+       0.75,
+       0.1888
+      ],
+      [
+       0.0,
+       0.53,
+       0.1831
+      ]
+     ],
+     "stiff": 34,
+     "damp": 5,
+     "grav": 0.5,
+     "limit": 125,
+     "slack": 0.045,
+     "out": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "follow": [
+      [
+       "thighL",
+       "thighR"
+      ],
+      [
+       "thighL",
+       "thighR"
+      ]
+     ]
+    },
+    {
+     "name": "jarik1",
+     "parent": "hips",
+     "joint": 21,
+     "pts": [
+      [
+       0.1867,
+       0.95,
+       0.1173
+      ],
+      [
+       0.1858,
+       0.75,
+       0.1199
+      ],
+      [
+       0.1877,
+       0.53,
+       0.1168
+      ]
+     ],
+     "stiff": 34,
+     "damp": 5,
+     "grav": 0.5,
+     "limit": 125,
+     "slack": 0.045,
+     "out": [
+      0.866,
+      0.0,
+      0.5
+     ],
+     "follow": [
+      [
+       "thighL",
+       "thighR"
+      ],
+      [
+       "thighL",
+       "thighR"
+      ]
+     ]
+    },
+    {
+     "name": "jarik2",
+     "parent": "hips",
+     "joint": 23,
+     "pts": [
+      [
+       0.1794,
+       0.95,
+       -0.094
+      ],
+      [
+       0.1853,
+       0.75,
+       -0.0943
+      ],
+      [
+       0.1966,
+       0.53,
+       -0.1051
+      ]
+     ],
+     "stiff": 34,
+     "damp": 5,
+     "grav": 0.5,
+     "limit": 125,
+     "slack": 0.045,
+     "out": [
+      0.866,
+      0.0,
+      -0.5
+     ],
+     "follow": [
+      [
+       "thighL",
+       "thighR"
+      ],
+      [
+       "thighL",
+       "thighR"
+      ]
+     ]
+    },
+    {
+     "name": "jarik3",
+     "parent": "hips",
+     "joint": 25,
+     "pts": [
+      [
+       0.0,
+       0.95,
+       -0.1653
+      ],
+      [
+       0.0,
+       0.75,
+       -0.1609
+      ],
+      [
+       0.0,
+       0.53,
+       -0.1637
+      ]
+     ],
+     "stiff": 34,
+     "damp": 5,
+     "grav": 0.5,
+     "limit": 125,
+     "slack": 0.045,
+     "out": [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     "follow": [
+      [
+       "thighL",
+       "thighR"
+      ],
+      [
+       "thighL",
+       "thighR"
+      ]
+     ]
+    },
+    {
+     "name": "jarik4",
+     "parent": "hips",
+     "joint": 27,
+     "pts": [
+      [
+       -0.1725,
+       0.95,
+       -0.0901
+      ],
+      [
+       -0.1819,
+       0.75,
+       -0.0924
+      ],
+      [
+       -0.1969,
+       0.53,
+       -0.1053
+      ]
+     ],
+     "stiff": 34,
+     "damp": 5,
+     "grav": 0.5,
+     "limit": 125,
+     "slack": 0.045,
+     "out": [
+      -0.866,
+      0.0,
+      -0.5
+     ],
+     "follow": [
+      [
+       "thighL",
+       "thighR"
+      ],
+      [
+       "thighL",
+       "thighR"
+      ]
+     ]
+    },
+    {
+     "name": "jarik5",
+     "parent": "hips",
+     "joint": 29,
+     "pts": [
+      [
+       -0.1873,
+       0.95,
+       0.1177
+      ],
+      [
+       -0.186,
+       0.75,
+       0.12
+      ],
+      [
+       -0.187,
+       0.53,
+       0.1164
+      ]
+     ],
+     "stiff": 34,
+     "damp": 5,
+     "grav": 0.5,
+     "limit": 125,
+     "slack": 0.045,
+     "out": [
+      -0.866,
+      0.0,
+      0.5
+     ],
+     "follow": [
+      [
+       "thighL",
+       "thighR"
+      ],
+      [
+       "thighL",
+       "thighR"
+      ]
+     ]
+    },
+    {
+     "name": "piring_ujung",
+     "parent": "spine",
+     "joint": 31,
+     "pts": [
+      [
+       0.1504,
+       1.094,
+       -0.1145
+      ],
+      [
+       0.1577,
+       1.029,
+       -0.1213
+      ],
+      [
+       0.1635,
+       0.964,
+       -0.1268
+      ]
+     ],
+     "stiff": 26,
+     "damp": 4.0,
+     "grav": 0.5,
+     "slack": 0.04,
+     "limit": 35
+    }
+   ],
+   "texBytes": 302498
+  },
+  "f2": {
+   "glb": "f2.glb",
+   "lods": [
+    "f2_lod0",
+    "f2_lod1"
+   ],
+   "tris": [
+    16575,
+    6160
+   ],
+   "verts": [
+    9892,
+    4091
+   ],
+   "detail": {
+    "head": 2799,
+    "hand": 2556,
+    "rehmanpolanski_viking_pants": 1300,
+    "male_casualsuit02": 2360,
+    "eye": 172,
+    "rambut": 359,
+    "tengkuluk": 419,
+    "tengkuluk_pita": 240,
+    "tengkuluk_ujung": 928,
+    "tengkuluk_lilit0": 144,
+    "tengkuluk_lilit1": 144,
+    "tengkuluk_simpul": 100,
+    "tengkuluk_juntai": 32,
+    "selempang": 320,
+    "jarik": 1499,
+    "jarik_wiron": 419,
+    "jarik_dalam": 300,
+    "stagen": 480,
+    "epek": 192,
+    "timang": 24,
+    "piring": 1152,
+    "piring_ikat": 88,
+    "piring_simpul": 80,
+    "piring_ujung": 20,
+    "kelim_L": 112,
+    "kelim_L_tali": 112,
+    "kelim_R": 112,
+    "kelim_R_tali": 112
+   },
+   "glbBytes": 589252,
+   "albedo": "f2_albedo.webp",
+   "normal": "f2_normal.webp",
+   "orm": "f2_orm.webp",
+   "springs": [
+    {
+     "name": "tengkuluk_juntai",
+     "parent": "head",
+     "joint": 19,
+     "pts": [
+      [
+       0.0563,
+       1.7555,
+       -0.0835
+      ],
+      [
+       0.0642,
+       1.6555,
+       -0.0997
+      ]
+     ],
+     "stiff": 26,
+     "damp": 4.0,
+     "grav": 0.45,
+     "slack": 0.04,
+     "limit": 35
+    },
+    {
+     "name": "jarik0",
+     "parent": "hips",
+     "joint": 20,
+     "pts": [
+      [
+       0.0,
+       0.95,
+       0.1846
+      ],
+      [
+       0.0,
+       0.75,
+       0.1948
+      ],
+      [
+       0.0,
+       0.53,
+       0.1945
+      ]
+     ],
+     "stiff": 34,
+     "damp": 5,
+     "grav": 0.5,
+     "limit": 125,
+     "slack": 0.045,
+     "out": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "follow": [
+      [
+       "thighL",
+       "thighR"
+      ],
+      [
+       "thighL",
+       "thighR"
+      ]
+     ]
+    },
+    {
+     "name": "jarik1",
+     "parent": "hips",
+     "joint": 22,
+     "pts": [
+      [
+       0.2041,
+       0.95,
+       0.1214
+      ],
+      [
+       0.2025,
+       0.75,
+       0.132
+      ],
+      [
+       0.2008,
+       0.53,
+       0.1322
+      ]
+     ],
+     "stiff": 34,
+     "damp": 5,
+     "grav": 0.5,
+     "limit": 125,
+     "slack": 0.045,
+     "out": [
+      0.866,
+      0.0,
+      0.5
+     ],
+     "follow": [
+      [
+       "thighL",
+       "thighR"
+      ],
+      [
+       "thighL",
+       "thighR"
+      ]
+     ]
+    },
+    {
+     "name": "jarik2",
+     "parent": "hips",
+     "joint": 24,
+     "pts": [
+      [
+       0.2035,
+       0.95,
+       -0.114
+      ],
+      [
+       0.2019,
+       0.75,
+       -0.1014
+      ],
+      [
+       0.2024,
+       0.53,
+       -0.1006
+      ]
+     ],
+     "stiff": 34,
+     "damp": 5,
+     "grav": 0.5,
+     "limit": 125,
+     "slack": 0.045,
+     "out": [
+      0.866,
+      0.0,
+      -0.5
+     ],
+     "follow": [
+      [
+       "thighL",
+       "thighR"
+      ],
+      [
+       "thighL",
+       "thighR"
+      ]
+     ]
+    },
+    {
+     "name": "jarik3",
+     "parent": "hips",
+     "joint": 26,
+     "pts": [
+      [
+       0.0,
+       0.95,
+       -0.1771
+      ],
+      [
+       0.0,
+       0.75,
+       -0.1641
+      ],
+      [
+       0.0,
+       0.53,
+       -0.1615
+      ]
+     ],
+     "stiff": 34,
+     "damp": 5,
+     "grav": 0.5,
+     "limit": 125,
+     "slack": 0.045,
+     "out": [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     "follow": [
+      [
+       "thighL",
+       "thighR"
+      ],
+      [
+       "thighL",
+       "thighR"
+      ]
+     ]
+    },
+    {
+     "name": "jarik4",
+     "parent": "hips",
+     "joint": 28,
+     "pts": [
+      [
+       -0.1962,
+       0.95,
+       -0.1097
+      ],
+      [
+       -0.1963,
+       0.75,
+       -0.0982
+      ],
+      [
+       -0.2021,
+       0.53,
+       -0.1004
+      ]
+     ],
+     "stiff": 34,
+     "damp": 5,
+     "grav": 0.5,
+     "limit": 125,
+     "slack": 0.045,
+     "out": [
+      -0.866,
+      0.0,
+      -0.5
+     ],
+     "follow": [
+      [
+       "thighL",
+       "thighR"
+      ],
+      [
+       "thighL",
+       "thighR"
+      ]
+     ]
+    },
+    {
+     "name": "jarik5",
+     "parent": "hips",
+     "joint": 30,
+     "pts": [
+      [
+       -0.2035,
+       0.95,
+       0.121
+      ],
+      [
+       -0.2019,
+       0.75,
+       0.1317
+      ],
+      [
+       -0.2002,
+       0.53,
+       0.1319
+      ]
+     ],
+     "stiff": 34,
+     "damp": 5,
+     "grav": 0.5,
+     "limit": 125,
+     "slack": 0.045,
+     "out": [
+      -0.866,
+      0.0,
+      0.5
+     ],
+     "follow": [
+      [
+       "thighL",
+       "thighR"
+      ],
+      [
+       "thighL",
+       "thighR"
+      ]
+     ]
+    },
+    {
+     "name": "piring_ujung",
+     "parent": "spine",
+     "joint": 32,
+     "pts": [
+      [
+       0.1496,
+       1.094,
+       -0.1337
+      ],
+      [
+       0.1565,
+       1.029,
+       -0.141
+      ],
+      [
+       0.1619,
+       0.964,
+       -0.1468
+      ]
+     ],
+     "stiff": 26,
+     "damp": 4.0,
+     "grav": 0.5,
+     "slack": 0.04,
+     "limit": 35
+    }
+   ],
+   "texBytes": 361604
+  }
+ },
+ "pocket": null,
+ "hideHair": true,
+ "hideHelmet": true,
+ "hideVest": true,
+ "hidePack": true,
+ "glove": null,
+ "far": {
+  "shirt": "#7a3d97",
+  "sleeve": "#7a3d97",
+  "pants": "#8a1f2e",
+  "glove": "#c68c66",
+  "cuff": "#d6a446",
+  "inner": "#8a1f2e"
+ },
+ "thumb": "thumb.webp",
+ "spring": true,
+ "mech": [],
+ "emis": null,
+ "fp": null,
+ "fit": {
+  "m1": {
+   "rehmanpolanski_viking_pants": {
+    "pushed": 0.151,
+    "deepest_mm": 8.1
+   }
+  },
+  "f1": {
+   "rehmanpolanski_viking_pants": {
+    "pushed": 0.1409,
+    "deepest_mm": 7.8
+   }
+  },
+  "m2": {
+   "rehmanpolanski_viking_pants": {
+    "pushed": 0.1602,
+    "deepest_mm": 8.9
+   }
+  },
+  "f2": {
+   "rehmanpolanski_viking_pants": {
+    "pushed": 0.1502,
+    "deepest_mm": 7.6
+   }
+  }
+ },
+ "credits": [
+  {
+   "asset": "rehmanpolanski_viking_pants",
+   "author": "Rehman Polanski",
+   "license": "CC0",
+   "pack": "suits02_cc0",
+   "url": "http://files.makehumancommunity.org/asset_packs/suits02/suits02_cc0.zip",
+   "use": "geometri pakaian (warna & motif dibuat ulang)"
+  },
+  {
+   "asset": "male_casualsuit02",
+   "author": "MakeHuman community",
+   "license": "CC0",
+   "pack": "makehuman_system_assets_cc0",
+   "url": "http://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip",
+   "use": "geometri pakaian (warna & motif dibuat ulang)"
+  }
+ ],
+ "note": "glTF: +Y atas, menghadap +Z, kiri = +X; mesh ber-skin pada pose diam rig.js (17 tulang \"bones\"; JOINTS 19+ = ruas pegas variants.<varian>.springs, lihat rig.js SPR_BASE). _SLOT: 0 kulit, 1 tangan, 7 tetap. Albedo \u00d7 0,5 (netral tubuh v3); ORM = AO, kekasaran, logam."
+}

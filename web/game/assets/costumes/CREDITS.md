@@ -13,7 +13,7 @@ plate carrier, NVG) adalah buatan sendiri (`tools/blender/costume_parts.py`, `co
 | donitz_monk_robe_hood | MakeHuman community | CC0 | http://files.makehumancommunity.org/asset_packs/suits02/suits02_cc0.zip | char_kabut |
 | joepal_medical_mouth_protection | Joel Palmius | CC0 | http://files.makehumancommunity.org/asset_packs/masks01/masks01_cc0.zip | char_kabut |
 | male_casualsuit01 | MakeHuman community | CC0 | http://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip | char_batik, char_malam, char_ondel |
-| male_casualsuit02 | MakeHuman community | CC0 | http://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip | char_angklung, char_kabut, char_layang |
+| male_casualsuit02 | MakeHuman community | CC0 | http://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip | char_angklung, char_kabut, char_layang, char_piring |
 | male_casualsuit04 | MakeHuman community | CC0 | http://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip | char_layang, char_ranger, char_rimba |
 | male_casualsuit06 | MakeHuman community | CC0 | http://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip | char_maung, char_ranger, char_tenun |
 | male_elegantsuit01 | MakeHuman community | CC0 | http://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip | char_merahputih |
@@ -21,7 +21,7 @@ plate carrier, NVG) adalah buatan sendiri (`tools/blender/costume_parts.py`, `co
 | matcreator_mc-bodysuit-2021 | MakeHuman community | CC0 | http://files.makehumancommunity.org/asset_packs/suits02/suits02_cc0.zip | char_garuda |
 | matcreator_mc-scifi-armor_helios | MakeHuman community | CC0 | http://files.makehumancommunity.org/asset_packs/suits02/suits02_cc0.zip | char_garuda |
 | matcreator_mc-skinsuit_2022 | MakeHuman community | CC0 | http://files.makehumancommunity.org/asset_packs/suits02/suits02_cc0.zip | char_samudra |
-| rehmanpolanski_viking_pants | Rehman Polanski | CC0 | http://files.makehumancommunity.org/asset_packs/suits02/suits02_cc0.zip | char_angklung, char_maung |
+| rehmanpolanski_viking_pants | Rehman Polanski | CC0 | http://files.makehumancommunity.org/asset_packs/suits02/suits02_cc0.zip | char_angklung, char_maung, char_piring |
 | shoes01 | MakeHuman community | CC0 | http://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip | char_merahputih, char_ondel |
 | shoes02 | MakeHuman community | CC0 | http://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip | char_kabut, char_layang |
 | shoes03 | MakeHuman community | CC0 | http://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip | char_gurun, char_malam, char_ranger, char_rimba |

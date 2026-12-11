@@ -1061,9 +1061,197 @@ def benang(ctx, col='#f2efe6', col2='#c9c0aa', period=0.0028, rough=0.9, coords=
     alb = alb * (0.92 + 0.12 * f)[:, None] * (0.6 + 0.4 * ctx['ao'])[:, None]
     return _out(ctx, alb, rough, 0.0, 0.00025 * (1 - sstep(0.35, 0.0, g)), use_src_normal=False)
 
+# ---------- Penari Piring (kostum bundel G2) ----------
+def _geser_kisi(N, acak, seed):
+    """geser garis kisi berbiji (lebar sel 1 + d[k+1] − d[k], ±2·acak) dengan dua sel berturut-turut tidak serupa (beda lebar ≥ 0,06)
+    → tidak ada tiga sel serupa berturut-turut; tabel melingkar N"""
+    rs = np.random.RandomState(seed)
+    d = np.zeros(N)
+    for k in range(N):
+        for _ in range(60):
+            d[k] = rs.uniform(-acak, acak)
+            if k < 2 or abs((d[k] - d[k - 1]) - (d[k - 1] - d[k - 2])) >= 0.06:
+                break
+    return d
+
+
+def _sel_kisi(x, d):
+    """posisi x (satuan sel) pada kisi bergeser d (tabel melingkar) → (indeks sel, posisi lokal 0..1, jarak ke garis terdekat, satuan sel)"""
+    N = len(d); k0 = np.floor(x).astype(np.int64)
+    pos = lambda k: k + d[np.mod(k, N)]
+    c = k0 - 1
+    for o in (0, 1):
+        c = np.where(pos(k0 + o) <= x, k0 + o, c)
+    p0, p1 = pos(c), pos(c + 1)
+    return c, (x - p0) / np.maximum(p1 - p0, 1e-6), np.minimum(x - p0, p1 - x)
+
+
+def songket(ctx, dasar='#8a1f2e', emas='#d6a446', gelap='#4a0d17', coords=None, sel=(0.048, 0.042), garis=0.0048, acak=0.13, ulang=None,
+            motif=(0.75, 1.25), kelim=None, kelim_w=(0.0025, 0.0065), weave=0.0035, rough=0.8, seed=0):
+    """songket (Penari Piring, buatan): kisi belah ketupat benang emas di atas marun. Garis kisi dua arah diagonal selebar `garis` m;
+    sel = (diagonal mendatar, diagonal tegak) m (≥ 3 cm); tiap garis kisi bergeser ±acak sel berbiji (lebar sel ±25 %, tak ada tiga sel
+    serupa berturut-turut, _geser_kisi); di tiap sel satu motif emas kecil bergiliran 4 jenis (belah ketupat padat, belah ketupat berongga,
+    titik, belah ketupat kecil; giliran (cu + 2·cw) mod 4 → tetangga mendatar, tegak & diagonal selalu beda jenis) berukuran × motif[0]..
+    motif[1] berbiji. Tanpa bintang, salib, bulan sabit. Benang emas = logam berkilau, timbul tipis + bayang marun gelap di tepinya; dasar
+    bertenun halus. coords(ctx) → (s, v) METER (s sepanjang keliling/panjang kain, v tegak/lintas). ulang = jumlah sel mendatar di keliling
+    (s menyambung tiap ulang·sel[0]; tabel geser berulang tiap ulang → menyambung); None = tabel 61. kelim(ctx) → jarak (m) ke tepi
+    berkelim: pita emas kelim_w[1] dibatasi garis marun gelap kelim_w[0] (≤ 0,8 cm, aturan G2 1.3)."""
+    P = ctx['P']; n = len(P)
+    s, v = coords(ctx) if coords else wrap_coords(ctx)
+    sx, sy = sel
+    u = s / sx + v / sy; w = s / sx - v / sy
+    N = ulang if ulang else 61
+    cu, fu, du = _sel_kisi(u, _geser_kisi(N, acak, seed + 31))
+    cw, fw, dw = _sel_kisi(w, _geser_kisi(N, acak, seed + 57))
+    D = 1.0 / math.sqrt(sx ** -2 + sy ** -2)                       # jarak tegak lurus antargaris per satuan sel
+    dl = np.minimum(du, dw) * D
+    lines = sstep(garis / 2 + 0.0007, garis / 2 - 0.0007, dl)
+    halo = sstep(garis / 2 + 0.0022, garis / 2, dl) * (1 - lines)
+    t = np.mod(cu + 2 * cw, 4)
+    hk = _hash(np.mod(cu, N), np.mod(cw, N), 7, seed)
+    sz = motif[0] + (motif[1] - motif[0]) * hk
+    cheb = np.maximum(np.abs(fu - 0.5), np.abs(fw - 0.5))
+    rad = np.hypot(fu - 0.5, fw - 0.5)
+    aa = 0.035
+    mot = np.where(t == 0, sstep(0.20 * sz + aa, 0.20 * sz - aa, cheb),
+          np.where(t == 1, sstep(0.07 + aa, 0.07 - aa, np.abs(cheb - 0.25 * sz)),
+          np.where(t == 2, sstep(0.13 * sz + aa, 0.13 * sz - aa, rad), sstep(0.12 * sz + aa, 0.12 * sz - aa, cheb))))
+    g = np.clip(np.maximum(lines, mot), 0, 1)
+    band = np.zeros(n)
+    if kelim is not None:
+        dk = kelim(ctx)
+        band = sstep(kelim_w[1] + 0.0006, kelim_w[1] - 0.0006, dk)
+        dark = sstep(kelim_w[1] + kelim_w[0] + 0.0006, kelim_w[1] + kelim_w[0] - 0.0006, dk) * (1 - band)
+        g = np.maximum(g * (1 - dark), band)
+        halo = np.maximum(halo * (1 - dark), dark)
+    f = fbm(P, 9.0, 3, seed)
+    wv = 0.0 if weave <= 0 else np.sin(s * 2 * math.pi / weave) * np.sin(v * 2 * math.pi / weave)
+    base = lin(dasar)[None] * (0.9 + 0.2 * f + 0.04 * wv)[:, None]
+    base = mix(base, np.tile(lin(gelap), (n, 1)), 0.75 * halo)
+    gold = lin(emas)[None] * (0.88 + 0.24 * f)[:, None]
+    alb = mix(base, gold, g)
+    alb = alb * (0.55 + 0.45 * ctx['ao'])[:, None]
+    h = 0.00035 * g + 0.0001 * wv * (1 - g)
+    return _out(ctx, alb, mix(np.full(n, rough), 0.36, g), 0.92 * g, h, use_src_normal=False)
+
+
+def porselen(ctx, putih='#f3f1ea', kobalt='#1f3f9a', kobalt2='#3a64c2', emas='#d6a446', medali=0.50, kelopak=8, lis=(0.855, 0.035), bibir=0.965,
+             kaki='#c9c6bd', bawah=None, rough=0.2, seed=0):
+    """porselen piring (Penari Piring, buatan): q = (sudut 0..1, jari-jari): q1 0..1 = muka atas (0 pusat, 1 bibir), 1..2 = muka bawah
+    (2 = pusat bawah). Muka atas: medali kobalt `kelopak` kelopak membulat (ujung kelopak di medali × jari-jari piring, lekuk antarkelopak
+    0,62×) bergradasi kobalt terang ke ujung, TANPA garis jari-jari, angka, atau lubang tengah (bukan roda/jam/CD); lis emas di sayap
+    (lis = (letak, lebar) porsi jari-jari); bibir (q1 ≥ bibir) lebih terang & berkilap. Muka bawah putih + cincin kaki kelabu tipis;
+    bawah = (letak, lebar) porsi jari-jari: pita kobalt di muka bawah (m1c: dari ¾ kiri lobi yang tampak hanya muka bawah putih yang
+    menyembul di balik pinggang, kotak gelap nada minor 4–5 %)."""
+    P = ctx['P']; n = len(P)
+    q = ctx['q']; th = q[:, 0] * 2 * math.pi; r = q[:, 1]
+    top = r <= 1.0
+    rho = medali * (0.62 + 0.38 * np.abs(np.cos(kelopak / 2 * th)) ** 0.7)
+    pet = top * sstep(rho + 0.012, rho - 0.012, r)
+    grad = sstep(0.1, 1.0, r / np.maximum(rho, 1e-3))
+    gl = top * sstep(lis[1] / 2 + 0.006, lis[1] / 2 - 0.006, np.abs(r - lis[0]))
+    rim = top * sstep(bibir - 0.01, bibir + 0.01, r)
+    foot = (~top) * sstep(0.025, 0.008, np.abs((2 - r) - 0.52))
+    f = fbm(P, 40.0, 2, seed)
+    alb = np.tile(lin(putih), (n, 1)) * (0.97 + 0.03 * f)[:, None]
+    alb = mix(alb, np.tile(lin(kaki), (n, 1)), 0.6 * foot)
+    if bawah is not None:
+        alb = mix(alb, np.tile(lin(kobalt), (n, 1)), (~top) * sstep(bawah[1] / 2 + 0.01, bawah[1] / 2 - 0.01, np.abs((2 - r) - bawah[0])))
+    cob = mix(np.tile(lin(kobalt), (n, 1)), np.tile(lin(kobalt2), (n, 1)), grad * 0.7)
+    alb = mix(alb, cob, pet)
+    alb = mix(alb, np.tile(lin(emas), (n, 1)), gl)
+    alb = alb * (1 + 0.04 * rim)[:, None] * (0.72 + 0.28 * ctx['ao'])[:, None]
+    rgh = np.full(n, rough) - 0.06 * rim
+    return _out(ctx, alb, mix(rgh, 0.32, gl), 0.92 * gl, 0.0001 * gl, use_src_normal=False)
+
+
+def kurung(ctx, col='#74388e', emas='#d6a446', motif='#5a2470', manset=0.03, leher=0.024, kelim=0.03, period=0.017, weave=0.007, grain=0.06,
+           rough=0.62, k=0.0, seed=0):
+    """baju kurung lembayung (Penari Piring, lapisan casualsuit02): kain berkilap lembut bertenun halus + sulam emas: pita `manset` m di
+    ujung lengan, `leher` m di garis leher, `kelim` m di kelim bawah. Pita = emas logam berisi deret belah ketupat kecil `motif` berjarak
+    ±25 % & berukuran ±25 % berbiji (aturan G2 1.1), dibatasi garis bayang tipis di tepi dalam. Garis leher = y tertinggi kaus per sudut
+    mengelilingi leher; kelim = y terendah per sudut keliling badan; manset dari bobot lengan (seperti blok). k = bayangan lipatan dari
+    diffuse sumber (0 = AO saja: tekstur sumber casualsuit02 berlogo)."""
+    P = ctx['P']; n = len(P); x, y, z = P[:, 0], P[:, 1], P[:, 2]
+    arm = ctx.get('arm'); arm = np.zeros(n) if arm is None else arm
+    sl = arm > 0.5
+    D = np.full(n, 9.0); A = np.zeros(n); Wb = np.zeros(n)
+    for sg in (1, -1):   # manset
+        s = sl & (x * sg > 0.12)
+        if s.sum() < 50:
+            continue
+        ye = np.percentile(y[s], 0.5)
+        cx = float(np.median(x[s & (y < ye + 0.05)])); cz = float(np.median(z[s & (y < ye + 0.05)]))
+        m = s & (y - ye < manset + 0.01)
+        D = np.where(m, y - ye, D); A = np.where(m, np.arctan2(x - cx, z - cz) * 0.035, A); Wb = np.where(m, manset, Wb)
+    nk = (~sl) & (y > 1.36) & (np.abs(x) < 0.13)   # garis leher
+    if nk.sum() > 50:
+        top = nk & (y > 1.44) & (np.abs(x) < 0.06)
+        zn = 0.5 * (z[top].min() + z[top].max()) if top.sum() > 8 else float(np.median(z[nk]))
+        tn = np.arctan2(x, z - zn); b = np.clip(((tn + math.pi) / (2 * math.pi) * 48).astype(np.int64), 0, 47)
+        ym = np.full(48, -9.0); np.maximum.at(ym, b[nk], y[nk])
+        ym = np.where(ym < 0, np.max(ym), ym); ym = np.minimum(ym, np.maximum(np.roll(ym, 1), np.roll(ym, -1)) + 0.01)
+        dn = ym[b] - y
+        m = nk & (dn < leher + 0.01) & (dn < D)
+        D = np.where(m, dn, D); A = np.where(m, tn * 0.07, A); Wb = np.where(m, leher, Wb)
+    lo = (~sl) & (y < 1.15)   # kelim
+    if lo.sum() > 50 and kelim:
+        tb = np.arctan2(x, z); b = np.clip(((tb + math.pi) / (2 * math.pi) * 48).astype(np.int64), 0, 47)
+        yl = np.full(48, 9.0); np.minimum.at(yl, b[lo], y[lo]); yl = np.where(yl > 5, np.min(yl), yl)
+        dh = y - yl[b]
+        m = lo & (dh < kelim + 0.01) & (dh < D)
+        D = np.where(m, dh, D); A = np.where(m, tb * 0.17, A); Wb = np.where(m, kelim, Wb)
+    band = (Wb > 0) * sstep(Wb + 0.0008, Wb - 0.0008, D)
+    edge = (Wb > 0) * sstep(Wb + 0.0026, Wb + 0.0008, D) * (1 - band)
+    kk = np.floor(A / period).astype(np.int64)
+    dmd = np.zeros(n)
+    for o in (-1, 0, 1):
+        kq = kk + o
+        hc = _hash(kq, 3, 11, seed); hs = _hash(kq, 5, 13, seed)
+        c = (kq + 0.5 + 0.5 * (hc - 0.5)) * period
+        rr = (0.30 + 0.15 * hs) * np.maximum(Wb, 1e-3) * 0.9
+        dmd = np.maximum(dmd, sstep(rr + 0.0006, rr - 0.0006, np.abs(A - c) * 1.25 + np.abs(D - Wb * 0.5)))
+    dmd = dmd * band
+    f = fbm(P, 9.0, 3, seed)
+    a2, y2 = wrap_coords(ctx)
+    wv = np.sin(a2 * 2 * math.pi / weave) * np.sin(y2 * 2 * math.pi / weave) if weave > 0 else 0.0
+    alb = lin(col)[None] * (1 - grain + 2 * grain * f + 0.03 * wv)[:, None]
+    alb = alb * (1 - 0.35 * edge)[:, None]
+    gold = lin(emas)[None] * (0.88 + 0.24 * f)[:, None]
+    alb = mix(alb, gold, band * (1 - dmd))
+    alb = mix(alb, np.tile(lin(motif), (n, 1)), dmd)
+    alb = alb * shade(ctx, k)[:, None]
+    g = band * (1 - dmd)
+    h = 0.0003 * band - 0.0001 * dmd + 0.00008 * wv
+    return _out(ctx, alb, mix(rough + 0.05 * (f - 0.5), 0.36, g), 0.9 * g, h)
+
+
+def tepi_emas(ctx, col='#8a1f2e', emas='#d6a446', coords=None, garis=(), weave=0.006, grain=0.06, rough=0.85, lipat=None, seed=0):
+    """kain polos bertepi garis emas (tutup kepala Penari Piring, ikatan piring): dasar `col` bertenun halus + garis emas logam pada
+    v ∈ garis = ((letak, lebar), …) (coords(ctx) → (s, v), satuan v bebas, sama dengan letak/lebar; bawaan q); lipat = (periode, kuat):
+    bayang lipatan kain melintang s (garis lembut, bukan motif)."""
+    P = ctx['P']; n = len(P)
+    s, v = coords(ctx) if coords else (ctx['q'][:, 0], ctx['q'][:, 1])
+    g = np.zeros(n)
+    for c, wd in garis:
+        g = np.maximum(g, sstep(wd / 2 + 0.06 * wd + 1e-4, wd / 2 - 0.06 * wd, np.abs(v - c)))
+    f = fbm(P, 9.0, 3, seed)
+    a2, y2 = wrap_coords(ctx)
+    wv = np.sin(a2 * 2 * math.pi / weave) * np.sin(y2 * 2 * math.pi / weave) if weave > 0 else 0.0
+    alb = lin(col)[None] * (1 - grain + 2 * grain * f + 0.03 * wv)[:, None]
+    if lipat is not None:
+        per, kuat = lipat
+        fl = 0.5 + 0.5 * np.sin(s * 2 * math.pi / per + 1.7 * vnoise(s * 9.0, v * 3.0, seed=seed + 3))
+        alb = alb * (1 - kuat * (1 - fl))[:, None]
+    gold = lin(emas)[None] * (0.88 + 0.24 * f)[:, None]
+    alb = mix(alb, gold, g) * (0.55 + 0.45 * ctx['ao'])[:, None]
+    return _out(ctx, alb, mix(np.full(n, rough), 0.36, g), 0.92 * g, 0.0003 * g + 0.00008 * wv, use_src_normal=False)
+
+
 
 MATS = dict(ijuk=ijuk, bunga=bunga, cloth=cloth, ripstop=ripstop, knit=knit, leather=leather, nylon=nylon, flat=flat, gold=gold, steel=steel,
             batik_parang=batik_parang, feather=feather, satin=satin, wood=wood, kembang8=kembang8, poleng=poleng, topeng=topeng,
             digicam=digicam, fleece=fleece, rubber=rubber, neoprene=neoprene, loreng_organik=loreng_organik, goni=goni, daun=daun, ikat=ikat,
             lurik=lurik, anyam=anyam, bambu=bambu, loreng_tumpal=loreng_tumpal, kotak_sarung=kotak_sarung, rambut=rambut,
-            kotak_garis=kotak_garis, sisik=sisik, ranting=ranting, blok=blok, layang=layang, bandana=bandana, benang=benang)
+            kotak_garis=kotak_garis, sisik=sisik, ranting=ranting, blok=blok, layang=layang, bandana=bandana, benang=benang,
+            songket=songket, porselen=porselen, kurung=kurung, tepi_emas=tepi_emas)
