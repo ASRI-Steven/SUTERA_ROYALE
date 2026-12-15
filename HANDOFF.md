@@ -3083,3 +3083,27 @@ mesin Steven (tidak di git) sekarang ikut di repo:
   belum dimulai sampai keduanya diputuskan.
 - **Peluru bot (§82 butir 3)**: belum dikerjakan. Tidak ada alat ukur "bot kering" di `tools/uji/wt/`; ukuran §73 (12 vs 12 laga
   BR sampai selesai, 14–20 menit per laga) berarti ±7 jam Chrome berjendela di mesin ini. Menunggu keputusan Jason.
+
+## 85. Kostum bundel `char_gebyok` Zirah Gebyok masuk main (15 Des 2026, Jason + Claude, mesin Jason) — merge `wip/kostum-bundel` `4c43df3`, cap `?v=202612151120`
+
+Lanjutan §80 butir "G2 Gebyok" dan §82 butir 1. Laporan lengkap: `docs/rancangan/2026-12-15/laporan-gebyok-revisi.md`.
+
+- **Isi**: `d06fc75` + `gebyok-revisi-sebagian.patch` apa adanya (satu putaran revisi sesuai keputusan integrator 11 Des): pelat
+  punggung lebar tiga lame berukir timbul, mahkota kerawang kecil (puncak 1,584), tali bahu kulit bergesper kuningan ke pelat
+  dada, stagen nila berlilit, bandana berlipat, pauldron kiri lapis kedua 150°. Kostum ke-6 dari 13; `bundles()` 14 → 15
+  (Set Jepara = gun_jepara 1.800 + char_gebyok 1.800 = 3.600).
+- **Angka**: LOD0 16.690–16.715, GLB 673–675 KB, 4 varian 4,01 MB; `costumes/` 54,30 MB (+21,0 MB dari plafon tambahan 55 MB).
+  Semua baris §4 lulus (tembus lobi 0,55 / maks 1,52 / > 1 cm 2; hijau 0), uji beda 16 kostum 0 GAGAL, regresi pustaka identik
+  byte, `set_jepara` terbeli dan terpakai, konsol 0.
+- **Diterima dengan penyimpangan**:
+  - Baca buta final: kesan "papan" hilang, tetapi punggung terbaca "ransel kulit / cangkang / perisai", belum zirah; visor
+    "topeng kayu"; ukiran dari jauh "kulit ular/jerapah".
+  - Tempel f1 (acuan tegak) p95 2,07 cm (batas 2,0); lipatan bandana menonjol 1,5–1,6 cm di pipi kanan (batas 1 cm); 12–17
+    verteks tali bahu kanan dekat lekuk popor (lekuk tidak bergeser).
+- **Mesin Jason sekarang bisa menjalankan alur kostum**: Blender 5.2.2 + ImageMagick (Homebrew) + cache MakeHuman menghasilkan
+  aset identik byte dengan mesin Steven. Syarat dan cara pasang alat (`.wt/kb/`, Chrome berjendela, font ImageMagick, Blender
+  tanpa `python3` di PATH) ada di laporan. Empat pembungkus `kb-revisi` tidak ada di repo; dua ditulis ulang di `.wt/kb/` saja.
+- **Belum**: branch `wip/kostum-bundel` belum dihapus (lokal + origin, worktree `.wt/kostum-bundel`). G3 (Perak → Kawah →
+  Saudagar) dan G4 belum dimulai. Sisa plafon ukuran ±34 MB untuk 7 kostum.
+- **Tidak diuji**: simpan/pulih profil pada uji blokir, `anggaran.py`, uji asap di main sesudah gabung (hanya sintaks
+  `skins.js`; semua uji dijalankan di worktree cabang), ponsel, laga oleh manusia.
