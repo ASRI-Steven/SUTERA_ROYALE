@@ -3072,3 +3072,14 @@ mesin Steven (tidak di git) sekarang ikut di repo:
 - **Belum diuji**: dampak tembakan skin di senja (§79), laga penuh 10 gelombang, mode lain sesudah perubahan `main.js` (hanya
   dibaca dari kode), ponsel, layar 144 Hz.
 - **Kekurangan**: bayangan di Ultra cukup gelap di sisi teduh rumah; arah matahari tetap arah siang (bayangan tidak memanjang).
+
+## 84. Uji dampak skin di senja + cek alat untuk sisa §82 (15 Des 2026, Jason + Claude, mesin Jason) — tanpa perubahan kode; main `90966ad`, cap `?v=202612111647`
+
+- **Dampak peluru skin di Ronda senja** (Ultra, 15 m dan 45 m, Chrome berjendela; `.wt/_shots/2026-12-15/senja-dampak/dampak_lembar.jpg`):
+  Phinisi, Cendrawasih, Api Biru, Tari Piring, Perak, Layang semuanya terbaca di kedua jarak. Phinisi paling pucat di depan
+  langit senja, masih terbaca. Konsol game 0 galat. Menutup "dampak di malam" §79/§82.
+- **Alat di mesin Jason untuk kostum (§82 butir 1 dan 4)**: Blender terpasang 5.2.2 LTS (alur memakai 5.2.4 LTS; regresi
+  "identik byte" bisa meleset antar-versi), ImageMagick (`magick`) tidak terpasang. Kostum bundel dan perbaikan kostum lama
+  belum dimulai sampai keduanya diputuskan.
+- **Peluru bot (§82 butir 3)**: belum dikerjakan. Tidak ada alat ukur "bot kering" di `tools/uji/wt/`; ukuran §73 (12 vs 12 laga
+  BR sampai selesai, 14–20 menit per laga) berarti ±7 jam Chrome berjendela di mesin ini. Menunggu keputusan Jason.
