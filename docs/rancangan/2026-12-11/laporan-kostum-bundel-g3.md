@@ -68,3 +68,77 @@ putaran revisi habis, BELUM lulus penuh. Lulus: regresi 12/12, tembus, bolong, k
 3,19 MB, fungsi bundel, uji beda (tipis terhadap Operator Malam di laga). Gagal: hijau badan f1/f2 24–29 px (lengan bawah saat payung
 dan jongkok); baca buta masih menyebut kerah "sayap/sirip/bulu merak" dan kesan "penjaga/polisi". Menyimpang dari lembar: beskap arang
 nila, sarung poleng kotak, kerah perak polos, pegas 6. Rincian: `docs/rancangan/2026-12-11/laporan-kostum-bundel-g3.md`.
+
+## 2. `char_kawah` — Penjaga Kawah (15 Des 2026)
+
+**Vonis: BELUM LULUS PENUH. Semua baris uji teknis dan uji beda lulus; baca buta final gagal di satu kata ("tanpa wajah"). Jatah awal
+habis (m1 4 · final 1 · baca buta 2; bangun varian tidak dipakai). Menurut §4 arahan: integrator memutuskan (satu putaran revisi atau
+diterima dengan penyimpangan).**
+
+Bangun: m1 4 (a1–a4; a1 diulang sekali karena crash pipa, lihat di bawah) · final 1 · baca buta 2 (a3, final).
+
+### Yang dibangun
+- Tekstur baru: `foil` (kuilt wajik, noda belerang non-logam berbercak dari topeng), `kaca` (ambar gelap bersorot serong + bayangan
+  kepala di balik kaca), `jaring` (bongkah belerang di balik jaring tali).
+- Bagian baru: `tudung_kawah` (tudung menutup seluruh kepala dan leher), `helm_tepi` (helm pengaman bertepi penuh berusuk),
+  `lampu_kepala`, `visor_muka`, `tirai_tengkuk` (1 rantai pegas × 2 ruas), `tabung_gas` (mendatar), `gulungan_selang` (pipih, mengikuti
+  lengkung punggung, nozel berayun 1 rantai × 2 ruas), `kantong_belerang`.
+- Pakai ulang: `belt_pockets` (sabuk saja), `manset_tangan(flare)`, `gaiter(satu_sisi)`.
+- Lapisan: `SYS:male_casualsuit02` atas + celana (lapisan Kabut), `SYS:shoes03`. `glove_fore`, `skin_cut` seluruh kulit kepala dan leher
+  (y ≥ 1,50), `seams=False`.
+- Perubahan pipa bersama (`costumes.py` `main`): `C3.mark_scalp` hanya dipanggil bila masih ada kulit kepala (kostum tanpa kulit kepala
+  membuat `head_metrics` crash). Regresi Batik/Garuda/Maung m1 12/12 identik byte (HEAD `f8ebc46`).
+- Katalog: baris `char_kawah` di `web/game/skins.js` (epik, alam); `set_ijen` sudah terdaftar sebelumnya.
+
+### Angka bangun final (4 varian)
+| Baris | Hasil | Vonis |
+|---|---|---|
+| Regresi pustaka | 12/12 identik | lulus |
+| Hijau (izin: tidak ada) | dekat 0 · badan 0, keempat varian | lulus |
+| Tembus | lobi 0,52 · maks 0,88 · >1 cm 0 · sel 0 | lulus |
+| Bolong | m1 565 · f1 162 | lulus |
+| Kapsul | m1 2,51 / 0,14 / 8,67 tanah 0 · f1 0,99 / 0 / 7,72 tanah 0 | lulus |
+| Kapsul paha | m1 0,47 / 0 · f1 0 / 0 | lulus |
+| Regang | m1 164 & 3,67 % · f1 153 & 3,04 % | lulus |
+| Kamera | m1 39 / 1.670 / 2,87 % · f1 37 / 1.544 / 2,86 % | lulus |
+| Tempel selang | m1 diam 0,46/1,23, pose min −0,05 p95 1,55 · f1 0,56/1,24, min 0,07 p95 1,44 | lulus |
+| Gerak pegas | NaN tidak, ruas 0,1 %, tembus 0 % | lulus |
+| Amplop | E2 1,878 · E3 −0,212 · E6 0,189 (batas 0,19) · E10 lulus | lulus |
+| Ukuran | 2,83 MB; LOD0 11.473–11.496; `costumes/` 60,32 MB (+27,02 dari jatah tambahan 55) | lulus |
+| Fungsi `set_ijen` | terbeli, terpasang, blokir ok, konsol kosong, asap laga ok | lulus |
+| Uji beda kumulatif (18 kostum) | aturan (d) tanpa gagal; tertipis Gebyok laga 0,052/18,4/1,12 (D min 1,02) | lulus |
+
+Catatan alat: label mentah `padGap GAGAL` (m1/m2 dmr) dan `kotak gelap minor` (tirai 12 %, tudung 11 %, selang ΔL 9) di luar tabel §4.
+E4 (tudung 8 verteks ≤ 6 cm dari lekuk popor) dan E5 (tepi helm/visor di kotak pipi kanan, 6,7 cm) tidak nol karena kepala memang
+tertutup tudung dan pelindung muka; uji tembus senjata dan kamera lulus.
+
+### Baca buta
+- a3: kesan "pemadam kebakaran berhelm kuning dengan selang dan tabung". Gagal: tirai tengkuk krem polos = "kepala manekin/bohlam tanpa
+  wajah", visor = "ember, tidak ada wajah" → a4: tirai nila berkuilt berkelim kuning, bayangan kepala di balik kaca.
+- final: "pemadam kebakaran atau petugas penyelamat", selang "jelas selang pemadam", tabung "tabung oksigen atau alat pemadam", tirai
+  "kerudung penahan panas di tengkuk, atau jaring ikan". **Gagal: "tanpa wajah"** (potongan belakang kepala + ringkasan). Kantong
+  belerang terbaca "medali bundar kuning", manset kuning "gumpalan plastisin". Tidak muncul: astronot, penyelam, robot, alien, ular, ban.
+
+### Menyimpang dari lembar §5.8 / arahan §3.2
+- **Baju biru keperakan `#6f93d4`, bukan perak.** Tangga gerbang dini (foil hangat + noda, kobalt terang, helm kuning) dipasang sejak a1
+  dan tetap gagal terhadap Kabut (ΔE 8,5–10,4) dan Debu Merapi; perak kebiruan pucat (a2) masih gagal terhadap Kabut. Biru pekat lulus.
+- Logam foil 0,3 (arahan 0,85): logam tinggi menggelap di laga.
+- Tudung menutup seluruh kepala (tidak ada di lembar) supaya hijau 0 tanpa izin.
+- Tanpa `dudukan_punggung`: di atas pelat datar gulungan melayang 3–6 cm. Selang jingga polos beralur (bukan jingga-hitam) dengan dua
+  tali pengikat.
+- Tepi helm 0,046/0,040/0,054 m (E6 0,189).
+
+### Cacat yang diketahui
+- Tali pengikat selang sebagian terbenam di lilitan; lilitan bawah-kanan sedikit tertekuk ("bercak hitam dan sobekan" di baca buta).
+- Kantong belerang kecil, tidak terbaca kantong jaring.
+- Noda lutut membentuk pita melingkar.
+
+### Tidak diuji
+Simpan/pulih profil di uji blokir (`profil.js` tidak ada di repo), `anggaran.py` dan `nilai-beda.py` (tidak ada; aturan (d) dihitung dari
+tabel), HP, GPU lemah, laga dengan manusia.
+
+### Paragraf HANDOFF siap tempel
+`char_kawah` (Penjaga Kawah, epik, alam, `set_ijen` 3.600): baju tahan panas biru keperakan berkuilt bernoda belerang, helm kuning
+bertepi + lampu + pelindung muka kaca ambar, tirai tengkuk nila, tabung kobalt mendatar, gulungan selang jingga + nozel berayun, kantong
+belerang. 4 varian 2,83 MB, LOD0 ±11,5 rb. Semua baris §4 dan uji beda lulus; baca buta final gagal "tanpa wajah"; menyimpang: warna
+baju biru (bukan perak), logam 0,3. Laporan: `docs/rancangan/2026-12-11/laporan-kostum-bundel-g3.md` §2.
