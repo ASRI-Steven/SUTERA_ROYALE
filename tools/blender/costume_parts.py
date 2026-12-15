@@ -4379,3 +4379,103 @@ def stagen_lilit(B, mat, mat_lapis, y0=0.99, y1=1.12, off=0.012, tebal=0.004, la
     ll.grid(G)
     ll.grid(np.stack([np.stack([G[0, 0], 0.5 * (G[0, 0] + G[4, 0]), G[4, 0]]), G[1:4, 0]], axis=0))   # tutup pangkal lilitan
     return [m, ll]
+
+
+# ============================================================ PERAK KOTAGEDE (G3) ============================================================
+def kerah_kipas(B, mat, mat2, mat_lis, n=9, y0=1.50, puncak=1.74, hw=0.18, condong=20.0, r0=0.035, lift=0.012, pendek=0.24, tris=520):
+    """kerah kipas perak (Perak Kotagede G3, desain sendiri): n bilah berlekuk (daun lebar berujung bulat, bertumpang) memancar dari
+    pangkal di tengkuk, bidang kipas condong ke belakang `condong`°, bilah tengah sampai y `puncak`, setengah lebar ≤ hw, bilah samping
+    lebih pendek (× 1 − pendek) → terbuka di bawah (bukan cakram utuh). Bilah genap/ganjil dua bahan (mat, mat2), bilah ganjil 3 mm di
+    belakang. Pangkal = bonggol lonjong (mat_lis). Kaku ke dada. → (daftar mesh, info)"""
+    hit, _n = B.ray((0.0, y0, -0.5), (0, 0, 1), 0.8)
+    zb = (float(hit[2]) if hit is not None else -0.09) - lift
+    c = np.array([0.0, y0, zb])
+    a = math.radians(condong)
+    up = np.array([0.0, math.cos(a), -math.sin(a)]); right = np.array([1.0, 0.0, 0.0]); nor = np.cross(right, up)
+    R = (puncak - y0) / math.cos(a)
+    amax = math.asin(min(0.99, hw / R)); pitch = 2 * amax / (n - 1)
+    m = Mesh('kerah_kipas', mat, ('bone', 'chest'), tris=tris * 5 // 9, prio=1.4)
+    m2 = Mesh('kerah_kipas2', mat2, ('bone', 'chest'), tris=tris * 4 // 9, prio=1.4)
+    for k in range(n):
+        f = k / (n - 1) * 2 - 1
+        al = f * amax
+        d = up * math.cos(al) + right * math.sin(al)
+        L = (R - r0) * (1 - pendek * f * f)
+        w = 2 * (r0 + 0.66 * L) * math.sin(pitch / 2) * 1.3
+        (m if k % 2 == 0 else m2).leaf(c + d * r0 - nor * (0.006 * (k % 2)), d, -nor, L, w, nu=3, nv=7, bend=0.03, cup=0.05, tip=0.7, base=0.45)
+    l = Mesh('kerah_kipas_lis', mat_lis, ('bone', 'chest'), tris=48, prio=1.4)
+    Rm = np.stack([right, up, -nor], axis=1)
+    l.ellipsoid(c + up * (r0 + 0.004) + nor * 0.004, r0 * 1.25, r0 * 0.8, 0.009, nu=8, nv=4, R=Rm)
+    zk = B.zc - B.b
+    info = dict(c=c, R=R, amax=amax, z_puncak=float(c[2] + up[2] * R), celah_kepala=float(zk - (c[2] + up[2] * (B.yc - y0) / up[1])))
+    print(f'   kerah_kipas: pangkal y {y0:.3f} z {zb:.3f} · R {R:.3f} · amax {math.degrees(amax):.1f}° · z puncak {info["z_puncak"]:.3f} · celah ke belakang kepala di yc {info["celah_kepala"] * 100:.1f} cm · yc {B.yc:.3f} top {B.top:.3f}')
+    return [m, m2, l], info
+
+
+def jamang_filigri(B, mat, bawah, tinggi=0.022, puncak=0.043, lebar=0.36, th=1.05, t=0.023, kulit=0.004, tebal=0.004, condong=0.004, nt=29, nr=5, tris=None, name='jamang_filigri'):
+    """jamang filigri perak (Perak Kotagede G3, desain sendiri): pelat dahi di luar dinding TEGAK kopiah (jamang_ukir mengikuti kubah
+    tengkorak → puncaknya tenggelam di dinding kopiah, bangun a2): garis dasar = cincin kepala di y `bawah` (cangkang t), tiap baris naik
+    lurus (x, z tetap) + condong keluar `condong` m di puncak; tepi atas satu puncak tumpul di tengah (+puncak, setengah lebar `lebar`
+    rad), dari pelipis ke pelipis (|θ| ≤ th). Kaku ke kepala."""
+    ths = np.linspace(-th, th, nt)
+    up = bawah + tinggi + puncak * np.clip(1 - np.abs(ths) / lebar, 0, 1) ** 1.3 - 0.006 * (np.abs(ths) / th) ** 2
+    yb = np.full(nt, bawah)
+    f0 = _cincin_kepala(B, ths, yb, t + tebal, kulit=kulit, t0=t); b0 = _cincin_kepala(B, ths, yb, t, kulit=kulit, t0=t + tebal)
+    o = f0 - b0; o[:, 1] = 0; o /= np.maximum(np.linalg.norm(o, axis=1, keepdims=True), 1e-9)
+    F = np.zeros((nr, nt, 3)); Bk = np.zeros_like(F)
+    for k in range(nr):
+        f = k / (nr - 1)
+        F[k] = f0 + o * condong * f; F[k, :, 1] = bawah + (up - bawah) * f
+        Bk[k] = b0 + o * condong * f; Bk[k, :, 1] = F[k, :, 1]
+    m = Mesh(name, mat, ('bone', 'head'), tris=tris, prio=1.6)   # name: juga lis kopiah keliling (th ≈ π, puncak 0)
+    _kisi_tebal(m, F, Bk, np.ones((nr - 1, nt - 1), dtype=bool), dalam=True)
+    return [m]
+
+
+def bros_filigri(B, mat, mat2, x=0.088, y=1.365, r=0.021, kelopak=6, lift=0.004):
+    """bros filigri 3D di dada kiri (Perak Kotagede G3): bonggol lonjong + `kelopak` daun kecil memancar di bidang dada, dua nada.
+    → (daftar mesh, titik gantung rantai)"""
+    hit, nn = B.ray((x, y, 0.5), (0, 0, -1), 0.8)
+    if hit is None:
+        hit, nn = np.array([x, y, 0.12]), np.array([0.0, 0.0, 1.0])
+    nn = nrm(np.asarray(nn, dtype=np.float64)); nn = nn if nn[2] > 0 else -nn
+    c = hit + nn * lift
+    ex = nrm(np.cross([0.0, 1.0, 0.0], nn)); ey = np.cross(nn, ex)
+    Rm = np.stack([ex, ey, nn], axis=1)
+    m = Mesh('bros', mat, ('skin',), tris=110, prio=1.6)
+    m.ellipsoid(c + nn * 0.002, r * 0.5, r * 0.62, 0.006, nu=8, nv=4, R=Rm)
+    k = Mesh('bros_kelopak', mat2, ('skin',), tris=96, prio=1.6)
+    for i in range(kelopak):
+        t = (i + 0.5) / kelopak * 2 * math.pi
+        d = ex * math.sin(t) + ey * math.cos(t)
+        k.leaf(c + d * r * 0.3 + nn * 0.001, d, nn, r * (1.25 if i % 2 == 0 else 0.95), r * 0.62, nu=3, nv=4, bend=-0.12, cup=0.0)
+    return [m, k], c - ey * r * 0.9
+
+
+def rantai_saku(B, mat, mat2, a, b=(0.118, 1.135), turun=0.045, r=0.0028, lift=0.006, n=15, kancing=(1.10, 1.30, 4)):
+    """rantai saku perak (Perak Kotagede G3): dari titik a (bawah bros) melengkung turun ke saku jas b = (x, y), merapat ke dada (lift),
+    butir kecil dua nada di tiap ruas ketiga; + kancing perak di tengah depan (kancing = (y0, y1, jumlah))."""
+    a = np.asarray(a, dtype=np.float64)
+    hb, _n = B.ray((b[0], b[1], 0.5), (0, 0, -1), 0.8)
+    hb = hb if hb is not None else np.array([b[0], b[1], 0.12])
+    ts = np.linspace(0, 1, n)
+    raw = a[None] * (1 - ts)[:, None] + hb[None] * ts[:, None]
+    raw[:, 1] -= turun * np.sin(math.pi * ts) ** 0.9 * (1 - 0.35 * ts)
+    raw[:, 2] += 0.05
+    on = []
+    for q in raw:
+        h, _nn = B.ray((q[0], q[1], 0.5), (0, 0, -1), 0.8)
+        on.append((h if h is not None else q) + np.array([0, 0, lift]))
+    on = np.array(on); on[0] = a + np.array([0, 0, 0.002])
+    m = Mesh('rantai_saku', mat, ('skin',), tris=110, prio=1.6)
+    m.tube(on, r, n=5, caps=True)
+    k = Mesh('rantai_saku_butir', mat2, ('skin',), tris=70, prio=1.6)
+    for i in range(2, n - 1, 3):
+        k.ellipsoid(on[i], r * 2.1, r * 2.1, r * 2.1, nu=6, nv=4)
+    k.ellipsoid(on[-1] + np.array([0, -0.004, 0.001]), 0.009, 0.011, 0.004, nu=8, nv=4)   # jepit di bibir saku
+    bt = Mesh('kancing', mat, ('skin',), tris=96, prio=1.6)
+    for y in np.linspace(kancing[0], kancing[1], kancing[2]):
+        h, _nn = B.ray((0.0, y, 0.5), (0, 0, -1), 0.8)
+        if h is not None:
+            bt.ellipsoid(h + np.array([0, 0, 0.004]), 0.008, 0.008, 0.004, nu=8, nv=4)
+    return [m, k, bt]

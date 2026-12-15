@@ -1,0 +1,1058 @@
+{
+ "version": 1,
+ "id": "char_perak",
+ "name": "Perak Kotagede",
+ "bones": [
+  "hips",
+  "spine",
+  "chest",
+  "neck",
+  "head",
+  "armL",
+  "foreL",
+  "handL",
+  "armR",
+  "foreR",
+  "handR",
+  "thighL",
+  "shinL",
+  "footL",
+  "thighR",
+  "shinR",
+  "footR"
+ ],
+ "variants": {
+  "m1": {
+   "glb": "m1.glb",
+   "lods": [
+    "m1_lod0",
+    "m1_lod1"
+   ],
+   "tris": [
+    15763,
+    5783
+   ],
+   "verts": [
+    9880,
+    4234
+   ],
+   "detail": {
+    "head": 3499,
+    "hand": 1500,
+    "male_elegantsuit01": 4800,
+    "shoes01": 899,
+    "eye": 172,
+    "rambut": 300,
+    "peci": 256,
+    "jamang_filigri": 576,
+    "kopiah_lis": 324,
+    "kerah_kipas": 120,
+    "kerah_kipas2": 96,
+    "kerah_kipas_lis": 48,
+    "bros": 48,
+    "bros_kelopak": 72,
+    "rantai_saku": 109,
+    "rantai_saku_butir": 69,
+    "kancing": 96,
+    "jarik": 1100,
+    "jarik_wiron": 300,
+    "jarik_dalam": 299,
+    "stagen": 480,
+    "epek": 192,
+    "timang": 24,
+    "manset_L": 192,
+    "manset_R": 192
+   },
+   "glbBytes": 586308,
+   "albedo": "m1_albedo.webp",
+   "normal": "m1_normal.webp",
+   "orm": "m1_orm.webp",
+   "springs": [
+    {
+     "name": "jarik0",
+     "parent": "hips",
+     "joint": 19,
+     "pts": [
+      [
+       0.0,
+       0.95,
+       0.1986
+      ],
+      [
+       0.0,
+       0.73,
+       0.1942
+      ]
+     ],
+     "stiff": 34,
+     "damp": 5,
+     "grav": 0.5,
+     "limit": 125,
+     "slack": 0.045,
+     "out": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "follow": [
+      [
+       "thighL",
+       "thighR"
+      ]
+     ]
+    },
+    {
+     "name": "jarik1",
+     "parent": "hips",
+     "joint": 20,
+     "pts": [
+      [
+       0.1899,
+       0.95,
+       0.1274
+      ],
+      [
+       0.1892,
+       0.73,
+       0.1241
+      ]
+     ],
+     "stiff": 34,
+     "damp": 5,
+     "grav": 0.5,
+     "limit": 125,
+     "slack": 0.045,
+     "out": [
+      0.866,
+      0.0,
+      0.5
+     ],
+     "follow": [
+      [
+       "thighL",
+       "thighR"
+      ]
+     ]
+    },
+    {
+     "name": "jarik2",
+     "parent": "hips",
+     "joint": 21,
+     "pts": [
+      [
+       0.1832,
+       0.95,
+       -0.088
+      ],
+      [
+       0.1817,
+       0.73,
+       -0.0901
+      ]
+     ],
+     "stiff": 34,
+     "damp": 5,
+     "grav": 0.5,
+     "limit": 125,
+     "slack": 0.045,
+     "out": [
+      0.866,
+      0.0,
+      -0.5
+     ],
+     "follow": [
+      [
+       "thighL",
+       "thighR"
+      ]
+     ]
+    },
+    {
+     "name": "jarik3",
+     "parent": "hips",
+     "joint": 22,
+     "pts": [
+      [
+       0.0,
+       0.95,
+       -0.1661
+      ],
+      [
+       0.0,
+       0.73,
+       -0.1675
+      ]
+     ],
+     "stiff": 34,
+     "damp": 5,
+     "grav": 0.5,
+     "limit": 125,
+     "slack": 0.045,
+     "out": [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     "follow": [
+      [
+       "thighL",
+       "thighR"
+      ]
+     ]
+    },
+    {
+     "name": "jarik4",
+     "parent": "hips",
+     "joint": 23,
+     "pts": [
+      [
+       -0.1834,
+       0.95,
+       -0.0882
+      ],
+      [
+       -0.182,
+       0.73,
+       -0.0902
+      ]
+     ],
+     "stiff": 34,
+     "damp": 5,
+     "grav": 0.5,
+     "limit": 125,
+     "slack": 0.045,
+     "out": [
+      -0.866,
+      0.0,
+      -0.5
+     ],
+     "follow": [
+      [
+       "thighL",
+       "thighR"
+      ]
+     ]
+    },
+    {
+     "name": "jarik5",
+     "parent": "hips",
+     "joint": 24,
+     "pts": [
+      [
+       -0.1877,
+       0.95,
+       0.1261
+      ],
+      [
+       -0.1865,
+       0.73,
+       0.1225
+      ]
+     ],
+     "stiff": 34,
+     "damp": 5,
+     "grav": 0.5,
+     "limit": 125,
+     "slack": 0.045,
+     "out": [
+      -0.866,
+      0.0,
+      0.5
+     ],
+     "follow": [
+      [
+       "thighL",
+       "thighR"
+      ]
+     ]
+    }
+   ],
+   "texBytes": 205796
+  },
+  "f1": {
+   "glb": "f1.glb",
+   "lods": [
+    "f1_lod0",
+    "f1_lod1"
+   ],
+   "tris": [
+    15765,
+    5791
+   ],
+   "verts": [
+    9858,
+    4182
+   ],
+   "detail": {
+    "head": 3499,
+    "hand": 1500,
+    "male_elegantsuit01": 4800,
+    "shoes01": 900,
+    "eye": 172,
+    "rambut": 300,
+    "peci": 256,
+    "jamang_filigri": 576,
+    "kopiah_lis": 324,
+    "kerah_kipas": 120,
+    "kerah_kipas2": 96,
+    "kerah_kipas_lis": 48,
+    "bros": 48,
+    "bros_kelopak": 72,
+    "rantai_saku": 110,
+    "rantai_saku_butir": 69,
+    "kancing": 96,
+    "jarik": 1099,
+    "jarik_wiron": 300,
+    "jarik_dalam": 300,
+    "stagen": 480,
+    "epek": 192,
+    "timang": 24,
+    "manset_L": 192,
+    "manset_R": 192
+   },
+   "glbBytes": 584004,
+   "albedo": "f1_albedo.webp",
+   "normal": "f1_normal.webp",
+   "orm": "f1_orm.webp",
+   "springs": [
+    {
+     "name": "jarik0",
+     "parent": "hips",
+     "joint": 19,
+     "pts": [
+      [
+       0.0,
+       0.95,
+       0.1874
+      ],
+      [
+       0.0,
+       0.73,
+       0.1927
+      ]
+     ],
+     "stiff": 34,
+     "damp": 5,
+     "grav": 0.5,
+     "limit": 125,
+     "slack": 0.045,
+     "out": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "follow": [
+      [
+       "thighL",
+       "thighR"
+      ]
+     ]
+    },
+    {
+     "name": "jarik1",
+     "parent": "hips",
+     "joint": 20,
+     "pts": [
+      [
+       0.212,
+       0.95,
+       0.127
+      ],
+      [
+       0.2103,
+       0.73,
+       0.1328
+      ]
+     ],
+     "stiff": 34,
+     "damp": 5,
+     "grav": 0.5,
+     "limit": 125,
+     "slack": 0.045,
+     "out": [
+      0.866,
+      0.0,
+      0.5
+     ],
+     "follow": [
+      [
+       "thighL",
+       "thighR"
+      ]
+     ]
+    },
+    {
+     "name": "jarik2",
+     "parent": "hips",
+     "joint": 21,
+     "pts": [
+      [
+       0.1973,
+       0.95,
+       -0.1093
+      ],
+      [
+       0.1957,
+       0.73,
+       -0.1016
+      ]
+     ],
+     "stiff": 34,
+     "damp": 5,
+     "grav": 0.5,
+     "limit": 125,
+     "slack": 0.045,
+     "out": [
+      0.866,
+      0.0,
+      -0.5
+     ],
+     "follow": [
+      [
+       "thighL",
+       "thighR"
+      ]
+     ]
+    },
+    {
+     "name": "jarik3",
+     "parent": "hips",
+     "joint": 22,
+     "pts": [
+      [
+       0.0,
+       0.95,
+       -0.1782
+      ],
+      [
+       0.0,
+       0.73,
+       -0.17
+      ]
+     ],
+     "stiff": 34,
+     "damp": 5,
+     "grav": 0.5,
+     "limit": 125,
+     "slack": 0.045,
+     "out": [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     "follow": [
+      [
+       "thighL",
+       "thighR"
+      ]
+     ]
+    },
+    {
+     "name": "jarik4",
+     "parent": "hips",
+     "joint": 23,
+     "pts": [
+      [
+       -0.1971,
+       0.95,
+       -0.1092
+      ],
+      [
+       -0.1955,
+       0.73,
+       -0.1015
+      ]
+     ],
+     "stiff": 34,
+     "damp": 5,
+     "grav": 0.5,
+     "limit": 125,
+     "slack": 0.045,
+     "out": [
+      -0.866,
+      0.0,
+      -0.5
+     ],
+     "follow": [
+      [
+       "thighL",
+       "thighR"
+      ]
+     ]
+    },
+    {
+     "name": "jarik5",
+     "parent": "hips",
+     "joint": 24,
+     "pts": [
+      [
+       -0.2117,
+       0.95,
+       0.1268
+      ],
+      [
+       -0.21,
+       0.73,
+       0.1326
+      ]
+     ],
+     "stiff": 34,
+     "damp": 5,
+     "grav": 0.5,
+     "limit": 125,
+     "slack": 0.045,
+     "out": [
+      -0.866,
+      0.0,
+      0.5
+     ],
+     "follow": [
+      [
+       "thighL",
+       "thighR"
+      ]
+     ]
+    }
+   ],
+   "texBytes": 207432
+  },
+  "m2": {
+   "glb": "m2.glb",
+   "lods": [
+    "m2_lod0",
+    "m2_lod1"
+   ],
+   "tris": [
+    15761,
+    5784
+   ],
+   "verts": [
+    9868,
+    4240
+   ],
+   "detail": {
+    "head": 3499,
+    "hand": 1500,
+    "male_elegantsuit01": 4799,
+    "shoes01": 900,
+    "eye": 172,
+    "rambut": 299,
+    "peci": 256,
+    "jamang_filigri": 576,
+    "kopiah_lis": 324,
+    "kerah_kipas": 120,
+    "kerah_kipas2": 96,
+    "kerah_kipas_lis": 48,
+    "bros": 48,
+    "bros_kelopak": 72,
+    "rantai_saku": 110,
+    "rantai_saku_butir": 69,
+    "kancing": 96,
+    "jarik": 1099,
+    "jarik_wiron": 299,
+    "jarik_dalam": 299,
+    "stagen": 480,
+    "epek": 192,
+    "timang": 24,
+    "manset_L": 192,
+    "manset_R": 192
+   },
+   "glbBytes": 586104,
+   "albedo": "m2_albedo.webp",
+   "normal": "m2_normal.webp",
+   "orm": "m2_orm.webp",
+   "springs": [
+    {
+     "name": "jarik0",
+     "parent": "hips",
+     "joint": 19,
+     "pts": [
+      [
+       0.0,
+       0.95,
+       0.1989
+      ],
+      [
+       0.0,
+       0.73,
+       0.1951
+      ]
+     ],
+     "stiff": 34,
+     "damp": 5,
+     "grav": 0.5,
+     "limit": 125,
+     "slack": 0.045,
+     "out": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "follow": [
+      [
+       "thighL",
+       "thighR"
+      ]
+     ]
+    },
+    {
+     "name": "jarik1",
+     "parent": "hips",
+     "joint": 20,
+     "pts": [
+      [
+       0.1912,
+       0.95,
+       0.1282
+      ],
+      [
+       0.1897,
+       0.73,
+       0.125
+      ]
+     ],
+     "stiff": 34,
+     "damp": 5,
+     "grav": 0.5,
+     "limit": 125,
+     "slack": 0.045,
+     "out": [
+      0.866,
+      0.0,
+      0.5
+     ],
+     "follow": [
+      [
+       "thighL",
+       "thighR"
+      ]
+     ]
+    },
+    {
+     "name": "jarik2",
+     "parent": "hips",
+     "joint": 21,
+     "pts": [
+      [
+       0.1833,
+       0.95,
+       -0.088
+      ],
+      [
+       0.1819,
+       0.73,
+       -0.0896
+      ]
+     ],
+     "stiff": 34,
+     "damp": 5,
+     "grav": 0.5,
+     "limit": 125,
+     "slack": 0.045,
+     "out": [
+      0.866,
+      0.0,
+      -0.5
+     ],
+     "follow": [
+      [
+       "thighL",
+       "thighR"
+      ]
+     ]
+    },
+    {
+     "name": "jarik3",
+     "parent": "hips",
+     "joint": 22,
+     "pts": [
+      [
+       0.0,
+       0.95,
+       -0.1664
+      ],
+      [
+       0.0,
+       0.73,
+       -0.1672
+      ]
+     ],
+     "stiff": 34,
+     "damp": 5,
+     "grav": 0.5,
+     "limit": 125,
+     "slack": 0.045,
+     "out": [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     "follow": [
+      [
+       "thighL",
+       "thighR"
+      ]
+     ]
+    },
+    {
+     "name": "jarik4",
+     "parent": "hips",
+     "joint": 23,
+     "pts": [
+      [
+       -0.1828,
+       0.95,
+       -0.0877
+      ],
+      [
+       -0.1813,
+       0.73,
+       -0.0892
+      ]
+     ],
+     "stiff": 34,
+     "damp": 5,
+     "grav": 0.5,
+     "limit": 125,
+     "slack": 0.045,
+     "out": [
+      -0.866,
+      0.0,
+      -0.5
+     ],
+     "follow": [
+      [
+       "thighL",
+       "thighR"
+      ]
+     ]
+    },
+    {
+     "name": "jarik5",
+     "parent": "hips",
+     "joint": 24,
+     "pts": [
+      [
+       -0.1891,
+       0.95,
+       0.127
+      ],
+      [
+       -0.1876,
+       0.73,
+       0.1237
+      ]
+     ],
+     "stiff": 34,
+     "damp": 5,
+     "grav": 0.5,
+     "limit": 125,
+     "slack": 0.045,
+     "out": [
+      -0.866,
+      0.0,
+      0.5
+     ],
+     "follow": [
+      [
+       "thighL",
+       "thighR"
+      ]
+     ]
+    }
+   ],
+   "texBytes": 206038
+  },
+  "f2": {
+   "glb": "f2.glb",
+   "lods": [
+    "f2_lod0",
+    "f2_lod1"
+   ],
+   "tris": [
+    15762,
+    5786
+   ],
+   "verts": [
+    9859,
+    4195
+   ],
+   "detail": {
+    "head": 3500,
+    "hand": 1499,
+    "male_elegantsuit01": 4800,
+    "shoes01": 899,
+    "eye": 172,
+    "rambut": 300,
+    "peci": 256,
+    "jamang_filigri": 576,
+    "kopiah_lis": 324,
+    "kerah_kipas": 120,
+    "kerah_kipas2": 96,
+    "kerah_kipas_lis": 48,
+    "bros": 48,
+    "bros_kelopak": 72,
+    "rantai_saku": 109,
+    "rantai_saku_butir": 69,
+    "kancing": 96,
+    "jarik": 1099,
+    "jarik_wiron": 300,
+    "jarik_dalam": 299,
+    "stagen": 480,
+    "epek": 192,
+    "timang": 24,
+    "manset_L": 192,
+    "manset_R": 192
+   },
+   "glbBytes": 584392,
+   "albedo": "f2_albedo.webp",
+   "normal": "f2_normal.webp",
+   "orm": "f2_orm.webp",
+   "springs": [
+    {
+     "name": "jarik0",
+     "parent": "hips",
+     "joint": 19,
+     "pts": [
+      [
+       0.0,
+       0.95,
+       0.1926
+      ],
+      [
+       0.0,
+       0.73,
+       0.1986
+      ]
+     ],
+     "stiff": 34,
+     "damp": 5,
+     "grav": 0.5,
+     "limit": 125,
+     "slack": 0.045,
+     "out": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "follow": [
+      [
+       "thighL",
+       "thighR"
+      ]
+     ]
+    },
+    {
+     "name": "jarik1",
+     "parent": "hips",
+     "joint": 20,
+     "pts": [
+      [
+       0.2138,
+       0.95,
+       0.1298
+      ],
+      [
+       0.2121,
+       0.73,
+       0.1363
+      ]
+     ],
+     "stiff": 34,
+     "damp": 5,
+     "grav": 0.5,
+     "limit": 125,
+     "slack": 0.045,
+     "out": [
+      0.866,
+      0.0,
+      0.5
+     ],
+     "follow": [
+      [
+       "thighL",
+       "thighR"
+      ]
+     ]
+    },
+    {
+     "name": "jarik2",
+     "parent": "hips",
+     "joint": 21,
+     "pts": [
+      [
+       0.2012,
+       0.95,
+       -0.1098
+      ],
+      [
+       0.1996,
+       0.73,
+       -0.1013
+      ]
+     ],
+     "stiff": 34,
+     "damp": 5,
+     "grav": 0.5,
+     "limit": 125,
+     "slack": 0.045,
+     "out": [
+      0.866,
+      0.0,
+      -0.5
+     ],
+     "follow": [
+      [
+       "thighL",
+       "thighR"
+      ]
+     ]
+    },
+    {
+     "name": "jarik3",
+     "parent": "hips",
+     "joint": 22,
+     "pts": [
+      [
+       0.0,
+       0.95,
+       -0.1804
+      ],
+      [
+       0.0,
+       0.73,
+       -0.1714
+      ]
+     ],
+     "stiff": 34,
+     "damp": 5,
+     "grav": 0.5,
+     "limit": 125,
+     "slack": 0.045,
+     "out": [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     "follow": [
+      [
+       "thighL",
+       "thighR"
+      ]
+     ]
+    },
+    {
+     "name": "jarik4",
+     "parent": "hips",
+     "joint": 23,
+     "pts": [
+      [
+       -0.2015,
+       0.95,
+       -0.1099
+      ],
+      [
+       -0.1999,
+       0.73,
+       -0.1015
+      ]
+     ],
+     "stiff": 34,
+     "damp": 5,
+     "grav": 0.5,
+     "limit": 125,
+     "slack": 0.045,
+     "out": [
+      -0.866,
+      0.0,
+      -0.5
+     ],
+     "follow": [
+      [
+       "thighL",
+       "thighR"
+      ]
+     ]
+    },
+    {
+     "name": "jarik5",
+     "parent": "hips",
+     "joint": 24,
+     "pts": [
+      [
+       -0.2138,
+       0.95,
+       0.1298
+      ],
+      [
+       -0.2121,
+       0.73,
+       0.1364
+      ]
+     ],
+     "stiff": 34,
+     "damp": 5,
+     "grav": 0.5,
+     "limit": 125,
+     "slack": 0.045,
+     "out": [
+      -0.866,
+      0.0,
+      0.5
+     ],
+     "follow": [
+      [
+       "thighL",
+       "thighR"
+      ]
+     ]
+    }
+   ],
+   "texBytes": 209736
+  }
+ },
+ "pocket": null,
+ "hideHair": true,
+ "hideHelmet": true,
+ "hideVest": true,
+ "hidePack": true,
+ "glove": null,
+ "far": {
+  "shirt": "#222a4a",
+  "sleeve": "#222a4a",
+  "pants": "#2c46a0",
+  "glove": "#c68c66",
+  "cuff": "#c9ced4",
+  "inner": "#c9ced4"
+ },
+ "thumb": "thumb.webp",
+ "spring": true,
+ "mech": [],
+ "emis": null,
+ "fp": null,
+ "fit": {
+  "m1": {},
+  "f1": {},
+  "m2": {},
+  "f2": {}
+ },
+ "credits": [
+  {
+   "asset": "male_elegantsuit01",
+   "author": "MakeHuman community",
+   "license": "CC0",
+   "pack": "makehuman_system_assets_cc0",
+   "url": "http://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip",
+   "use": "geometri pakaian (warna & motif dibuat ulang)"
+  },
+  {
+   "asset": "shoes01",
+   "author": "MakeHuman community",
+   "license": "CC0",
+   "pack": "makehuman_system_assets_cc0",
+   "url": "http://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip",
+   "use": "geometri pakaian (warna & motif dibuat ulang)"
+  }
+ ],
+ "note": "glTF: +Y atas, menghadap +Z, kiri = +X; mesh ber-skin pada pose diam rig.js (17 tulang \"bones\"; JOINTS 19+ = ruas pegas variants.<varian>.springs, lihat rig.js SPR_BASE). _SLOT: 0 kulit, 1 tangan, 7 tetap. Albedo \u00d7 0,5 (netral tubuh v3); ORM = AO, kekasaran, logam."
+}

@@ -91,6 +91,8 @@ export const CHAR_SKINS = [
     { shirt: '#7a3d97', sleeve: '#7a3d97', pants: '#8a1f2e', glove: '#c68c66', cuff: '#d6a446', inner: '#8a1f2e', gear: '#d6a446', pack: '#8a1f2e' }, { costume: true, spring: true }),
   C('char_gebyok', 'Zirah Gebyok', 'epik', 'kriya', 'Pelat jati berukir sulur-daun di dada, bahu kiri, lengan, dan betis di atas kemeja linen dan celana nila; ikat kepala nila berlipat dengan jamang ukir dan visor kayu kerawang; pelat punggung tiga lame bermahkota kerawang yang diikat ke pelat dada dengan tali bahu kulit bergesper kuningan; stagen nila berlilit.', 0,
     { shirt: '#a8582a', sleeve: '#ece6d6', pants: '#3c5f94', glove: '#4a2f18', cuff: '#a8582a', inner: '#ece6d6', gear: '#a8582a', pack: '#7a3c1a' }, { costume: true, spring: true }),
+  C('char_perak', 'Perak Kotagede', 'epik', 'kriya', 'Beskap arang kebiruan bermanset perak dengan bros filigri dan rantai saku, kerah kipas perak sembilan bilah di tengkuk, kopiah beludru berjamang filigri, dan sarung pendek nila bergaris perak dengan timang perak.', 0,
+    { shirt: '#222a4a', sleeve: '#222a4a', pants: '#2c46a0', glove: '#c68c66', cuff: '#c9ced4', inner: '#c9ced4', gear: '#c9ced4', pack: '#2c46a0' }, { costume: true, spring: true }),
 ];
 
 // ---------- Senjata ----------

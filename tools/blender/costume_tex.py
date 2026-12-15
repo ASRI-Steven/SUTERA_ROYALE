@@ -1332,10 +1332,21 @@ def ukir(ctx, dasar='#553017', relief='#8e4f26', puncak='#d2a25c', celah='#1c0f0
     return _out(ctx, col, rr, 0.0, h, use_src_normal=False)
 
 
+def filigri(ctx, dasar='#69717c', relief='#c9ced4', puncak='#f5f7f9', celah='#15171c', urat='#8d949c', coords=None, periode=0.15, daun=0.07,
+            baris=0.09, logam=(0.6, 1.0), rough=(0.5, 0.28, 0.2), tinggi=0.0016, seed=0, **kw):
+    """filigri perak (Perak Kotagede G3, desain sendiri; selaras badan gun_perak: dasar perak oksidasi kelabu, kawat & daun perak terang
+    timbul): pola sulur-daun `ukir` berukuran daun 6–8 cm dengan palet perak; logam = (dasar, relief), kasar = (dasar, relief, puncak).
+    Tanpa lubang (bukan renda). coords(ctx) → (s, v) METER seperti `ukir`."""
+    o = ukir(ctx, dasar=dasar, relief=relief, puncak=puncak, celah=celah, urat=urat, coords=coords, periode=periode, daun=daun, baris=baris,
+             rough=rough, tinggi=tinggi, seed=seed, **kw)
+    r = np.clip(np.asarray(o['h']) / (0.75 * tinggi), 0, 1)
+    o['metal'] = logam[0] + (logam[1] - logam[0]) * r
+    return o
+
 
 MATS = dict(ijuk=ijuk, bunga=bunga, cloth=cloth, ripstop=ripstop, knit=knit, leather=leather, nylon=nylon, flat=flat, gold=gold, steel=steel,
             batik_parang=batik_parang, feather=feather, satin=satin, wood=wood, kembang8=kembang8, poleng=poleng, topeng=topeng,
             digicam=digicam, fleece=fleece, rubber=rubber, neoprene=neoprene, loreng_organik=loreng_organik, goni=goni, daun=daun, ikat=ikat,
             lurik=lurik, anyam=anyam, bambu=bambu, loreng_tumpal=loreng_tumpal, kotak_sarung=kotak_sarung, rambut=rambut,
             kotak_garis=kotak_garis, sisik=sisik, ranting=ranting, blok=blok, layang=layang, bandana=bandana, benang=benang,
-            songket=songket, porselen=porselen, kurung=kurung, tepi_emas=tepi_emas, ukir=ukir)
+            songket=songket, porselen=porselen, kurung=kurung, tepi_emas=tepi_emas, ukir=ukir, filigri=filigri)
