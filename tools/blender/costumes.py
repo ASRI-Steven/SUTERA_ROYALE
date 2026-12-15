@@ -405,10 +405,11 @@ GEBYOK = dict(linen='#ece6d6', nila='#3c5f94', jati=('#7a3c1a', '#c0682e', '#eab
 
 def _gebyok(B):
     # Zirah Gebyok (G2, desain sendiri; zirah kayu jati ukir Jepara, tanpa wajah/simbol): pelat dada jati berukir sulur-daun (tekstur ukir,
-    # selaras badan gun_jepara) berlis gelap + paku kuningan dua nada, sudut kanan-atas dipotong untuk popor; panel gebyok punggung mengikuti
-    # lengkung + mahkota kerawang runcing condong ke belakang; pauldron kiri dua lapis (kanan kecil di belakang garis bahu); pelat lengan
-    # bawah & betis; ikat kepala nila penuh + jamang ukir kecil + visor kayu kerawang (dua bukaan mata sungguhan, sayap pelipis berkisi);
-    # stagen nila + dua rumbai di samping-belakang; kemeja linen, celana nila, bot kulit gelap
+    # selaras badan gun_jepara) berlis gelap + paku kuningan dua nada, sudut kanan-atas dipotong untuk popor; pelat punggung tiga lame
+    # mengikuti lengkung (lame atas berukir rapat, menumpang paling luar) + mahkota kerawang rendah bertepi tumpul condong ke belakang, diikat
+    # ke pelat dada dengan tali bahu kulit bergesper kuningan; pauldron kiri dua lapis; pelat lengan bawah & betis; ikat kepala nila
+    # berlipat + jamang ukir kecil + visor kayu kerawang (dua bukaan mata sungguhan, sayap pelipis berkisi); stagen nila berlilit dengan
+    # ujung lipat + dua rumbai di samping-belakang; kemeja linen, celana nila, bot kulit gelap
     G = GEBYOK
     uv = lambda c: (c['uv'][:, 0], c['uv'][:, 1])
     jati = lambda **kw: M('ukir', coords=uv, dasar=G['jati'][0], relief=G['jati'][1], puncak=G['jati'][2], **kw)
@@ -420,16 +421,25 @@ def _gebyok(B):
     out = (BLP.rambut(B, M('rambut', col='#3d2e23', gelap='#1f1711', kilap='#7d644e', rough=0.86), t=0.008, kulit=0.007, cambang=0.03,
                       jumbai=(0.012, 0.02), nt=48, tris=360)
            + BLP.bandana(B, nila(), nila(seed=5), nila(seed=8), depan=ye + 0.036 - B.yc)
+           + BLP.lipatan_bandana(B, nila(seed=6))
            + BLP.jamang_ukir(B, jati(periode=0.05, daun=0.022, baris=0.03, seed=3), ye + 0.029)
            + BLP.visor_kerawang(B, M('wood', col=G['kayu'], rough=0.5), M('wood', col=G['kayu'], rough=0.6), bawah=-0.019,
                                 mata=(0.0125, 0.0525, -0.0105, 0.0105)))
     out += BLP.pelat_dada(B, jati(seed=5), lis, paku, paku2)
-    pg, inf = BLP.panel_gebyok(B, jati(seed=7), lis, jati(periode=0.06, daun=0.026, baris=0.045, seed=9), paku, paku2,
+    # revisi (keputusan integrator 11 Des): pelat punggung lebar tiga lame (belikat 0,164, ≤ 0,14 di y 1,2–1,35 untuk E10), ukiran timbul
+    # di lame atas (tanpa umbo), mahkota rendah (puncak ≤ 1,60) bertepi tumpul, tali bahu kulit + gesper ke pelat dada
+    pg, inf = BLP.panel_gebyok(B, jati(seed=7), lis, jati(periode=0.06, daun=0.026, baris=0.045, seed=9), paku, paku2, y0=1.10, y1=1.49,
+                               profil=((1.10, 0.15), (1.15, 0.148), (1.19, 0.139), (1.36, 0.138), (1.42, 0.158), (1.49, 0.164)),
+                               lame=((1.205, 0.003), (1.29, 0.003)), lengkung=0.025, leher=(0.022, 0.075), bahu=(0.035, 0.12, 0.17),
+                               mat_atas=jati(periode=0.08, daun=0.036, baris=0.055, tinggi=0.0018, seed=15), umbo=None, mahkota=(0.12, 0.03, 0.065, 0.022),
+                               paku=((-0.128, 1.475), (0.128, 1.475), (-0.122, 1.297), (0.122, 1.297), (-0.118, 1.212), (0.118, 1.212)),
                                mat_tepi=M('gold', tint='#c49a45', rough=0.45))
     out += pg
+    out += BLP.tali_bahu(B, M('leather', col='#4a2f18', rough=0.6), paku, paku2, belakang=(0.105, 1.40), puncak=(0.035, 1.62), depan=(0.045, 1.425),
+                         hw=0.012, gesper=0.2, n=21, pelat=inf)   # terpaku di lame atas, naik lewat bahu dekat leher (E4) ke balik pelat dada
     hp = math.pi / 2
     out += BLP.pelat_lengan(B, jati(seed=11), lis, 'arm', 'L', 1.375, 1.47, arc=210.0, pusat=hp, lift=0.012, mekar=0.012, n=12, nrow=5, name='pauldron_L1')
-    out += BLP.pelat_lengan(B, jati(seed=13), lis, 'arm', 'L', 1.30, 1.385, arc=190.0, pusat=hp, lift=0.009, mekar=0.010, n=12, nrow=4, name='pauldron_L2')
+    out += BLP.pelat_lengan(B, jati(seed=13), lis, 'arm', 'L', 1.30, 1.385, arc=150.0, pusat=hp, lift=0.009, mekar=0.010, n=12, nrow=4, name='pauldron_L2')
     sk = B.skin; Pk, Ok = sk['rest'], sk['ow']
     for S in 'LR':
         sg = 1 if S == 'L' else -1
@@ -440,7 +450,7 @@ def _gebyok(B):
         out += BLP.pelat_tungkai(B, jati(seed=21 + sg), None, 'shin', S, 0.292, 0.432, arc=220.0, lift=0.010, n=12, nrow=6, name='pelat_betis_' + S, tris=150, satu_sisi=True)
         for i, (yy, busur) in enumerate(((0.280, 360.0), (0.428, 220.0))):
             out += BLP.pelat_tungkai(B, lis, None, 'shin', S, yy, yy + 0.014, arc=busur, lift=0.0125, n=12, nrow=2, name=f'betis_lis{i}_{S}', tris=48, satu_sisi=True)
-    out += BLP.stagen(B, nila(seed=11), M('leather', col='#3a2214', rough=0.6), M('gold', tint='#d6a446', rough=0.3), lift=0.004)
+    out += BLP.stagen_lilit(B, M('cloth', col='#2f4a76', weave=0.006, rough=0.9, k=0.0, seed=11), nila(seed=13))   # revisi: kain pipih berlilit + ujung lipat (bukan 'ban')
     out += BLP.rumbai(B, M('cloth', col=G['linen'], weave=0.003, rough=0.85, k=0.0), M('gold', tint='#c9a040', rough=0.35), panjang=0.075,
                       r=(0.006, 0.014), pegas=dict(stiff=28, damp=5.0, grav=0.5, slack=0.03, limit=22))   # pendek: di luar jangkauan kapsul paha (mulai 0,3 panjang paha)
     return out
