@@ -3105,5 +3105,29 @@ Lanjutan §80 butir "G2 Gebyok" dan §82 butir 1. Laporan lengkap: `docs/rancang
   tanpa `python3` di PATH) ada di laporan. Empat pembungkus `kb-revisi` tidak ada di repo; dua ditulis ulang di `.wt/kb/` saja.
 - **Belum**: branch `wip/kostum-bundel` belum dihapus (lokal + origin, worktree `.wt/kostum-bundel`). G3 (Perak → Kawah →
   Saudagar) dan G4 belum dimulai. Sisa plafon ukuran ±34 MB untuk 7 kostum.
-- **Tidak diuji**: simpan/pulih profil pada uji blokir, `anggaran.py`, uji asap di main sesudah gabung (hanya sintaks
-  `skins.js`; semua uji dijalankan di worktree cabang), ponsel, laga oleh manusia.
+- **Tidak diuji**: simpan/pulih profil pada uji blokir, `anggaran.py`, ponsel, laga oleh manusia. (Uji asap di main sesudah gabung
+  sudah dijalankan 15 Des dan lulus.)
+
+## 86. Kostum bundel `char_perak` + `char_kawah` masuk main (16 Des 2026, Jason + Claude, mesin Jason) — merge `wip/kostum-g3` `22d6131`, cap `?v=202612160935`
+
+Lanjutan §82 butir 1 (G3). Laporan lengkap: `docs/rancangan/2026-12-11/laporan-kostum-bundel-g3.md`. Kostum ke-7 dan ke-8 dari 13;
+`bundles()` 15 → 17. `costumes/` 60,32 MB (+27,0 MB dari plafon tambahan 55 MB).
+
+- **`char_perak`** (Perak Kotagede, epik, kriya, `set_perak` 3.600): LOD0 15.761–15.765, 4 varian 3,19 MB. Satu putaran revisi terpakai.
+  **Diterima dengan penyimpangan:**
+  - hijau badan f1 24 px / f2 29 px (kulit lengan bawah di atas manset saat lengan terangkat dan jongkok), baris §4 yang GAGAL;
+  - baca buta: kerah kipas "sirip / sayap / bulu merak", kesan "penjaga atau polisi muda berseragam";
+  - uji beda terhadap Operator Malam di laga tepat di batas (ΔE 11,8);
+  - kain dalam bisa menyembul di pinggul depan varian wanita saat bidik;
+  - beda dari lembar: beskap arang nila (bukan hitam), sarung kotak (bukan bergaris), kerah perak polos (bukan filigri), pegas 6 (bukan 12).
+- **`char_kawah`** (Penjaga Kawah, epik, alam, `set_ijen` 3.600): LOD0 11.473–11.496, 4 varian 2,83 MB. Putaran revisi belum dipakai.
+  Semua baris §4 dan uji beda lulus. **Diterima dengan penyimpangan:**
+  - baca buta final "tanpa wajah" (kepala memang tertutup helm, pelindung muka, tudung); kesan "pemadam kebakaran";
+  - baju biru keperakan `#6f93d4`, bukan perak (perak terlalu mirip Kabut), logam 0,3 (bukan 0,85);
+  - tali selang sebagian terbenam; kantong belerang terbaca "medali kuning".
+- **Pustaka**: `cull_hidden(keep_hand=)` menerima angka (ambang bobot tangan); `mark_scalp` dilewati bila kostum tanpa kulit kepala.
+  Regresi Batik/Garuda/Maung m1 12/12 identik byte.
+- **Uji di main sesudah gabung**: beli, pakai, ganti cepat, bundel 3.600, terjun sampai kendaraan, rekan 4 varian, blokir, konsol kosong;
+  lulus untuk keduanya.
+- **Belum**: `char_saudagar` (G3 terakhir), G4 legendaris (belum ada arahan).
+- **Tidak diuji**: simpan/pulih profil pada uji blokir, `anggaran.py`, ponsel, GPU lemah, laga oleh manusia.
