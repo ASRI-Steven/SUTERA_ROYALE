@@ -1418,15 +1418,14 @@ def surface_w(B, pool='all', k=3, lengan=True):
     return f
 
 
-def manset_tangan(B, mat, overlap=0.04, lift=0.004, name='manset', flare=0.0, tangan=0.05, baris=5, tris=120, tutup=False):
+def manset_tangan(B, mat, overlap=0.04, lift=0.004, name='manset', flare=0.0, tangan=0.05, baris=5, tris=120):
     """manset/pangkal sarung tangan (M3b-2 lanjutan): tabung pendek di lengan bawah dari ujung lengan baju (verteks pakaian berbobot
     lengan bawah terendah, + overlap ke dalam lengan baju) sampai pangkal tangan (slot tangan teratas − 1 cm). Menutup sela kulit
     lengan bawah di antara manset & sarung tangan (uji kulit hijau saat bidik). Bobot = verteks kulit terdekat (ikut lengan & pergelangan).
     flare: tambahan angkat (m) yang tumbuh kuadratik ke ujung lengan baju (corong gauntlet; kostum bundel). tangan: ujung bawah tabung =
     verteks kulit berbobot tangan > 0,5 tertinggi − tangan (bawaan 0,05 = masuk ke pangkal sarung tangan; tangan telanjang, kostum bundel
     G2 Pelayang: 0 = berhenti di batas kulit tangan/pergelangan, manset rajut jaket). baris: cincin sepanjang tabung (bawaan 5; Penari
-    Piring 9: tali busur antarcincin memotong lengkung pergelangan yang menekuk, kulit punggung pergelangan tembus saat lobiSmg).
-    tutup: cincin tambahan di mulut tabung masuk 3 mm ke kulit (mulut lengan baju tidak menyisakan celah gelap; Saudagar revisi)"""
+    Piring 9: tali busur antarcincin memotong lengkung pergelangan yang menekuk, kulit punggung pergelangan tembus saat lobiSmg)"""
     out = []
     sk = B.skin; P, O, sl = sk['rest'], sk['ow'], sk.get('slot')
     for S, sg in (('L', 1), ('R', -1)):
@@ -1442,8 +1441,6 @@ def manset_tangan(B, mat, overlap=0.04, lift=0.004, name='manset', flare=0.0, ta
         kb = baris - 1
         rows = [B.around(cx + (0.2 * sg - cx) * f, y, cz * (1 - f), n=12, lift=lift + flare * f * f, rmax=0.08)[0] for f, y in ((k / kb, ys - (ys - yh) * (1 - k / kb)) for k in range(baris))]
         m = Mesh(f'{name}_{S}', mat, ('fn', surface_w(B, 'skin', 3)), tris=tris, prio=1.1)
-        if tutup:
-            rows = [B.around(cx, yh, cz, n=12, lift=-0.003, rmax=0.08)[0]] + rows
         m.grid(np.array(rows)[::-1], wrap=True)
         out.append(m)
     return out
@@ -2177,7 +2174,7 @@ def tutup_kepala(B, t, brim, nt=32, nr=8, squash=1.0, datar=None, kulit=None):
 
 
 def rompi_hull(B, mat, mat_lis, y0=1.0, y1=1.47, buka=0.0, leher=1.44, potong_kanan=None, t=0.011, ketiak=1.25, nb=44, nrow=10,
-               bahu=(0.03, 0.016), kancing=None, lis=0.016, tris=1300, tris_lis=420, lengan=(0.95, 1.6, 2.25), ikut='hull', bahu_rapat=False):
+               bahu=(0.03, 0.016), kancing=None, lis=0.016, tris=1300, tris_lis=420, lengan=(0.95, 1.6, 2.25), ikut='hull', bahu_rapat=False, halus=0.0):
     """rompi kain dari selubung badan (pola plate_carrier): tiap kolom sudut θ punya tinggi atas sendiri (tepi halus, bukan tangga
     kisi): garis leher depan `leher` di tengah naik ke y1 pada |θ| ≥ 0,6; lubang lengan U (dasar `ketiak` di |θ| 1,6, naik ke y1 di
     |θ| 0,95 dan 2,25); belakang y1. buka > 0: belahan depan selebar `buka` (m, lurus). potong_kanan = (x, y): kolom depan kanan
@@ -2185,6 +2182,8 @@ def rompi_hull(B, mat, mat_lis, y0=1.0, y1=1.47, buka=0.0, leher=1.44, potong_ka
     (E4). Lis = baris/kolom tepi selebar `lis` (mat_lis) + dinding tebal. kancing = bahan → simpul tali di tengah depan (rompi
     tertutup). Bobot ('skin',) = badan menurut tinggi. lengan = (sudut tepi depan, sudut dasar, sudut tepi belakang) lubang lengan.
     bahu_rapat (Saudagar G3): tali bahu kisi 7 kolom, tiap titik menempel sendiri ke kemeja (tali lebar rata menembus lengkung bahu).
+    halus > 0 (Saudagar revisi): bobot dirata-rata Gauss berjari-jari `halus` m antartitik kisi rompi; bobot permukaan terdekat yang melompat
+    (0,3 dalam 3 cm) melipat segitiga rompi saat badan memuntir = celah gelap di sisi kanan varian f.
     ikut='luar' (revisi G1): jari-jari tiap baris = permukaan TERLUAR pakaian/kulit (sinar dari luar, dibatasi selubung) → rompi mengikuti
     kaus, tidak menggembung seperti tempurung di dada varian f; bobot = permukaan terdekat tanpa lengan (surface_w lengan=False, ikut
     deformasi badan kaus)."""
@@ -2251,6 +2250,13 @@ def rompi_hull(B, mat, mat_lis, y0=1.0, y1=1.47, buka=0.0, leher=1.44, potong_ka
             elif math.sin(a_) < 0 and th_d < abs(a_) < lengan[0] + 0.1:   # sisi luar tali kanan yang sempit: sisa satu kolom lis = takik
                 edge[K - 1, j] = False
     ws = ('fn', surface_w(B, 'all', 4, lengan=False)) if ikut == 'luar' else ('skin',)
+    if halus > 0 and ikut == 'luar':
+        f0 = ws[1]; S_ = rows.reshape(-1, 3).copy(); Ws = f0(S_)
+
+        def rata(Q):
+            Q = np.asarray(Q, dtype=np.float64); w = np.exp(-((Q[:, None] - S_[None]) ** 2).sum(axis=2) / halus ** 2)
+            return ((w @ Ws + f0(Q)) / (w.sum(axis=1, keepdims=True) + 1)).astype(np.float32)   # jauh dari kisi (tali bahu) = bobot asli
+        ws = ('fn', rata)
     m = Mesh('rompi', mat, ws, tris=tris, prio=1.1)
     m.grid(rows, wrap=wrap, mask=~edge)
     li = Mesh('rompi_lis', mat_lis, ws, tris=tris_lis, prio=1.2)
@@ -2303,13 +2309,13 @@ def rompi_hull(B, mat, mat_lis, y0=1.0, y1=1.47, buka=0.0, leher=1.44, potong_ka
 
 
 def dudukan_punggung(B, mat_pelat, mat_tali, y0=1.10, y1=1.42, hw=0.065, tali='LR', w=0.016, wR=0.012, lift=0.008, sabuk=None,
-                     depan=1.16, nx=6, ny=9, tris=140, tris_tali=300, celah=0.004):
+                     depan=1.16, nx=6, ny=9, tris=140, tris_tali=300, celah=0.004, ruas=16):
     """pelat dudukan benda punggung (generalisasi pelat + tali tabung_bcd): kisi mengikuti lengkung punggung (sinar dari belakang) dengan
     celah 4 mm, tebal 8 mm, bobot badan menurut tinggi; tali bahu: 'L' kiri saja, 'LR' dua tali (kanan setengah lebar wR ≤ 1,6 cm, angkat
     `lift` ≤ 8 mm, §2.2 E4), '' tanpa tali; depan = tinggi ujung tali di dada (> 1,16: tali berhenti lebih tinggi, mis. di atas rompi);
     sabuk = (y0, y1) sabuk perut opsional; celah = jarak muka depan pelat dari permukaan badan/pakaian (> 4 mm: pelat di atas rompi
     buatan, yang tidak ikut disinari). → (daftar Mesh, info) info: zb = z terjauh muka
-    belakang pelat, front = kisi muka depan (ny, nx, 3)"""
+    belakang pelat, front = kisi muka depan (ny, nx, 3). ruas = titik sepanjang tali (rapat = ikut lengkung bahu, tidak memotongnya)"""
     out = []
     xs = np.linspace(-hw, hw, nx); yv = np.linspace(y0, y1, ny)
     front = np.zeros((ny, nx, 3))
@@ -2330,7 +2336,7 @@ def dudukan_punggung(B, mat_pelat, mat_tali, y0=1.10, y1=1.42, hw=0.065, tali='L
         ww = w if sx > 0 else min(wR, 0.016)
         lf = lift if sx > 0 else min(lift, 0.008)
         path = np.array([[sx * hw * 0.85, y1, zb + 0.004], [sx * 0.08, 1.53, -0.03], [sx * 0.08, 1.52, 0.06], [sx * 0.075, 1.38, 0.11], [sx * 0.09, 1.16, 0.10]])
-        u2 = np.linspace(0, 1, 16); uu = np.linspace(0, 1, len(path))
+        u2 = np.linspace(0, 1, ruas); uu = np.linspace(0, 1, len(path))
         sm = np.stack([np.interp(u2, uu, path[:, k]) for k in range(3)], axis=1)
         if depan > 1.16:
             sm = sm[~((sm[:, 2] > 0.0) & (sm[:, 1] < depan))]
@@ -4777,7 +4783,7 @@ def kantong_belerang(B, mat, mat_tali, sudut=-2.2, y=1.0, uk=(0.040, 0.045, 0.03
 
 # ============================================================ SAUDAGAR REMPAH (G3) ============================================================
 def tanjak(B, mat, mat_lapis, mat_simpul, t=0.012, kulit=0.018, depan=0.028, samping=0.012, belakang=-0.030, rata=0.088, turun=0.018, puncak=0.085,
-           puncak_th=0.75, lebar=0.42, condong=0.012, tebal=0.005, datar=None, tris=(260, 420, 260, 80)):
+           puncak_th=0.75, lebar=0.42, condong=0.012, tebal=0.005, datar=None, tris=(600, 420, 260, 80)):
     """tanjak (Saudagar Rempah G3, desain sendiri, polos tanpa lambang §2.7): dinding kain yang naik ke SATU pucuk runcing miring di
     depan-kiri (sudut puncak_th) + tutup kain berlipit yang menyambung tepi dinding ke ubun-ubun + lilitan luar serong (nada kedua) + simpul
     pipih di belakang-kanan. Tepi atas = yc + rata (− turun di belakang), TIDAK mengikuti garis tepi bawah: tepi yang naik di kedua sisi dan
@@ -4796,11 +4802,11 @@ def tanjak(B, mat, mat_lapis, mat_simpul, t=0.012, kulit=0.018, depan=0.028, sam
     h = B.yc + rata - turun * np.clip(-c, 0, 1) ** 2 + puncak * pk - y0
     uq = (th + math.pi) / (2 * math.pi)
     # tutup: dari tepi atas dinding ke ubun-ubun, selalu ≥ 4 mm di atas kubah pas-kepala (rows); lipit serong halus
-    ya = float(rows[0, 0, 1]) + 0.008; gr = np.array([0.0, 0.1, 0.25, 0.42, 0.6, 0.8, 1.0])
+    ya = float(rows[0, 0, 1]) + 0.008; gr = np.array([0.0, 0.1, 0.25, 0.42, 0.6, 0.8, 1.0])   # 576 segitiga; tris di bawah itu = titik pusat termakan decimate (lubang)
     atas = np.zeros((len(gr), nt, 3)); rr = np.hypot(rows[:, :, 0], rows[:, :, 2] - B.zc)
     for i, e in enumerate(gr):
         Q = (Pb + d * (0.003 + 0.6 * tebal + condong * pk)[:, None]) * (1 - e) + np.array([0.0, 0.0, B.zc]) * e
-        y = ya + (y0 + h - ya) * (1 - e) ** 2 + 0.004 * np.sin(5 * th + 5 * e) * 4 * e * (1 - e)
+        y = ya + (y0 + h - ya) * (1 - e) ** 2 + 0.004 * np.sin(5 * th + 5 * e) * 6.75 * e * (1 - e) ** 2
         for j in range(nt):
             urut = np.argsort(rr[:, j]); r_ = math.hypot(Q[j, 0], Q[j, 2] - B.zc)
             if 0 < i and r_ <= rr[:, j].max():
