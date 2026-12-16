@@ -3131,3 +3131,29 @@ Lanjutan §82 butir 1 (G3). Laporan lengkap: `docs/rancangan/2026-12-11/laporan-
   lulus untuk keduanya.
 - **Belum**: `char_saudagar` (G3 terakhir), G4 legendaris (belum ada arahan).
 - **Tidak diuji**: simpan/pulih profil pada uji blokir, `anggaran.py`, ponsel, GPU lemah, laga oleh manusia.
+
+## 87. Kostum bundel `char_saudagar` masuk main, G3 selesai (16 Des 2026, Jason + Claude, mesin Jason) — merge `wip/kostum-g3` `0438267`, cap `?v=202612161559`
+
+Lanjutan §86. Laporan: `docs/rancangan/2026-12-11/laporan-kostum-bundel-g3.md` §3. Kostum ke-9 dari 13; G3 (Perak, Kawah, Saudagar)
+selesai. `bundles()` tetap 17 (Saudagar tanpa bundel). `costumes/` 63,67 MB (+30,4 MB dari plafon tambahan 55 MB).
+
+- **`char_saudagar`** (Saudagar Rempah, langka, bahari): tanjak berpucuk miring, rompi panjang merah fuli berlis kunyit, kemeja kunyit,
+  sabuk hijau, seikat pala, karung goni + kayu manis. LOD0 15.661–16.213, 4 varian 3,35 MB. Satu putaran revisi terpakai. Sesudahnya semua
+  baris §4, uji beda (18 pasangan), dan baca buta lulus. **Penyimpangan dan catatan:**
+  - bangun final 3 kali dari jatah 1 (dua tambahan hanya m1+m2: hijau m1 14 px yang timbul di tengah revisi, akhirnya 3 px);
+  - alat tembus melaporkan maks 3,21 cm di f1/f2 `pdw` saat isi ulang: positif palsu (titik senjata di depan kemeja, dibuktikan dengan
+    sinar); maksimum nyata 1,27 cm;
+  - baca buta "pedagang atau pengembara keliling", tetapi tanjak terbaca "topi pedagang Tiongkok kuno", warna "terlalu jenuh";
+  - izin hijau ditambah `kaki`; kemeja `casualsuit02` berlengan pas (bukan `viking_tunic` berlengan lebar);
+  - karung masuk sampai 1,6 cm ke pelat/rompi di sebagian pose (tertutup karung sendiri).
+- **Pustaka** (bawaan tidak berubah; regresi Batik/Garuda/Maung m1 12/12 identik byte): `rompi_hull(bahu_rapat=, halus=)`,
+  `dudukan_punggung(ruas=)`, `manset_tangan(keluar=)`, bagian `tanjak`, `ekor_rompi`, `ujung_sabuk`, `karung`, `ikat_pala`.
+- **Temuan untuk kostum lama**: `manset_tangan` bawaan menghasilkan manset dengan normal menghadap KE DALAM (terbaca gelap). Terukur di Piring
+  dan Perak; pemanggilan yang sama dipakai Layang dan Kawah. Belum diubah. Perbaikan: `keluar=True` lalu bangun ulang + uji.
+- **Pelajaran uji**: lembar baca buta kecil tidak memperlihatkan lubang di ubun-ubun tanjak, duri manset, dan celah rompi; foto dekat
+  (`foto2.js`, 8 sudut per varian) memperlihatkannya. Pakai foto dekat sebelum bangun final.
+- **Uji di main sesudah gabung**: beli, pakai, ganti cepat, terjun sampai kendaraan, rekan 4 varian, bundel (`set_komodo`), blokir, konsol
+  kosong; lulus. Satu kali halaman tidak memuat menu dalam 180 dtk saat mesin berbeban tinggi; empat muat ulang sesudahnya 4–5 dtk.
+- **Cabang** `wip/kostum-g3` dihapus sesudah digabung (lokal, origin, worktree).
+- **Belum**: G4 legendaris (belum ada arahan).
+- **Tidak diuji**: simpan/pulih profil pada uji blokir, `anggaran.py`, ponsel, GPU lemah, laga oleh manusia.
