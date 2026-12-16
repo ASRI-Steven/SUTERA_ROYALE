@@ -456,6 +456,84 @@ def _gebyok(B):
     return out
 
 
+# palet Perak Kotagede (arahan G3 §2: tangga (ii) arang kebiruan + (iii) sarung nila tua sejak bangun pertama)
+# a3 (uji beda dini: Malam depan/belakang/laga, Kabut depan, Merah Putih depan di bawah aturan (d)) → beskap arang nila, sarung nila terang,
+# plastron V + manset perak lebar (tangga (i) & (iii))
+PERAK = dict(arang='#222a4a', nila='#2c46a0', perak='#c9ced4')
+
+
+def _perak(B):
+    # Perak Kotagede (G3, desain sendiri; perajin perak Kotagede, tanpa lambang): kopiah beludru hitam polos + jamang filigri berpuncak di
+    # dahi; kerah kipas perak sembilan bilah di tengkuk (condong ke belakang, terbuka di bawah); beskap arang kebiruan (jas setelan) bermanset
+    # perak + bros filigri di dada kiri + rantai saku + kancing perak; sarung pendek nila tua bergaris perak 1,5 cm (A-line + wiru) di atas
+    # celana setelan; stagen + timang perak; sepatu kulit hitam
+    G = PERAK
+    uv = lambda c: (c['uv'][:, 0], c['uv'][:, 1])
+    fil = lambda **kw: M('filigri', coords=uv, **kw)
+    perak, perak2 = M('gold', tint='#dfe3e8', rough=0.26, dark=0.62), M('gold', tint='#8f969e', rough=0.4, dark=0.6)
+    H = 1.04 - 0.72
+    # revisi (baca buta: garis melintang biru-putih = 'kaus pelaut') → poleng kotak sarung nila berlajur perak
+    sar = lambda co, **kw: M('kotak_sarung', badan=G['nila'], lajur=G['perak'], garis='#141a33', cell=0.07, lebar=0.42, coords=co, **kw)
+    out = BLP.rambut(B, M('rambut', col='#1c1715', gelap='#0e0b0a', kilap='#5a4c40', rough=0.8), t=0.008, kulit=0.007, cambang=0.03, jumbai=(0.012, 0.02), nt=48, tris=300)
+    out += BLP.peci(B, M('cloth', col='#17171c', rough=0.92, grain=0.05), t=0.019)   # a1: tengkuk & pelipis kulit polos (rawan 'botak') → rambut cangkang, kopiah di luarnya
+    out += BLP.jamang_filigri(B, fil(periode=0.05, daun=0.024, baris=0.032, tinggi=0.0012, seed=3), B.yc + 0.032)   # a2: puncak jamang_ukir tenggelam di dinding tegak kopiah → pelat tegak di luar dinding
+    out += BLP.jamang_filigri(B, perak2, B.yc + 0.030, tinggi=0.011, puncak=0.0, th=3.1, t=0.0235, tebal=0.0025, condong=0.0, nt=41, nr=2, name='kopiah_lis')   # revisi: kopiah dari belakang 'blok hitam/kotak' → lis perak keliling
+    kp, _inf = BLP.kerah_kipas(B, M('flat', col='#e4e8ec', rough=0.32, metal=0.45), M('flat', col='#7f8791', rough=0.4, metal=0.45), perak)   # a4: logam 1 di laga (membelakangi cahaya) terbaca bilah biru gelap → logam 0,45   # a2: filigri pada bilah 5 cm = bintik, kipas terbaca gumpalan → bilah perak polos dua nada berlekuk
+    out += kp
+    br, gantung = BLP.bros_filigri(B, perak, perak2)
+    out += br
+    out += BLP.rantai_saku(B, perak, perak2, gantung)
+    out += BLP.jarik(B, sar(lambda c: (c['q'][:, 0] * 14 * 0.07, (1 - c['q'][:, 1]) * H)), sar(lambda c: (c['q'][:, 0] * 0.022, (1 - c['q'][:, 1]) * H), seed=3), y_top=1.04, y_hem=0.72, n=6, seg_ys=[0.95, 0.73], follow=('thigh',), off=0.035, tris=1100, tris_w=300,
+                     kembang=(0.85, 1.33, 1.42), wiru=(0.42, 4, 0.022, 0.035), naik=(0.04, 1.5))   # v1: kapsul paha f1 jongkok 5,55 (jarik×paha 4,91; Piring 1,82 dengan ruas pertama 0,95–0,75) → satu ruas kaku per rantai (6 pegas); a4: kelim depan mekar → f1 tiarap tanah 3,1 & jongkok 5,48, kain dalam tembus di pinggul f1 (bolong 2.229) → susunan Penari Piring (depan 0,85, off 3,5 cm)   # a3: kapsul paha f1 jongkok 5,73 (wiru×paha kiri) → kelim depan mekar, tumpang naik 3,5 cm
+    # v1: f1 bolong 2.282 dengan kain dalam off 2 cm (tembus sarung di pinggul saat bidik); final tanpa kain dalam f: hijau f1/f2 31/20 px → f 1,2 cm
+    out += BLP.jarik_dalam(B, M('cloth', col='#22357c', rough=0.92, grain=0.05), y_top=1.0, y_knee=0.80, off=0.02 if B.var['key'][0] == 'm' else 0.012)   # a3: bolong m1 2.060 (rongga pinggul di bawah sarung pendek)
+    out += BLP.stagen(B, M('satin', col='#2a3350', rough=0.5), perak2, perak, lift=0.015)   # revisi: epek filigri kecil terbaca 'macan tutul' → perak polos   # a3: timang menyentuh tanah tiarap 2,02 cm
+    out += BLP.manset_tangan(B, M('gold', tint='#cfd4da', rough=0.34, dark=0.65), overlap=0.06, lift=0.004 if B.var['key'][0] == 'm' else 0.006, tangan=0.03, baris=9, tris=200)   # a3: hijau badan f1 payung 24 px (lengan baju turun saat lengan terangkat)
+    return out
+
+
+KAWAH = dict(foil='#6f93d4', alur='#4a62a0', belerang='#d8b21c', helm='#d9a521', kobalt='#2f6fd0', jingga='#f26a1b', arang='#2b2a28')
+
+
+def _noda_kawah(c):
+    # noda belerang: manset (lengan, 9 cm terbawah), lutut (depan), kelim celana
+    P = c['P']; y = P[:, 1]
+    arm = c['arm'] if c.get('arm') is not None else np.zeros(len(P))
+    manset = (arm > 0.5) * np.clip((1.075 - y) / 0.05, 0, 1)
+    lutut = np.clip((y - 0.40) / 0.06, 0, 1) * np.clip((0.62 - y) / 0.06, 0, 1) * np.clip((c['N'][:, 2] + 0.9) / 1.2, 0.45, 1) * (arm < 0.3) * 0.7   # a1: lutut = kotak kuning pejal (bantalan) → tepi berbaur
+    kelim = np.clip((0.30 - y) / 0.08, 0, 1) * (arm < 0.3)
+    return np.maximum(np.maximum(manset, lutut), kelim)
+
+
+def _kawah(B):
+    # Penjaga Kawah (G3, desain sendiri; penambang/penjaga kawah belerang, TANPA lidah api): helm pengaman kuning belerang bertepi penuh
+    # berusuk + lampu kepala berlensa biru muda + pelindung muka penuh kaca ambar-gelap bersorot + tirai tengkuk menyempit berkelim terang;
+    # tudung tahan panas arang menutup kepala & leher; baju tahan panas foil hangat berkuilt wajik bernoda belerang (lapisan) + gauntlet
+    # (manset mekar bernoda) + spat; tabung gas kobalt MENDATAR di pinggang belakang bertali; gulungan selang jingga tiga lilit terikat di
+    # punggung kiri-atas + nozel kuningan berayun; kantong jaring berisi bongkah belerang di sabuk kanan-belakang. Palet = tangga gerbang
+    # dini A (arahan G3 §2) dipasang sejak awal: foil hangat + noda, kobalt terang, helm kuning belerang
+    G = KAWAH
+    arang = M('rubber', col=G['arang'])
+    tali = M('nylon', col='#1c1d20')
+    kuningan = M('gold', tint='#d9b25a', rough=0.36, dark=0.6)
+    out = BLP.tudung_kawah(B, M('cloth', col='#5f7fbc', weave=0.006, rough=0.9, grain=0.05))   # a1: tudung arang = bercak gelap bergerigi di dada (kotak gelap) → senada baju
+    hm, inf = BLP.helm_tepi(B, M('flat', col=G['helm'], rough=0.45), M('flat', col='#8a6a14', rough=0.6), M('nylon', col='#1c1d20'))
+    out += hm
+    out += BLP.lampu_kepala(B, M('flat', col='#26282c', rough=0.5), M('flat', col='#a8dcff', rough=0.12, metal=0.2), inf)
+    out += BLP.visor_muka(B, M('kaca', col='#4a2a0a', kilap='#f0b450', langit=0.38, bayang=0.8), M('flat', col='#2a2b30', rough=0.5), inf)
+    out += BLP.tirai_tengkuk(B, M('foil', col='#2f4478', alur='#182446', sel=0.035, jahit=0.006, logam=0.0, rough=0.9, k=0.0), M('cloth', col='#d8b21c', weave=0.006, rough=0.9), inf)   # a3 baca buta: tirai krem polos = 'kepala manekin/bohlam tanpa wajah' → kain nila berkuilt berkelim kuning   # a2: tirai abu-cokelat lebar di laga = bidang gelap rata di belakang kepala → lebih sempit, kanvas terang berkelim nila
+    # a1: di atas pelat dudukan gulungan melayang (tempel diam 3,2/4,0 m1 · 4,7/6,3 f1) & tali bahu = pita hitam menggantung di dada → tanpa dudukan, bidang gulungan mengikuti punggung
+    out += BLP.gulungan_selang(B, M('rubber', col=G['jingga'], rough=0.6, ribs=70), M('nylon', col='#17181a'), kuningan, M('flat', col='#1a1b1e', rough=0.5))
+    out += BLP.belt_pockets(B, M('nylon', col='#2a2b2e'), None, M('steel', col='#8a8d92'), paha='', tebal=0.6)
+    out += BLP.tabung_gas(B, M('flat', col=G['kobalt'], rough=0.42, metal=0.25), M('flat', col='#dfe6ee', rough=0.45, metal=0.2), kuningan, tali)
+    out += BLP.kantong_belerang(B, M('jaring'), tali)
+    fo = lambda **kw: M('foil', col=G['foil'], alur=G['alur'], noda=G['belerang'], logam=0.3, **kw)
+    out += BLP.manset_tangan(B, fo(noda_p=0.7, seed=5), overlap=0.05, lift=0.006, flare=0.012, tangan=0.05, baris=7, tris=160)
+    for S in ('L', 'R'):
+        out += BLP.gaiter(B, fo(noda_p=0.45, seed=9), tali, S, 0.09, 0.30, satu_sisi=True)
+    return out
+
+
 COSTUMES = {
     'char_malam': dict(
         name='Operator Malam',
@@ -633,6 +711,29 @@ COSTUMES = {
         texq=80, thumbcam=(1.38, 1.26),
         head_tris=(2800, 1000),  # ubun-ubun di bawah rambut & ikat kepala: jatah kulit kepala dipindah ke wajah/leher saja
         far=dict(shirt='#a8582a', sleeve=GEBYOK['linen'], pants=GEBYOK['nila'], glove='#4a2f18', cuff='#a8582a', inner=GEBYOK['linen'])),
+    'char_perak': dict(
+        name='Perak Kotagede',
+        # beskap = jas + celana setelan SYS elegantsuit01 (lapisan Merah Putih) satin arang kebiruan, manset perak; sepatu kulit hitam
+        layers=[dict(src='SYS:male_elegantsuit01', mat=M('satin', col=PERAK['arang'], rough=0.6, pleat=0.0,
+                                                         border=lambda c: np.where(c['arm'] > 0.5, c['P'][:, 1] - 0.985, 1.0), border_w=0.09, border_col=PERAK['perak'],
+                                                         accent2=PERAK['perak'], accent2_at=lambda c: np.clip((0.024 + 0.11 * (c['P'][:, 1] - 1.10) - np.abs(c['P'][:, 0])) / 0.004, 0, 1) * (c['N'][:, 2] > 0.15) * (c['P'][:, 1] > 1.10) * (c['P'][:, 1] < 1.47) * (c['arm'] < 0.3)),
+                     tris=4800, pre=9000),
+                dict(src='SYS:shoes01', kind='shoe', mat=M('leather', col='#141214', rough=0.45), tris=900)],
+        bl=_perak, glove=None, keep_hand=0.5, hideHair=True,   # r1: bolong f1 2.458 = punggung tangan ter-cull (terselubung sarung + kain dalam di pose diam), seperti Maung/Piring; r2: True (0,05) menyisakan kulit lengan bawah di bawah manset → hijau f1 141/23 px → hanya face berbobot tangan > 0,5
+        hideHelmet=True, hideVest=True, hidePack=True, seams=True, texq=80, thumbcam=(1.38, 1.26),
+        hairline=(0.034, 0.03),
+        far=dict(shirt=PERAK['arang'], sleeve=PERAK['arang'], pants=PERAK['nila'], glove='#c68c66', cuff=PERAK['perak'], inner=PERAK['perak'])),
+    'char_kawah': dict(
+        name='Penjaga Kawah',
+        # baju tahan panas = kaus lengan panjang + celana SYS casualsuit02 (lapisan Kabut; atasan k=0: tekstur sumbernya berlogo) berbahan
+        # foil kuilt wajik bernoda belerang; bot karet SYS shoes03
+        layers=[dict(src='SYS:male_casualsuit02', keep='top', mat=M('foil', col=KAWAH['foil'], alur=KAWAH['alur'], noda=KAWAH['belerang'], noda_at=_noda_kawah, noda_p=0.05, k=0.0, logam=0.3, jahit=0.009), tris=2500, ketiak=9),
+                dict(src='SYS:male_casualsuit02', keep='pants', mat=M('foil', col='#648ad0', alur=KAWAH['alur'], noda=KAWAH['belerang'], noda_at=_noda_kawah, noda_p=0.13, k=0.4, seed=2, logam=0.3, jahit=0.009), tris=1700),
+                dict(src='SYS:shoes03', kind='shoe', mat=M('rubber', col='#2e2b24', rough=0.6), tris=1200)],
+        bl=_kawah, glove='#b9bec4', glove_fore=True, hideHair=True, hideHelmet=True, hideVest=True, hidePack=True, seams=False, texq=80, thumbcam=(1.38, 1.26),
+        head_tris=(1200, 450),  # kepala tertutup tudung + helm + pelindung muka
+        skin_cut=[(1.50, 2.0, 0.13, -0.5)],   # kulit kepala & leher di bawah tudung dibuang (izin hijau: tidak ada)
+        far=dict(shirt=KAWAH['foil'], sleeve=KAWAH['foil'], pants='#648ad0', glove='#b9bec4', cuff=KAWAH['belerang'], inner=KAWAH['helm'])),
 }
 
 
@@ -1032,7 +1133,8 @@ def cull_hidden(parts, rings=2, dist=0.14, keep_hand=False):
         vis = ~(A & (Cc | ~B0))
         if keep_hand and p['kind'] == 'skin':
             hw = p['ow'][:, BI['handL']] + p['ow'][:, BI['handR']]
-            vis |= np.array([(hw[f[:, 0]] > 0.05).any() for f in p['faces']])
+            amb = 0.05 if keep_hand is True else float(keep_hand)   # angka (Perak Kotagede G3): ambang bobot tangan; True = 0,05 (perilaku lama)
+            vis |= np.array([(hw[f[:, 0]] > amb).any() for f in p['faces']])
         for _ in range(rings):
             vv = np.zeros(len(p['pos']), dtype=bool)
             for f, k in zip(p['faces'], vis):
@@ -1539,7 +1641,9 @@ def main(a):
             prefix = os.path.join(a.work, f'{cid}_{key}')
             if a.stage == 'all':
                 bake_ao(var['parts'])
-                C3.mark_scalp(var)
+                sk_ = next((p for p in var['parts'] if p['kind'] == 'skin'), None)
+                if sk_ is not None and (sk_['ow'][:, BI['head']] > 0.95).any():   # Penjaga Kawah G3: kulit kepala dibuang seluruhnya (tudung) → tanpa tanda kulit kepala
+                    C3.mark_scalp(var)
                 if S.get('hairline'):
                     low_hairline(var, *S['hairline'])
                 compose(var)

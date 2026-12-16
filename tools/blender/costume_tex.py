@@ -1332,10 +1332,67 @@ def ukir(ctx, dasar='#553017', relief='#8e4f26', puncak='#d2a25c', celah='#1c0f0
     return _out(ctx, col, rr, 0.0, h, use_src_normal=False)
 
 
+def filigri(ctx, dasar='#69717c', relief='#c9ced4', puncak='#f5f7f9', celah='#15171c', urat='#8d949c', coords=None, periode=0.15, daun=0.07,
+            baris=0.09, logam=(0.6, 1.0), rough=(0.5, 0.28, 0.2), tinggi=0.0016, seed=0, **kw):
+    """filigri perak (Perak Kotagede G3, desain sendiri; selaras badan gun_perak: dasar perak oksidasi kelabu, kawat & daun perak terang
+    timbul): pola sulur-daun `ukir` berukuran daun 6–8 cm dengan palet perak; logam = (dasar, relief), kasar = (dasar, relief, puncak).
+    Tanpa lubang (bukan renda). coords(ctx) → (s, v) METER seperti `ukir`."""
+    o = ukir(ctx, dasar=dasar, relief=relief, puncak=puncak, celah=celah, urat=urat, coords=coords, periode=periode, daun=daun, baris=baris,
+             rough=rough, tinggi=tinggi, seed=seed, **kw)
+    r = np.clip(np.asarray(o['h']) / (0.75 * tinggi), 0, 1)
+    o['metal'] = logam[0] + (logam[1] - logam[0]) * r
+    return o
+
+
+def foil(ctx, col='#cfc8b4', alur='#7b7566', sel=0.07, jahit=0.013, logam=0.6, rough=0.42, noda='#d8b21c', noda_at=None, noda_p=0.0, tinggi=0.0014, k=0.45, seed=0):
+    """kain tahan panas beraluminium (Penjaga Kawah G3, desain sendiri): kuilt wajik `sel` m (jahitan serong dua arah, jumlah periode bulat
+    di keliling → menyambung di punggung), bantalan menggembung (tinggi → normal), kerut halus; logam `logam`, kasar ≥ 0,38 (tidak memutih
+    di matahari). Noda belerang kuning NON-logam berbercak: noda_at(ctx) → 0..1 (porsi per texel) + noda_p (porsi dasar di mana saja)."""
+    P = ctx['P']
+    a, y = wrap_int(ctx, sel)
+    f1 = (a + y) / sel; f2 = (a - y) / sel
+    e = np.minimum(np.abs(f1 - np.round(f1)), np.abs(f2 - np.round(f2))) * sel
+    puff = sstep(0.0, jahit, e)
+    kerut = fbm(P, 90.0, 3, seed)
+    alb = mix(lin(alur)[None], lin(col)[None], puff) * (0.86 + 0.28 * kerut)[:, None] * shade(ctx, k)[:, None]
+    m = np.zeros(len(P)) if noda_at is None else np.clip(noda_at(ctx), 0, 1)
+    bercak = fbm(P, 22.0, 4, seed + 7)
+    nd = sstep(0.42, 0.58, bercak + (m + noda_p - 0.5) * 0.9)
+    alb = mix(alb, lin(noda)[None] * (0.78 + 0.44 * fbm(P, 60.0, 3, seed + 3))[:, None] * (0.6 + 0.4 * ctx['ao'])[:, None], nd)
+    return _out(ctx, alb, rough + (0.9 - rough) * nd + 0.1 * (kerut - 0.5), logam * (1 - nd), tinggi * puff * (1 - 0.5 * nd), use_src_normal=False)
+
+
+def kaca(ctx, col='#2a1606', kilap='#d99a3c', rough=0.1, metal=0.35, pita=((0.42, 0.075, 1.0), (0.66, 0.03, 0.6)), miring=0.55, langit=0.22, bayang=0.0, seed=0):
+    """kaca pelindung muka (Penjaga Kawah G3): ambar gelap + sorot serong (pita = (letak, lebar, kuat) pada u·0,9 + v·miring) + gradasi
+    lebih terang ke atas (pantulan langit) — dua nada, bukan bidang hitam rata. Butuh q (kisi: u melintang, v ke bawah)."""
+    q = ctx['q']; u, v = q[:, 0], q[:, 1]
+    d = u * 0.9 + v * miring
+    s = sum(kk * np.exp(-((d - c) / w) ** 2) for c, w, kk in pita)
+    t = np.clip(langit * (1 - v) + 0.85 * s, 0, 1)
+    if bayang:   # bayangan kepala di balik kaca (lonjong gelap di tengah + pita mata lebih gelap): kaca tembus pandang, bukan ember/tanpa wajah
+        kep = 1 - sstep(0.75, 1.0, np.hypot((u - 0.5) / 0.30, (v - 0.50) / 0.46))
+        mata = np.exp(-((v - 0.40) / 0.07) ** 2) * (1 - sstep(0.16, 0.24, np.abs(u - 0.5)))
+        t = t * (1 - bayang * np.clip(0.55 * kep + 0.45 * mata, 0, 1))
+    alb = mix(lin(col)[None], lin(kilap)[None], t) * (0.7 + 0.3 * ctx['ao'])[:, None]
+    return _out(ctx, alb, rough + 0.15 * t, metal, None, use_src_normal=False)
+
+
+def jaring(ctx, col='#e6c51c', col2='#a8860c', tali='#2b2118', sel=0.016, lebar=0.0024, rough=0.88, seed=0):
+    """kantong jaring berisi bongkah belerang (Penjaga Kawah G3): bongkah kuning belerang matte berfaset (derau) di balik jaring tali gelap
+    bersel wajik `sel` m (uv METER), tali timbul."""
+    P = ctx['P']; uv = ctx['uv']
+    f1 = (uv[:, 0] + uv[:, 1]) / sel; f2 = (uv[:, 0] - uv[:, 1]) / sel
+    e = np.minimum(np.abs(f1 - np.round(f1)), np.abs(f2 - np.round(f2))) * sel
+    net = 1 - sstep(lebar * 0.5, lebar, e)
+    f = fbm(P, 45.0, 3, seed)
+    alb = mix(lin(col2)[None], lin(col)[None], sstep(0.3, 0.7, f)) * (0.6 + 0.4 * ctx['ao'])[:, None]
+    alb = mix(alb, lin(tali)[None] * np.ones((len(P), 1)), net)
+    return _out(ctx, alb, rough, 0.0, 0.0009 * net, use_src_normal=False)
+
 
 MATS = dict(ijuk=ijuk, bunga=bunga, cloth=cloth, ripstop=ripstop, knit=knit, leather=leather, nylon=nylon, flat=flat, gold=gold, steel=steel,
             batik_parang=batik_parang, feather=feather, satin=satin, wood=wood, kembang8=kembang8, poleng=poleng, topeng=topeng,
             digicam=digicam, fleece=fleece, rubber=rubber, neoprene=neoprene, loreng_organik=loreng_organik, goni=goni, daun=daun, ikat=ikat,
             lurik=lurik, anyam=anyam, bambu=bambu, loreng_tumpal=loreng_tumpal, kotak_sarung=kotak_sarung, rambut=rambut,
             kotak_garis=kotak_garis, sisik=sisik, ranting=ranting, blok=blok, layang=layang, bandana=bandana, benang=benang,
-            songket=songket, porselen=porselen, kurung=kurung, tepi_emas=tepi_emas, ukir=ukir)
+            songket=songket, porselen=porselen, kurung=kurung, tepi_emas=tepi_emas, ukir=ukir, filigri=filigri, foil=foil, kaca=kaca, jaring=jaring)

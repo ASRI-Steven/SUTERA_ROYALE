@@ -1,0 +1,532 @@
+{
+ "version": 1,
+ "id": "char_kawah",
+ "name": "Penjaga Kawah",
+ "bones": [
+  "hips",
+  "spine",
+  "chest",
+  "neck",
+  "head",
+  "armL",
+  "foreL",
+  "handL",
+  "armR",
+  "foreR",
+  "handR",
+  "thighL",
+  "shinL",
+  "footL",
+  "thighR",
+  "shinR",
+  "footR"
+ ],
+ "variants": {
+  "m1": {
+   "glb": "m1.glb",
+   "lods": [
+    "m1_lod0",
+    "m1_lod1"
+   ],
+   "tris": [
+    11491,
+    4360
+   ],
+   "verts": [
+    7499,
+    3344
+   ],
+   "detail": {
+    "hand": 1499,
+    "male_casualsuit02": 1684,
+    "shoes03": 1200,
+    "eye": 172,
+    "tudung": 460,
+    "helm": 620,
+    "helm_tepi": 240,
+    "helm_bawah": 150,
+    "helm_pita": 110,
+    "helm_dalam": 80,
+    "lampu": 12,
+    "lampu_lensa": 50,
+    "visor": 149,
+    "visor_bingkai": 170,
+    "tirai": 140,
+    "tirai_kelim": 48,
+    "selang": 419,
+    "selang_ikat": 24,
+    "selang_ujung": 14,
+    "nozel": 90,
+    "nozel_cincin": 30,
+    "sabuk_taktis": 192,
+    "sabuk_gesper": 12,
+    "tabung_gas": 112,
+    "tabung_gas_tutup": 109,
+    "tabung_gas_katup": 90,
+    "tabung_gas_tali": 60,
+    "kantong": 240,
+    "kantong_tali": 59,
+    "manset_L": 144,
+    "manset_R": 144,
+    "gaiter_L": 168,
+    "gaiter_tali_L": 112,
+    "gaiter_R": 168,
+    "gaiter_tali_R": 112
+   },
+   "glbBytes": 447468,
+   "albedo": "m1_albedo.webp",
+   "normal": "m1_normal.webp",
+   "orm": "m1_orm.webp",
+   "springs": [
+    {
+     "name": "tirai",
+     "parent": "head",
+     "joint": 19,
+     "pts": [
+      [
+       0.0,
+       1.762,
+       -0.0892
+      ],
+      [
+       0.0,
+       1.6123,
+       -0.0526
+      ],
+      [
+       0.0,
+       1.5,
+       -0.0874
+      ]
+     ],
+     "stiff": 28,
+     "damp": 4.5,
+     "grav": 0.45,
+     "slack": 0.03,
+     "limit": 22
+    },
+    {
+     "name": "nozel",
+     "parent": "chest",
+     "joint": 21,
+     "pts": [
+      [
+       -0.095,
+       1.325,
+       -0.1107
+      ],
+      [
+       -0.095,
+       1.28,
+       -0.1147
+      ],
+      [
+       -0.095,
+       1.195,
+       -0.1187
+      ]
+     ],
+     "stiff": 24,
+     "damp": 4.5,
+     "grav": 0.5,
+     "slack": 0.03,
+     "limit": 28
+    }
+   ],
+   "texBytes": 252586
+  },
+  "f1": {
+   "glb": "f1.glb",
+   "lods": [
+    "f1_lod0",
+    "f1_lod1"
+   ],
+   "tris": [
+    11473,
+    4402
+   ],
+   "verts": [
+    7511,
+    3383
+   ],
+   "detail": {
+    "head": 40,
+    "hand": 1500,
+    "male_casualsuit02": 1626,
+    "shoes03": 1199,
+    "eye": 172,
+    "tudung": 460,
+    "helm": 619,
+    "helm_tepi": 240,
+    "helm_bawah": 150,
+    "helm_pita": 110,
+    "helm_dalam": 80,
+    "lampu": 12,
+    "lampu_lensa": 50,
+    "visor": 150,
+    "visor_bingkai": 170,
+    "tirai": 140,
+    "tirai_kelim": 48,
+    "selang": 419,
+    "selang_ikat": 24,
+    "selang_ujung": 14,
+    "nozel": 90,
+    "nozel_cincin": 30,
+    "sabuk_taktis": 192,
+    "sabuk_gesper": 12,
+    "tabung_gas": 112,
+    "tabung_gas_tutup": 109,
+    "tabung_gas_katup": 90,
+    "tabung_gas_tali": 60,
+    "kantong": 240,
+    "kantong_tali": 59,
+    "manset_L": 144,
+    "manset_R": 144,
+    "gaiter_L": 168,
+    "gaiter_tali_L": 112,
+    "gaiter_R": 168,
+    "gaiter_tali_R": 112
+   },
+   "glbBytes": 449240,
+   "albedo": "f1_albedo.webp",
+   "normal": "f1_normal.webp",
+   "orm": "f1_orm.webp",
+   "springs": [
+    {
+     "name": "tirai",
+     "parent": "head",
+     "joint": 19,
+     "pts": [
+      [
+       0.0,
+       1.762,
+       -0.0986
+      ],
+      [
+       0.0,
+       1.6123,
+       -0.0628
+      ],
+      [
+       0.0,
+       1.5,
+       -0.1
+      ]
+     ],
+     "stiff": 28,
+     "damp": 4.5,
+     "grav": 0.45,
+     "slack": 0.03,
+     "limit": 22
+    },
+    {
+     "name": "nozel",
+     "parent": "chest",
+     "joint": 21,
+     "pts": [
+      [
+       -0.095,
+       1.325,
+       -0.0935
+      ],
+      [
+       -0.095,
+       1.28,
+       -0.0975
+      ],
+      [
+       -0.095,
+       1.195,
+       -0.1015
+      ]
+     ],
+     "stiff": 24,
+     "damp": 4.5,
+     "grav": 0.5,
+     "slack": 0.03,
+     "limit": 28
+    }
+   ],
+   "texBytes": 255768
+  },
+  "m2": {
+   "glb": "m2.glb",
+   "lods": [
+    "m2_lod0",
+    "m2_lod1"
+   ],
+   "tris": [
+    11496,
+    4362
+   ],
+   "verts": [
+    7502,
+    3355
+   ],
+   "detail": {
+    "hand": 1499,
+    "male_casualsuit02": 1690,
+    "shoes03": 1199,
+    "eye": 172,
+    "tudung": 460,
+    "helm": 620,
+    "helm_tepi": 240,
+    "helm_bawah": 150,
+    "helm_pita": 110,
+    "helm_dalam": 80,
+    "lampu": 12,
+    "lampu_lensa": 50,
+    "visor": 149,
+    "visor_bingkai": 170,
+    "tirai": 140,
+    "tirai_kelim": 48,
+    "selang": 419,
+    "selang_ikat": 24,
+    "selang_ujung": 14,
+    "nozel": 90,
+    "nozel_cincin": 30,
+    "sabuk_taktis": 192,
+    "sabuk_gesper": 12,
+    "tabung_gas": 112,
+    "tabung_gas_tutup": 109,
+    "tabung_gas_katup": 90,
+    "tabung_gas_tali": 60,
+    "kantong": 240,
+    "kantong_tali": 59,
+    "manset_L": 144,
+    "manset_R": 144,
+    "gaiter_L": 168,
+    "gaiter_tali_L": 112,
+    "gaiter_R": 168,
+    "gaiter_tali_R": 112
+   },
+   "glbBytes": 447956,
+   "albedo": "m2_albedo.webp",
+   "normal": "m2_normal.webp",
+   "orm": "m2_orm.webp",
+   "springs": [
+    {
+     "name": "tirai",
+     "parent": "head",
+     "joint": 19,
+     "pts": [
+      [
+       0.0,
+       1.762,
+       -0.0891
+      ],
+      [
+       0.0,
+       1.6123,
+       -0.0541
+      ],
+      [
+       0.0,
+       1.5,
+       -0.0914
+      ]
+     ],
+     "stiff": 28,
+     "damp": 4.5,
+     "grav": 0.45,
+     "slack": 0.03,
+     "limit": 22
+    },
+    {
+     "name": "nozel",
+     "parent": "chest",
+     "joint": 21,
+     "pts": [
+      [
+       -0.095,
+       1.325,
+       -0.1135
+      ],
+      [
+       -0.095,
+       1.28,
+       -0.1175
+      ],
+      [
+       -0.095,
+       1.195,
+       -0.1215
+      ]
+     ],
+     "stiff": 24,
+     "damp": 4.5,
+     "grav": 0.5,
+     "slack": 0.03,
+     "limit": 28
+    }
+   ],
+   "texBytes": 253898
+  },
+  "f2": {
+   "glb": "f2.glb",
+   "lods": [
+    "f2_lod0",
+    "f2_lod1"
+   ],
+   "tris": [
+    11481,
+    4404
+   ],
+   "verts": [
+    7504,
+    3390
+   ],
+   "detail": {
+    "head": 40,
+    "hand": 1500,
+    "male_casualsuit02": 1634,
+    "shoes03": 1199,
+    "eye": 172,
+    "tudung": 460,
+    "helm": 619,
+    "helm_tepi": 240,
+    "helm_bawah": 150,
+    "helm_pita": 110,
+    "helm_dalam": 80,
+    "lampu": 12,
+    "lampu_lensa": 50,
+    "visor": 150,
+    "visor_bingkai": 170,
+    "tirai": 140,
+    "tirai_kelim": 48,
+    "selang": 419,
+    "selang_ikat": 24,
+    "selang_ujung": 14,
+    "nozel": 90,
+    "nozel_cincin": 30,
+    "sabuk_taktis": 192,
+    "sabuk_gesper": 12,
+    "tabung_gas": 112,
+    "tabung_gas_tutup": 109,
+    "tabung_gas_katup": 90,
+    "tabung_gas_tali": 60,
+    "kantong": 240,
+    "kantong_tali": 59,
+    "manset_L": 144,
+    "manset_R": 144,
+    "gaiter_L": 168,
+    "gaiter_tali_L": 112,
+    "gaiter_R": 168,
+    "gaiter_tali_R": 112
+   },
+   "glbBytes": 449300,
+   "albedo": "f2_albedo.webp",
+   "normal": "f2_normal.webp",
+   "orm": "f2_orm.webp",
+   "springs": [
+    {
+     "name": "tirai",
+     "parent": "head",
+     "joint": 19,
+     "pts": [
+      [
+       0.0,
+       1.762,
+       -0.099
+      ],
+      [
+       0.0,
+       1.6123,
+       -0.0625
+      ],
+      [
+       0.0,
+       1.5,
+       -0.0986
+      ]
+     ],
+     "stiff": 28,
+     "damp": 4.5,
+     "grav": 0.45,
+     "slack": 0.03,
+     "limit": 22
+    },
+    {
+     "name": "nozel",
+     "parent": "chest",
+     "joint": 21,
+     "pts": [
+      [
+       -0.095,
+       1.325,
+       -0.0923
+      ],
+      [
+       -0.095,
+       1.28,
+       -0.0963
+      ],
+      [
+       -0.095,
+       1.195,
+       -0.1003
+      ]
+     ],
+     "stiff": 24,
+     "damp": 4.5,
+     "grav": 0.5,
+     "slack": 0.03,
+     "limit": 28
+    }
+   ],
+   "texBytes": 256722
+  }
+ },
+ "pocket": null,
+ "hideHair": true,
+ "hideHelmet": true,
+ "hideVest": true,
+ "hidePack": true,
+ "glove": "#b9bec4",
+ "far": {
+  "shirt": "#6f93d4",
+  "sleeve": "#6f93d4",
+  "pants": "#648ad0",
+  "glove": "#b9bec4",
+  "cuff": "#d8b21c",
+  "inner": "#d9a521"
+ },
+ "thumb": "thumb.webp",
+ "spring": true,
+ "mech": [],
+ "emis": null,
+ "fp": null,
+ "fit": {
+  "m1": {},
+  "f1": {},
+  "m2": {},
+  "f2": {}
+ },
+ "credits": [
+  {
+   "asset": "male_casualsuit02",
+   "author": "MakeHuman community",
+   "license": "CC0",
+   "pack": "makehuman_system_assets_cc0",
+   "url": "http://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip",
+   "use": "geometri pakaian (warna & motif dibuat ulang)"
+  },
+  {
+   "asset": "male_casualsuit02",
+   "author": "MakeHuman community",
+   "license": "CC0",
+   "pack": "makehuman_system_assets_cc0",
+   "url": "http://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip",
+   "use": "geometri pakaian (warna & motif dibuat ulang)"
+  },
+  {
+   "asset": "shoes03",
+   "author": "MakeHuman community",
+   "license": "CC0",
+   "pack": "makehuman_system_assets_cc0",
+   "url": "http://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip",
+   "use": "geometri pakaian (warna & motif dibuat ulang)"
+  }
+ ],
+ "note": "glTF: +Y atas, menghadap +Z, kiri = +X; mesh ber-skin pada pose diam rig.js (17 tulang \"bones\"; JOINTS 19+ = ruas pegas variants.<varian>.springs, lihat rig.js SPR_BASE). _SLOT: 0 kulit, 1 tangan, 7 tetap. Albedo \u00d7 0,5 (netral tubuh v3); ORM = AO, kekasaran, logam."
+}
