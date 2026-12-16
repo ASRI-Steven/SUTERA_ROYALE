@@ -1418,14 +1418,15 @@ def surface_w(B, pool='all', k=3, lengan=True):
     return f
 
 
-def manset_tangan(B, mat, overlap=0.04, lift=0.004, name='manset', flare=0.0, tangan=0.05, baris=5, tris=120):
+def manset_tangan(B, mat, overlap=0.04, lift=0.004, name='manset', flare=0.0, tangan=0.05, baris=5, tris=120, tutup=False):
     """manset/pangkal sarung tangan (M3b-2 lanjutan): tabung pendek di lengan bawah dari ujung lengan baju (verteks pakaian berbobot
     lengan bawah terendah, + overlap ke dalam lengan baju) sampai pangkal tangan (slot tangan teratas − 1 cm). Menutup sela kulit
     lengan bawah di antara manset & sarung tangan (uji kulit hijau saat bidik). Bobot = verteks kulit terdekat (ikut lengan & pergelangan).
     flare: tambahan angkat (m) yang tumbuh kuadratik ke ujung lengan baju (corong gauntlet; kostum bundel). tangan: ujung bawah tabung =
     verteks kulit berbobot tangan > 0,5 tertinggi − tangan (bawaan 0,05 = masuk ke pangkal sarung tangan; tangan telanjang, kostum bundel
     G2 Pelayang: 0 = berhenti di batas kulit tangan/pergelangan, manset rajut jaket). baris: cincin sepanjang tabung (bawaan 5; Penari
-    Piring 9: tali busur antarcincin memotong lengkung pergelangan yang menekuk, kulit punggung pergelangan tembus saat lobiSmg)"""
+    Piring 9: tali busur antarcincin memotong lengkung pergelangan yang menekuk, kulit punggung pergelangan tembus saat lobiSmg).
+    tutup: cincin tambahan di mulut tabung masuk 3 mm ke kulit (mulut lengan baju tidak menyisakan celah gelap; Saudagar revisi)"""
     out = []
     sk = B.skin; P, O, sl = sk['rest'], sk['ow'], sk.get('slot')
     for S, sg in (('L', 1), ('R', -1)):
@@ -1441,6 +1442,8 @@ def manset_tangan(B, mat, overlap=0.04, lift=0.004, name='manset', flare=0.0, ta
         kb = baris - 1
         rows = [B.around(cx + (0.2 * sg - cx) * f, y, cz * (1 - f), n=12, lift=lift + flare * f * f, rmax=0.08)[0] for f, y in ((k / kb, ys - (ys - yh) * (1 - k / kb)) for k in range(baris))]
         m = Mesh(f'{name}_{S}', mat, ('fn', surface_w(B, 'skin', 3)), tris=tris, prio=1.1)
+        if tutup:
+            rows = [B.around(cx, yh, cz, n=12, lift=-0.003, rmax=0.08)[0]] + rows
         m.grid(np.array(rows)[::-1], wrap=True)
         out.append(m)
     return out
@@ -2244,6 +2247,8 @@ def rompi_hull(B, mat, mat_lis, y0=1.0, y1=1.47, buka=0.0, leher=1.44, potong_ka
         for j in range(J):
             a_ = 0.5 * (th[j] + th[(j + 1) % nc]); hw_ = bahu[0] if math.sin(a_) > 0 else bahu[1]
             if min(abs(abs(a_) - th_d), abs(abs(a_) - 2.45)) < max(hw_ - lis, 0.008) / max(Rfr, 0.05) and 0 < j < J - 1:
+                edge[K - 1, j] = False
+            elif math.sin(a_) < 0 and th_d < abs(a_) < lengan[0] + 0.1:   # sisi luar tali kanan yang sempit: sisa satu kolom lis = takik
                 edge[K - 1, j] = False
     ws = ('fn', surface_w(B, 'all', 4, lengan=False)) if ikut == 'luar' else ('skin',)
     m = Mesh('rompi', mat, ws, tris=tris, prio=1.1)
@@ -4771,25 +4776,39 @@ def kantong_belerang(B, mat, mat_tali, sudut=-2.2, y=1.0, uk=(0.040, 0.045, 0.03
 
 
 # ============================================================ SAUDAGAR REMPAH (G3) ============================================================
-def tanjak(B, mat, mat_lapis, mat_simpul, t=0.012, kulit=0.018, depan=0.028, samping=0.012, belakang=-0.030, tinggi=0.040, puncak=0.085,
+def tanjak(B, mat, mat_lapis, mat_simpul, t=0.012, kulit=0.018, depan=0.028, samping=0.012, belakang=-0.030, rata=0.088, turun=0.018, puncak=0.085,
            puncak_th=0.75, lebar=0.42, condong=0.012, tebal=0.005, datar=None, tris=(260, 420, 260, 80)):
-    """tanjak (Saudagar Rempah G3, desain sendiri, polos tanpa lambang §2.7): kubah kain menutup ubun-ubun + dinding kain kaku yang naik ke
-    SATU pucuk runcing miring di depan-kiri (sudut puncak_th) + lilitan luar serong (nada kedua) + simpul pipih di belakang-kanan. Kaku ke
-    kepala. q dinding/lilitan = (keliling 0..1, 0 bawah .. 1 atas)."""
+    """tanjak (Saudagar Rempah G3, desain sendiri, polos tanpa lambang §2.7): dinding kain yang naik ke SATU pucuk runcing miring di
+    depan-kiri (sudut puncak_th) + tutup kain berlipit yang menyambung tepi dinding ke ubun-ubun + lilitan luar serong (nada kedua) + simpul
+    pipih di belakang-kanan. Tepi atas = yc + rata (− turun di belakang), TIDAK mengikuti garis tepi bawah: tepi yang naik di kedua sisi dan
+    mangkuk terbuka terbaca "topi bajak laut/telinga kucing" dari belakang (baca buta final). Kaku ke kepala. q dinding/lilitan =
+    (keliling 0..1, 0 bawah .. 1 atas)."""
     nt = 48
     th = (np.arange(nt) + 0.5) / nt * 2 * math.pi - math.pi
     c = np.cos(th)
     y0 = B.yc + np.where(c >= 0, samping + (depan - samping) * np.clip(c, 0, 1) ** 1.2, samping + (belakang - samping) * np.clip(-c, 0, 1) ** 1.6)
     brim = lambda a: np.interp(a, th, y0, period=2 * math.pi)
     rows, _ = tutup_kepala(B, t, brim, nt=nt, nr=9, datar=datar, kulit=kulit)
-    k = Mesh('tanjak', mat, ('bone', 'head'), tris=tris[0], prio=1.4)
-    k.grid(rows[::-1], wrap=True)
     Pb = _cincin_kepala(B, th, np.maximum(y0, B.yc + 0.004), t, kulit, t)
     d = np.stack([Pb[:, 0], np.zeros(nt), Pb[:, 2] - B.zc], axis=1); d /= np.linalg.norm(d, axis=1, keepdims=True)
     dth = np.abs(np.angle(np.exp(1j * (th - puncak_th))))
     pk = np.exp(-dth / lebar)
-    h = tinggi + puncak * pk
+    h = B.yc + rata - turun * np.clip(-c, 0, 1) ** 2 + puncak * pk - y0
     uq = (th + math.pi) / (2 * math.pi)
+    # tutup: dari tepi atas dinding ke ubun-ubun, selalu ≥ 4 mm di atas kubah pas-kepala (rows); lipit serong halus
+    ya = float(rows[0, 0, 1]) + 0.008; gr = np.array([0.0, 0.1, 0.25, 0.42, 0.6, 0.8, 1.0])
+    atas = np.zeros((len(gr), nt, 3)); rr = np.hypot(rows[:, :, 0], rows[:, :, 2] - B.zc)
+    for i, e in enumerate(gr):
+        Q = (Pb + d * (0.003 + 0.6 * tebal + condong * pk)[:, None]) * (1 - e) + np.array([0.0, 0.0, B.zc]) * e
+        y = ya + (y0 + h - ya) * (1 - e) ** 2 + 0.004 * np.sin(5 * th + 5 * e) * 4 * e * (1 - e)
+        for j in range(nt):
+            urut = np.argsort(rr[:, j]); r_ = math.hypot(Q[j, 0], Q[j, 2] - B.zc)
+            if 0 < i and r_ <= rr[:, j].max():
+                y[j] = max(y[j], float(np.interp(r_, rr[urut, j], rows[urut, j, 1])) + 0.004)
+        Q[:, 1] = y if i < len(gr) - 1 else y.max()
+        atas[i] = Q
+    k = Mesh('tanjak', mat, ('bone', 'head'), tris=tris[0], prio=1.4)
+    k.grid(atas, wrap=True, q=np.stack(np.broadcast_arrays(uq[None], np.full((len(gr), 1), 0.5)), axis=2))
 
     def dinding(nama, m_, prof, hh, jt):
         ring = np.zeros((len(prof), nt, 3)); q = np.zeros((len(prof), nt, 2))

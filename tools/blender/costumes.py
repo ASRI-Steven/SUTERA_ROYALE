@@ -542,23 +542,23 @@ def _saudagar(B):
     # satu miring di depan-kiri, rompi panjang terbuka merah fuli bertepi kunyit di atas kemeja kunyit bermanset lebar, sabuk kain hijau
     # tua berlilit + ujung menjuntai, celana lebar cokelat pala, seikat sembilan butir pala berfuli di tali dada kiri; di punggung karung
     # goni dagang bertali silang & berpita stensil (tanpa huruf) + enam batang kayu manis melintang. Palet = tangga gerbang dini A (§2)
-    G = SAUDAGAR
+    G = SAUDAGAR; f = B.var['key'][0] == 'f'
     kunyit = M('satin', col='#e8b63a', rough=0.5)
     tali = M('leather', col='#5a3a20', rough=0.6)
     rami = M('cloth', col='#d8c28c', weave=0.004, rough=0.92)
     fuli = M('cloth', col=G['fuli'], weave=0.007, rough=0.88, grain=0.06)
     out = BLP.rambut(B, M('rambut', col='#2e221a', gelap='#17110c', kilap='#6a543f', rough=0.86), t=0.008, kulit=0.007, cambang=0.03, jumbai=(0.012, 0.02), nt=48, tris=320)
     tk = lambda garis, col='#8a2318': M('tepi_emas', col=col, emas='#d6a446', garis=garis)
-    out += BLP.tanjak(B, tk(((0.93, 0.10),)), tk(((0.86, 0.20),), G['sabuk']), M('cloth', col=G['sabuk'], weave=0.005, rough=0.88), samping=0.034, depan=0.037, tinggi=0.085, puncak=0.068, lebar=0.6, datar=0.012)
-    out += BLP.rompi_hull(B, fuli, kunyit, y0=1.0, y1=1.47, buka=0.13, leher=1.37, t=0.016 if B.var['key'][0] == 'f' else 0.010, ketiak=1.25, lengan=(1.0, 1.6, 2.2), nb=56, ikut='luar', tris=1200, tris_lis=380, bahu=(0.055, 0.028), bahu_rapat=True)
+    out += BLP.tanjak(B, tk(((0.93, 0.10),)), tk(((0.86, 0.20),), G['sabuk']), M('cloth', col=G['sabuk'], weave=0.005, rough=0.88), samping=0.034, depan=0.037, rata=0.088, puncak=0.105, lebar=0.5, datar=0.012)
+    out += BLP.rompi_hull(B, fuli, kunyit, y0=1.0, y1=1.47, buka=0.13, leher=1.37, t=0.019 if f else 0.010, ketiak=1.25, lengan=(1.0, 1.6, 2.2), nb=56, ikut='luar', tris=1200, tris_lis=380, bahu=(0.055, 0.028), bahu_rapat=True)
     out += BLP.ekor_rompi(B, fuli, kunyit)
     out += BLP.stagen_lilit(B, M('cloth', col=G['sabuk'], weave=0.006, rough=0.88), M('cloth', col='#286659', weave=0.006, rough=0.88), y0=1.0, y1=1.125, off=0.026)
     out += BLP.ujung_sabuk(B, M('cloth', col=G['sabuk'], weave=0.006, rough=0.88), kunyit)
-    dd, _inf = BLP.dudukan_punggung(B, tali, tali, y0=1.18, y1=1.40, hw=0.07, tali='L', w=0.018, celah=0.022 if B.var['key'][0] == 'f' else 0.016, lift=0.022)
+    dd, _inf = BLP.dudukan_punggung(B, tali, tali, y0=1.18, y1=1.40, hw=0.07, tali='L', w=0.018, celah=0.025 if f else 0.016, lift=0.032 if f else 0.022)
     out += dd
     out += BLP.karung(B, M('goni_karung'), M('cloth', col='#9c7f52', weave=0.004, rough=0.92), M('wood', col='#7a4524', rough=0.7), M('flat', col='#3a1c10', rough=0.9), celah=0.026)
     out += BLP.ikat_pala(B, M('pala', lebar=0.03), M('pala', lebar=0.10), rami)
-    out += BLP.manset_tangan(B, M('cloth', col=G['kunyit'], weave=0.008, rough=0.88), overlap=0.018 if B.var['key'][0] == 'f' else 0.035, lift=0.006, flare=0.0, tangan=0.015 if B.var['key'][0] == 'f' else 0.03, baris=9, tris=220)
+    out += BLP.manset_tangan(B, M('cloth', col=G['kunyit'], weave=0.008, rough=0.88), overlap=0.028 if f else 0.035, lift=0.003 if f else 0.006, flare=0.0, tangan=0.015 if f else 0.03, baris=9, tris=220, tutup=True)
     return out
 
 
