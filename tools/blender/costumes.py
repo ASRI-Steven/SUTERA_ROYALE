@@ -534,6 +534,34 @@ def _kawah(B):
     return out
 
 
+SAUDAGAR = dict(fuli='#b03c1e', kunyit='#dca32d', pala='#5f3b22', sabuk='#1f4f47')   # diredam sesudah baca buta m1 ("palet mencolok")
+
+
+def _saudagar(B):
+    # Saudagar Rempah (G3, desain sendiri; saudagar rempah Melayu, tanpa lambang/simbol agama/ciri wajah tambahan §2.7): tanjak berpucuk
+    # satu miring di depan-kiri, rompi panjang terbuka merah fuli bertepi kunyit di atas kemeja kunyit bermanset lebar, sabuk kain hijau
+    # tua berlilit + ujung menjuntai, celana lebar cokelat pala, seikat sembilan butir pala berfuli di tali dada kiri; di punggung karung
+    # goni dagang bertali silang & berpita stensil (tanpa huruf) + enam batang kayu manis melintang. Palet = tangga gerbang dini A (§2)
+    G = SAUDAGAR
+    kunyit = M('satin', col='#e8b63a', rough=0.5)
+    tali = M('leather', col='#5a3a20', rough=0.6)
+    rami = M('cloth', col='#d8c28c', weave=0.004, rough=0.92)
+    fuli = M('cloth', col=G['fuli'], weave=0.007, rough=0.88, grain=0.06)
+    out = BLP.rambut(B, M('rambut', col='#2e221a', gelap='#17110c', kilap='#6a543f', rough=0.86), t=0.008, kulit=0.007, cambang=0.03, jumbai=(0.012, 0.02), nt=48, tris=320)
+    tk = lambda garis, col='#8a2318': M('tepi_emas', col=col, emas='#d6a446', garis=garis)
+    out += BLP.tanjak(B, tk(((0.93, 0.10),)), tk(((0.86, 0.20),), G['sabuk']), M('cloth', col=G['sabuk'], weave=0.005, rough=0.88), samping=0.034, depan=0.037, tinggi=0.085, puncak=0.068, lebar=0.6, datar=0.012)
+    out += BLP.rompi_hull(B, fuli, kunyit, y0=1.0, y1=1.47, buka=0.13, leher=1.37, t=0.016 if B.var['key'][0] == 'f' else 0.010, ketiak=1.25, lengan=(1.0, 1.6, 2.2), nb=56, ikut='luar', tris=1200, tris_lis=380, bahu=(0.055, 0.028), bahu_rapat=True)
+    out += BLP.ekor_rompi(B, fuli, kunyit)
+    out += BLP.stagen_lilit(B, M('cloth', col=G['sabuk'], weave=0.006, rough=0.88), M('cloth', col='#286659', weave=0.006, rough=0.88), y0=1.0, y1=1.125, off=0.026)
+    out += BLP.ujung_sabuk(B, M('cloth', col=G['sabuk'], weave=0.006, rough=0.88), kunyit)
+    dd, _inf = BLP.dudukan_punggung(B, tali, tali, y0=1.18, y1=1.40, hw=0.07, tali='L', w=0.018, celah=0.022 if B.var['key'][0] == 'f' else 0.016, lift=0.022)
+    out += dd
+    out += BLP.karung(B, M('goni_karung'), M('cloth', col='#9c7f52', weave=0.004, rough=0.92), M('wood', col='#7a4524', rough=0.7), M('flat', col='#3a1c10', rough=0.9), celah=0.026)
+    out += BLP.ikat_pala(B, M('pala', lebar=0.03), M('pala', lebar=0.10), rami)
+    out += BLP.manset_tangan(B, M('cloth', col=G['kunyit'], weave=0.008, rough=0.88), overlap=0.018 if B.var['key'][0] == 'f' else 0.035, lift=0.006, flare=0.0, tangan=0.015 if B.var['key'][0] == 'f' else 0.03, baris=9, tris=220)
+    return out
+
+
 COSTUMES = {
     'char_malam': dict(
         name='Operator Malam',
@@ -734,6 +762,17 @@ COSTUMES = {
         head_tris=(1200, 450),  # kepala tertutup tudung + helm + pelindung muka
         skin_cut=[(1.50, 2.0, 0.13, -0.5)],   # kulit kepala & leher di bawah tudung dibuang (izin hijau: tidak ada)
         far=dict(shirt=KAWAH['foil'], sleeve=KAWAH['foil'], pants='#648ad0', glove='#b9bec4', cuff=KAWAH['belerang'], inner=KAWAH['helm'])),
+    'char_saudagar': dict(
+        name='Saudagar Rempah',
+        # kemeja = kaus lengan panjang SYS casualsuit02 (k=0: tekstur sumbernya berlogo; viking_tunic tidak dicoba, aturan 1.10); celana lebar =
+        # viking_pants utuh; sepatu kain toigo (CC0)
+        layers=[dict(src='PK:rehmanpolanski_viking_pants', mat=M('cloth', col=SAUDAGAR['pala'], weave=0.008, rough=0.9, grain=0.1), tris=1500, offset=0.004),
+                dict(src='SYS:male_casualsuit02', keep='top', delete='above_hip', mat=M('cloth', col=SAUDAGAR['kunyit'], weave=0.008, rough=0.88, k=0.0, siku=3), tris=2600, prio=1.15, ketiak=9),
+                dict(src='PK:toigo_mj_cloth_shoes', kind='shoe', mat=M('cloth', col='#3a2416', weave=0.005, rough=0.85), tris=900)],
+        bl=_saudagar, glove=None, hairline=(0.034, 0.03), hideHair=True, hideHelmet=True, hideVest=True, hidePack=True, seams=True, texq=78, thumbcam=(1.36, 1.25),
+        head_tris=(2800, 1000), keep_hand=0.5,
+        skin_cut=[(0.20, 1.03, 0.30, -0.5, ('hips', 'thighL', 'thighR', 'shinL', 'shinR'))],
+        far=dict(shirt=SAUDAGAR['fuli'], sleeve=SAUDAGAR['kunyit'], pants=SAUDAGAR['pala'], glove='#c68c66', cuff='#e8b63a', inner=SAUDAGAR['kunyit'])),
 }
 
 

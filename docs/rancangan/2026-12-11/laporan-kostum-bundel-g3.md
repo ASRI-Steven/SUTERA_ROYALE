@@ -142,3 +142,64 @@ tabel), HP, GPU lemah, laga dengan manusia.
 bertepi + lampu + pelindung muka kaca ambar, tirai tengkuk nila, tabung kobalt mendatar, gulungan selang jingga + nozel berayun, kantong
 belerang. 4 varian 2,83 MB, LOD0 ±11,5 rb. Semua baris §4 dan uji beda lulus; baca buta final gagal "tanpa wajah"; menyimpang: warna
 baju biru (bukan perak), logam 0,3. Laporan: `docs/rancangan/2026-12-11/laporan-kostum-bundel-g3.md` §2.
+
+## 3. `char_saudagar` — Saudagar Rempah (16 Des 2026)
+
+**Vonis: BELUM LULUS PENUH. Semua baris uji teknis dan uji beda lulus; baca buta final gagal di satu kata (tanjak dari belakang "topi
+bajak laut"). Jatah awal habis (m1 3 · varian 1 · final 1 · baca buta 2), putaran revisi belum dipakai. Menurut §4 arahan: integrator
+memutuskan (satu putaran revisi atau diterima dengan penyimpangan).**
+
+### Yang dibangun
+- Tekstur baru: `goni_karung` (goni + pita stensil garis tanpa huruf), `pala` (biji cokelat berjaring fuli merah).
+- Bagian baru: `tanjak`, `ekor_rompi` (6 rantai pegas × 1 ruas mengikuti paha), `ujung_sabuk` (memakai pegas ekor rompi), `karung`
+  (+ telinga simpul, tali silang, enam batang kayu manis), `ikat_pala` (sembilan butir dalam satu ikat di tali dada kiri).
+- `rompi_hull(bahu_rapat=)` baru (bawaan False): tali bahu menempel per titik ke kemeja, lis menerus dari panel ke bahu.
+- Pakai ulang: `rambut`, `stagen_lilit`, `dudukan_punggung`, `manset_tangan`. Lapisan: `viking_pants` utuh, `casualsuit02` atas,
+  `toigo_mj_cloth_shoes` (baru, CC0, tercatat di CREDITS).
+- Katalog: baris `char_saudagar` di `web/game/skins.js` (langka, bahari, tanpa bundel).
+
+### Angka bangun final (4 varian)
+| Baris | Hasil | Vonis |
+|---|---|---|
+| Regresi pustaka | 12/12 identik (HEAD `2f5fdf5`) | lulus |
+| Hijau (izin kepala, leher, pergelangan, kaki) | dekat 0 · badan maks 2 px, gugus 2 | lulus |
+| Tembus | lobi 0,53 · maks 1,32 · >1 cm 5 | lulus |
+| Bolong | m1 519 · f1 288 | lulus |
+| Kapsul | m1 4,88 / 2,96 / 10,70 tanah 0,67 · f1 2,86 / 0 / 9,61 tanah 1,91 | lulus (m1 udara tipis, batas 3,0) |
+| Kapsul paha | m1 3,81 / 2,16 · f1 2,86 / 1,08 | lulus |
+| Regang | m1 189 & 3,47 % · f1 140 & 2,73 % | lulus |
+| Kamera | m1 41 / 1.815 / 3,00 % · f1 39 / 1.749 / 3,01 % | lulus |
+| Tempel pelat punggung | m1 0,69/0,90, pose min 0,37 p95 0,91 · f1 0,73/0,90, min 0,12 p95 0,98 | lulus |
+| Amplop | E2 1,924 · E3 −0,262 · E5 1,0 cm (batas 1) · E6 0,160 · E10 lulus | lulus |
+| Ukuran | 3,29 MB; LOD0 15.221–15.773; `costumes/` 63,61 MB (+30,31 dari jatah tambahan 55) | lulus |
+| Fungsi | beli, pakai, ganti cepat, laga penuh, rekan 4 varian, blokir (satu peringatan), konsol kosong | lulus |
+| Uji beda kumulatif (19 kostum) | aturan (d) 18 pasangan tanpa gagal; tertipis Ondel laga 0,127/7,1/1,02 (tepat di D min), Maung laga 0,092/13,2/1,11 | lulus |
+
+Catatan alat: `kotak gelap minor` (rompi dari belakang 12,7–13,8 %, tanjak ΔL 2,5–11) di luar tabel §4. E4: rompi dan lisnya ≤ 6 cm
+dari lekuk popor (47–50 verteks); di lembar popor senjata tidak menembus rompi secara kasatmata.
+
+### Baca buta
+- a3 (m1): "kurir atau pedagang kartun". Mengganggu: rompi "celemek/overall", kayu manis "dinamit", palet "terlalu mencolok", tali X →
+  lis rompi diteruskan ke bahu, kayu manis lebih cokelat dan tak seragam, palet diredam sedikit, tali digelapkan.
+- final: "pedagang atau kuli tradisional, mungkin saudagar keliling"; karung "pedagang yang memanggul karung". **Gagal: tanjak dari
+  belakang "seperti topi bajak laut atau topi badut", tepinya "telinga kucing"** (dua sudut dinding terlihat dari belakang-atas). Celah
+  hitam di pergelangan f1. Tidak muncul: tasbih, rosario, sinterklas, pemulung, Aladdin, jin.
+
+### Menyimpang dari lembar §5.9 / arahan §3.3
+- Izin hijau ditambah `kaki`: pergelangan dan punggung kaki terbuka di atas sepatu kain (preseden Piring, Ranger).
+- `viking_tunic` tidak dicoba (aturan 1.10 membolehkan langsung `casualsuit02`); kemeja lengan pas, bukan lengan lebar.
+- Palet lebih cerah dari niat sesudah baca buta: versi lebih redam (b1) gagal terhadap Maung di laga (0,093/11,0/1,02).
+
+### Cacat yang diketahui
+- Takik kecil di lis rompi bahu kanan; tali kulit kiri sebagian terbenam di tali bahu rompi (varian f, tepi bergerigi).
+- Mulut manset menyisakan celah gelap tipis saat tangan menekuk (terlihat di f1).
+- Karung masuk sampai 1,6 cm ke pelat/rompi di sebagian pose (tertutup karung sendiri).
+
+### Tidak diuji
+Simpan/pulih profil di uji blokir, `anggaran.py`, HP, GPU lemah, laga dengan manusia. Uji bundel memakai `set_komodo` (Saudagar tanpa
+bundel).
+
+### Paragraf HANDOFF siap tempel
+`char_saudagar` (Saudagar Rempah, langka, bahari, tanpa bundel): tanjak berpucuk miring, rompi panjang merah fuli berlis kunyit, kemeja
+kunyit, sabuk hijau, seikat pala, karung goni + kayu manis. 4 varian 3,29 MB, LOD0 15,2–15,8 rb. Semua baris §4 dan uji beda lulus; baca
+buta final gagal "bajak laut" untuk tanjak dari belakang. Laporan: `docs/rancangan/2026-12-11/laporan-kostum-bundel-g3.md` §3.

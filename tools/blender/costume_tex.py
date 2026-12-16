@@ -1390,9 +1390,31 @@ def jaring(ctx, col='#e6c51c', col2='#a8860c', tali='#2b2118', sel=0.016, lebar=
     return _out(ctx, alb, rough, 0.0, 0.0009 * net, use_src_normal=False)
 
 
+def goni_karung(ctx, col='#b08f5c', col2='#7d6238', cat='#7a2a1c', pita=((0.40, 0.035), (0.50, 0.012)), seed=0, **kw):
+    """karung dagang (Saudagar Rempah G3): goni + pita stensil melintang (garis cat polos TANPA huruf; pita = (letak q.v, setengah lebar))"""
+    o = goni(ctx, col=col, col2=col2, seed=seed, **kw)
+    v = ctx['q'][:, 1]
+    m = np.zeros(len(v))
+    for c, w in pita:
+        m = np.maximum(m, 1 - sstep(w * 0.85, w, np.abs(v - c)))
+    m = m * sstep(0.25, 0.5, fbm(ctx['P'], 60.0, 3, seed + 4)) * 0.85
+    o['alb'] = mix(o['alb'], lin(cat)[None] * (0.6 + 0.4 * ctx['ao'])[:, None], m)
+    return o
+
+
+def pala(ctx, col='#6b4020', fuli='#c22a1c', lebar=0.07, rough=0.6, seed=0):
+    """biji pala cokelat berselaput fuli merah (jaring merah tak beraturan dari punggung derau), timbul"""
+    P = ctx['P']
+    a, b = fbm(P, 75.0, 2, seed), fbm(P + 3.7, 75.0, 2, seed + 11)
+    e = np.minimum(np.abs(a - 0.5), np.abs(b - 0.5))
+    n = 1 - sstep(lebar * 0.5, lebar, e)
+    alb = mix(lin(col)[None] * (0.8 + 0.4 * a)[:, None], lin(fuli)[None], n) * (0.6 + 0.4 * ctx['ao'])[:, None]
+    return _out(ctx, alb, rough, 0.0, 0.0008 * n, use_src_normal=False)
+
+
 MATS = dict(ijuk=ijuk, bunga=bunga, cloth=cloth, ripstop=ripstop, knit=knit, leather=leather, nylon=nylon, flat=flat, gold=gold, steel=steel,
             batik_parang=batik_parang, feather=feather, satin=satin, wood=wood, kembang8=kembang8, poleng=poleng, topeng=topeng,
             digicam=digicam, fleece=fleece, rubber=rubber, neoprene=neoprene, loreng_organik=loreng_organik, goni=goni, daun=daun, ikat=ikat,
             lurik=lurik, anyam=anyam, bambu=bambu, loreng_tumpal=loreng_tumpal, kotak_sarung=kotak_sarung, rambut=rambut,
             kotak_garis=kotak_garis, sisik=sisik, ranting=ranting, blok=blok, layang=layang, bandana=bandana, benang=benang,
-            songket=songket, porselen=porselen, kurung=kurung, tepi_emas=tepi_emas, ukir=ukir, filigri=filigri, foil=foil, kaca=kaca, jaring=jaring)
+            songket=songket, porselen=porselen, kurung=kurung, tepi_emas=tepi_emas, ukir=ukir, filigri=filigri, foil=foil, kaca=kaca, jaring=jaring, goni_karung=goni_karung, pala=pala)
