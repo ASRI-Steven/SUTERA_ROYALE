@@ -1418,14 +1418,16 @@ def surface_w(B, pool='all', k=3, lengan=True):
     return f
 
 
-def manset_tangan(B, mat, overlap=0.04, lift=0.004, name='manset', flare=0.0, tangan=0.05, baris=5, tris=120):
+def manset_tangan(B, mat, overlap=0.04, lift=0.004, name='manset', flare=0.0, tangan=0.05, baris=5, tris=120, keluar=False):
     """manset/pangkal sarung tangan (M3b-2 lanjutan): tabung pendek di lengan bawah dari ujung lengan baju (verteks pakaian berbobot
     lengan bawah terendah, + overlap ke dalam lengan baju) sampai pangkal tangan (slot tangan teratas − 1 cm). Menutup sela kulit
     lengan bawah di antara manset & sarung tangan (uji kulit hijau saat bidik). Bobot = verteks kulit terdekat (ikut lengan & pergelangan).
     flare: tambahan angkat (m) yang tumbuh kuadratik ke ujung lengan baju (corong gauntlet; kostum bundel). tangan: ujung bawah tabung =
     verteks kulit berbobot tangan > 0,5 tertinggi − tangan (bawaan 0,05 = masuk ke pangkal sarung tangan; tangan telanjang, kostum bundel
     G2 Pelayang: 0 = berhenti di batas kulit tangan/pergelangan, manset rajut jaket). baris: cincin sepanjang tabung (bawaan 5; Penari
-    Piring 9: tali busur antarcincin memotong lengkung pergelangan yang menekuk, kulit punggung pergelangan tembus saat lobiSmg)"""
+    Piring 9: tali busur antarcincin memotong lengkung pergelangan yang menekuk, kulit punggung pergelangan tembus saat lobiSmg).
+    keluar: permukaan menghadap keluar (Saudagar revisi). Bawaan False = urutan lama, normal menghadap KE DALAM (terbaca gelap; kostum
+    terkirim Layang/Piring/Perak/Kawah memakainya, dibiarkan supaya bangun ulangnya identik)"""
     out = []
     sk = B.skin; P, O, sl = sk['rest'], sk['ow'], sk.get('slot')
     for S, sg in (('L', 1), ('R', -1)):
@@ -1441,7 +1443,7 @@ def manset_tangan(B, mat, overlap=0.04, lift=0.004, name='manset', flare=0.0, ta
         kb = baris - 1
         rows = [B.around(cx + (0.2 * sg - cx) * f, y, cz * (1 - f), n=12, lift=lift + flare * f * f, rmax=0.08)[0] for f, y in ((k / kb, ys - (ys - yh) * (1 - k / kb)) for k in range(baris))]
         m = Mesh(f'{name}_{S}', mat, ('fn', surface_w(B, 'skin', 3)), tris=tris, prio=1.1)
-        m.grid(np.array(rows)[::-1], wrap=True)
+        m.grid(np.array(rows) if keluar else np.array(rows)[::-1], wrap=True)
         out.append(m)
     return out
 

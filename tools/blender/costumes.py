@@ -558,6 +558,8 @@ def _saudagar(B):
     out += dd
     out += BLP.karung(B, M('goni_karung'), M('cloth', col='#9c7f52', weave=0.004, rough=0.92), M('wood', col='#7a4524', rough=0.7), M('flat', col='#3a1c10', rough=0.9), celah=0.026)
     out += BLP.ikat_pala(B, M('pala', lebar=0.03), M('pala', lebar=0.10), rami)
+    if not f:   # lapis dalam lengan baju, ujungnya 5 mm melewati kelim: lengan baju m tertarik saat tangan terangkat → hijau payung 13–14 px tanpa ini / dengan tangan=0.02
+        out += BLP.manset_tangan(B, M('cloth', col=G['kunyit'], weave=0.008, rough=0.88), overlap=0.06, lift=0.003, tangan=0.03, baris=9, tris=220, keluar=True)
     return out
 
 

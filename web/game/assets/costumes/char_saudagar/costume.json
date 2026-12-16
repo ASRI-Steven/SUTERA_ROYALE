@@ -29,12 +29,12 @@
     "m1_lod1"
    ],
    "tris": [
-    15710,
-    5899
+    16152,
+    6036
    ],
    "verts": [
-    10233,
-    4411
+    10500,
+    4500
    ],
    "detail": {
     "head": 2800,
@@ -44,11 +44,11 @@
     "toigo_mj_cloth_shoes": 900,
     "eye": 172,
     "rambut": 320,
-    "tanjak": 260,
+    "tanjak": 576,
     "tanjak_dinding": 419,
     "tanjak_lilit": 260,
     "tanjak_simpul": 80,
-    "rompi": 994,
+    "rompi": 1000,
     "rompi_lis": 380,
     "rompi_ekor": 546,
     "rompi_ekor_lis": 106,
@@ -57,7 +57,7 @@
     "sabuk_ujung": 30,
     "sabuk_ujung_lis": 6,
     "dudukan_pelat": 140,
-    "dudukan_tali": 90,
+    "dudukan_tali": 210,
     "karung": 419,
     "karung_telinga": 120,
     "karung_tali": 220,
@@ -69,7 +69,7 @@
     "manset_L": 192,
     "manset_R": 192
    },
-   "glbBytes": 603652,
+   "glbBytes": 618512,
    "albedo": "m1_albedo.webp",
    "normal": "m1_normal.webp",
    "orm": "m1_orm.webp",
@@ -273,7 +273,7 @@
      ]
     }
    ],
-   "texBytes": 216746
+   "texBytes": 217282
   },
   "f1": {
    "glb": "f1.glb",
@@ -282,12 +282,12 @@
     "f1_lod1"
    ],
    "tris": [
-    15221,
-    5708
+    15661,
+    5849
    ],
    "verts": [
-    9926,
-    4207
+    10195,
+    4306
    ],
    "detail": {
     "head": 2799,
@@ -297,11 +297,11 @@
     "toigo_mj_cloth_shoes": 900,
     "eye": 172,
     "rambut": 319,
-    "tanjak": 259,
-    "tanjak_dinding": 420,
+    "tanjak": 576,
+    "tanjak_dinding": 419,
     "tanjak_lilit": 260,
     "tanjak_simpul": 80,
-    "rompi": 998,
+    "rompi": 1002,
     "rompi_lis": 380,
     "rompi_ekor": 546,
     "rompi_ekor_lis": 106,
@@ -310,7 +310,7 @@
     "sabuk_ujung": 30,
     "sabuk_ujung_lis": 6,
     "dudukan_pelat": 140,
-    "dudukan_tali": 90,
+    "dudukan_tali": 210,
     "karung": 419,
     "karung_telinga": 120,
     "karung_tali": 220,
@@ -320,7 +320,7 @@
     "pala_fuli": 180,
     "pala_tali": 40
    },
-   "glbBytes": 583216,
+   "glbBytes": 598484,
    "albedo": "f1_albedo.webp",
    "normal": "f1_normal.webp",
    "orm": "f1_orm.webp",
@@ -524,7 +524,7 @@
      ]
     }
    ],
-   "texBytes": 224036
+   "texBytes": 226622
   },
   "m2": {
    "glb": "m2.glb",
@@ -533,12 +533,12 @@
     "m2_lod1"
    ],
    "tris": [
-    15773,
-    5901
+    16213,
+    6039
    ],
    "verts": [
-    10268,
-    4413
+    10534,
+    4507
    ],
    "detail": {
     "head": 2800,
@@ -548,11 +548,11 @@
     "toigo_mj_cloth_shoes": 900,
     "eye": 172,
     "rambut": 320,
-    "tanjak": 260,
+    "tanjak": 576,
     "tanjak_dinding": 419,
     "tanjak_lilit": 260,
     "tanjak_simpul": 80,
-    "rompi": 996,
+    "rompi": 1000,
     "rompi_lis": 380,
     "rompi_ekor": 546,
     "rompi_ekor_lis": 106,
@@ -561,7 +561,7 @@
     "sabuk_ujung": 30,
     "sabuk_ujung_lis": 6,
     "dudukan_pelat": 140,
-    "dudukan_tali": 90,
+    "dudukan_tali": 210,
     "karung": 419,
     "karung_telinga": 120,
     "karung_tali": 220,
@@ -573,7 +573,7 @@
     "manset_L": 192,
     "manset_R": 192
    },
-   "glbBytes": 605228,
+   "glbBytes": 620216,
    "albedo": "m2_albedo.webp",
    "normal": "m2_normal.webp",
    "orm": "m2_orm.webp",
@@ -777,7 +777,7 @@
      ]
     }
    ],
-   "texBytes": 221582
+   "texBytes": 217380
   },
   "f2": {
    "glb": "f2.glb",
@@ -786,12 +786,12 @@
     "f2_lod1"
    ],
    "tris": [
-    15286,
-    5711
+    15725,
+    5852
    ],
    "verts": [
-    9960,
-    4220
+    10228,
+    4321
    ],
    "detail": {
     "head": 2799,
@@ -801,11 +801,11 @@
     "toigo_mj_cloth_shoes": 900,
     "eye": 172,
     "rambut": 320,
-    "tanjak": 260,
-    "tanjak_dinding": 420,
+    "tanjak": 576,
+    "tanjak_dinding": 419,
     "tanjak_lilit": 260,
     "tanjak_simpul": 80,
-    "rompi": 996,
+    "rompi": 1000,
     "rompi_lis": 380,
     "rompi_ekor": 546,
     "rompi_ekor_lis": 106,
@@ -814,7 +814,7 @@
     "sabuk_ujung": 30,
     "sabuk_ujung_lis": 6,
     "dudukan_pelat": 140,
-    "dudukan_tali": 90,
+    "dudukan_tali": 210,
     "karung": 419,
     "karung_telinga": 120,
     "karung_tali": 220,
@@ -824,7 +824,7 @@
     "pala_fuli": 180,
     "pala_tali": 40
    },
-   "glbBytes": 585124,
+   "glbBytes": 600420,
    "albedo": "f2_albedo.webp",
    "normal": "f2_normal.webp",
    "orm": "f2_orm.webp",
@@ -1028,7 +1028,7 @@
      ]
     }
    ],
-   "texBytes": 227608
+   "texBytes": 228246
   }
  },
  "pocket": null,
