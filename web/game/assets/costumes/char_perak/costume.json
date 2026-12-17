@@ -29,17 +29,17 @@
     "m1_lod1"
    ],
    "tris": [
-    15763,
-    5783
+    16440,
+    6025
    ],
    "verts": [
-    9880,
-    4234
+    10380,
+    4454
    ],
    "detail": {
     "head": 3499,
     "hand": 1500,
-    "male_elegantsuit01": 4800,
+    "male_elegantsuit01": 4799,
     "shoes01": 899,
     "eye": 172,
     "rambut": 300,
@@ -61,9 +61,13 @@
     "epek": 192,
     "timang": 24,
     "manset_L": 192,
-    "manset_R": 192
+    "manset_R": 192,
+    "gelang_L": 169,
+    "gelang_L_lis": 169,
+    "gelang_R": 170,
+    "gelang_R_lis": 170
    },
-   "glbBytes": 586308,
+   "glbBytes": 614868,
    "albedo": "m1_albedo.webp",
    "normal": "m1_normal.webp",
    "orm": "m1_orm.webp",
@@ -267,7 +271,7 @@
      ]
     }
    ],
-   "texBytes": 205796
+   "texBytes": 204496
   },
   "f1": {
    "glb": "f1.glb",
@@ -276,12 +280,12 @@
     "f1_lod1"
    ],
    "tris": [
-    15765,
-    5791
+    16441,
+    6032
    ],
    "verts": [
-    9858,
-    4182
+    10357,
+    4395
    ],
    "detail": {
     "head": 3499,
@@ -308,9 +312,13 @@
     "epek": 192,
     "timang": 24,
     "manset_L": 192,
-    "manset_R": 192
+    "manset_R": 192,
+    "gelang_L": 169,
+    "gelang_L_lis": 169,
+    "gelang_R": 169,
+    "gelang_R_lis": 169
    },
-   "glbBytes": 584004,
+   "glbBytes": 612292,
    "albedo": "f1_albedo.webp",
    "normal": "f1_normal.webp",
    "orm": "f1_orm.webp",
@@ -514,7 +522,7 @@
      ]
     }
    ],
-   "texBytes": 207432
+   "texBytes": 206692
   },
   "m2": {
    "glb": "m2.glb",
@@ -523,17 +531,17 @@
     "m2_lod1"
    ],
    "tris": [
-    15761,
-    5784
+    16441,
+    6028
    ],
    "verts": [
-    9868,
-    4240
+    10373,
+    4460
    ],
    "detail": {
     "head": 3499,
     "hand": 1500,
-    "male_elegantsuit01": 4799,
+    "male_elegantsuit01": 4800,
     "shoes01": 900,
     "eye": 172,
     "rambut": 299,
@@ -555,9 +563,13 @@
     "epek": 192,
     "timang": 24,
     "manset_L": 192,
-    "manset_R": 192
+    "manset_R": 192,
+    "gelang_L": 169,
+    "gelang_L_lis": 170,
+    "gelang_R": 170,
+    "gelang_R_lis": 170
    },
-   "glbBytes": 586104,
+   "glbBytes": 614856,
    "albedo": "m2_albedo.webp",
    "normal": "m2_normal.webp",
    "orm": "m2_orm.webp",
@@ -761,7 +773,7 @@
      ]
     }
    ],
-   "texBytes": 206038
+   "texBytes": 205880
   },
   "f2": {
    "glb": "f2.glb",
@@ -770,12 +782,12 @@
     "f2_lod1"
    ],
    "tris": [
-    15762,
-    5786
+    16442,
+    6027
    ],
    "verts": [
-    9859,
-    4195
+    10359,
+    4406
    ],
    "detail": {
     "head": 3500,
@@ -802,9 +814,13 @@
     "epek": 192,
     "timang": 24,
     "manset_L": 192,
-    "manset_R": 192
+    "manset_R": 192,
+    "gelang_L": 170,
+    "gelang_L_lis": 170,
+    "gelang_R": 170,
+    "gelang_R_lis": 170
    },
-   "glbBytes": 584392,
+   "glbBytes": 612680,
    "albedo": "f2_albedo.webp",
    "normal": "f2_normal.webp",
    "orm": "f2_orm.webp",
@@ -1008,7 +1024,7 @@
      ]
     }
    ],
-   "texBytes": 209736
+   "texBytes": 207996
   }
  },
  "pocket": null,

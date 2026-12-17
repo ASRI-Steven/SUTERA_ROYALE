@@ -488,7 +488,11 @@ def _perak(B):
     # v1: f1 bolong 2.282 dengan kain dalam off 2 cm (tembus sarung di pinggul saat bidik); final tanpa kain dalam f: hijau f1/f2 31/20 px → f 1,2 cm
     out += BLP.jarik_dalam(B, M('cloth', col='#22357c', rough=0.92, grain=0.05), y_top=1.0, y_knee=0.80, off=0.02 if B.var['key'][0] == 'm' else 0.012)   # a3: bolong m1 2.060 (rongga pinggul di bawah sarung pendek)
     out += BLP.stagen(B, M('satin', col='#2a3350', rough=0.5), perak2, perak, lift=0.015)   # revisi: epek filigri kecil terbaca 'macan tutul' → perak polos   # a3: timang menyentuh tanah tiarap 2,02 cm
-    out += BLP.manset_tangan(B, M('gold', tint='#cfd4da', rough=0.34, dark=0.65), overlap=0.06, lift=0.004 if B.var['key'][0] == 'm' else 0.006, tangan=0.03, baris=9, tris=200)   # a3: hijau badan f1 payung 24 px (lengan baju turun saat lengan terangkat)
+    # manset dalam (menutup kulit pergelangan; a3: hijau badan f1 payung 24 px) berbahan 'flat' seperti kerah kipas: logam 1 = serpihan gelap
+    out += BLP.manset_tangan(B, M('flat', col='#c3c9d0', rough=0.4, metal=0.45), overlap=0.06, lift=0.004 if B.var['key'][0] == 'm' else 0.006, tangan=0.024 if B.var['key'][0] == 'm' else 0.02, baris=9, tris=200, keluar=True)
+    # gelang perak kaku di LUAR lengan baju (perbaikan 17 Des): menutup ujung lengan baju yang bergerigi & lubang lengan f1 ± 4 cm di atas ujung
+    out += BLP.gelang_lengan(B, M('flat', col='#e4e8ec', rough=0.32, metal=0.45), M('flat', col='#7f8791', rough=0.4, metal=0.45),
+                             bawah=0.003 if B.var['key'][0] == 'm' else 0.021, atas=0.06 if B.var['key'][0] == 'm' else 0.085)   # m: 1,4 cm = titik senjata lmg masuk rongga bibir gelang kiri (lobi 1,12 cm); f: lubang lengan baju f2 ± 6,5 cm di atas ujung (hijau payung 11 px) → atas 8,5 cm
     return out
 
 

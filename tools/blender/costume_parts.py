@@ -1448,6 +1448,42 @@ def manset_tangan(B, mat, overlap=0.04, lift=0.004, name='manset', flare=0.0, ta
     return out
 
 
+def gelang_lengan(B, mat, mat_lis, bawah=0.014, atas=0.06, lift=0.004, tebal=0.004, n=18, nrow=6, name='gelang', tris=170, tris_lis=170):
+    """gelang lebar kaku di LUAR ujung lengan baju (Perak Kotagede, perbaikan manset): menutup ujung lengan baju yang bergerigi. Cincin
+    disampel hanya di dalam lengan baju (di bawahnya sinar mengenai jempol → bibir runcing), jari-jari dihaluskan (Fourier ≤ 2, selubung di
+    luar sampel), lalu diteruskan `bawah` m melewati ujung lengan baju ke arah tangan; atas = panjang di atas ujung. Bibir berdinding +
+    muka dalam (mat_lis). Kaku ke lengan bawah"""
+    out = []
+    th = np.arange(n) / n * 2 * math.pi
+    A = np.stack([np.ones(n), np.cos(th), np.sin(th), np.cos(2 * th), np.sin(2 * th)], axis=1)
+    tr = _arm_tree(B)
+    for S, sg in (('L', 1), ('R', -1)):
+        fo = BI['fore' + S]
+        cl = [p['rest'][(p['ow'][:, fo] > 0.5) & (p['rest'][:, 0] * sg > 0.1)] for p in B.var['parts'] if p['kind'] == 'cloth' and not p.get('bl') and len(p['rest'])]
+        cl = np.concatenate(cl) if cl else np.zeros((0, 3))
+        if not len(cl):
+            continue
+        ye = float(cl[:, 1].min())
+        C, R = [], []
+        ys = np.linspace(ye + 0.008, ye + atas, nrow - 1)
+        for y in ys:
+            cx, cz = _sumbu_lengan(B, S, y)
+            q = _outer_ring(B, y, th, axis=(cx, cz), r0=0.12, rmax=0.06, tree=tr)
+            r = np.linalg.norm(q[:, [0, 2]] - np.array([cx, cz]), axis=1)
+            h = A @ np.linalg.lstsq(A, r, rcond=None)[0]
+            C.append((cx, cz)); R.append(h + max(0.0, float(np.percentile(r - h, 90))) + lift)
+        C, R = np.array(C), np.array(R)
+        ys = np.concatenate([[ye - bawah], ys]); C = np.concatenate([C[:1] + (C[:1] - C[1:2]) * 0.5, C]); R = np.concatenate([R[:1], R])
+        ring = lambda d: np.stack([C[:, :1] + (R + d) * np.sin(th), np.repeat(ys[:, None], n, 1), C[:, 1:] + (R + d) * np.cos(th)], axis=-1)
+        lu, da = ring(0.0), ring(-tebal)
+        W = ('bone', 'fore' + S)
+        m = Mesh(f'{name}_{S}', mat, W, tris=tris, prio=1.2); m.grid(lu, wrap=True)
+        li = Mesh(f'{name}_{S}_lis', mat_lis, W, tris=tris_lis, prio=1.2)
+        li.grid(np.stack([da[0], lu[0]]), wrap=True); li.grid(np.stack([lu[-1], da[-1]]), wrap=True); li.grid(da[::-1], wrap=True)
+        out += [m, li]
+    return out
+
+
 def neck_head_w(y0, y1):
     """bobot leher: dada di bawah y0 → kepala di atas y1 (seperti kulit leher MakeHuman, baur halus)"""
     def f(P):
