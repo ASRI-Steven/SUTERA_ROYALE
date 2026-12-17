@@ -244,3 +244,26 @@ sama dipakai Layang dan Kawah. Tidak diubah (kostum terkirim); perbaikannya `kel
 
 ### Paragraf HANDOFF siap tempel
 Dipakai di HANDOFF §87.
+
+## 4. Perbaikan manset `char_perak` (17 Des 2026)
+
+Pemicu: temuan §87 "manset bernormal ke dalam terbaca gelap" di Layang/Piring/Perak/Kawah. **Temuan itu keliru soal dampaknya.** Normalnya
+memang ke dalam (diukur di keempatnya), tetapi bahan kostum dirender dua sisi (`side = 2`), jadi pencahayaannya dikoreksi three.js. Keempat
+kostum dibangun ulang dengan `keluar=True`: foto dekat nyaris sama. Hasil bangun itu dibuang.
+
+Cacat Perak yang nyata (pewarnaan per bagian): ujung lengan baju bergerigi, manset logam gelap terbenam sebagian di tangan, lubang di lengan
+baju f1 (± 4 cm di atas ujung) dan f2 (± 6,5 cm).
+
+Perubahan: `gelang_lengan` baru di pustaka (gelang kaku di luar lengan baju, cincin dihaluskan); bahan manset dalam 'flat' logam 0,45.
+Panjang bibir beda: m 0,3 cm (1,4 cm menyentuh lmg, lobi 1,12 cm), f 2,1 cm; atas m 6 cm, f 8,5 cm. Tiga putaran uji.
+
+| Ukuran | Sebelum | Sesudah |
+|---|---|---|
+| hijau badan maks px m1/f1/m2/f2 | 3 / 24 / 2 / 29 | 3 / 0 / 2 / 0 |
+| tembus senjata lobi / maks (cm) | 0,10 / 0,51 | 0,19 / 1,00 |
+| sel > v3 + 0,5 (batas 24) | 0 | 1 (m2 lmg bidikA) |
+| LOD0 segitiga | 15.761–15.765 | 16.440–16.442 |
+
+Uji beda terhadap Malam di laga tetap di batas (penyimpangan lama): diukur ulang dua kali pada kondisi sama, ΔE baru 12,4/11,1, lama 11,1/11,2.
+Beli bundel, laga penuh, blokir, konsol: lulus. Baca buta tidak diulang; thumbnail toko tidak dibangun ulang (gelang di luar bingkai).
+Sisa kecil: secuil manset dalam masih terlihat di punggung tangan varian pria.

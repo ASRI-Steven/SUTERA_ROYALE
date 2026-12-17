@@ -3148,7 +3148,7 @@ selesai. `bundles()` tetap 17 (Saudagar tanpa bundel). `costumes/` 63,67 MB (+30
   - karung masuk sampai 1,6 cm ke pelat/rompi di sebagian pose (tertutup karung sendiri).
 - **Pustaka** (bawaan tidak berubah; regresi Batik/Garuda/Maung m1 12/12 identik byte): `rompi_hull(bahu_rapat=, halus=)`,
   `dudukan_punggung(ruas=)`, `manset_tangan(keluar=)`, bagian `tanjak`, `ekor_rompi`, `ujung_sabuk`, `karung`, `ikat_pala`.
-- **Temuan untuk kostum lama**: `manset_tangan` bawaan menghasilkan manset dengan normal menghadap KE DALAM (terbaca gelap). Terukur di Piring
+- **Temuan untuk kostum lama**: `manset_tangan` bawaan menghasilkan manset dengan normal menghadap KE DALAM (dikira terbaca gelap; DIKOREKSI §88: tidak berdampak di layar). Terukur di Piring
   dan Perak; pemanggilan yang sama dipakai Layang dan Kawah. Belum diubah. Perbaikan: `keluar=True` lalu bangun ulang + uji.
 - **Pelajaran uji**: lembar baca buta kecil tidak memperlihatkan lubang di ubun-ubun tanjak, duri manset, dan celah rompi; foto dekat
   (`foto2.js`, 8 sudut per varian) memperlihatkannya. Pakai foto dekat sebelum bangun final.
@@ -3157,3 +3157,20 @@ selesai. `bundles()` tetap 17 (Saudagar tanpa bundel). `costumes/` 63,67 MB (+30
 - **Cabang** `wip/kostum-g3` dihapus sesudah digabung (lokal, origin, worktree).
 - **Belum**: G4 legendaris (belum ada arahan).
 - **Tidak diuji**: simpan/pulih profil pada uji blokir, `anggaran.py`, ponsel, GPU lemah, laga oleh manusia.
+
+## 88. Manset `char_perak` diperbaiki; koreksi temuan §87 (17 Des 2026, Jason + Claude, mesin Jason) — merge `wip/manset-g2g3`, cap `?v=202612171306`
+
+Laporan: `docs/rancangan/2026-12-11/laporan-kostum-bundel-g3.md` §4.
+
+- **Koreksi §87**: normal manset Layang/Piring/Perak/Kawah memang ke dalam, tetapi bahan kostum dirender dua sisi sehingga tidak terlihat di
+  layar (dibangun ulang dan difoto: nyaris sama). Tidak perlu dikerjakan; Layang, Piring, Kawah tidak diubah.
+- **`char_perak`**: gelang perak baru di luar lengan baju (`gelang_lengan`) menutup ujung lengan bergerigi dan lubang lengan f1/f2. Baris §4
+  yang GAGAL di §86 (hijau badan f1 24 / f2 29 px) sekarang 0 / 0. LOD0 16.440–16.442. Tembus lobi 0,19, maks 1,00 cm.
+- **Penyimpangan Perak yang tetap** (§86): baca buta kerah "sirip / bulu merak", uji beda terhadap Malam di laga tepat di batas.
+- **Sisa kecil, tidak diubah**: ujung lengan Layang bergerigi dari dekat; bercak di pangkal tangan Piring dan Kawah (belum ditelusuri).
+- **Pelajaran uji**: `foto2.js` memakai model yang sudah termuat; muat ulang halaman (`kb-env.sh muat`) sesudah setiap bangun.
+- **Uji di main sesudah gabung**: beli, pakai, ganti cepat, terjun sampai kendaraan, rekan (m1/m2/f2), bundel (`set_perak`), blokir, konsol
+  kosong; lulus.
+- **Cabang** `wip/manset-g2g3` dihapus sesudah digabung.
+- **Belum**: G4 legendaris (belum ada arahan).
+- **Tidak diuji**: ponsel, GPU lemah, laga oleh manusia.
