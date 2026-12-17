@@ -3172,5 +3172,6 @@ Laporan: `docs/rancangan/2026-12-11/laporan-kostum-bundel-g3.md` §4.
 - **Uji di main sesudah gabung**: beli, pakai, ganti cepat, terjun sampai kendaraan, rekan (m1/m2/f2), bundel (`set_perak`), blokir, konsol
   kosong; lulus.
 - **Cabang** `wip/manset-g2g3` dihapus sesudah digabung.
-- **Belum**: G4 legendaris (belum ada arahan).
+- **Berikutnya**: G4 legendaris. Arahan disetujui Jason 17 Des: `docs/rancangan/2026-12-17/kostum-bundel-g4.md` (statis, tanpa aura, urutan Nakhoda → Manta →
+  Cendrawasih → Punggawa, gagal mutu = tidak dirilis). Cabang `wip/kostum-g4`; berhenti sesudah Nakhoda untuk dilihat Jason.
 - **Tidak diuji**: ponsel, GPU lemah, laga oleh manusia.
