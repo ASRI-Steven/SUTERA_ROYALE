@@ -3175,3 +3175,16 @@ Laporan: `docs/rancangan/2026-12-11/laporan-kostum-bundel-g3.md` §4.
 - **Berikutnya**: G4 legendaris. Arahan disetujui Jason 17 Des: `docs/rancangan/2026-12-17/kostum-bundel-g4.md` (statis, tanpa aura, urutan Nakhoda → Manta →
   Cendrawasih → Punggawa, gagal mutu = tidak dirilis). Cabang `wip/kostum-g4`; berhenti sesudah Nakhoda untuk dilihat Jason.
 - **Tidak diuji**: ponsel, GPU lemah, laga oleh manusia.
+
+## 89. Poles manset `char_piring` + `char_kawah`; Nakhoda sampai titik henti (18 Des 2026, Jason + Claude, mesin Jason) — cherry-pick `5713680` dari `wip/kostum-g4`, cap `?v=202612181514`
+
+- **Sisa kecil §88 selesai**. Piring: yang bergerigi gelap di pangkal tangan adalah ujung lengan baju (bukan manset) → gelang emas di luar
+  ujung lengan (`gelang_lengan`, cara Perak). Kawah: manset kuning dipendekkan (`tangan` 0,05 → 0,025) dan dinormal-keluarkan; serpihan di
+  sarung tangan hilang. Layang: difoto dekat, rapi, tidak diubah.
+- **Uji 4 varian**: Kawah setara sebelum poles (hijau 0, tembus maks 0,89 cm). Piring hijau badan ≤ 4 px (lulus), tembus maks 3,89 cm di
+  m2/pdw/rl30 = sel artefak alat yang sudah tercatat di laporan G2 (3,88), bukan akibat poles. Ukuran lulus.
+- **Tidak diuji ulang di main**: beli/pakai/laga; aset sama persis dengan yang diuji di worktree.
+- **`char_nakhoda` (G4 #1) belum di main**: cabang `wip/kostum-g4` `f92e768`. Jatah habis (m1 5 + revisi 3, final 2 + revisi 1). Semua batas
+  teknis lolos sesudah revisi (bolong f1 837, tembus maks 1,02 cm, kotak kamera 1.824/1.742). Baca buta terakhir: terbaca "pelaut/nakhoda
+  tradisional memanggul layar", tetapi dinilai langka–epik, bukan legendaris; uji jajar: Garuda > Piring > Nakhoda > Perak. Luas benda
+  punggung terhadap 0,25 m² belum diukur. **Menunggu keputusan Jason** (tidak dirilis / turun jadi epik / lulus) sebelum Manta dimulai.
