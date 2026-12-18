@@ -33,8 +33,8 @@
     4360
    ],
    "verts": [
-    7499,
-    3344
+    7496,
+    3343
    ],
    "detail": {
     "hand": 1499,
@@ -73,7 +73,7 @@
     "gaiter_R": 168,
     "gaiter_tali_R": 112
    },
-   "glbBytes": 447468,
+   "glbBytes": 447340,
    "albedo": "m1_albedo.webp",
    "normal": "m1_normal.webp",
    "orm": "m1_orm.webp",
@@ -133,7 +133,7 @@
      "limit": 28
     }
    ],
-   "texBytes": 252586
+   "texBytes": 249660
   },
   "f1": {
    "glb": "f1.glb",
@@ -143,11 +143,11 @@
    ],
    "tris": [
     11473,
-    4402
+    4403
    ],
    "verts": [
     7511,
-    3383
+    3388
    ],
    "detail": {
     "head": 40,
@@ -187,7 +187,7 @@
     "gaiter_R": 168,
     "gaiter_tali_R": 112
    },
-   "glbBytes": 449240,
+   "glbBytes": 449408,
    "albedo": "f1_albedo.webp",
    "normal": "f1_normal.webp",
    "orm": "f1_orm.webp",
@@ -247,7 +247,7 @@
      "limit": 28
     }
    ],
-   "texBytes": 255768
+   "texBytes": 253696
   },
   "m2": {
    "glb": "m2.glb",
@@ -256,15 +256,15 @@
     "m2_lod1"
    ],
    "tris": [
-    11496,
-    4362
+    11497,
+    4365
    ],
    "verts": [
-    7502,
-    3355
+    7501,
+    3358
    ],
    "detail": {
-    "hand": 1499,
+    "hand": 1500,
     "male_casualsuit02": 1690,
     "shoes03": 1199,
     "eye": 172,
@@ -300,7 +300,7 @@
     "gaiter_R": 168,
     "gaiter_tali_R": 112
    },
-   "glbBytes": 447956,
+   "glbBytes": 448048,
    "albedo": "m2_albedo.webp",
    "normal": "m2_normal.webp",
    "orm": "m2_orm.webp",
@@ -360,7 +360,7 @@
      "limit": 28
     }
    ],
-   "texBytes": 253898
+   "texBytes": 252244
   },
   "f2": {
    "glb": "f2.glb",
@@ -370,11 +370,11 @@
    ],
    "tris": [
     11481,
-    4404
+    4402
    ],
    "verts": [
-    7504,
-    3390
+    7503,
+    3387
    ],
    "detail": {
     "head": 40,
@@ -414,7 +414,7 @@
     "gaiter_R": 168,
     "gaiter_tali_R": 112
    },
-   "glbBytes": 449300,
+   "glbBytes": 449160,
    "albedo": "f2_albedo.webp",
    "normal": "f2_normal.webp",
    "orm": "f2_orm.webp",
@@ -474,7 +474,7 @@
      "limit": 28
     }
    ],
-   "texBytes": 256722
+   "texBytes": 252786
   }
  },
  "pocket": null,

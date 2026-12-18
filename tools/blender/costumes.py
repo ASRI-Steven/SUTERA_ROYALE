@@ -391,8 +391,12 @@ def _piring(B):
     # manset emas dari dalam ujung lengan baju sampai melewati batas kulit tangan (m1a/m1b: kulit lengan bawah tampak di mulut manset saat
     # pergelangan menekuk memegang senjata, hijau lobi m1 gugus 6–7 px → m 3 cm; f 1,5 cm: tangan f dekat paha, cincin bawah menangkap paha,
     # kapsul udara f1 manset×armR 4,6), 9 cincin (tali busur 5 cincin memotong pergelangan yang menekuk)
-    out += BLP.manset_tangan(B, M('satin', col='#d6a446', rough=0.45), overlap=0.03, lift=0.004, tangan=0.015 if B.var['key'][0] == 'f' else 0.03,
-                             baris=9, tris=200)
+    # poles 18 Des: serpihan gelap bergerigi di pangkal tangan (muka manset menghadap ke dalam + angkat 4 mm) → keluar, angkat 2 mm
+    out += BLP.manset_tangan(B, M('satin', col='#d6a446', rough=0.45), overlap=0.03, lift=0.002, tangan=0.015 if B.var['key'][0] == 'f' else 0.03,
+                             baris=9, tris=200, keluar=True)
+    # poles 18 Des: yang bergerigi gelap di pangkal tangan = ujung lengan baju lembayung (bukan manset) → gelang emas kaku di luar ujung lengan (cara Perak §88)
+    out += BLP.gelang_lengan(B, M('flat', col='#d6a446', rough=0.38, metal=0.45), M('flat', col='#a87a2c', rough=0.45, metal=0.45),
+                             bawah=0.003 if B.var['key'][0] == 'm' else 0.021, atas=0.035 if B.var['key'][0] == 'm' else 0.05)
     for S in 'LR':   # kelim galembong satu sisi (seperti komprang Angklung: tanpa duri ke kaki seberang)
         out += BLP.pelat_tungkai(B, M('cloth', col='#3a1b50', weave=0.006, rough=0.9), M('satin', col='#d6a446', rough=0.45), 'shin', S, 0.282, 0.330,
                                  lift=0.007, n=14, nrow=5, luar=True, name='kelim_' + S, tris=140, satu_sisi=True)   # dua cincin emas 16 mm
@@ -532,7 +536,8 @@ def _kawah(B):
     out += BLP.tabung_gas(B, M('flat', col=G['kobalt'], rough=0.42, metal=0.25), M('flat', col='#dfe6ee', rough=0.45, metal=0.2), kuningan, tali)
     out += BLP.kantong_belerang(B, M('jaring'), tali)
     fo = lambda **kw: M('foil', col=G['foil'], alur=G['alur'], noda=G['belerang'], logam=0.3, **kw)
-    out += BLP.manset_tangan(B, fo(noda_p=0.7, seed=5), overlap=0.05, lift=0.006, flare=0.012, tangan=0.05, baris=7, tris=160)
+    # poles 18 Des: serpihan manset kuning menembus sarung tangan di pangkal telapak (5 cm masuk ke tangan) → 2,5 cm, angkat 4 mm, muka keluar
+    out += BLP.manset_tangan(B, fo(noda_p=0.7, seed=5), overlap=0.05, lift=0.004, flare=0.012, tangan=0.025, baris=7, tris=160, keluar=True)
     for S in ('L', 'R'):
         out += BLP.gaiter(B, fo(noda_p=0.45, seed=9), tali, S, 0.09, 0.30, satu_sisi=True)
     return out
