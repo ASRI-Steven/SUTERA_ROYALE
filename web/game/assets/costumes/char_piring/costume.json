@@ -29,12 +29,12 @@
     "m1_lod1"
    ],
    "tris": [
-    16238,
-    6011
+    16917,
+    6255
    ],
    "verts": [
-    9765,
-    4085
+    10273,
+    4313
    ],
    "detail": {
     "head": 2799,
@@ -59,12 +59,16 @@
     "piring_ujung": 20,
     "manset_L": 192,
     "manset_R": 192,
+    "gelang_L": 170,
+    "gelang_L_lis": 170,
+    "gelang_R": 170,
+    "gelang_R_lis": 169,
     "kelim_L": 112,
     "kelim_L_tali": 112,
     "kelim_R": 112,
     "kelim_R_tali": 112
    },
-   "glbBytes": 582076,
+   "glbBytes": 611176,
    "springs": [
     {
      "name": "jarik0",
@@ -349,7 +353,7 @@
    "albedo": "m1_albedo.webp",
    "normal": "m1_normal.webp",
    "orm": "m1_orm.webp",
-   "texBytes": 305408
+   "texBytes": 307528
   },
   "f1": {
    "glb": "f1.glb",
@@ -358,18 +362,18 @@
     "f1_lod1"
    ],
    "tris": [
-    16921,
-    6295
+    17598,
+    6537
    ],
    "verts": [
-    10110,
-    4195
+    10620,
+    4423
    ],
    "detail": {
     "head": 2799,
     "hand": 2518,
     "rehmanpolanski_viking_pants": 1299,
-    "male_casualsuit02": 2360,
+    "male_casualsuit02": 2358,
     "eye": 172,
     "rambut": 359,
     "tengkuluk": 419,
@@ -392,12 +396,16 @@
     "piring_ujung": 20,
     "manset_L": 192,
     "manset_R": 192,
+    "gelang_L": 170,
+    "gelang_L_lis": 169,
+    "gelang_R": 170,
+    "gelang_R_lis": 170,
     "kelim_L": 112,
     "kelim_L_tali": 112,
     "kelim_R": 112,
     "kelim_R_tali": 112
    },
-   "glbBytes": 602448,
+   "glbBytes": 631576,
    "springs": [
     {
      "name": "tengkuluk_juntai",
@@ -704,7 +712,7 @@
    "albedo": "f1_albedo.webp",
    "normal": "f1_normal.webp",
    "orm": "f1_orm.webp",
-   "texBytes": 362834
+   "texBytes": 352492
   },
   "m2": {
    "glb": "m2.glb",
@@ -713,12 +721,12 @@
     "m2_lod1"
    ],
    "tris": [
-    16263,
-    6009
+    16942,
+    6252
    ],
    "verts": [
-    9779,
-    4089
+    10287,
+    4315
    ],
    "detail": {
     "head": 2799,
@@ -743,12 +751,16 @@
     "piring_ujung": 20,
     "manset_L": 192,
     "manset_R": 192,
+    "gelang_L": 170,
+    "gelang_L_lis": 169,
+    "gelang_R": 170,
+    "gelang_R_lis": 170,
     "kelim_L": 112,
     "kelim_L_tali": 112,
     "kelim_R": 112,
     "kelim_R_tali": 112
    },
-   "glbBytes": 582796,
+   "glbBytes": 611820,
    "albedo": "m2_albedo.webp",
    "normal": "m2_normal.webp",
    "orm": "m2_orm.webp",
@@ -1033,7 +1045,7 @@
      "limit": 35
     }
    ],
-   "texBytes": 302498
+   "texBytes": 302726
   },
   "f2": {
    "glb": "f2.glb",
@@ -1042,12 +1054,12 @@
     "f2_lod1"
    ],
    "tris": [
-    16575,
-    6160
+    17254,
+    6402
    ],
    "verts": [
-    9892,
-    4091
+    10403,
+    4319
    ],
    "detail": {
     "head": 2799,
@@ -1074,12 +1086,16 @@
     "piring_ikat": 88,
     "piring_simpul": 80,
     "piring_ujung": 20,
+    "gelang_L": 170,
+    "gelang_L_lis": 170,
+    "gelang_R": 170,
+    "gelang_R_lis": 169,
     "kelim_L": 112,
     "kelim_L_tali": 112,
     "kelim_R": 112,
     "kelim_R_tali": 112
    },
-   "glbBytes": 589252,
+   "glbBytes": 618432,
    "albedo": "f2_albedo.webp",
    "normal": "f2_normal.webp",
    "orm": "f2_orm.webp",
@@ -1386,7 +1402,7 @@
      "limit": 35
     }
    ],
-   "texBytes": 361604
+   "texBytes": 353792
   }
  },
  "pocket": null,
