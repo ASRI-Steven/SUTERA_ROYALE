@@ -97,8 +97,8 @@ export const CHAR_SKINS = [
     { shirt: '#6f93d4', sleeve: '#6f93d4', pants: '#648ad0', glove: '#b9bec4', cuff: '#d8b21c', inner: '#d9a521', gear: '#6f93d4', pack: '#2f6fd0' }, { costume: true, spring: true }),
   C('char_saudagar', 'Saudagar Rempah', 'langka', 'bahari', 'Tanjak berpucuk miring, rompi panjang merah fuli bertepi kunyit di atas kemeja kunyit, sabuk kain hijau, seikat pala di dada, dan karung goni rempah dengan ikatan kayu manis di punggung.', 0,
     { shirt: '#b03c1e', sleeve: '#dca32d', pants: '#5f3b22', glove: '#c68c66', cuff: '#e8b63a', inner: '#dca32d', gear: '#b08f5c', pack: '#b08f5c' }, { costume: true, spring: true }),
-  C('char_nakhoda', 'Nakhoda Phinisi', 'legendaris', 'bahari', 'Jas gading berkelepak jati dan berkancing kuningan, passapu marun berujung runcing, gulungan tali tambang menyilang dada, sarung kotak marun, teropong kuningan, dan tiang jati berlayar kanvas tergulung lengkap dengan katrol di punggung.', 0,
-    { shirt: '#d8c79c', sleeve: '#d8c79c', pants: '#26354a', glove: '#c68c66', cuff: '#f3ead2', inner: '#f3ead2', gear: '#b98f55', pack: '#f4eee0' }, { costume: true, spring: true }),
+  C('char_nakhoda', 'Nakhoda Phinisi', 'legendaris', 'bahari', 'Jas biru laut berlis emas dan berkancing kuningan, passapu marun berbros kuningan dengan ujung runcing, gulungan tali tambang menyilang dada, sarung marun berlajur emas, teropong kuningan, dan tiang jati berlayar kanvas tergulung lengkap dengan katrol di punggung.', 0,
+    { shirt: '#2b527f', sleeve: '#2b527f', pants: '#2b527f', glove: '#c68c66', cuff: '#d9a441', inner: '#7c1620', gear: '#b98f55', pack: '#f4eee0' }, { costume: true, spring: true }),
 ];
 
 // ---------- Senjata ----------

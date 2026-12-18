@@ -5063,6 +5063,20 @@ def passapu(B, mat, mat_lapis, mat_lis, t=0.012, kulit=0.018, depan=0.030, sampi
     return [k, li, pu, sp, ek]
 
 
+def bros_passapu(B, mat, th=0.30, r=0.020, naik=0.026, t=0.012, kulit=0.018, angkat=0.016):
+    """bros kuningan bundar polos bertingkat (Nakhoda Phinisi revisi; tanpa lambang §2.7) di lilitan passapu depan-kiri; kaku ke kepala"""
+    nt = 48; tt = (np.arange(nt) + 0.5) / nt * 2 * math.pi - math.pi; c = np.cos(tt)
+    y0 = B.yc + np.where(c >= 0, 0.008 + 0.022 * np.clip(c, 0, 1) ** 1.2, 0.008 - 0.053 * np.clip(-c, 0, 1) ** 1.6)
+    y = float(np.interp(th, tt, y0)) + naik
+    P0 = _cincin_kepala(B, np.array([th]), np.array([y]), t, kulit, t)[0]; P0[1] = y
+    o = np.array([math.sin(th), 0.0, math.cos(th)]); tg = np.array([math.cos(th), 0.0, -math.sin(th)]); up = np.array([0.0, 1.0, 0.0])
+    m = Mesh('passapu_bros', mat, ('bone', 'head'), tris=120, prio=1.8)
+    R = np.stack([tg, up, o], axis=1)
+    m.ellipsoid(P0 + o * angkat, r, r, 0.006, nu=12, nv=4, R=R)
+    m.ellipsoid(P0 + o * (angkat + 0.005), r * 0.5, r * 0.5, 0.006, nu=8, nv=4, R=R)
+    return [m]
+
+
 def tali_silang(B, mat, mat_ikat, lilit=4, r=0.0088, lift=0.004, y_potong=1.11, n=52, ikat=(0.30, 0.62), tris=(800, 120)):
     """gulungan tali tambang `lilit` lilit berjajar (Nakhoda Phinisi G4) dari bahu KIRI menyilang dada & punggung ke pinggul kanan, ujung
     terselip di sabuk (y_potong); satu kisi bergelombang (penampang = deret setengah lingkaran), dua ikatan kulit di sisi depan. Bobot permukaan tanpa
@@ -5089,7 +5103,7 @@ def tali_silang(B, mat, mat_ikat, lilit=4, r=0.0088, lift=0.004, y_potong=1.11, 
 
 
 def layar_gulung(B, mat_layar, mat_kayu, mat_tali, mat_sudut, mat_blok, mat_logam, bawah=(-0.165, 0.885), atas=(0.245, 1.885), gulung=(0.075, 0.80),
-                 r=0.070, pipih=0.66, celah=0.022, n_ikat=6, sudut=(0.16, 0.60), y_sudut=(0.83, 0.70), tris=(1500, 260, 560, 380, 120, 160)):
+                 r=0.088, pipih=0.64, celah=0.022, n_ikat=6, sudut=(0.14, 0.62), y_sudut=(0.98, 0.81), tris=(1500, 260, 560, 380, 120, 160)):
     """spar jati dengan layar kanvas tergulung (Nakhoda Phinisi G4, desain sendiri; tanpa bendera): tiang kayu dari pinggul kanan ke atas bahu
     KIRI; gulungan kanvas menggembung tak rata di antara n_ikat ikatan tali, muka dalam pipih; sudut layar menjuntai dari sisi bawah gulungan
     (2 rantai × 2 ruas) berkelim tali; katrol kayu beroda kuningan di ujung atas + ujung tali (1 rantai × 2 ruas). Garis z lurus terbaik di
@@ -5098,7 +5112,7 @@ def layar_gulung(B, mat_layar, mat_kayu, mat_tali, mat_sudut, mat_blok, mat_loga
     dxy = nrm(np.array([F[0] - A[0], F[1] - A[1], 0.0])); sd = np.array([dxy[1], -dxy[0], 0.0])     # sd: ke kiri-bawah (+x)
     gl0, gl1 = gulung
     tk = gl0 + (gl1 - gl0) * (np.arange(n_ikat) + 0.35) / (n_ikat - 0.3)
-    amp = np.ones(7)                                           # a4 (baca buta: 'guling/ulat/kepompong') → gulungan rata, ramping, hanya mencekik tipis di ikatan
+    amp = np.array([1.0, 1.05, 0.97, 1.04, 0.96, 0.92, 0.85])   # revisi: arahan §5 meminta gulungan menggembung tak rata (ringan) & benda punggung ≥ 0,25 m²; sebelumnya:                                           # a4 (baca buta: 'guling/ulat/kepompong') → gulungan rata, ramping, hanya mencekik tipis di ikatan
 
     def jari(t):
         """jari-jari melintang gulungan di t (mencubit di ikatan, menggembung tak rata di antaranya)"""
@@ -5106,7 +5120,7 @@ def layar_gulung(B, mat_layar, mat_kayu, mat_tali, mat_sudut, mat_blok, mat_loga
         i = np.clip(np.searchsorted(tk, t), 0, n_ikat)
         d = np.min(np.abs(np.atleast_1d(t)[..., None] - tk), axis=-1).reshape(t.shape)
         ujung = np.clip(np.minimum(e / 0.05, (1 - e) / 0.16), 0, 1)
-        return r * amp[i] * (0.95 + 0.05 * sstep(0.003, 0.022, d)) * (1 - 0.22 * e) * (0.45 + 0.55 * np.sqrt(ujung))
+        return r * amp[i] * (0.92 + 0.08 * sstep(0.003, 0.026, d)) * (1 - 0.22 * e) * (0.45 + 0.55 * np.sqrt(ujung))
     rk = 0.0175
     batas = np.full(len(ts), 9.0)
     for i, t in enumerate(ts):
@@ -5163,7 +5177,7 @@ def layar_gulung(B, mat_layar, mat_kayu, mat_tali, mat_sudut, mat_blok, mat_loga
         for j, u in enumerate(us):
             t = sudut[0] + (sudut[1] - sudut[0]) * u; rs = float(jari(t))
             p0 = ax(t) + sd * rs * 0.55 + bl * rs * 0.30
-            yb = y_sudut[0] + (y_sudut[1] - y_sudut[0]) * sstep(0.0, 0.8, u) + 0.16 * sstep(0.78, 1.0, u)
+            yb = y_sudut[0] + (y_sudut[1] - y_sudut[0]) * sstep(0.0, 0.8, u) + 0.06 * sstep(0.85, 1.0, u)
             for i, f in enumerate(np.linspace(0, 1, nr)):
                 lip = 0.011 * math.sin(u * 4.2 * math.pi + 0.6) * f ** 0.7
                 H[i, j] = (p0[0] + 0.030 * f * (u - 0.35), p0[1] + (yb - p0[1]) * f, p0[2] + (-0.018 * math.sin(math.pi * min(1.0, f * 1.4)) - 0.012 * f) + lip)
@@ -5172,7 +5186,7 @@ def layar_gulung(B, mat_layar, mat_kayu, mat_tali, mat_sudut, mat_blok, mat_loga
         for nm, u in (('sudutA', 0.22), ('sudutB', 0.74)):
             j = u * (nk - 1); a, b = int(j), min(int(j) + 1, nk - 1); kol = H[:, a] * (1 - (j - a)) + H[:, b] * (j - a)
             pts = [kol[0], kol[nr // 2], kol[-1]]
-            C_.append((pts, *gantung(B, nm, 'spine', pts, base=0.25, knee=0.05, stiff=24, damp=4.5, grav=0.5, limit=32, slack=0.04, out=(0.0, 0.0, -1.0))))
+            C_.append((pts, *gantung(B, nm, 'spine', pts, base=0.25, knee=0.05, stiff=36, damp=5.5, grav=0.5, limit=20, slack=0.04, out=(0.0, 0.0, -1.0))))
         xa, xb = float(C_[0][0][1][0]), float(C_[1][0][1][0]); w0 = _tinggi_w([1.22])[0]
 
         def wf(Q):

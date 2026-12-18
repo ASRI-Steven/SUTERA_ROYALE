@@ -15,7 +15,6 @@ plate carrier, NVG) adalah buatan sendiri (`tools/blender/costume_parts.py`, `co
 | male_casualsuit01 | MakeHuman community | CC0 | http://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip | char_batik, char_gebyok, char_malam, char_ondel |
 | male_casualsuit02 | MakeHuman community | CC0 | http://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip | char_angklung, char_gebyok, char_kabut, char_kawah, char_layang, char_piring, char_saudagar |
 | male_casualsuit04 | MakeHuman community | CC0 | http://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip | char_layang, char_ranger, char_rimba |
-| male_casualsuit05 | MakeHuman community | CC0 | http://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip | char_nakhoda |
 | male_casualsuit06 | MakeHuman community | CC0 | http://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip | char_maung, char_ranger, char_tenun |
 | male_elegantsuit01 | MakeHuman community | CC0 | http://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip | char_merahputih, char_nakhoda, char_perak |
 | male_worksuit01 | MakeHuman community | CC0 | http://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip | char_gurun |
