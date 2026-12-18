@@ -3188,3 +3188,24 @@ Laporan: `docs/rancangan/2026-12-11/laporan-kostum-bundel-g3.md` §4.
   teknis lolos sesudah revisi (bolong f1 837, tembus maks 1,02 cm, kotak kamera 1.824/1.742). Baca buta terakhir: terbaca "pelaut/nakhoda
   tradisional memanggul layar", tetapi dinilai langka–epik, bukan legendaris; uji jajar: Garuda > Piring > Nakhoda > Perak. Luas benda
   punggung terhadap 0,25 m² belum diukur. **Menunggu keputusan Jason** (tidak dirilis / turun jadi epik / lulus) sebelum Manta dimulai.
+
+## 90. Nakhoda Phinisi diserahkan ke Steven untuk diputuskan (18 Des 2026, Jason + Claude, mesin Jason)
+
+Jason meminta keputusan mutu Nakhoda dikembalikan ke Steven. Tidak ada perubahan kode game di bagian ini.
+
+- **Yang diputuskan**: `char_nakhoda` (G4 #1, `set_phinisi`) **tidak dirilis** / **diturunkan jadi epik** / **lulus legendaris**. Menurut
+  keputusan 4 arahan G4, gagal mutu sesudah satu putaran revisi = tidak dirilis; putaran itu sudah terpakai habis.
+- **Bahan untuk menilai** (di repo): `docs/rancangan/2026-12-17/nakhoda/` — `lembar-revisi.jpg` (4 varian), `jajar-garuda-piring-perak.jpg`
+  (A Piring, B Garuda, C Nakhoda, D Perak), `bundel.jpg`, `uji-final-revisi.txt` (keluaran uji lengkap).
+- **Kode dan aset**: cabang `wip/kostum-g4` `f92e768` di origin (belum di main; bundel belum tampil di toko main).
+- **Angka** (final revisi, 4 varian): semua batas §4 lolos — bolong m1 1.167 / f1 837, tembus senjata lobi 0,09 / maks 1,02 cm / >1 cm 1,
+  kapsul udara 1,92, kotak kamera 1.824 / 1.742, GLB 682–685 KB, toko dan blokir lulus, uji beda tanpa GAGAL (peringatan Perak, Gebyok,
+  Merah Putih). Tercetak gagal oleh alat: satu sel m2/lmg/bidikA 1,02 (aturan sel > v3 + 0,5), tempel layar 7–9 cm dari punggung.
+- **Baca buta terakhir**: "pelaut/nakhoda tradisional Asia Tenggara memanggul layar tergulung"; tidak terbaca bajak laut. Dinilai
+  **langka, paling tinggi epik**. Uji jajar: Garuda > Piring > Nakhoda > Perak (syarat "tidak di bawah kedua epik" terpenuhi harfiah).
+  Cacat disebut: bintik gelap di ujung atas gulungan, sarung kaku seperti kap lampu, mulut wajah bawaan gelap, ekor passapu kaku, dari
+  jarak laga tinggal gumpalan putih di atas biru. Bacaan sampingan ringan: pelayan hotel / marching band, kilt.
+- **Belum dikerjakan**: luas benda punggung terhadap 0,25 m² (§2.9) belum diukur; foto dekat 8 sudut per varian (aturan 25) tidak dibuat.
+- **Saran pelaksana**: tidak layak legendaris 4.000; layak epik.
+- **Sesudah keputusan**: Manta → Cendrawasih → Punggawa belum dimulai (titik henti 1). Bila Nakhoda dihentikan, hapus pendaftaran
+  `char_nakhoda` di `skins.js` cabang itu; `set_phinisi` tetap tersembunyi.

@@ -1,0 +1,108 @@
+lewati-regresi
+[akhir 14:08:17]
+[uji 14:09]
+[gerbang 14:20]
+[blokir 14:21]
+SELESAI
+BARIS §4 — char_nakhoda, build akhir
+  hijau dekat m1: ketat total 0 maks  gugus 
+  hijau badan m1: ketat total 12 maks 4 gugus 3
+  hijau dekat f1: ketat total 0 maks  gugus 
+  hijau badan f1: ketat total 0 maks 0 gugus 0
+  hijau dekat m2: ketat total 0 maks  gugus 
+  hijau badan m2: ketat total 9 maks 3 gugus 2
+  hijau dekat f2: ketat total 0 maks  gugus 
+  hijau badan f2: ketat total 0 maks 0 gugus 0
+  tembus baris 704 maks 1.02
+  bolong m1: total 1167 maks 117 (m1 ≤ 1.439, f1 ≤ 1.576)
+  kapsul m1: darat 4.27 (tiarap tali_silang×armL) · udara 1.92 (payung tali_silang×armL) · kendaraan 10.9 (motor jarik_wiron×thighL) · tiarap tanah 0.81 (≤ 7,0 / 3,0 M / 11,5 / 2,0)
+  regang m1: >2,5× 193 · >1,8× 3.018 % (m1 ≤ 218 & 4,17 · f1 ≤ 237 & 3,71)
+  kamera m1: jarak 39 · kotak 1824 · tutupan 3.25 % (m1 ≥ 38/≤ 2.051 · f1 ≥ 37/≤ 2.007 · ≤ 3,97)
+  gerak m1: NaN False ruas 0.05 % getar 0.065 tenang 0.48 kedip 4.29 lag 0.15 tembus 25.9 %
+  bolong f1: total 837 maks 108 (m1 ≤ 1.439, f1 ≤ 1.576)
+  kapsul f1: darat 3.2 (jongkok jarik_dalam×thighL) · udara 0.42 (terjun layar×kepala) · kendaraan 9.36 (motor jarik×thighL) · tiarap tanah 0.12 (≤ 7,0 / 3,0 M / 11,5 / 2,0)
+  regang f1: >2,5× 183 · >1,8× 2.73 % (m1 ≤ 218 & 4,17 · f1 ≤ 237 & 3,71)
+  kamera f1: jarak 37 · kotak 1742 · tutupan 3.25 % (m1 ≥ 38/≤ 2.051 · f1 ≥ 37/≤ 2.007 · ≤ 3,97)
+  gerak f1: NaN False ruas 0.05 % getar 0.065 tenang 0.48 kedip 4.29 lag 0.15 tembus 18.58 %
+hijau dekat m1 kepala,leher,pergelangan,kaki total 0 []
+hijau badan m1 LULUS maksPx 4 gugus 3 total 12 [('jongkok', 0, 4, 3), ('payung', 45, 3, 3), ('payung', 315, 2, 2), ('bidik', 0, 1, 1)]
+hijau dekat f1 kepala,leher,pergelangan,kaki total 0 []
+hijau badan f1 LULUS maksPx 0 gugus 0 total 0 []
+hijau dekat m2 kepala,leher,pergelangan,kaki total 0 []
+hijau badan m2 LULUS maksPx 3 gugus 2 total 9 [('payung', 0, 3, 2), ('payung', 45, 2, 2), ('payung', 315, 2, 2), ('jongkok', 90, 1, 1)]
+hijau dekat f2 kepala,leher,pergelangan,kaki total 0 []
+hijau badan f2 LULUS maksPx 0 gugus 0 total 0 []
+logs akhir: []
+bolong m1 total 1167 rata 33.3 maks 117 >150 []
+bolong f1 total 837 rata 23.9 maks 108 >150 []
+lekuk (cm, [siaga, bidik]): {"nakhoda/m1":[1.8,0.9],"nakhoda/f1":[0.2,-0.7],"nakhoda/m2":[2,1.1],"nakhoda/f2":[-0.5,-0.8],"default/m1":[2.9,2.9],"default/f1":[-2.3,-2.9],"default/m2":[1.2,0.3],"default/f2":[-1.8,-0.2]}
+nakhoda: n 704 · lobi 0.09 (m1 0.07, f1 0, m2 0.09, f2 0) LULUS · maks 1.02 (m2/lmg/bidikA) LULUS · >1cm 1 LULUS · p/r/smg vs vest1 pistol 0/- revolver 0/- smg 0.12/- TANPA vest1 · sel>v3+0,5 1 GAGAL 1 sel [m2/lmg/bidikA/1.02/v3 0] · padGap LULUS · buttGap 0.02…7.53
+tembus serong ±0,5 rad: maks 0.11 m1/sniper/serongN · v3 maks 1.36 · >1cm 0
+kapsul m1 {'darat': 'GAGAL', 'udara': 'LULUS', 'kendaraan': 'GAGAL', 'tanahTiarap': 'LULUS'} kelompok {'darat': (4.27, 'tiarap tali_silang×armL'), 'udara': (1.92, 'payung tali_silang×armL'), 'kendaraan': (10.9, 'motor jarik_wiron×thighL')} tanah tiarap 0.81 terburuk [['motor', 'jarik_wiron×thighL', 
+kapsul f1 {'darat': 'GAGAL', 'udara': 'LULUS', 'kendaraan': 'GAGAL', 'tanahTiarap': 'LULUS'} kelompok {'darat': (3.2, 'jongkok jarik_dalam×thighL'), 'udara': (0.42, 'terjun layar×kepala'), 'kendaraan': (9.36, 'motor jarik×thighL')} tanah tiarap 0.12 terburuk [['motor', 'jarik×thighL', 9.36], ['motor
+tempel layar m1 GAGAL diam med 7.23 p95 13.96 · semua pose min -12.9 p95 maks 15.71 n 184
+tempel layar f1 GAGAL diam med 9.3 p95 13.99 · semua pose min -14.92 p95 maks 16.15 n 183
+kamera m1 minJarak 39 kotak 1824 tutupan 3.25 [('siaga', 54, 1501, 2.5), ('lari2', 66, 1578, 2.21), ('jongkok', 92, 13, 2.02), ('bidikA4', 39, 1226, 3.25), ('bidikB4', 49, 1824, 1.89)]
+kamera f1 minJarak 37 kotak 1742 tutupan 3.25 [('siaga', 55, 1425, 2.51), ('lari2', 67, 1539, 2.25), ('jongkok', 92, 12, 2.06), ('bidikA4', 37, 1192, 3.25), ('bidikB4', 50, 1742, 1.91)]
+regang m1 GAGAL >2,5× non-pegas 193 >1,8×% 3.018 tanpa tubuh v3 {'n': 12791, 'gt25': 193, 'gt18Pct': 3.768} pegas >1,8/>2,5 171 12 bagian {'male_elegantsuit01': (168, 322, 42.66, 'motor'), 'jarik_dalam': (23, 119, 5.63, 'motor'), 'jarik (pegas)': (11, 122, 3.19, 'lari2'), 'tali_ujung (pegas)': (1, 1
+regang f1 GAGAL >2,5× non-pegas 183 >1,8×% 2.73 tanpa tubuh v3 {'n': 12744, 'gt25': 183, 'gt18Pct': 3.578} pegas >1,8/>2,5 195 9 bagian {'male_elegantsuit01': (161, 300, 12.91, 'tiarap'), 'jarik_dalam': (18, 126, 4.52, 'lari2'), 'manset_L': (2, 10, 3.15, 'lari5'), 'jarik (pegas)': (8, 158, 3, 'lari2
+gerak m1 rantai 10 NaN False ruas% 0.05 getar 0.065 tenang 0.48 kedip 4.29 pingpong 0 lag maks 0.15 ( terjun ) tembus diam/lari {'diam': (0, 0), 'lari': (0, 0)} biaya 0.002 ms
+gerak f1 rantai 10 NaN False ruas% 0.05 getar 0.065 tenang 0.48 kedip 4.29 pingpong 0 lag maks 0.15 ( terjun ) tembus diam/lari {'diam': (0, 0), 'lari': (0, 0)} biaya 0.0021 ms
+logs akhir: []
+  kapsul paha m1 jongkok: 3.78 (jarik_dalam×thighL) ≤ 6.485 LULUS · maks semua anggota 3.78 (jarik_dalam×thighL) · tanah 0
+  kapsul paha m1 mendarat: 3.58 (jarik_dalam×thighL) ≤ 4.575 LULUS · maks semua anggota 3.58 (jarik_dalam×thighL) · tanah 0
+  kapsul paha f1 jongkok: 3.2 (jarik_dalam×thighL) ≤ 3.92 LULUS · maks semua anggota 3.2 (jarik_dalam×thighL) · tanah 0
+  kapsul paha f1 mendarat: 2.02 (jarik_dalam×thighL) ≤ 3.74 LULUS · maks semua anggota 2.02 (jarik_dalam×thighL) · tanah 0
+bagian kotak gelap m1 GAGAL ['stagen+stagen_lilit@lobi-depan: ΔL 10.7', 'stagen+stagen_lilit@lobi-belakang: minor 14.1%', 'tali_silang+tali_ikat@lobi-depan: minor 13.3%', 'rambut@lobi-34kiri: ΔL 10.3', 'rambut@lobi-belakang: ΔL 11.6']
+bagian kotak gelap f1 GAGAL ['passapu+passapu_lilit+passapu_pucuk+passapu_simpul+passapu_ekor@lobi-depan: ΔL 11.7', 'stagen+stagen_lilit@lobi-depan: ΔL 10.7, minor 11.5%', 'stagen+stagen_lilit@lobi-34kiri: ΔL 11.3, minor 12.3%', 'rambut@lobi-belakang: ΔL 10.9']
+[beda 14:21:00]
+kb-beda rc=0
+/opt/homebrew/Cellar/python@3.14/3.14.5/Frameworks/Python.framework/Versions/3.14/Resources/Python.app/Contents/MacOS/Python: can't open file '/Users/a2211292/Documents/Projects/3D/SUTERA_ROYALE/.wt/kb/_stage/kb-revisi/sk/nilai-beda.py': [Errno 2] No such file or directory
+SELESAI
+m1: minJarak 39 px · kotak tengah maks 1824 px · tutupan maks 3.25 % → LULUS
+   siaga    jarak   54 px · kotak  1501 px · tutupan 2.5 %
+   lari2    jarak   66 px · kotak  1578 px · tutupan 2.21 %
+   jongkok  jarak   92 px · kotak    13 px · tutupan 2.02 %
+   bidikA4  jarak   39 px · kotak  1226 px · tutupan 3.25 %
+   bidikB4  jarak   49 px · kotak  1824 px · tutupan 1.89 %
+f1: minJarak 37 px · kotak tengah maks 1742 px · tutupan maks 3.25 % → LULUS
+   siaga    jarak   55 px · kotak  1425 px · tutupan 2.51 %
+   lari2    jarak   67 px · kotak  1539 px · tutupan 2.25 %
+   jongkok  jarak   92 px · kotak    12 px · tutupan 2.06 %
+   bidikA4  jarak   37 px · kotak  1192 px · tutupan 3.25 %
+   bidikB4  jarak   50 px · kotak  1742 px · tutupan 1.91 %
+[ukuran 14:21:52]
+char_nakhoda: folder 3.74 MB LULUS (epik ≤ 4,4)
+  m1: LOD0 18381 LOD1 6652 · GLB 685.1 KB · tekstur 254.0 KB · unduhan 0.963 MB · LULUS
+  f1: LOD0 18385 LOD1 6654 · GLB 682.1 KB · tekstur 239.6 KB · unduhan 0.945 MB · LULUS
+  m2: LOD0 18386 LOD1 6649 · GLB 684.6 KB · tekstur 249.8 KB · unduhan 0.958 MB · LULUS
+  f2: LOD0 18383 LOD1 6652 · GLB 682.2 KB · tekstur 243.1 KB · unduhan 0.949 MB · LULUS
+kumulatif costumes/: 67.62 MB (plafon 55) · selisih vs awal alur 33,3 MB: +34.32 MB
+/opt/homebrew/Cellar/python@3.14/3.14.5/Frameworks/Python.framework/Versions/3.14/Resources/Python.app/Contents/MacOS/Python: can't open file '/Users/a2211292/Documents/Projects/3D/SUTERA_ROYALE/.wt/kb/_stage/kb-revisi/sk/anggaran.py': [Errno 2] No such file or directory
+tail: nakhoda/regresi.log: No such file or directory
+[amplop 14:21:52]
+== m1: puncak 1.895 (E2 ≤ 2,02) · BL X min -0.279 Z min -0.289 (E3 ≥ −0,38) |X| maks 0.284 (≤ 0,45) · E1 X min -0.113 (≥ −0,34) · y 0,9–1,35 X min -0.245 (≥ −0,42)
+   E6 tutup kepala (passapu+passapu_lilit+passapu_pucuk+passapu_simpul+passapu_ekor) maks 0.195 m dari sumbu kepala (≤ 0,22) · puncak 1.895
+   E5 kotak pipi kanan: 17 verteks buatan {"rambut":17} · tonjolan maks 1.0 cm (rambut -0.085/1.738/0.071) (≤ 1 cm)
+   E4 bagian buatan ≤ 6 cm dari lekuk popor (xy, z > −0,02): {}
+   E10 (y 1,2–1,35: |x| ≤ 0,14 atau z ≤ −0,26): LULUS
+   E9 mahkota y 0.868…1.890 z -0.281…-0.107 · celah z kepala+rambut+bandana ↔ mahkota (|x| < 0,08) min 10.2 cm di y 1.58 (≥ 5 cm)
+== f1: puncak 1.895 (E2 ≤ 2,02) · BL X min -0.300 Z min -0.310 (E3 ≥ −0,38) |X| maks 0.302 (≤ 0,45) · E1 X min -0.114 (≥ −0,34) · y 0,9–1,35 X min -0.246 (≥ −0,42)
+   E6 tutup kepala (passapu+passapu_lilit+passapu_pucuk+passapu_simpul+passapu_ekor) maks 0.182 m dari sumbu kepala (≤ 0,22) · puncak 1.895
+   E5 kotak pipi kanan: 14 verteks buatan {"rambut":14} · tonjolan maks 1.0 cm (rambut -0.078/1.749/0.081) (≤ 1 cm)
+   E4 bagian buatan ≤ 6 cm dari lekuk popor (xy, z > −0,02): {}
+   E10 (y 1,2–1,35: |x| ≤ 0,14 atau z ≤ −0,26): LULUS
+   E9 mahkota y 0.868…1.890 z -0.297…-0.111 · celah z kepala+rambut+bandana ↔ mahkota (|x| < 0,08) min 10.1 cm di y 1.58 (≥ 5 cm)
+== m2: puncak 1.895 (E2 ≤ 2,02) · BL X min -0.283 Z min -0.287 (E3 ≥ −0,38) |X| maks 0.287 (≤ 0,45) · E1 X min -0.113 (≥ −0,34) · y 0,9–1,35 X min -0.246 (≥ −0,42)
+   E6 tutup kepala (passapu+passapu_lilit+passapu_pucuk+passapu_simpul+passapu_ekor) maks 0.195 m dari sumbu kepala (≤ 0,22) · puncak 1.895
+   E5 kotak pipi kanan: 17 verteks buatan {"rambut":17} · tonjolan maks 1.0 cm (rambut -0.085/1.738/0.072) (≤ 1 cm)
+   E4 bagian buatan ≤ 6 cm dari lekuk popor (xy, z > −0,02): {}
+   E10 (y 1,2–1,35: |x| ≤ 0,14 atau z ≤ −0,26): LULUS
+   E9 mahkota y 0.868…1.890 z -0.279…-0.107 · celah z kepala+rambut+bandana ↔ mahkota (|x| < 0,08) min 9.7 cm di y 1.58 (≥ 5 cm)
+== f2: puncak 1.895 (E2 ≤ 2,02) · BL X min -0.307 Z min -0.312 (E3 ≥ −0,38) |X| maks 0.307 (≤ 0,45) · E1 X min -0.114 (≥ −0,34) · y 0,9–1,35 X min -0.251 (≥ −0,42)
+   E6 tutup kepala (passapu+passapu_lilit+passapu_pucuk+passapu_simpul+passapu_ekor) maks 0.182 m dari sumbu kepala (≤ 0,22) · puncak 1.895
+   E5 kotak pipi kanan: 14 verteks buatan {"rambut":14} · tonjolan maks 1.0 cm (rambut -0.078/1.749/0.081) (≤ 1 cm)
+   E4 bagian buatan ≤ 6 cm dari lekuk popor (xy, z > −0,02): {}
+   E10 (y 1,2–1,35: |x| ≤ 0,14 atau z ≤ −0,26): LULUS
+   E9 mahkota y 0.868…1.890 z -0.299…-0.113 · celah z kepala+rambut+bandana ↔ mahkota (|x| < 0,08) min 10.4 cm di y 1.58 (≥ 5 cm)
+[selesai 14:21:52]
