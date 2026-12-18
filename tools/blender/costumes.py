@@ -567,6 +567,44 @@ def _saudagar(B):
     return out
 
 
+NAKHODA = dict(jas='#d8c79c', kemeja='#f3ead2', jati='#6b3f1e', marun='#7c1620', gading='#e9d9b0', laut='#26354a', rami='#b98f55', layar='#f4eee0')
+
+
+def _nakhoda(B):
+    # Nakhoda Phinisi (G4, desain sendiri; nakhoda kapal kayu Bugis-Makassar, tanpa lambang/bendera/ciri wajah tambahan §2.7): passapu marun
+    # berlis gading dengan satu ujung runcing di depan-kiri + ekor; jas gading hangat terbuka berkelepak cokelat jati & berkancing kuningan di
+    # atas kemeja gading; empat lilit tali tambang dari bahu kiri ke pinggul kanan; sarung kotak marun-gading di atas celana biru laut; sabuk
+    # kain biru laut; teropong kuningan di pinggul kiri-belakang; di punggung spar jati + layar kanvas tergulung berikat enam, sudut layar
+    # menjuntai, katrol + ujung tali. Palet = tangga gerbang dini A (arahan G4 §4: (i) & (iii) sejak awal)
+    G = NAKHODA; f = B.var['key'][0] == 'f'
+    uv = lambda c: (c['uv'][:, 0], c['uv'][:, 1])
+    H = 1.04 - 0.68
+    kuningan = M('flat', col='#d9a441', rough=0.28, metal=0.45)
+    kulit = M('leather', col='#4a2c17', rough=0.55)
+    tl = M('tali', col=G['rami'])
+    # a1: kotak_sarung (garis terputus di lajur) terbaca deret tanda tambah putih di atas merah → kotak tenun bergaris utuh (kotak_garis)
+    # a2: kotak 8,5 cm merah bergaris tipis terbaca tartan/kilt → kotak besar 15 cm dua nada marun, garis emas tipis (corak sarung Bugis kotak besar)
+    # a3: kotak tenun apa pun (lajur × lajur) tetap terbaca tartan/kilt → sarung marun berlajur emas TEGAK saja (7 lajur keliling), tanpa pakan
+    sar = lambda co, **kw: M('tepi_emas', col=G['marun'], emas='#d9a441', garis=((0.5, 0.085), (0.34, 0.022), (0.66, 0.022)), coords=co, lipat=(0.9, 0.10), **kw)
+    lis = lambda garis, col: M('tepi_emas', col=col, emas=G['gading'], garis=garis)
+    out = BLP.rambut(B, M('rambut', col='#241a14', gelap='#120d0a', kilap='#5f4b3a', rough=0.86), t=0.008, kulit=0.007, cambang=0.03, jumbai=(0.012, 0.02), nt=48, tris=320)
+    out += BLP.passapu(B, M('cloth', col='#6a131c', weave=0.006, rough=0.88, grain=0.08), lis(((0.90, 0.14),), G['marun']), lis(((0.04, 0.10),), G['marun']))
+    out += BLP.kancing_jas(B, kuningan)
+    out += BLP.tali_silang(B, tl, kulit)
+    out += BLP.jarik(B, sar(lambda c: (c['q'][:, 1], (c['q'][:, 0] * 7) % 1.0)), M('cloth', col='#5d1019', weave=0.006, rough=0.88, grain=0.08), y_top=1.04, y_hem=0.68, n=6, seg_ys=[0.95, 0.69],
+                     follow=('thigh',), off=0.031 if not f else 0.025, tris=850, tris_w=280, kembang=(0.85, 1.33, 1.42), wiru=(0.42 if not f else 0.95, 4 if not f else 3, 0.017 if not f else 0.010, 0.035), naik=(0.04, 1.5))
+    out += BLP.jarik_dalam(B, M('cloth', col=G['laut'], rough=0.92, grain=0.05), y_top=1.0, y_knee=0.80, off=0.012 if f else 0.02)
+    out += BLP.stagen_lilit(B, M('cloth', col='#2f4a64', weave=0.006, rough=0.88), lis(((0.12, 0.10), (0.88, 0.10)), '#33506b'), y0=1.005, y1=1.105, off=0.036, h=0.036, naik=0.045, tutup=-0.004)
+    out += BLP.gelang_lengan(B, M('leather', col='#5a361b', rough=0.5), kuningan, bawah=0.003 if not f else 0.021, atas=0.045 if not f else 0.07, lift=0.002, tebal=0.0025)
+    out += BLP.manset_tangan(B, M('cloth', col=G['kemeja'], weave=0.006, rough=0.88), overlap=0.06, lift=0.004 if not f else 0.006, tangan=0.024 if not f else 0.02, baris=9, tris=200, keluar=True)
+    out += BLP.teropong(B, kuningan, kulit, M('flat', col='#9fd0dc', rough=0.08, metal=0.2))
+    # a5: pita marun melilit gulungan terbaca permen/tiang cukur → kelim tali rami tipis
+    kv = lambda **kw: M('kanvas', col=G['layar'], **kw)
+    out += BLP.layar_gulung(B, kv(coords=lambda c: (c['q'][:, 0] * 0.44, c['uv'][:, 1]), tepi_col='#9a7446', tepi=lambda c: np.abs(((c['q'][:, 0] + c['q'][:, 1] * 6.0) % 1.0) - 0.5) / 0.032 * 0.012), M('wood', col='#7a4824', rough=0.5), tl,
+                            kv(tepi=lambda c: np.minimum(np.minimum(c['q'][:, 0], 1 - c['q'][:, 0]) * 0.28, (1 - c['q'][:, 1]) * 0.55)), M('wood', col='#5a3218', rough=0.45), kuningan, sudut=None, tris=(1000, 260, 360, 380, 120, 160))
+    return out
+
+
 COSTUMES = {
     'char_malam': dict(
         name='Operator Malam',
@@ -778,6 +816,16 @@ COSTUMES = {
         head_tris=(2800, 1000), keep_hand=0.5,
         skin_cut=[(0.20, 1.03, 0.30, -0.5, ('hips', 'thighL', 'thighR', 'shinL', 'shinR'))],
         far=dict(shirt=SAUDAGAR['fuli'], sleeve=SAUDAGAR['kunyit'], pants=SAUDAGAR['pala'], glove='#c68c66', cuff='#e8b63a', inner=SAUDAGAR['kunyit'])),
+    'char_nakhoda': dict(
+        name='Nakhoda Phinisi',
+        # jas terbuka + kemeja menyatu = atasan SYS casualsuit05 (warna per pulau UV, bahan 'jas': empat saku senada jas); celana setelan SYS
+        # casualsuit01; sepatu SYS shoes03
+        layers=[dict(src='SYS:male_elegantsuit01', keep='pants', mat=M('cloth', col='#ddd0ad', weave=0.008, rough=0.9, grain=0.08), tris=1400),   # final-1: celana casualsuit01 berlubang di betis kiri (terbaca noda pada kain gading) → celana elegantsuit01 (Merah Putih)
+                dict(src='SYS:male_casualsuit05', keep='top', delete='above_hip', mat=M('jas', col=NAKHODA['jas'], kemeja=NAKHODA['kemeja'], kelepak=NAKHODA['jati']), tris=3000, prio=1.15, ketiak=9),
+                dict(src='SYS:shoes01', kind='shoe', mat=M('leather', col='#4a2c17', rough=0.55), tris=900)],   # a5: serpihan shoes03 menembus celana gading di betis kiri (terbaca noda)
+        bl=_nakhoda, glove=None, keep_hand=0.5, hairline=(0.034, 0.03), hideHair=True, hideHelmet=True, hideVest=True, hidePack=True, seams=True, texq=80, thumbcam=(1.36, 1.25),
+        head_tris=(2800, 1000),
+        far=dict(shirt=NAKHODA['jas'], sleeve=NAKHODA['jas'], pants=NAKHODA['marun'], glove='#c68c66', cuff='#5a361b', inner=NAKHODA['layar'])),
 }
 
 

@@ -1412,9 +1412,57 @@ def pala(ctx, col='#6b4020', fuli='#c22a1c', lebar=0.07, rough=0.6, seed=0):
     return _out(ctx, alb, rough, 0.0, 0.0008 * n, use_src_normal=False)
 
 
+# ---------- Nakhoda Phinisi (kostum bundel G4) ----------
+def tali(ctx, col='#b98f55', col2='#7d5a30', period=0.016, miring=0.9, rough=0.92, coords=None, seed=0):
+    """tali tambang rami berpilin: untai miring terhadap sumbu tali (u = melintang/keliling, v = sepanjang, meter), alur antaruntai gelap,
+    serat halus"""
+    u, v = coords(ctx) if coords else (ctx['uv'][:, 0], ctx['uv'][:, 1])
+    P = ctx['P']; n = len(P)
+    g = np.abs(np.sin((v + miring * u) * math.pi / period))
+    f = fbm(P, 45.0, 3, seed); s = 0.5 + 0.5 * np.sin((v + miring * u) * 2 * math.pi / (period * 0.19))
+    alb = mix(np.tile(lin(col2), (n, 1)), np.tile(lin(col), (n, 1)), sstep(0.05, 0.55, g))
+    alb = alb * (0.80 + 0.26 * f + 0.10 * s)[:, None] * (0.5 + 0.5 * ctx['ao'])[:, None]
+    return _out(ctx, alb, rough, 0.0, 0.0011 * sstep(0.0, 0.8, g), use_src_normal=False)
+
+
+def kanvas(ctx, col='#f1e9d4', col2='#d9c9a2', jahit='#a88a58', lajur=0.11, coords=None, rough=0.9, tepi=None, tepi_col='#b98f55', seed=0):
+    """kanvas layar: lajur kain selebar `lajur` m berjahitan rangkap (sepanjang v), pudar dan noda air laut lembut; tepi(ctx) → jarak ke
+    tepi kain (m): kelim tali rami 1,2 cm"""
+    u, v = coords(ctx) if coords else (ctx['uv'][:, 0], ctx['uv'][:, 1])
+    P = ctx['P']; n = len(P)
+    f = fbm(P, 7.0, 4, seed); g = fbm(P, 40.0, 2, seed + 3)
+    alb = mix(np.tile(lin(col), (n, 1)), np.tile(lin(col2), (n, 1)), sstep(0.42, 0.78, f) * 0.75)
+    d = np.abs(((u / lajur) % 1) - 0.5) * lajur
+    ln = np.maximum(sstep(0.0022, 0.0008, np.abs(d - 0.004)), 0.0)
+    alb = mix(alb, np.tile(lin(jahit), (n, 1)), ln * 0.75)
+    h = 0.0004 * sstep(0.006, 0.004, d) - 0.0004 * ln
+    if tepi is not None:
+        e = tepi(ctx); b = sstep(0.013, 0.011, e)
+        alb = mix(alb, np.tile(lin(tepi_col), (n, 1)) * (0.75 + 0.35 * np.abs(np.sin((u + v) * math.pi / 0.014)))[:, None], b); h = h + 0.0012 * b
+    alb = alb * (0.90 + 0.16 * g)[:, None] * (0.45 + 0.55 * ctx['ao'])[:, None]
+    return _out(ctx, alb, rough, 0.0, h, use_src_normal=False)
+
+
+def jas(ctx, col='#d8c79c', kemeja='#f3ead2', kelepak='#6b3f1e', lis='#c99a3c', weave=0.008, rough=0.86, grain=0.07, seed=0):
+    """jas terbuka male_casualsuit05 (atasan): warna per pulau UV sumber — kemeja dalam + kerahnya, kelepak/lajur depan, dan badan jas + empat
+    saku (senada, saku tanpa garis gelap). Diffuse sumber (kemeja bergaris, jas zaitun) tidak dipakai; AO & normal sumber dipakai"""
+    P = ctx['P']; n = len(P)
+    x = (ctx['uv'][:, 0] % 1.0) * 1100; y = (1 - ctx['uv'][:, 1] % 1.0) * 1100
+    kot = lambda a, b, c, d: (x >= a) & (x <= c) & (y >= b) & (y <= d)
+    km = kot(636, 8, 764, 334) | kot(916, 278, 1056, 612) | kot(8, 132, 228, 244) | kot(668, 612, 880, 694)
+    kl = kot(340, 56, 444, 302) | kot(776, 86, 880, 330)
+    f = fbm(P, 9.0, 3, seed)
+    alb = np.tile(lin(col), (n, 1))
+    alb[kl] = lin(kelepak); alb[km] = lin(kemeja)
+    a, yy = wrap_coords(ctx)
+    h = 0.00025 * np.sin(a * 2 * math.pi / weave) * np.sin(yy * 2 * math.pi / weave)
+    alb = alb * (1 - grain + 2 * grain * f)[:, None] * (0.5 + 0.5 * ctx['ao'])[:, None]
+    return _out(ctx, alb, rough + 0.06 * (f - 0.5) - 0.12 * km, 0.0, h)
+
+
 MATS = dict(ijuk=ijuk, bunga=bunga, cloth=cloth, ripstop=ripstop, knit=knit, leather=leather, nylon=nylon, flat=flat, gold=gold, steel=steel,
             batik_parang=batik_parang, feather=feather, satin=satin, wood=wood, kembang8=kembang8, poleng=poleng, topeng=topeng,
             digicam=digicam, fleece=fleece, rubber=rubber, neoprene=neoprene, loreng_organik=loreng_organik, goni=goni, daun=daun, ikat=ikat,
             lurik=lurik, anyam=anyam, bambu=bambu, loreng_tumpal=loreng_tumpal, kotak_sarung=kotak_sarung, rambut=rambut,
             kotak_garis=kotak_garis, sisik=sisik, ranting=ranting, blok=blok, layang=layang, bandana=bandana, benang=benang,
-            songket=songket, porselen=porselen, kurung=kurung, tepi_emas=tepi_emas, ukir=ukir, filigri=filigri, foil=foil, kaca=kaca, jaring=jaring, goni_karung=goni_karung, pala=pala)
+            songket=songket, porselen=porselen, kurung=kurung, tepi_emas=tepi_emas, ukir=ukir, filigri=filigri, foil=foil, kaca=kaca, jaring=jaring, goni_karung=goni_karung, pala=pala, tali=tali, kanvas=kanvas, jas=jas)
