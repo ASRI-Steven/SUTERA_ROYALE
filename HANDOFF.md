@@ -3214,3 +3214,27 @@ Jason meminta keputusan mutu Nakhoda dikembalikan ke Steven. Tidak ada perubahan
 - **Saran pelaksana**: tidak layak legendaris 4.000; layak epik.
 - **Sesudah keputusan**: Manta → Cendrawasih → Punggawa belum dimulai (titik henti 1). Bila Nakhoda dihentikan, hapus pendaftaran
   `char_nakhoda` di `skins.js` cabang itu; `set_phinisi` tetap tersembunyi.
+
+## 91. Nakhoda Phinisi tidak dirilis; Pari Manta dimulai (21 Des 2026, Jason + Claude, mesin Jason)
+
+- **Aturan baru dari Steven (disampaikan Jason 21 Des)**: butir yang menunggu keputusan Steven tidak perlu ditunggu lagi; diputuskan pelaksana
+  menurut best practice (aturan tertulis di arahan yang sudah disetujui dulu, baru praktik umum), lalu dicatat di sini.
+- **Keputusan §90: `char_nakhoda` TIDAK DIRILIS.** Dasar: keputusan 4 arahan G4 (gagal §2.9 sesudah satu putaran revisi = tidak dirilis).
+  Dua bukti: luas benda punggung 0,188 m² < 0,25 m² (diukur), dan baca buta final menilai "langka, paling tinggi epik". `set_phinisi`
+  tetap tersembunyi. Baris `char_nakhoda` di `skins.js` cabang `wip/kostum-g4` dicabut; kode `_nakhoda`, pustaka, dan aset masih ada di
+  cabang itu (`f92e768`) bila kelak mau dijadikan epik. Menurunkan ke epik TIDAK dikerjakan: itu mengubah harga/kelas bundel, di luar arahan.
+- **Titik henti 1 dilewati dengan pelajaran**: legendaris statis hanya layak bila benda punggungnya besar dan ornamennya terbaca. Untuk
+  kostum berikutnya luas benda punggung diukur sejak pratinjau bentuk, bukan di akhir.
+- **`char_manta` (G4 #2, `set_samudra`) sedang dikerjakan** di `wip/kostum-g4`: pustaka baru `sirip_kepala`, `insang_dada`, `jubah_manta`,
+  `sirip_betis` + bahan `manta`. Pratinjau bentuk: luas jubah ±0,375 m² (syarat ≥ 0,25), E1/E2/E3/E10 lolos.
+- **Kemajuan Manta (21 Des, sore)**: jatah m1 habis (5/5), varian m2/f2 terbangun (1/1), bangun final 1 (dari 2) sedang berjalan.
+  Bangun m1 ke-5 + varian: semua batas §4 lolos (kulit bocor 0, bolong m1 492 / f1 554, tembus senjata maks 0,61 cm, kapsul darat
+  5,88 / 4,36, regang 148 & 3,45 % / 117 & 2,68 %, kamera 39/1466/3,43 dan 38/1401/3,39, amplop 4 varian lolos, luas jubah ±0,326 m²).
+  Uji beda: tanpa GAGAL, 0 tanda dini; terhadap Samudra depan 0,104/18,7 · samping 0,208/21,5 · belakang 0,112/19,6 · laga 0,207/10,6.
+  Baca buta 1 (m1 ke-2): "pari manta/orca, epik, Batman kuat". Baca buta 2 (m1 ke-5): "penyelam pari manta/hiu paus", Batman turun ke
+  sedang, tanduk/topi/telinga tidak terbaca, tetapi kelas masih **epik** (sayap datar kaku, tepi pelat dada bergerigi, bercak alis).
+  Untuk final: jubah berkisi lebih rapat + riak tepi, tepi tudung turun ke kacamata, tali kacamata toska, tepi atas pelat dada rata.
+  Pustaka tambahan: `kacamata_renang` (pengganti `goggle` yang terbaca topeng berparuh), `tudung_tutup(batas=, depan=)`.
+- **Temuan regresi pustaka**: `char_samudra` m1 dibangun dari kode HEAD yang TIDAK diubah menghasilkan GLB yang berbeda dari aset
+  ter-commit (hash sama dengan hasil kode baru) → aset Samudra di repo berasal dari pustaka lama; bukan akibat pekerjaan ini, aset
+  permainan tidak disentuh. Batik, Garuda, Maung tetap identik byte.
