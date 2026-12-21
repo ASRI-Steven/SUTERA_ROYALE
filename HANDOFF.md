@@ -3183,7 +3183,8 @@ Laporan: `docs/rancangan/2026-12-11/laporan-kostum-bundel-g3.md` §4.
   sarung tangan hilang. Layang: difoto dekat, rapi, tidak diubah.
 - **Uji 4 varian**: Kawah setara sebelum poles (hijau 0, tembus maks 0,89 cm). Piring hijau badan ≤ 4 px (lulus), tembus maks 3,89 cm di
   m2/pdw/rl30 = sel artefak alat yang sudah tercatat di laporan G2 (3,88), bukan akibat poles. Ukuran lulus.
-- **Tidak diuji ulang di main**: beli/pakai/laga; aset sama persis dengan yang diuji di worktree.
+- **Uji di main sesudah gabung (21 Des, server statis dari `web/` main, cap `?v=202612181514`)**: Piring dan Kawah — beli bundel 3.600, pakai,
+  ganti cepat, laga penuh, rekan m1/m2/f1/f2, blokir; konsol kosong; lulus.
 - **`char_nakhoda` (G4 #1) belum di main**: cabang `wip/kostum-g4` `f92e768`. Jatah habis (m1 5 + revisi 3, final 2 + revisi 1). Semua batas
   teknis lolos sesudah revisi (bolong f1 837, tembus maks 1,02 cm, kotak kamera 1.824/1.742). Baca buta terakhir: terbaca "pelaut/nakhoda
   tradisional memanggul layar", tetapi dinilai langka–epik, bukan legendaris; uji jajar: Garuda > Piring > Nakhoda > Perak. Luas benda
@@ -3205,7 +3206,11 @@ Jason meminta keputusan mutu Nakhoda dikembalikan ke Steven. Tidak ada perubahan
   **langka, paling tinggi epik**. Uji jajar: Garuda > Piring > Nakhoda > Perak (syarat "tidak di bawah kedua epik" terpenuhi harfiah).
   Cacat disebut: bintik gelap di ujung atas gulungan, sarung kaku seperti kap lampu, mulut wajah bawaan gelap, ekor passapu kaku, dari
   jarak laga tinggal gumpalan putih di atas biru. Bacaan sampingan ringan: pelayan hotel / marching band, kilt.
-- **Belum dikerjakan**: luas benda punggung terhadap 0,25 m² (§2.9) belum diukur; foto dekat 8 sudut per varian (aturan 25) tidak dibuat.
+- **Luas benda punggung diukur 21 Des: 0,188–0,189 m² di keempat varian, di bawah syarat §2.9 (≥ 0,25 m²)**. Cara: proyeksi dari belakang
+  (bidang XY, kisi 2 mm, gabungan) segitiga `spar`, `layar`, `layar_tali`, `layar_sudut`, katrol, `tali_ujung` dari GLB final revisi;
+  gulungan saja 0,115, sudut kain 0,075. Jadi satu syarat §2.9 **gagal terukur** sesudah putaran revisi → menurut keputusan 4: tidak dirilis
+  sebagai legendaris.
+- **Belum dikerjakan**: foto dekat 8 sudut per varian (aturan 25) tidak dibuat.
 - **Saran pelaksana**: tidak layak legendaris 4.000; layak epik.
 - **Sesudah keputusan**: Manta → Cendrawasih → Punggawa belum dimulai (titik henti 1). Bila Nakhoda dihentikan, hapus pendaftaran
   `char_nakhoda` di `skins.js` cabang itu; `set_phinisi` tetap tersembunyi.
