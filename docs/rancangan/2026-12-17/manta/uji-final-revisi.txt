@@ -1,0 +1,18 @@
+BARIS §4 — char_manta, build akhirR
+  hijau dekat m1: ketat total 0 maks  gugus 
+  hijau badan m1: ketat total 0 maks 0 gugus 0
+  hijau dekat f1: ketat total 0 maks  gugus 
+  hijau badan f1: ketat total 0 maks 0 gugus 0
+  hijau dekat m2: ketat total 0 maks  gugus 
+  hijau badan m2: ketat total 0 maks 0 gugus 0
+  hijau dekat f2: ketat total 0 maks  gugus 
+  hijau badan f2: ketat total 0 maks 0 gugus 0
+  tembus baris 704 maks 0.61
+  bolong m1: total 487 maks 41 (m1 ≤ 1.439, f1 ≤ 1.576)
+  kapsul m1: darat 5.88 (bidikA cambuk×thighL) · udara 0 () · kendaraan 8.3 (motor sabuk×thighL) · tiarap tanah 0 (≤ 7,0 / 3,0 M / 11,5 / 2,0)
+  regang m1: >2,5× 148 · >1,8× 3.229 % (m1 ≤ 218 & 4,17 · f1 ≤ 237 & 3,71)
+  kamera m1: jarak 39 · kotak 1466 · tutupan 3.44 % (m1 ≥ 38/≤ 2.051 · f1 ≥ 37/≤ 2.007 · ≤ 3,97)
+  bolong f1: total 562 maks 52 (m1 ≤ 1.439, f1 ≤ 1.576)
+  kapsul f1: darat 4.36 (lari6 cambuk×thighL) · udara 0 () · kendaraan 7.58 (motor sabuk×thighL) · tiarap tanah 0 (≤ 7,0 / 3,0 M / 11,5 / 2,0)
+  regang f1: >2,5× 119 · >1,8× 2.453 % (m1 ≤ 218 & 4,17 · f1 ≤ 237 & 3,71)
+  kamera f1: jarak 38 · kotak 1396 · tutupan 3.4 % (m1 ≥ 38/≤ 2.051 · f1 ≥ 37/≤ 2.007 · ≤ 3,97)

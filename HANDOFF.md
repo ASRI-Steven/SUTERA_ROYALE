@@ -3238,3 +3238,58 @@ Jason meminta keputusan mutu Nakhoda dikembalikan ke Steven. Tidak ada perubahan
 - **Temuan regresi pustaka**: `char_samudra` m1 dibangun dari kode HEAD yang TIDAK diubah menghasilkan GLB yang berbeda dari aset
   ter-commit (hash sama dengan hasil kode baru) → aset Samudra di repo berasal dari pustaka lama; bukan akibat pekerjaan ini, aset
   permainan tidak disentuh. Batik, Garuda, Maung tetap identik byte.
+
+## 92. Pari Manta tidak dirilis; Penari Cendrawasih dimulai (22 Des 2026)
+
+- **Keputusan: `char_manta` TIDAK DIRILIS** (keputusan 4 arahan G4, diputuskan sendiri menurut aturan §91). Teknis lulus semua, mutu
+  legendaris tidak tercapai sesudah satu putaran revisi. `set_samudra` tetap tersembunyi; baris `char_manta` dicabut dari `skins.js`
+  cabang `wip/kostum-g4`; kode `_manta`, pustaka, dan aset tetap di cabang itu.
+- **Baca buta (4 dari 4 terpakai)**: m1 ke-2 "epik, Batman kuat" → m1 ke-5 "epik" → final 1 "**langka**: polos, jubah seperti potongan
+  kertas, kubah botak, perut putih seperti celemek" → final revisi "**epik**: tema jelas, tetapi bentuk sederhana, warna hampir tunggal,
+  tanpa ornamen mewah". Tema selalu terbaca (pari manta / hiu paus / penyelam); kesan kelelawar turun dari kuat ke sedang.
+- **Revisi yang dicoba** (1 bangun m1 + 1 final, dari jatah 3 + 1): sirip punggung tudung (`sirip_tudung`), deret mutiara di tulang
+  punggung jubah (`jubah_manta(mutiara=)`), sabuk mutiara bergesper karang merah muda (`sabuk_mutiara`).
+- **Teknis final revisi (4 varian)**: kulit bocor 0, bolong m1 487 / f1 562, tembus senjata maks 0,61 cm, kapsul darat 5,88 / 4,36,
+  kendaraan 8,3 / 7,58, regang 148 & 3,23 % / 119 & 2,45 %, kamera 39/1466/3,44 dan 38/1396/3,40, kapsul paha ≤ 0,74, toko
+  (`set_samudra` beli 8.000 + pakai) dan blokir lulus, konsol kosong, folder 2,99 MB, luas jubah ±0,326 m² (≥ 0,25), amplop lolos.
+  Uji beda kumulatif: tanpa GAGAL; Samudra depan 0,103/19,7 · samping 0,205/21,3 · belakang 0,112/19,7 (sasaran khusus 0,20 atau 25
+  hanya tercapai di samping). Regresi pustaka Batik/Garuda/Maung identik byte.
+- **Bahan penilaian** di `docs/rancangan/2026-12-17/manta/` (lembar final revisi, lembar baca buta, jajar dengan Garuda/Piring/Perak,
+  angka uji).
+- **Pola dua kali berturut-turut (Nakhoda, Manta)**: teknis lulus, pembaca buta pada skala piksel sebenarnya memberi "epik". Yang
+  disebut kurang selalu sama: palet hampir satu warna dan tidak ada lapisan ornamen/logam seperti Garuda. Saran untuk Steven/Jason
+  (tidak dikerjakan, di luar arahan): jadikan keduanya **epik 1.800** alih-alih dibuang, atau izinkan aksen logam/emisi untuk legendaris.
+- **Catatan alat**: `kb-revisi/sk/nilai-beda.py` dan `kb-revisi/g1c/profil.js` tidak ada di mesin ini (langkah nilai beda otomatis dan
+  simpan/pulih profil dilewati; tabel beda dibaca langsung, blokir tetap `ok`). Bangun final 21 Des terputus saat sesi berakhir dan
+  diulang 22 Des dengan kode yang sama (dihitung satu bangun).
+- **`char_cendrawasih` (G4 #3, `set_cendrawasih`) sedang dikerjakan**: pustaka baru `mahkota_bulu`, `gorget`, `epolet_surai`,
+  `kaskade_surai`, `gelang_kaki_bulu` + bahan `surai`. Luas kaskade ±0,267 m² diukur sejak pratinjau. Bangun 3 dari 5 berjalan.
+  Temuan bangun 2: kulit lengan bawah tampak saat bidik (→ `glove_fore`), kerah menumbuk lengan 7,8 cm (→ kerah lonjong), beda vs
+  Garuda ΔE 10,7–14 (sasaran 25 → rompi zamrud). **Lembar budaya harus dilihat Jason sebelum dipasang di toko.**
+
+## 93. Penari Cendrawasih tidak dirilis; G4 berhenti sebelum Punggawa (22 Des 2026)
+
+- **Keputusan: `char_cendrawasih` TIDAK DIRILIS** (keputusan 4 arahan G4). Teknis lulus semua, mutu legendaris tidak tercapai sesudah
+  satu putaran revisi. `set_cendrawasih` tetap tersembunyi; baris `char_cendrawasih` dicabut dari `skins.js` cabang `wip/kostum-g4`;
+  kode `_cendrawasih`, pustaka, dan aset tetap di cabang itu. Lembar budaya belum dibuat (tidak diperlukan karena tidak masuk toko).
+- **Baca buta (4 dari 4)**: m1 ke-5 "**langka**: antena serangga kuat, ayam sedang–kuat, rompi polos = celemek" → varian "**epik**:
+  songket + bulu, belakang kepala gumpalan kusut" → final 1 "**langka**: tanpa logam/efek, jambul kusut, surai = tirai/kain pel" →
+  final revisi "**langka, mungkin biasa**: busana adat hijau-emas, kata gagal tidak ada lagi, tetapi tema burung juga hilang; surai
+  terbaca jumbai jerami buram, topi bulat seperti buah". Baca ke-3 sempat melihat nama berkas ber-"cendrawasih"; baca ke-4 nama netral.
+- **Bangun terpakai**: m1 5/5 (a1 ditolak visual, a2–a5), revisi m1 1/3, varian 1/1, final 1/2, final revisi 1/1.
+- **Teknis final revisi (4 varian)**: kulit bocor 0, bolong 946 / 346, tembus maks 1,09 cm (lobi 0), kapsul darat 2,77 / 0, udara
+  1,3 / 0,39, kendaraan 7,8 / 6,8, regang 129 & 2,92 % / 85 & 2,21 %, kamera 39/1609/3,69 dan 37/1457/3,65, kapsul paha 0, padGap
+  lulus, toko (`set_cendrawasih` beli 8.000 + pakai) dan blokir lulus, konsol kosong, folder 3,38 MB, luas kaskade ±0,267 m², amplop
+  lolos. Regresi pustaka Batik/Garuda/Maung 12/12 identik byte. Uji beda: tanpa GAGAL baru untuk Cendrawasih; **sasaran khusus vs
+  Garuda (0,20 dan 25) tidak tercapai** (depan 0,148/13,1 · samping 0,312/17,6 · belakang 0,147/14,5 · laga 0,246/17,1).
+- **Pelajaran teknis**: kerah yang melewati puncak bahu selalu menumbuk lengan saat payung/tumbang (7–7,8 cm; menyempitkan tidak
+  cukup) → `gorget` sekarang dua lidah (dada + punggung). Kerah di lekuk popor menggagalkan `padGap`. Bulu kepala dari daun kecil
+  terbaca "kusut" pada skala piksel permainan; kawat tegak di kepala terbaca antena.
+- **Catatan lingkungan**: Chrome uji (`cdpd`) mati sendiri saat bangun final 1 (bangun 49 menit, biasanya ±9–19) → rantai diulang.
+  Uji beda kumulatif kali ini juga menandai `batik↔saudagar laga D 1,28` GAGAL (pasangan lama, bukan dari pekerjaan ini).
+- **Tiga dari tiga kostum G4 gagal dengan pola yang sama** (Nakhoda, Manta, Cendrawasih): semua batas teknis lulus, pembaca buta pada
+  skala piksel sebenarnya berhenti di langka/epik. Yang disebut kurang selalu sama: tidak ada siluet besar/dramatis, tidak ada
+  efek/emisi, tekstur terbaca datar. **Punggawa TIDAK dimulai**: resep yang sama hampir pasti gagal lagi (±4 jam per kostum). Butuh
+  keputusan arah dari Jason/Steven: (a) rilis ketiganya sebagai **epik 1.800** (mutu teknis sudah lulus); (b) longgarkan aturan
+  legendaris (izinkan emisi/alfa di bahan `cos3`, siluet lebih besar dari amplop E1–E3); (c) hentikan G4.
+- Bahan penilaian: `docs/rancangan/2026-12-17/cendrawasih/`.
