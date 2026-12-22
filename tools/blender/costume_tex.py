@@ -1459,10 +1459,64 @@ def jas(ctx, col='#d8c79c', kemeja='#f3ead2', kelepak='#6b3f1e', lis='#c99a3c', 
     alb = alb * (1 - grain + 2 * grain * f)[:, None] * (0.5 + 0.5 * ctx['ao'])[:, None]
     return _out(ctx, alb, rough + 0.06 * (f - 0.5) - 0.12 * km, 0.0, h)
 
+def manta(ctx, nila='#141d42', putih='#eef2f0', bintik='#c9f4f2', toska='#19b5a8', perut=None, coords=None, sel=0.105, jari=(0.013, 0.019), peluang=0.55,
+          y_bintik=None, garis=0.8, rough=0.5, rough_putih=0.42, tanda=None, seed=0):
+    """kulit pari manta (Pari Manta G4, buatan): punggung nila tua, perut putih (bawaan: menurut normal — depan & sisi badan/kaki putih,
+    belakang, puncak bahu, dan lengan nila; batas bergelombang bergaris toska), bintik putih-cyan bulat jarang di daerah nila (kisi `sel` m
+    berjitter, jari-jari `jari`, peluang per sel; y_bintik = (y0, y1) membatasi bintik ke P.y di atasnya). perut(ctx) → 0..1 mengganti
+    aturan normal (bagian buatan: q); coords(ctx) → (a, b) meter mengganti koordinat lilit untuk bintik."""
+    P, N = ctx['P'], ctx['N']; n = len(P)
+    f = fbm(P, 60.0, 3, seed); g = fbm(P, 7.0, 2, seed + 3)
+    if perut is None:
+        arm = ctx.get('arm'); arm = np.zeros(n) if arm is None else arm
+        # a1: putih di semua muka depan + sisi (badan & kaki) terbaca celemek/baju kodok → panel perut saja: dada lebar menyempit ke
+        # selangkangan (perut pari), kaki & sisi badan nila
+        y = P[:, 1]; hwp = 0.040 + 0.115 * sstep(0.93, 1.30, y) - 0.05 * sstep(1.36, 1.47, y)
+        w = sstep(0.0, 0.014, hwp - np.abs(P[:, 0]) + 0.012 * (g - 0.5)) * sstep(-0.05, 0.12, N[:, 2]) * sstep(0.88, 0.93, y) * (1 - sstep(1.44, 1.48, y)) * (1 - sstep(0.35, 0.6, arm))
+    else:
+        w = np.clip(np.asarray(perut(ctx), dtype=np.float64), 0, 1)
+    a, b = coords(ctx) if coords is not None else wrap_coords(ctx)
+    i = np.floor(a / sel).astype(np.int64); j = np.floor(b / sel).astype(np.int64)
+    h1, h2, h3, h4 = (_hash(i, j, k_, seed) for k_ in (1, 2, 3, 4))
+    r = jari[0] + (jari[1] - jari[0]) * h3
+    mj = np.maximum(sel * 0.5 - r - 0.004, 0.0)
+    d = np.hypot(a - ((i + 0.5) * sel + (h1 - 0.5) * 2 * mj), b - ((j + 0.5) * sel + (h2 - 0.5) * 2 * mj))
+    sp = (h4 < peluang) * sstep(r, r - 0.0035, d)
+    if y_bintik is not None:
+        sp = sp * sstep(y_bintik[0], y_bintik[1], P[:, 1])
+    alb = np.tile(lin(nila), (n, 1)) * (0.86 + 0.24 * f)[:, None]
+    alb = mix(alb, np.tile(lin(bintik), (n, 1)), sp * 0.95)
+    if tanda is not None:
+        td = np.clip(np.asarray(tanda(ctx), dtype=np.float64), 0, 1)
+        alb = mix(alb, np.tile(lin(putih), (n, 1)) * (0.94 + 0.08 * f)[:, None], td * (1 - sp))
+    alb = mix(alb, np.tile(lin(putih), (n, 1)) * (0.94 + 0.08 * f)[:, None], w)
+    ln = sstep(0.55, 0.95, 1 - np.abs(2 * w - 1)) * garis
+    alb = mix(alb, np.tile(lin(toska), (n, 1)), ln)
+    alb = alb * (0.55 + 0.45 * ctx['ao'])[:, None]
+    return _out(ctx, alb, rough + (rough_putih - rough) * w + 0.08 * (f - 0.5), 0.0, 0.0002 * f, use_src_normal=False)
+
+
+def surai(ctx, pangkal='#d9661a', tengah='#f0cf3a', ujung='#fbf6e4', gelap='#8a4a0e', putih=(0.62, 0.80), jingga=(0.04, 0.30), rough=0.55, serat=26.0, seed=0):
+    """surai bulu cendrawasih (Penari Cendrawasih G4; q = (u −1..1 melintang, v 0 pangkal..1 ujung)): NON-LOGAM, jingga di pangkal → kuning
+    lemon → putih di ≥ 25 % ujung, serat barbula halus sepanjang bilah, tangkai tipis lebih terang, tepi sedikit lebih gelap"""
+    q = ctx['q']; u, v = q[:, 0], q[:, 1]
+    P = ctx['P']
+    f = fbm(P, 22.0, 3, seed)
+    c = mix(lin(pangkal)[None] * np.ones((len(u), 1)), lin(tengah)[None] * np.ones((len(u), 1)), sstep(jingga[0], jingga[1], v))
+    c = mix(c, lin(ujung)[None] * np.ones((len(u), 1)), sstep(putih[0], putih[1], v + 0.05 * (f - 0.5)))
+    brb = 0.5 + 0.5 * np.sin((np.abs(u) * serat * 0.5 + v * serat * 2.2 + 2.0 * f) * math.pi)
+    rachis = sstep(0.10, 0.03, np.abs(u))
+    edge = sstep(0.70, 1.0, np.abs(u))
+    alb = c * (0.84 + 0.10 * f + 0.12 * brb)[:, None]
+    alb = mix(alb, lin(gelap)[None] * np.ones((len(u), 1)), 0.22 * edge * (1 - sstep(putih[0], putih[1], v)))
+    alb = mix(alb, np.clip(c * 1.18, 0, 1), rachis * 0.6)
+    alb = alb * (0.62 + 0.38 * ctx['ao'])[:, None]
+    return _out(ctx, alb, rough + 0.10 * (1 - brb), 0.0, 0.0010 * rachis + 0.0004 * brb * (1 - rachis), use_src_normal=False)
+
 
 MATS = dict(ijuk=ijuk, bunga=bunga, cloth=cloth, ripstop=ripstop, knit=knit, leather=leather, nylon=nylon, flat=flat, gold=gold, steel=steel,
             batik_parang=batik_parang, feather=feather, satin=satin, wood=wood, kembang8=kembang8, poleng=poleng, topeng=topeng,
             digicam=digicam, fleece=fleece, rubber=rubber, neoprene=neoprene, loreng_organik=loreng_organik, goni=goni, daun=daun, ikat=ikat,
             lurik=lurik, anyam=anyam, bambu=bambu, loreng_tumpal=loreng_tumpal, kotak_sarung=kotak_sarung, rambut=rambut,
             kotak_garis=kotak_garis, sisik=sisik, ranting=ranting, blok=blok, layang=layang, bandana=bandana, benang=benang,
-            songket=songket, porselen=porselen, kurung=kurung, tepi_emas=tepi_emas, ukir=ukir, filigri=filigri, foil=foil, kaca=kaca, jaring=jaring, goni_karung=goni_karung, pala=pala, tali=tali, kanvas=kanvas, jas=jas)
+            songket=songket, porselen=porselen, kurung=kurung, tepi_emas=tepi_emas, ukir=ukir, filigri=filigri, foil=foil, kaca=kaca, jaring=jaring, goni_karung=goni_karung, pala=pala, tali=tali, kanvas=kanvas, jas=jas, manta=manta, surai=surai)

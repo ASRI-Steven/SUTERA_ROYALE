@@ -611,6 +611,77 @@ def _nakhoda(B):
     return out
 
 
+# a1 (gerbang dini): nila '#141d42' di game = Lab [13, 6, −18], kembar warna gelap Samudra [15, 5, −21] & Perak [17, 5, −16] (belakang 0,112/11,3 = GAGAL)
+# → warna gelap digeser ke biru-hijau laut tua (rona, bukan jenuh; aturan 32), pelat & sarung tangan ikut
+MANTA = dict(nila='#0d4249', putih='#eef2f0', bintik='#c9f4f2', toska='#19b5a8', pelat='#0a2e35', gelap='#08262b')
+
+
+CENDRA = dict(marun='#6a1422', marun2='#7e1a2a', lemon='#f0cf3a', jingga='#d9661a', putih='#fbf6e4', zamrud='#0f8a5a', kuning='#e8b21a')
+
+
+def _cendrawasih(B):
+    # Penari Cendrawasih (G4, desain sendiri; KREASI TARI PANGGUNG yang terinspirasi burungnya, arahan induk §5.11 + G4 §5.3): tanpa busana
+    # adat Papua, lukis tubuh, rumbai rumput, koteka, tombak. Mahkota bulu rapat + pita zamrud + tiga kawat berkeping; kerah zamrud bulat di
+    # atas rompi marun tertutup; epolet surai kiri; kaskade surai punggung asimetris (jingga → kuning lemon → putih, NON-LOGAM, bukan kipas
+    # radial, bukan sayap: kata gagal Garuda/merak/malaikat); sabuk kuning; gelang kaki bulu. Kedua jenis kelamin sama, tanpa potongan terbuka
+    G = CENDRA
+    sur = M('surai', pangkal=G['jingga'], tengah='#eebd24', ujung='#f4dc7c', putih=(0.80, 0.98), jingga=(0.05, 0.50))   # revisi: ujung putih = 'ekor ayam / sikat' → krem lemon, jingga lebih panjang   # a1: putih dari 62 % = jubah bulu putih (malaikat) → putih hanya di ±25 % ujung
+    zam = M('flat', col=G['zamrud'], rough=0.18, metal=0.6)
+    kun = M('flat', col=G['kuning'], rough=0.28, metal=0.7)   # revisi final (baca buta 3 'langka: tanpa logam'): lis, sabuk, kancing = emas logam
+    out = BLP.mahkota_bulu(B, M('kembang8', latar='#0c6b49', kembang='#e8b21a', tengah='#063a28', tepi='#063a28', period=0.06, size=0.36, rough=0.45),   # a3: kopiah jingga di tengkuk terbaca belang → kuning tua
+                            kun, zam,   # revisi final: jambul bulu pucat = 'tumpukan daun kusut' → daun emas logam (mahkota)
+                           M('flat', col=G['kuning'], rough=0.3, metal=0.6), zam)   # revisi: kawat hitam = antena → emas
+    out += BLP.rompi_hull(B, M('kembang8', latar='#0c6b49', kembang='#e8b21a', tengah='#063a28', tepi='#063a28', period=0.075, size=0.36, rough=0.45,
+                               coords=lambda c: (c['P'][:, 0] + c['P'][:, 2] * 0.6, c['P'][:, 1])), kun,   # revisi: rompi polos 'celemek plastik' → brokat bunga emas
+                             # a2: beda vs Garuda ΔE 10,7–14 (badan marun sama) → rompi zamrud beludru
+                           y0=1.02, y1=1.47, leher=1.40, potong_kanan=(-0.07, 1.36), kancing=kun, t=0.009, lis=0.014, tris=1100, tris_lis=380, ikut='luar', bahu=(0.03, 0.011))
+    out += BLP.gorget(B, zam, kun)
+    out += BLP.stagen(B, kun, M('satin', col=G['marun2'], rough=0.45), zam, lift=0.010)
+    out += BLP.epolet_surai(B, sur, zam)
+    out += BLP.kaskade_surai(B, sur, zam)
+    out += BLP.gelang_kaki_bulu(B, sur, zam)
+    return out
+
+
+def _manta(B):
+    # Pari Manta (G4, desain sendiri; penyelam-ksatria bertema pari manta, arahan G4 §5.2): tudung selam nila + dua sirip kepala pipih
+    # menjulur ke depan lalu melengkung ke bawah (bukan tegak), kacamata renang kecil berlensa toska, wajah bawah terbuka (tanpa regulator,
+    # tanpa masker lebar); baju selam nila berperut putih (putih sampai sisi badan = tangga gerbang dini (i)) berbintik putih-cyan di bahu &
+    # punggung; pelat dada nila mengilap berlis toska + celah insang timbul, pauldron kiri dua tingkat, pelat paha; jubah sayap manta
+    # terlipat di punggung (atas nila berbintik besar, bawah putih, tepi depan menebal toska) + ekor cambuk; sirip betis terlipat
+    G = MANTA
+    nol = lambda c: np.zeros(len(c['P']))
+    kulit = lambda **kw: M('manta', nila=G['nila'], putih=G['putih'], bintik=G['bintik'], toska=G['toska'], **kw)
+    neo = kulit(perut=nol, peluang=0.0)
+    pelat = M('flat', col=G['pelat'], rough=0.26, metal=0.45)
+    lis = M('flat', col=G['toska'], rough=0.30, metal=0.45)
+    karet = M('rubber', col=G['gelap'], rough=0.5)
+    mutiara = M('flat', col='#dfe8ee', rough=0.22, metal=0.3)   # a1: pauldron & pelat paha nila di atas nila tidak terbaca → mutiara
+    hp = math.pi / 2
+    out = BLP.tudung_tutup(B, neo, batas=0.118, depan=0.017) + BLP.kerah_leher(B, neo)   # a2: cuping tudung_tutup bergerigi sampai dada (baca buta) → dibatasi
+    out += BLP.kacamata_renang(B, karet, M('flat', col='#1c8f96', rough=0.06, metal=0.35), lis)   # a5: tali hitam di belakang kepala terbaca pita gelap → toska
+    out += BLP.sirip_kepala(B, neo, M('flat', col=G['putih'], rough=0.42))
+    pd = BLP.pelat_dada(B, pelat, lis, None, None, y0=1.225, y1=1.44, leher=1.432, th=0.78, paku=(), lengkung=0.05, t=0.010, lis=0.014, tris=420, tris_lis=260)
+    out += pd + BLP.insang_dada(B, pd[0], lis)
+    out += BLP.pelat_lengan(B, mutiara, lis, 'arm', 'L', 1.375, 1.47, arc=210.0, pusat=hp, lift=0.012, mekar=0.012, n=12, nrow=5, name='pauldron_L1')
+    out += BLP.pelat_lengan(B, mutiara, lis, 'arm', 'L', 1.30, 1.385, arc=150.0, pusat=hp, lift=0.009, mekar=0.010, n=12, nrow=4, name='pauldron_L2')
+    for S in ('L', 'R'):
+        out += BLP.pelat_tungkai(B, pelat, None, 'thigh', S, 0.585, 0.79, arc=150.0, lift=0.012,   # a2: pelat paha mutiara terbaca celana pendek putih bertepi sobek → nila mengilap, hanya lis toska yang menonjol
+                                 n=12, nrow=6, name='pelat_paha_' + S, tris=150, satu_sisi=True)
+        for i, yy in enumerate((0.585, 0.776)):   # a3: tepi atas pelat paha f1 tenggelam di pangkal paha (bergerigi) → pelat diturunkan
+            out += BLP.pelat_tungkai(B, lis, None, 'thigh', S, yy, yy + 0.014, arc=156.0, lift=0.0145, n=12, nrow=2, name=f'paha_lis{i}_{S}', tris=48, satu_sisi=True)
+    out += BLP.jubah_manta(B, kulit(perut=nol, coords=lambda c: (c['q'][:, 0] + 0.5, c['q'][:, 1] + 1.0), sel=0.135, jari=(0.022, 0.031), peluang=0.62, rough=0.36, seed=7,
+                                 # tanda bahu pari: dua bilah putih miring sejajar tepi depan (lebar 7 cm)
+                                 # a2: bilah bertepi tajam terbaca tanda pangkat/panah → bercak lembut melengkung, memudar di kedua ujung
+                                 tanda=lambda c: 0.85 * TX.sstep(0.040, 0.012, np.abs(c['q'][:, 1] - (0.285 - 0.55 * np.abs(c['q'][:, 0]) - 1.1 * c['q'][:, 0] ** 2))) * TX.sstep(0.03, 0.09, np.abs(c['q'][:, 0])) * TX.sstep(0.27, 0.17, np.abs(c['q'][:, 0]))),
+                           M('flat', col=G['putih'], rough=0.42), lis, karet, mutiara=mutiara)
+    # revisi (baca buta final 'langka: polos, kubah botak, celemek putih, tanpa ornamen'): sirip punggung tudung, deret mutiara jubah, sabuk mutiara + gesper karang
+    out += BLP.sirip_tudung(B, neo, lis)
+    out += BLP.sabuk_mutiara(B, pelat, mutiara, M('flat', col='#e8848f', rough=0.3, metal=0.15))
+    out += BLP.sirip_betis(B, kulit(perut=lambda c: 1 - TX.sstep(0.25, 0.6, c['q'][:, 1]), peluang=0.0), lis)
+    return out
+
+
 COSTUMES = {
     'char_malam': dict(
         name='Operator Malam',
@@ -836,6 +907,20 @@ COSTUMES = {
         bl=_nakhoda, glove=None, keep_hand=0.5, hairline=(0.034, 0.03), hideHair=True, hideHelmet=True, hideVest=True, hidePack=True, seams=True, texq=80, thumbcam=(1.36, 1.25),
         head_tris=(2800, 1000),
         far=dict(shirt=NAKHODA['jas'], sleeve=NAKHODA['jas'], pants=NAKHODA['marun'], glove='#c68c66', cuff='#5a361b', inner=NAKHODA['layar'])),
+    'char_cendrawasih': dict(
+        name='Penari Cendrawasih',
+        layers=[dict(src='PK:matcreator_mc-bodysuit-2021', mat=M('satin', col=CENDRA['marun'], rough=0.6), tris=3000, pre=12000)],
+        bl=_cendrawasih, glove=CENDRA['marun'], glove_fore=True, hideHair=True, hideHelmet=True, hideVest=True, hidePack=True, seams=False, texq=80, thumbcam=(1.40, 1.3),
+        far=dict(shirt=CENDRA['marun'], sleeve=CENDRA['marun'], pants='#4a0e18', glove=CENDRA['marun'], cuff=CENDRA['lemon'], inner=CENDRA['zamrud'])),
+    'char_manta': dict(
+        name='Pari Manta',
+        # tiga lapisan Samudra (baju selam + tudung + bot CC0) dengan bahan 'manta': kembar Samudra dipisah lewat perut putih, pelat, jubah
+        layers=[dict(src='PK:matcreator_mc-skinsuit_2022', mat=M('manta', nila=MANTA['nila'], putih=MANTA['putih'], bintik=MANTA['bintik'], toska=MANTA['toska'], y_bintik=(1.18, 1.30)), tris=4200, pre=10000),
+                dict(src='PK:culturalibre_hero-heroine_hood_1', mat=M('manta', nila=MANTA['nila'], perut=lambda c: np.zeros(len(c['P'])), peluang=0.0), tris=900, prio=1.5, offset=0.004),
+                dict(src='PK:culturalibre_hero_boots_3', kind='shoe', mat=M('rubber', col=MANTA['gelap'], rough=0.55), tris=1000, offset=0.005)],
+        bl=_manta, glove=MANTA['gelap'], glove_fore=True, hideHair=True, hideHelmet=True, hideVest=True, hidePack=True, seams=False, texq=80, thumbcam=(1.36, 1.25),
+        head_tris=(2000, 600), skin_cut=[(1.752, 2.0, 0.2, -0.2)],   # a3: bercak kulit dahi menembus tudung di atas kacamata → kulit dibuang dari tepi atas kacamata
+        far=dict(shirt=MANTA['putih'], sleeve=MANTA['nila'], pants=MANTA['nila'], glove=MANTA['gelap'], cuff=MANTA['toska'], inner=MANTA['putih'])),
 }
 
 

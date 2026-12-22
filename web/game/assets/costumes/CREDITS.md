@@ -7,8 +7,8 @@ plate carrier, NVG) adalah buatan sendiri (`tools/blender/costume_parts.py`, `co
 
 | Aset | Pembuat | Lisensi | Sumber | Dipakai di |
 |---|---|---|---|---|
-| culturalibre_hero-heroine_hood_1 | culturalibre | CC-0 | http://files.makehumancommunity.org/asset_packs/masks01/masks01_cc0.zip | char_malam, char_samudra |
-| culturalibre_hero_boots_3 | culturalibre | CC-0 | http://files.makehumancommunity.org/asset_packs/shoes01/shoes01_cc0.zip | char_samudra |
+| culturalibre_hero-heroine_hood_1 | culturalibre | CC-0 | http://files.makehumancommunity.org/asset_packs/masks01/masks01_cc0.zip | char_malam, char_manta, char_samudra |
+| culturalibre_hero_boots_3 | culturalibre | CC-0 | http://files.makehumancommunity.org/asset_packs/shoes01/shoes01_cc0.zip | char_manta, char_samudra |
 | donitz_monk_robe | MakeHuman community | CC0 | http://files.makehumancommunity.org/asset_packs/suits02/suits02_cc0.zip | char_ondel |
 | donitz_monk_robe_hood | MakeHuman community | CC0 | http://files.makehumancommunity.org/asset_packs/suits02/suits02_cc0.zip | char_kabut |
 | joepal_medical_mouth_protection | Joel Palmius | CC0 | http://files.makehumancommunity.org/asset_packs/masks01/masks01_cc0.zip | char_kabut |
@@ -18,9 +18,9 @@ plate carrier, NVG) adalah buatan sendiri (`tools/blender/costume_parts.py`, `co
 | male_casualsuit06 | MakeHuman community | CC0 | http://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip | char_maung, char_ranger, char_tenun |
 | male_elegantsuit01 | MakeHuman community | CC0 | http://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip | char_merahputih, char_nakhoda, char_perak |
 | male_worksuit01 | MakeHuman community | CC0 | http://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip | char_gurun |
-| matcreator_mc-bodysuit-2021 | MakeHuman community | CC0 | http://files.makehumancommunity.org/asset_packs/suits02/suits02_cc0.zip | char_garuda |
+| matcreator_mc-bodysuit-2021 | MakeHuman community | CC0 | http://files.makehumancommunity.org/asset_packs/suits02/suits02_cc0.zip | char_cendrawasih, char_garuda |
 | matcreator_mc-scifi-armor_helios | MakeHuman community | CC0 | http://files.makehumancommunity.org/asset_packs/suits02/suits02_cc0.zip | char_garuda |
-| matcreator_mc-skinsuit_2022 | MakeHuman community | CC0 | http://files.makehumancommunity.org/asset_packs/suits02/suits02_cc0.zip | char_samudra |
+| matcreator_mc-skinsuit_2022 | MakeHuman community | CC0 | http://files.makehumancommunity.org/asset_packs/suits02/suits02_cc0.zip | char_manta, char_samudra |
 | rehmanpolanski_viking_pants | Rehman Polanski | CC0 | http://files.makehumancommunity.org/asset_packs/suits02/suits02_cc0.zip | char_angklung, char_maung, char_piring, char_saudagar |
 | shoes01 | MakeHuman community | CC0 | http://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip | char_merahputih, char_nakhoda, char_ondel, char_perak |
 | shoes02 | MakeHuman community | CC0 | http://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip | char_kabut, char_layang |

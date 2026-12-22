@@ -1,0 +1,814 @@
+{
+ "version": 1,
+ "id": "char_manta",
+ "name": "Pari Manta",
+ "bones": [
+  "hips",
+  "spine",
+  "chest",
+  "neck",
+  "head",
+  "armL",
+  "foreL",
+  "handL",
+  "armR",
+  "foreR",
+  "handR",
+  "thighL",
+  "shinL",
+  "footL",
+  "thighR",
+  "shinR",
+  "footR"
+ ],
+ "variants": {
+  "m1": {
+   "glb": "m1.glb",
+   "lods": [
+    "m1_lod0",
+    "m1_lod1"
+   ],
+   "tris": [
+    15832,
+    5639
+   ],
+   "verts": [
+    9964,
+    4071
+   ],
+   "detail": {
+    "head": 1999,
+    "hand": 1500,
+    "matcreator_mc-skinsuit_2022": 4200,
+    "culturalibre_hero-heroine_hood_1": 899,
+    "culturalibre_hero_boots_3": 1000,
+    "eye": 172,
+    "tudung_tutup": 299,
+    "kerah_leher": 200,
+    "goggle": 132,
+    "goggle_lensa": 59,
+    "goggle_tali": 42,
+    "sirip_kepala": 200,
+    "sirip_kepala_bawah": 150,
+    "pelat_dada": 400,
+    "pelat_dada_lis": 260,
+    "insang": 219,
+    "pauldron_L1": 66,
+    "pauldron_L1_lis": 148,
+    "pauldron_L2": 44,
+    "pauldron_L2_lis": 122,
+    "pelat_paha_L": 110,
+    "paha_lis0_L": 22,
+    "paha_lis1_L": 22,
+    "pelat_paha_R": 110,
+    "paha_lis0_R": 22,
+    "paha_lis1_R": 22,
+    "jubah": 1250,
+    "jubah_dalam": 700,
+    "jubah_tepi": 259,
+    "cambuk": 108,
+    "jubah_mutiara": 263,
+    "sirip_tudung": 56,
+    "sirip_tudung_tepi": 60,
+    "sabuk": 160,
+    "sabuk_mutiara": 329,
+    "sabuk_gesper": 70,
+    "sirip_betis_L": 40,
+    "sirip_ikat_L": 39,
+    "sirip_betis_R": 40,
+    "sirip_ikat_R": 39
+   },
+   "glbBytes": 583332,
+   "springs": [
+    {
+     "name": "sayapL",
+     "parent": "chest",
+     "joint": 19,
+     "pts": [
+      [
+       0.1,
+       1.38,
+       -0.23
+      ],
+      [
+       0.245,
+       1.25,
+       -0.3274
+      ],
+      [
+       0.37,
+       1.145,
+       -0.3005
+      ]
+     ],
+     "out": [
+      0.3,
+      0.0,
+      -1.0
+     ],
+     "stiff": 28,
+     "damp": 4,
+     "grav": 0.3,
+     "slack": 0.04,
+     "limit": 14
+    },
+    {
+     "name": "sayapR",
+     "parent": "chest",
+     "joint": 21,
+     "pts": [
+      [
+       -0.1,
+       1.38,
+       -0.23
+      ],
+      [
+       -0.245,
+       1.25,
+       -0.3274
+      ],
+      [
+       -0.37,
+       1.145,
+       -0.3005
+      ]
+     ],
+     "out": [
+      -0.3,
+      0.0,
+      -1.0
+     ],
+     "stiff": 28,
+     "damp": 4,
+     "grav": 0.3,
+     "slack": 0.04,
+     "limit": 14
+    },
+    {
+     "name": "ekor",
+     "parent": "chest",
+     "joint": 23,
+     "pts": [
+      [
+       0.0,
+       1.06,
+       -0.1298
+      ],
+      [
+       0.0,
+       0.91,
+       -0.197
+      ],
+      [
+       0.0,
+       0.76,
+       -0.2544
+      ],
+      [
+       0.0,
+       0.6903,
+       -0.2936
+      ],
+      [
+       0.0,
+       0.6205,
+       -0.3328
+      ],
+      [
+       0.0,
+       0.5508,
+       -0.372
+      ]
+     ],
+     "out": [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     "stiff": 24,
+     "damp": 4.5,
+     "grav": 0.5,
+     "slack": 0.04,
+     "limit": 24
+    }
+   ],
+   "albedo": "m1_albedo.webp",
+   "normal": "m1_normal.webp",
+   "orm": "m1_orm.webp",
+   "texBytes": 159340
+  },
+  "f1": {
+   "glb": "f1.glb",
+   "lods": [
+    "f1_lod0",
+    "f1_lod1"
+   ],
+   "tris": [
+    15832,
+    5641
+   ],
+   "verts": [
+    9980,
+    4079
+   ],
+   "detail": {
+    "head": 1999,
+    "hand": 1499,
+    "matcreator_mc-skinsuit_2022": 4200,
+    "culturalibre_hero-heroine_hood_1": 900,
+    "culturalibre_hero_boots_3": 1000,
+    "eye": 172,
+    "tudung_tutup": 299,
+    "kerah_leher": 200,
+    "goggle": 132,
+    "goggle_lensa": 59,
+    "goggle_tali": 42,
+    "sirip_kepala": 200,
+    "sirip_kepala_bawah": 150,
+    "pelat_dada": 400,
+    "pelat_dada_lis": 260,
+    "insang": 219,
+    "pauldron_L1": 66,
+    "pauldron_L1_lis": 148,
+    "pauldron_L2": 44,
+    "pauldron_L2_lis": 122,
+    "pelat_paha_L": 110,
+    "paha_lis0_L": 22,
+    "paha_lis1_L": 22,
+    "pelat_paha_R": 110,
+    "paha_lis0_R": 22,
+    "paha_lis1_R": 22,
+    "jubah": 1250,
+    "jubah_dalam": 700,
+    "jubah_tepi": 259,
+    "cambuk": 108,
+    "jubah_mutiara": 263,
+    "sirip_tudung": 56,
+    "sirip_tudung_tepi": 59,
+    "sabuk": 160,
+    "sabuk_mutiara": 330,
+    "sabuk_gesper": 70,
+    "sirip_betis_L": 40,
+    "sirip_ikat_L": 39,
+    "sirip_betis_R": 40,
+    "sirip_ikat_R": 39
+   },
+   "glbBytes": 584104,
+   "springs": [
+    {
+     "name": "sayapL",
+     "parent": "chest",
+     "joint": 19,
+     "pts": [
+      [
+       0.1,
+       1.38,
+       -0.2278
+      ],
+      [
+       0.245,
+       1.25,
+       -0.3253
+      ],
+      [
+       0.37,
+       1.145,
+       -0.2985
+      ]
+     ],
+     "out": [
+      0.3,
+      0.0,
+      -1.0
+     ],
+     "stiff": 28,
+     "damp": 4,
+     "grav": 0.3,
+     "slack": 0.04,
+     "limit": 14
+    },
+    {
+     "name": "sayapR",
+     "parent": "chest",
+     "joint": 21,
+     "pts": [
+      [
+       -0.1,
+       1.38,
+       -0.2278
+      ],
+      [
+       -0.245,
+       1.25,
+       -0.3253
+      ],
+      [
+       -0.37,
+       1.145,
+       -0.2985
+      ]
+     ],
+     "out": [
+      -0.3,
+      0.0,
+      -1.0
+     ],
+     "stiff": 28,
+     "damp": 4,
+     "grav": 0.3,
+     "slack": 0.04,
+     "limit": 14
+    },
+    {
+     "name": "ekor",
+     "parent": "chest",
+     "joint": 23,
+     "pts": [
+      [
+       0.0,
+       1.06,
+       -0.1375
+      ],
+      [
+       0.0,
+       0.91,
+       -0.2132
+      ],
+      [
+       0.0,
+       0.76,
+       -0.2705
+      ],
+      [
+       0.0,
+       0.6875,
+       -0.3043
+      ],
+      [
+       0.0,
+       0.615,
+       -0.3382
+      ],
+      [
+       0.0,
+       0.5425,
+       -0.372
+      ]
+     ],
+     "out": [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     "stiff": 24,
+     "damp": 4.5,
+     "grav": 0.5,
+     "slack": 0.04,
+     "limit": 24
+    }
+   ],
+   "albedo": "f1_albedo.webp",
+   "normal": "f1_normal.webp",
+   "orm": "f1_orm.webp",
+   "texBytes": 157020
+  },
+  "m2": {
+   "glb": "m2.glb",
+   "lods": [
+    "m2_lod0",
+    "m2_lod1"
+   ],
+   "tris": [
+    15831,
+    5637
+   ],
+   "verts": [
+    9958,
+    4091
+   ],
+   "detail": {
+    "head": 2000,
+    "hand": 1499,
+    "matcreator_mc-skinsuit_2022": 4199,
+    "culturalibre_hero-heroine_hood_1": 900,
+    "culturalibre_hero_boots_3": 1000,
+    "eye": 172,
+    "tudung_tutup": 299,
+    "kerah_leher": 200,
+    "goggle": 132,
+    "goggle_lensa": 59,
+    "goggle_tali": 42,
+    "sirip_kepala": 200,
+    "sirip_kepala_bawah": 150,
+    "pelat_dada": 398,
+    "pelat_dada_lis": 260,
+    "insang": 220,
+    "pauldron_L1": 66,
+    "pauldron_L1_lis": 148,
+    "pauldron_L2": 44,
+    "pauldron_L2_lis": 122,
+    "pelat_paha_L": 110,
+    "paha_lis0_L": 22,
+    "paha_lis1_L": 22,
+    "pelat_paha_R": 110,
+    "paha_lis0_R": 22,
+    "paha_lis1_R": 22,
+    "jubah": 1250,
+    "jubah_dalam": 700,
+    "jubah_tepi": 259,
+    "cambuk": 108,
+    "jubah_mutiara": 263,
+    "sirip_tudung": 56,
+    "sirip_tudung_tepi": 60,
+    "sabuk": 160,
+    "sabuk_mutiara": 329,
+    "sabuk_gesper": 70,
+    "sirip_betis_L": 40,
+    "sirip_ikat_L": 39,
+    "sirip_betis_R": 40,
+    "sirip_ikat_R": 39
+   },
+   "glbBytes": 583756,
+   "albedo": "m2_albedo.webp",
+   "normal": "m2_normal.webp",
+   "orm": "m2_orm.webp",
+   "springs": [
+    {
+     "name": "sayapL",
+     "parent": "chest",
+     "joint": 19,
+     "pts": [
+      [
+       0.1,
+       1.38,
+       -0.2339
+      ],
+      [
+       0.245,
+       1.25,
+       -0.3313
+      ],
+      [
+       0.37,
+       1.145,
+       -0.3042
+      ]
+     ],
+     "out": [
+      0.3,
+      0.0,
+      -1.0
+     ],
+     "stiff": 28,
+     "damp": 4,
+     "grav": 0.3,
+     "slack": 0.04,
+     "limit": 14
+    },
+    {
+     "name": "sayapR",
+     "parent": "chest",
+     "joint": 21,
+     "pts": [
+      [
+       -0.1,
+       1.38,
+       -0.2339
+      ],
+      [
+       -0.245,
+       1.25,
+       -0.3313
+      ],
+      [
+       -0.37,
+       1.145,
+       -0.3042
+      ]
+     ],
+     "out": [
+      -0.3,
+      0.0,
+      -1.0
+     ],
+     "stiff": 28,
+     "damp": 4,
+     "grav": 0.3,
+     "slack": 0.04,
+     "limit": 14
+    },
+    {
+     "name": "ekor",
+     "parent": "chest",
+     "joint": 23,
+     "pts": [
+      [
+       0.0,
+       1.06,
+       -0.1294
+      ],
+      [
+       0.0,
+       0.91,
+       -0.1965
+      ],
+      [
+       0.0,
+       0.76,
+       -0.2539
+      ],
+      [
+       0.0,
+       0.6903,
+       -0.2931
+      ],
+      [
+       0.0,
+       0.6205,
+       -0.3323
+      ],
+      [
+       0.0,
+       0.5508,
+       -0.3715
+      ]
+     ],
+     "out": [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     "stiff": 24,
+     "damp": 4.5,
+     "grav": 0.5,
+     "slack": 0.04,
+     "limit": 24
+    }
+   ],
+   "texBytes": 157952
+  },
+  "f2": {
+   "glb": "f2.glb",
+   "lods": [
+    "f2_lod0",
+    "f2_lod1"
+   ],
+   "tris": [
+    15829,
+    5638
+   ],
+   "verts": [
+    9973,
+    4072
+   ],
+   "detail": {
+    "head": 2000,
+    "hand": 1499,
+    "matcreator_mc-skinsuit_2022": 4199,
+    "culturalibre_hero-heroine_hood_1": 899,
+    "culturalibre_hero_boots_3": 1000,
+    "eye": 172,
+    "tudung_tutup": 299,
+    "kerah_leher": 199,
+    "goggle": 132,
+    "goggle_lensa": 59,
+    "goggle_tali": 42,
+    "sirip_kepala": 200,
+    "sirip_kepala_bawah": 150,
+    "pelat_dada": 400,
+    "pelat_dada_lis": 260,
+    "insang": 220,
+    "pauldron_L1": 66,
+    "pauldron_L1_lis": 148,
+    "pauldron_L2": 44,
+    "pauldron_L2_lis": 122,
+    "pelat_paha_L": 110,
+    "paha_lis0_L": 22,
+    "paha_lis1_L": 22,
+    "pelat_paha_R": 110,
+    "paha_lis0_R": 22,
+    "paha_lis1_R": 22,
+    "jubah": 1250,
+    "jubah_dalam": 700,
+    "jubah_tepi": 259,
+    "cambuk": 108,
+    "jubah_mutiara": 263,
+    "sirip_tudung": 56,
+    "sirip_tudung_tepi": 59,
+    "sabuk": 160,
+    "sabuk_mutiara": 329,
+    "sabuk_gesper": 69,
+    "sirip_betis_L": 40,
+    "sirip_ikat_L": 39,
+    "sirip_betis_R": 40,
+    "sirip_ikat_R": 39
+   },
+   "glbBytes": 583624,
+   "albedo": "f2_albedo.webp",
+   "normal": "f2_normal.webp",
+   "orm": "f2_orm.webp",
+   "springs": [
+    {
+     "name": "sayapL",
+     "parent": "chest",
+     "joint": 19,
+     "pts": [
+      [
+       0.1,
+       1.38,
+       -0.2281
+      ],
+      [
+       0.245,
+       1.25,
+       -0.3255
+      ],
+      [
+       0.37,
+       1.145,
+       -0.2987
+      ]
+     ],
+     "out": [
+      0.3,
+      0.0,
+      -1.0
+     ],
+     "stiff": 28,
+     "damp": 4,
+     "grav": 0.3,
+     "slack": 0.04,
+     "limit": 14
+    },
+    {
+     "name": "sayapR",
+     "parent": "chest",
+     "joint": 21,
+     "pts": [
+      [
+       -0.1,
+       1.38,
+       -0.2281
+      ],
+      [
+       -0.245,
+       1.25,
+       -0.3255
+      ],
+      [
+       -0.37,
+       1.145,
+       -0.2987
+      ]
+     ],
+     "out": [
+      -0.3,
+      0.0,
+      -1.0
+     ],
+     "stiff": 28,
+     "damp": 4,
+     "grav": 0.3,
+     "slack": 0.04,
+     "limit": 14
+    },
+    {
+     "name": "ekor",
+     "parent": "chest",
+     "joint": 23,
+     "pts": [
+      [
+       0.0,
+       1.06,
+       -0.1379
+      ],
+      [
+       0.0,
+       0.91,
+       -0.2164
+      ],
+      [
+       0.0,
+       0.76,
+       -0.2737
+      ],
+      [
+       0.0,
+       0.687,
+       -0.3065
+      ],
+      [
+       0.0,
+       0.614,
+       -0.3392
+      ],
+      [
+       0.0,
+       0.5411,
+       -0.372
+      ]
+     ],
+     "out": [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     "stiff": 24,
+     "damp": 4.5,
+     "grav": 0.5,
+     "slack": 0.04,
+     "limit": 24
+    }
+   ],
+   "texBytes": 154998
+  }
+ },
+ "pocket": null,
+ "hideHair": true,
+ "hideHelmet": true,
+ "hideVest": true,
+ "hidePack": true,
+ "glove": "#08262b",
+ "far": {
+  "shirt": "#eef2f0",
+  "sleeve": "#0d4249",
+  "pants": "#0d4249",
+  "glove": "#08262b",
+  "cuff": "#19b5a8",
+  "inner": "#eef2f0"
+ },
+ "thumb": "thumb.webp",
+ "spring": true,
+ "mech": [],
+ "emis": null,
+ "fp": null,
+ "fit": {
+  "m1": {
+   "culturalibre_hero-heroine_hood_1": {
+    "pushed": 0.4993,
+    "deepest_mm": 7.8
+   },
+   "culturalibre_hero_boots_3": {
+    "pushed": 0.8241,
+    "deepest_mm": 11.0
+   }
+  },
+  "f1": {
+   "culturalibre_hero-heroine_hood_1": {
+    "pushed": 0.492,
+    "deepest_mm": 8.9
+   },
+   "culturalibre_hero_boots_3": {
+    "pushed": 0.819,
+    "deepest_mm": 12.1
+   }
+  },
+  "m2": {
+   "culturalibre_hero-heroine_hood_1": {
+    "pushed": 0.4953,
+    "deepest_mm": 7.8
+   },
+   "culturalibre_hero_boots_3": {
+    "pushed": 0.8284,
+    "deepest_mm": 11.2
+   }
+  },
+  "f2": {
+   "culturalibre_hero-heroine_hood_1": {
+    "pushed": 0.492,
+    "deepest_mm": 9.0
+   },
+   "culturalibre_hero_boots_3": {
+    "pushed": 0.8164,
+    "deepest_mm": 12.1
+   }
+  }
+ },
+ "credits": [
+  {
+   "asset": "matcreator_mc-skinsuit_2022",
+   "author": "MakeHuman community",
+   "license": "CC0",
+   "pack": "suits02_cc0",
+   "url": "http://files.makehumancommunity.org/asset_packs/suits02/suits02_cc0.zip",
+   "use": "geometri pakaian (warna & motif dibuat ulang)"
+  },
+  {
+   "asset": "culturalibre_hero-heroine_hood_1",
+   "author": "culturalibre",
+   "license": "CC-0",
+   "pack": "masks01_cc0",
+   "url": "http://files.makehumancommunity.org/asset_packs/masks01/masks01_cc0.zip",
+   "use": "geometri pakaian (warna & motif dibuat ulang)"
+  },
+  {
+   "asset": "culturalibre_hero_boots_3",
+   "author": "culturalibre",
+   "license": "CC-0",
+   "pack": "shoes01_cc0",
+   "url": "http://files.makehumancommunity.org/asset_packs/shoes01/shoes01_cc0.zip",
+   "use": "geometri pakaian (warna & motif dibuat ulang)"
+  }
+ ],
+ "note": "glTF: +Y atas, menghadap +Z, kiri = +X; mesh ber-skin pada pose diam rig.js (17 tulang \"bones\"; JOINTS 19+ = ruas pegas variants.<varian>.springs, lihat rig.js SPR_BASE). _SLOT: 0 kulit, 1 tangan, 7 tetap. Albedo \u00d7 0,5 (netral tubuh v3); ORM = AO, kekasaran, logam."
+}

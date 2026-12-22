@@ -1,0 +1,1178 @@
+{
+ "version": 1,
+ "id": "char_cendrawasih",
+ "name": "Penari Cendrawasih",
+ "bones": [
+  "hips",
+  "spine",
+  "chest",
+  "neck",
+  "head",
+  "armL",
+  "foreL",
+  "handL",
+  "armR",
+  "foreR",
+  "handR",
+  "thighL",
+  "shinL",
+  "footL",
+  "thighR",
+  "shinR",
+  "footR"
+ ],
+ "variants": {
+  "m1": {
+   "glb": "m1.glb",
+   "lods": [
+    "m1_lod0",
+    "m1_lod1"
+   ],
+   "tris": [
+    13914,
+    5463
+   ],
+   "verts": [
+    9389,
+    4428
+   ],
+   "detail": {
+    "head": 3498,
+    "hand": 1500,
+    "matcreator_mc-bodysuit-2021": 3000,
+    "eye": 172,
+    "mahkota": 420,
+    "mahkota_bulu": 156,
+    "mahkota_pita": 110,
+    "mahkota_kawat": 130,
+    "mahkota_keping": 110,
+    "rompi": 760,
+    "rompi_lis": 352,
+    "rompi_kancing": 160,
+    "gorget": 144,
+    "gorget_lis": 149,
+    "stagen": 480,
+    "epek": 192,
+    "timang": 24,
+    "epolet_surai": 252,
+    "epolet_pangkal": 60,
+    "epolet_kanan": 60,
+    "surai0": 440,
+    "surai1": 440,
+    "surai2": 440,
+    "surai3": 440,
+    "surai_pangkal": 90,
+    "gelang_kaki_L": 59,
+    "bulu_kaki_L": 108,
+    "gelang_kaki_R": 60,
+    "bulu_kaki_R": 108
+   },
+   "glbBytes": 563792,
+   "albedo": "m1_albedo.webp",
+   "normal": "m1_normal.webp",
+   "orm": "m1_orm.webp",
+   "springs": [
+    {
+     "name": "kawat0",
+     "parent": "head",
+     "joint": 19,
+     "pts": [
+      [
+       -0.034,
+       1.8545,
+       0.0185
+      ],
+      [
+       -0.0712,
+       1.8539,
+       -0.0967
+      ]
+     ],
+     "stiff": 24,
+     "damp": 2.8,
+     "grav": 0.2,
+     "slack": 0.06,
+     "limit": 24
+    },
+    {
+     "name": "kawat1",
+     "parent": "head",
+     "joint": 20,
+     "pts": [
+      [
+       0.0,
+       1.859,
+       0.0185
+      ],
+      [
+       0.0,
+       1.8582,
+       -0.1218
+      ]
+     ],
+     "stiff": 24,
+     "damp": 2.8,
+     "grav": 0.2,
+     "slack": 0.06,
+     "limit": 24
+    },
+    {
+     "name": "kawat2",
+     "parent": "head",
+     "joint": 21,
+     "pts": [
+      [
+       0.034,
+       1.8545,
+       0.0185
+      ],
+      [
+       0.0712,
+       1.8539,
+       -0.0967
+      ]
+     ],
+     "stiff": 24,
+     "damp": 2.8,
+     "grav": 0.2,
+     "slack": 0.06,
+     "limit": 24
+    },
+    {
+     "name": "epolet",
+     "parent": "armL",
+     "joint": 22,
+     "pts": [
+      [
+       0.158,
+       1.5773,
+       -0.012
+      ],
+      [
+       0.228,
+       1.5023,
+       -0.042
+      ],
+      [
+       0.253,
+       1.3773,
+       -0.057
+      ]
+     ],
+     "out": [
+      1.0,
+      0.0,
+      -0.2
+     ],
+     "stiff": 26,
+     "damp": 3.6,
+     "grav": 0.35,
+     "slack": 0.05,
+     "limit": 16
+    },
+    {
+     "name": "surai0",
+     "parent": "chest",
+     "joint": 24,
+     "pts": [
+      [
+       0.012,
+       1.27,
+       -0.0997
+      ],
+      [
+       -0.0559,
+       1.4894,
+       -0.3159
+      ],
+      [
+       -0.1158,
+       0.9256,
+       -0.349
+      ]
+     ],
+     "out": [
+      0.3,
+      0.0,
+      -1.0
+     ],
+     "stiff": 20,
+     "damp": 3.6,
+     "grav": 0.4,
+     "slack": 0.05,
+     "limit": 18
+    },
+    {
+     "name": "surai1",
+     "parent": "chest",
+     "joint": 26,
+     "pts": [
+      [
+       0.012,
+       1.27,
+       -0.0997
+      ],
+      [
+       0.0176,
+       1.4891,
+       -0.3249
+      ],
+      [
+       0.0349,
+       0.9259,
+       -0.3593
+      ]
+     ],
+     "out": [
+      0.3,
+      0.0,
+      -1.0
+     ],
+     "stiff": 20,
+     "damp": 3.6,
+     "grav": 0.4,
+     "slack": 0.05,
+     "limit": 18
+    },
+    {
+     "name": "surai2",
+     "parent": "chest",
+     "joint": 28,
+     "pts": [
+      [
+       0.012,
+       1.27,
+       -0.0997
+      ],
+      [
+       0.0841,
+       1.4909,
+       -0.3247
+      ],
+      [
+       0.1694,
+       0.9369,
+       -0.3592
+      ]
+     ],
+     "out": [
+      0.3,
+      0.0,
+      -1.0
+     ],
+     "stiff": 20,
+     "damp": 3.6,
+     "grav": 0.4,
+     "slack": 0.05,
+     "limit": 18
+    },
+    {
+     "name": "surai3",
+     "parent": "chest",
+     "joint": 30,
+     "pts": [
+      [
+       0.012,
+       1.27,
+       -0.0997
+      ],
+      [
+       0.1461,
+       1.4923,
+       -0.3159
+      ],
+      [
+       0.2937,
+       0.9283,
+       -0.349
+      ]
+     ],
+     "out": [
+      0.3,
+      0.0,
+      -1.0
+     ],
+     "stiff": 20,
+     "damp": 3.6,
+     "grav": 0.4,
+     "slack": 0.05,
+     "limit": 18
+    }
+   ],
+   "texBytes": 282396
+  },
+  "f1": {
+   "glb": "f1.glb",
+   "lods": [
+    "f1_lod0",
+    "f1_lod1"
+   ],
+   "tris": [
+    13915,
+    5460
+   ],
+   "verts": [
+    9388,
+    4399
+   ],
+   "detail": {
+    "head": 3500,
+    "hand": 1499,
+    "matcreator_mc-bodysuit-2021": 2999,
+    "eye": 172,
+    "mahkota": 420,
+    "mahkota_bulu": 156,
+    "mahkota_pita": 110,
+    "mahkota_kawat": 130,
+    "mahkota_keping": 110,
+    "rompi": 760,
+    "rompi_lis": 352,
+    "rompi_kancing": 160,
+    "gorget": 144,
+    "gorget_lis": 150,
+    "stagen": 480,
+    "epek": 192,
+    "timang": 24,
+    "epolet_surai": 252,
+    "epolet_pangkal": 60,
+    "epolet_kanan": 60,
+    "surai0": 440,
+    "surai1": 440,
+    "surai2": 440,
+    "surai3": 440,
+    "surai_pangkal": 90,
+    "gelang_kaki_L": 60,
+    "bulu_kaki_L": 108,
+    "gelang_kaki_R": 59,
+    "bulu_kaki_R": 108
+   },
+   "glbBytes": 562816,
+   "albedo": "f1_albedo.webp",
+   "normal": "f1_normal.webp",
+   "orm": "f1_orm.webp",
+   "springs": [
+    {
+     "name": "kawat0",
+     "parent": "head",
+     "joint": 19,
+     "pts": [
+      [
+       -0.034,
+       1.8545,
+       0.0019
+      ],
+      [
+       -0.0712,
+       1.8539,
+       -0.1133
+      ]
+     ],
+     "stiff": 24,
+     "damp": 2.8,
+     "grav": 0.2,
+     "slack": 0.06,
+     "limit": 24
+    },
+    {
+     "name": "kawat1",
+     "parent": "head",
+     "joint": 20,
+     "pts": [
+      [
+       0.0,
+       1.859,
+       0.0019
+      ],
+      [
+       0.0,
+       1.8582,
+       -0.1383
+      ]
+     ],
+     "stiff": 24,
+     "damp": 2.8,
+     "grav": 0.2,
+     "slack": 0.06,
+     "limit": 24
+    },
+    {
+     "name": "kawat2",
+     "parent": "head",
+     "joint": 21,
+     "pts": [
+      [
+       0.034,
+       1.8545,
+       0.0019
+      ],
+      [
+       0.0712,
+       1.8539,
+       -0.1133
+      ]
+     ],
+     "stiff": 24,
+     "damp": 2.8,
+     "grav": 0.2,
+     "slack": 0.06,
+     "limit": 24
+    },
+    {
+     "name": "epolet",
+     "parent": "armL",
+     "joint": 22,
+     "pts": [
+      [
+       0.158,
+       1.5685,
+       -0.012
+      ],
+      [
+       0.228,
+       1.4935,
+       -0.042
+      ],
+      [
+       0.253,
+       1.3685,
+       -0.057
+      ]
+     ],
+     "out": [
+      1.0,
+      0.0,
+      -0.2
+     ],
+     "stiff": 26,
+     "damp": 3.6,
+     "grav": 0.35,
+     "slack": 0.05,
+     "limit": 16
+    },
+    {
+     "name": "surai0",
+     "parent": "chest",
+     "joint": 24,
+     "pts": [
+      [
+       0.012,
+       1.27,
+       -0.0675
+      ],
+      [
+       -0.0559,
+       1.4894,
+       -0.3115
+      ],
+      [
+       -0.1158,
+       0.9256,
+       -0.349
+      ]
+     ],
+     "out": [
+      0.3,
+      0.0,
+      -1.0
+     ],
+     "stiff": 20,
+     "damp": 3.6,
+     "grav": 0.4,
+     "slack": 0.05,
+     "limit": 18
+    },
+    {
+     "name": "surai1",
+     "parent": "chest",
+     "joint": 26,
+     "pts": [
+      [
+       0.012,
+       1.27,
+       -0.0675
+      ],
+      [
+       0.0176,
+       1.4891,
+       -0.3205
+      ],
+      [
+       0.0349,
+       0.9259,
+       -0.3593
+      ]
+     ],
+     "out": [
+      0.3,
+      0.0,
+      -1.0
+     ],
+     "stiff": 20,
+     "damp": 3.6,
+     "grav": 0.4,
+     "slack": 0.05,
+     "limit": 18
+    },
+    {
+     "name": "surai2",
+     "parent": "chest",
+     "joint": 28,
+     "pts": [
+      [
+       0.012,
+       1.27,
+       -0.0675
+      ],
+      [
+       0.0841,
+       1.4909,
+       -0.3203
+      ],
+      [
+       0.1694,
+       0.9369,
+       -0.3592
+      ]
+     ],
+     "out": [
+      0.3,
+      0.0,
+      -1.0
+     ],
+     "stiff": 20,
+     "damp": 3.6,
+     "grav": 0.4,
+     "slack": 0.05,
+     "limit": 18
+    },
+    {
+     "name": "surai3",
+     "parent": "chest",
+     "joint": 30,
+     "pts": [
+      [
+       0.012,
+       1.27,
+       -0.0675
+      ],
+      [
+       0.1461,
+       1.4923,
+       -0.3115
+      ],
+      [
+       0.2937,
+       0.9283,
+       -0.349
+      ]
+     ],
+     "out": [
+      0.3,
+      0.0,
+      -1.0
+     ],
+     "stiff": 20,
+     "damp": 3.6,
+     "grav": 0.4,
+     "slack": 0.05,
+     "limit": 18
+    }
+   ],
+   "texBytes": 271982
+  },
+  "m2": {
+   "glb": "m2.glb",
+   "lods": [
+    "m2_lod0",
+    "m2_lod1"
+   ],
+   "tris": [
+    13913,
+    5465
+   ],
+   "verts": [
+    9392,
+    4428
+   ],
+   "detail": {
+    "head": 3499,
+    "hand": 1499,
+    "matcreator_mc-bodysuit-2021": 3000,
+    "eye": 172,
+    "mahkota": 420,
+    "mahkota_bulu": 156,
+    "mahkota_pita": 110,
+    "mahkota_kawat": 130,
+    "mahkota_keping": 110,
+    "rompi": 760,
+    "rompi_lis": 352,
+    "rompi_kancing": 160,
+    "gorget": 144,
+    "gorget_lis": 149,
+    "stagen": 480,
+    "epek": 192,
+    "timang": 24,
+    "epolet_surai": 252,
+    "epolet_pangkal": 60,
+    "epolet_kanan": 60,
+    "surai0": 440,
+    "surai1": 440,
+    "surai2": 440,
+    "surai3": 440,
+    "surai_pangkal": 90,
+    "gelang_kaki_L": 59,
+    "bulu_kaki_L": 108,
+    "gelang_kaki_R": 59,
+    "bulu_kaki_R": 108
+   },
+   "glbBytes": 563896,
+   "albedo": "m2_albedo.webp",
+   "normal": "m2_normal.webp",
+   "orm": "m2_orm.webp",
+   "springs": [
+    {
+     "name": "kawat0",
+     "parent": "head",
+     "joint": 19,
+     "pts": [
+      [
+       -0.034,
+       1.8545,
+       0.0185
+      ],
+      [
+       -0.0712,
+       1.8539,
+       -0.0967
+      ]
+     ],
+     "stiff": 24,
+     "damp": 2.8,
+     "grav": 0.2,
+     "slack": 0.06,
+     "limit": 24
+    },
+    {
+     "name": "kawat1",
+     "parent": "head",
+     "joint": 20,
+     "pts": [
+      [
+       0.0,
+       1.859,
+       0.0185
+      ],
+      [
+       0.0,
+       1.8582,
+       -0.1218
+      ]
+     ],
+     "stiff": 24,
+     "damp": 2.8,
+     "grav": 0.2,
+     "slack": 0.06,
+     "limit": 24
+    },
+    {
+     "name": "kawat2",
+     "parent": "head",
+     "joint": 21,
+     "pts": [
+      [
+       0.034,
+       1.8545,
+       0.0185
+      ],
+      [
+       0.0712,
+       1.8539,
+       -0.0967
+      ]
+     ],
+     "stiff": 24,
+     "damp": 2.8,
+     "grav": 0.2,
+     "slack": 0.06,
+     "limit": 24
+    },
+    {
+     "name": "epolet",
+     "parent": "armL",
+     "joint": 22,
+     "pts": [
+      [
+       0.158,
+       1.5795,
+       -0.012
+      ],
+      [
+       0.228,
+       1.5045,
+       -0.042
+      ],
+      [
+       0.253,
+       1.3795,
+       -0.057
+      ]
+     ],
+     "out": [
+      1.0,
+      0.0,
+      -0.2
+     ],
+     "stiff": 26,
+     "damp": 3.6,
+     "grav": 0.35,
+     "slack": 0.05,
+     "limit": 16
+    },
+    {
+     "name": "surai0",
+     "parent": "chest",
+     "joint": 24,
+     "pts": [
+      [
+       0.012,
+       1.27,
+       -0.1028
+      ],
+      [
+       -0.0559,
+       1.4894,
+       -0.3163
+      ],
+      [
+       -0.1158,
+       0.9256,
+       -0.349
+      ]
+     ],
+     "out": [
+      0.3,
+      0.0,
+      -1.0
+     ],
+     "stiff": 20,
+     "damp": 3.6,
+     "grav": 0.4,
+     "slack": 0.05,
+     "limit": 18
+    },
+    {
+     "name": "surai1",
+     "parent": "chest",
+     "joint": 26,
+     "pts": [
+      [
+       0.012,
+       1.27,
+       -0.1028
+      ],
+      [
+       0.0176,
+       1.4891,
+       -0.3253
+      ],
+      [
+       0.0349,
+       0.9259,
+       -0.3593
+      ]
+     ],
+     "out": [
+      0.3,
+      0.0,
+      -1.0
+     ],
+     "stiff": 20,
+     "damp": 3.6,
+     "grav": 0.4,
+     "slack": 0.05,
+     "limit": 18
+    },
+    {
+     "name": "surai2",
+     "parent": "chest",
+     "joint": 28,
+     "pts": [
+      [
+       0.012,
+       1.27,
+       -0.1028
+      ],
+      [
+       0.0841,
+       1.4909,
+       -0.3251
+      ],
+      [
+       0.1694,
+       0.9369,
+       -0.3592
+      ]
+     ],
+     "out": [
+      0.3,
+      0.0,
+      -1.0
+     ],
+     "stiff": 20,
+     "damp": 3.6,
+     "grav": 0.4,
+     "slack": 0.05,
+     "limit": 18
+    },
+    {
+     "name": "surai3",
+     "parent": "chest",
+     "joint": 30,
+     "pts": [
+      [
+       0.012,
+       1.27,
+       -0.1028
+      ],
+      [
+       0.1461,
+       1.4923,
+       -0.3163
+      ],
+      [
+       0.2937,
+       0.9283,
+       -0.349
+      ]
+     ],
+     "out": [
+      0.3,
+      0.0,
+      -1.0
+     ],
+     "stiff": 20,
+     "damp": 3.6,
+     "grav": 0.4,
+     "slack": 0.05,
+     "limit": 18
+    }
+   ],
+   "texBytes": 272208
+  },
+  "f2": {
+   "glb": "f2.glb",
+   "lods": [
+    "f2_lod0",
+    "f2_lod1"
+   ],
+   "tris": [
+    13916,
+    5459
+   ],
+   "verts": [
+    9379,
+    4389
+   ],
+   "detail": {
+    "head": 3500,
+    "hand": 1499,
+    "matcreator_mc-bodysuit-2021": 2999,
+    "eye": 172,
+    "mahkota": 420,
+    "mahkota_bulu": 156,
+    "mahkota_pita": 110,
+    "mahkota_kawat": 130,
+    "mahkota_keping": 110,
+    "rompi": 760,
+    "rompi_lis": 352,
+    "rompi_kancing": 160,
+    "gorget": 144,
+    "gorget_lis": 150,
+    "stagen": 480,
+    "epek": 192,
+    "timang": 24,
+    "epolet_surai": 252,
+    "epolet_pangkal": 60,
+    "epolet_kanan": 60,
+    "surai0": 440,
+    "surai1": 440,
+    "surai2": 440,
+    "surai3": 440,
+    "surai_pangkal": 90,
+    "gelang_kaki_L": 60,
+    "bulu_kaki_L": 108,
+    "gelang_kaki_R": 60,
+    "bulu_kaki_R": 108
+   },
+   "glbBytes": 562208,
+   "albedo": "f2_albedo.webp",
+   "normal": "f2_normal.webp",
+   "orm": "f2_orm.webp",
+   "springs": [
+    {
+     "name": "kawat0",
+     "parent": "head",
+     "joint": 19,
+     "pts": [
+      [
+       -0.034,
+       1.8545,
+       0.0019
+      ],
+      [
+       -0.0712,
+       1.8539,
+       -0.1133
+      ]
+     ],
+     "stiff": 24,
+     "damp": 2.8,
+     "grav": 0.2,
+     "slack": 0.06,
+     "limit": 24
+    },
+    {
+     "name": "kawat1",
+     "parent": "head",
+     "joint": 20,
+     "pts": [
+      [
+       0.0,
+       1.859,
+       0.0019
+      ],
+      [
+       0.0,
+       1.8582,
+       -0.1383
+      ]
+     ],
+     "stiff": 24,
+     "damp": 2.8,
+     "grav": 0.2,
+     "slack": 0.06,
+     "limit": 24
+    },
+    {
+     "name": "kawat2",
+     "parent": "head",
+     "joint": 21,
+     "pts": [
+      [
+       0.034,
+       1.8545,
+       0.0019
+      ],
+      [
+       0.0712,
+       1.8539,
+       -0.1133
+      ]
+     ],
+     "stiff": 24,
+     "damp": 2.8,
+     "grav": 0.2,
+     "slack": 0.06,
+     "limit": 24
+    },
+    {
+     "name": "epolet",
+     "parent": "armL",
+     "joint": 22,
+     "pts": [
+      [
+       0.158,
+       1.5679,
+       -0.012
+      ],
+      [
+       0.228,
+       1.4929,
+       -0.042
+      ],
+      [
+       0.253,
+       1.3679,
+       -0.057
+      ]
+     ],
+     "out": [
+      1.0,
+      0.0,
+      -0.2
+     ],
+     "stiff": 26,
+     "damp": 3.6,
+     "grav": 0.35,
+     "slack": 0.05,
+     "limit": 16
+    },
+    {
+     "name": "surai0",
+     "parent": "chest",
+     "joint": 24,
+     "pts": [
+      [
+       0.012,
+       1.27,
+       -0.0657
+      ],
+      [
+       -0.0559,
+       1.4894,
+       -0.3113
+      ],
+      [
+       -0.1158,
+       0.9256,
+       -0.349
+      ]
+     ],
+     "out": [
+      0.3,
+      0.0,
+      -1.0
+     ],
+     "stiff": 20,
+     "damp": 3.6,
+     "grav": 0.4,
+     "slack": 0.05,
+     "limit": 18
+    },
+    {
+     "name": "surai1",
+     "parent": "chest",
+     "joint": 26,
+     "pts": [
+      [
+       0.012,
+       1.27,
+       -0.0657
+      ],
+      [
+       0.0176,
+       1.4891,
+       -0.3202
+      ],
+      [
+       0.0349,
+       0.9259,
+       -0.3593
+      ]
+     ],
+     "out": [
+      0.3,
+      0.0,
+      -1.0
+     ],
+     "stiff": 20,
+     "damp": 3.6,
+     "grav": 0.4,
+     "slack": 0.05,
+     "limit": 18
+    },
+    {
+     "name": "surai2",
+     "parent": "chest",
+     "joint": 28,
+     "pts": [
+      [
+       0.012,
+       1.27,
+       -0.0657
+      ],
+      [
+       0.0841,
+       1.4909,
+       -0.32
+      ],
+      [
+       0.1694,
+       0.9369,
+       -0.3592
+      ]
+     ],
+     "out": [
+      0.3,
+      0.0,
+      -1.0
+     ],
+     "stiff": 20,
+     "damp": 3.6,
+     "grav": 0.4,
+     "slack": 0.05,
+     "limit": 18
+    },
+    {
+     "name": "surai3",
+     "parent": "chest",
+     "joint": 30,
+     "pts": [
+      [
+       0.012,
+       1.27,
+       -0.0657
+      ],
+      [
+       0.1461,
+       1.4923,
+       -0.3113
+      ],
+      [
+       0.2937,
+       0.9283,
+       -0.349
+      ]
+     ],
+     "out": [
+      0.3,
+      0.0,
+      -1.0
+     ],
+     "stiff": 20,
+     "damp": 3.6,
+     "grav": 0.4,
+     "slack": 0.05,
+     "limit": 18
+    }
+   ],
+   "texBytes": 271544
+  }
+ },
+ "pocket": null,
+ "hideHair": true,
+ "hideHelmet": true,
+ "hideVest": true,
+ "hidePack": true,
+ "glove": "#6a1422",
+ "far": {
+  "shirt": "#6a1422",
+  "sleeve": "#6a1422",
+  "pants": "#4a0e18",
+  "glove": "#6a1422",
+  "cuff": "#f0cf3a",
+  "inner": "#0f8a5a"
+ },
+ "thumb": "thumb.webp",
+ "spring": true,
+ "mech": [],
+ "emis": null,
+ "fp": null,
+ "fit": {
+  "m1": {},
+  "f1": {},
+  "m2": {},
+  "f2": {}
+ },
+ "credits": [
+  {
+   "asset": "matcreator_mc-bodysuit-2021",
+   "author": "MakeHuman community",
+   "license": "CC0",
+   "pack": "suits02_cc0",
+   "url": "http://files.makehumancommunity.org/asset_packs/suits02/suits02_cc0.zip",
+   "use": "geometri pakaian (warna & motif dibuat ulang)"
+  }
+ ],
+ "note": "glTF: +Y atas, menghadap +Z, kiri = +X; mesh ber-skin pada pose diam rig.js (17 tulang \"bones\"; JOINTS 19+ = ruas pegas variants.<varian>.springs, lihat rig.js SPR_BASE). _SLOT: 0 kulit, 1 tangan, 7 tetap. Albedo \u00d7 0,5 (netral tubuh v3); ORM = AO, kekasaran, logam."
+}
