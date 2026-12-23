@@ -7,7 +7,7 @@ plate carrier, NVG) adalah buatan sendiri (`tools/blender/costume_parts.py`, `co
 
 | Aset | Pembuat | Lisensi | Sumber | Dipakai di |
 |---|---|---|---|---|
-| culturalibre_hero-heroine_hood_1 | culturalibre | CC-0 | http://files.makehumancommunity.org/asset_packs/masks01/masks01_cc0.zip | char_malam, char_manta, char_samudra |
+| culturalibre_hero-heroine_hood_1 | culturalibre | CC-0 | http://files.makehumancommunity.org/asset_packs/masks01/masks01_cc0.zip | char_malam, char_samudra |
 | culturalibre_hero_boots_3 | culturalibre | CC-0 | http://files.makehumancommunity.org/asset_packs/shoes01/shoes01_cc0.zip | char_manta, char_samudra |
 | donitz_monk_robe | MakeHuman community | CC0 | http://files.makehumancommunity.org/asset_packs/suits02/suits02_cc0.zip | char_ondel |
 | donitz_monk_robe_hood | MakeHuman community | CC0 | http://files.makehumancommunity.org/asset_packs/suits02/suits02_cc0.zip | char_kabut |

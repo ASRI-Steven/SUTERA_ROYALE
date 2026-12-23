@@ -29,27 +29,32 @@
     "m1_lod1"
    ],
    "tris": [
-    16839,
-    6091
+    18014,
+    6601
    ],
    "verts": [
-    10618,
-    4385
+    11283,
+    4676
    ],
    "detail": {
-    "head": 1999,
+    "head": 2799,
     "hand": 1500,
-    "matcreator_mc-skinsuit_2022": 4200,
-    "culturalibre_hero-heroine_hood_1": 899,
+    "matcreator_mc-skinsuit_2022": 4199,
     "culturalibre_hero_boots_3": 1000,
     "eye": 172,
-    "tudung_tutup": 299,
-    "kerah_leher": 200,
-    "goggle": 132,
-    "goggle_lensa": 59,
-    "goggle_tali": 42,
-    "sirip_kepala": 200,
-    "sirip_kepala_bawah": 150,
+    "tudung": 620,
+    "tudung_bibir": 260,
+    "kerah_pelat": 130,
+    "visor": 110,
+    "visor_bingkai": 90,
+    "helm_pelat": 419,
+    "helm_lis": 320,
+    "cuping_L": 130,
+    "cuping_lis_L": 70,
+    "cuping_R": 129,
+    "cuping_lis_R": 70,
+    "helm_sirip": 64,
+    "helm_sirip_tepi": 60,
     "pelat_dada": 400,
     "pelat_dada_lis": 260,
     "insang": 219,
@@ -74,8 +79,6 @@
     "sirip_luar_R": 192,
     "sirip_luar_atas_R": 192,
     "sirip_luar_tepi_R": 119,
-    "sirip_tudung": 56,
-    "sirip_tudung_tepi": 59,
     "sabuk": 160,
     "sabuk_mutiara": 329,
     "sabuk_gesper": 70,
@@ -84,7 +87,7 @@
     "sirip_betis_R": 40,
     "sirip_ikat_R": 39
    },
-   "glbBytes": 623068,
+   "glbBytes": 663772,
    "springs": [
     {
      "name": "sayapL",
@@ -211,7 +214,7 @@
    "albedo": "m1_albedo.webp",
    "normal": "m1_normal.webp",
    "orm": "m1_orm.webp",
-   "texBytes": 186270,
+   "texBytes": 183688,
    "em": "m1_em.webp"
   },
   "f1": {
@@ -221,27 +224,32 @@
     "f1_lod1"
    ],
    "tris": [
-    16840,
-    6095
+    18013,
+    6607
    ],
    "verts": [
-    10635,
-    4392
+    11320,
+    4671
    ],
    "detail": {
-    "head": 1999,
+    "head": 2800,
     "hand": 1499,
-    "matcreator_mc-skinsuit_2022": 4200,
-    "culturalibre_hero-heroine_hood_1": 900,
+    "matcreator_mc-skinsuit_2022": 4199,
     "culturalibre_hero_boots_3": 1000,
     "eye": 172,
-    "tudung_tutup": 299,
-    "kerah_leher": 200,
-    "goggle": 132,
-    "goggle_lensa": 59,
-    "goggle_tali": 42,
-    "sirip_kepala": 200,
-    "sirip_kepala_bawah": 150,
+    "tudung": 620,
+    "tudung_bibir": 259,
+    "kerah_pelat": 130,
+    "visor": 110,
+    "visor_bingkai": 90,
+    "helm_pelat": 419,
+    "helm_lis": 319,
+    "cuping_L": 129,
+    "cuping_lis_L": 70,
+    "cuping_R": 130,
+    "cuping_lis_R": 70,
+    "helm_sirip": 64,
+    "helm_sirip_tepi": 60,
     "pelat_dada": 400,
     "pelat_dada_lis": 260,
     "insang": 219,
@@ -266,8 +274,6 @@
     "sirip_luar_R": 192,
     "sirip_luar_atas_R": 192,
     "sirip_luar_tepi_R": 119,
-    "sirip_tudung": 56,
-    "sirip_tudung_tepi": 59,
     "sabuk": 160,
     "sabuk_mutiara": 330,
     "sabuk_gesper": 70,
@@ -276,7 +282,7 @@
     "sirip_betis_R": 40,
     "sirip_ikat_R": 39
    },
-   "glbBytes": 623860,
+   "glbBytes": 664820,
    "springs": [
     {
      "name": "sayapL",
@@ -403,7 +409,7 @@
    "albedo": "f1_albedo.webp",
    "normal": "f1_normal.webp",
    "orm": "f1_orm.webp",
-   "texBytes": 181010,
+   "texBytes": 179422,
    "em": "f1_em.webp"
   },
   "m2": {
@@ -782,7 +788,7 @@
     0.0,
     1.0
    ],
-   "max": 0.45,
+   "max": 0.15,
    "rate": 4.0,
    "terms": {
     "show": 1.0,
@@ -822,7 +828,7 @@
     0.0,
     -1.0
    ],
-   "max": 0.45,
+   "max": 0.15,
    "rate": 4.0,
    "terms": {
     "show": 1.0,
@@ -875,33 +881,33 @@
    },
    {
     "mode": "pulse",
-    "c1": "#bfefff",
-    "c2": "#ffffff",
+    "c1": "#6fe6f2",
+    "c2": "#d6fbff",
     "speed": 0.18,
     "gain": 0.7,
     "cheer": 1.0
+   },
+   {
+    "mode": "sweep",
+    "c1": "#18c4e0",
+    "c2": "#9af6ff",
+    "speed": 0.22,
+    "gain": 0.85,
+    "cheer": 1.4
    }
   ]
  },
  "fp": null,
  "fit": {
   "m1": {
-   "culturalibre_hero-heroine_hood_1": {
-    "pushed": 0.4993,
-    "deepest_mm": 7.8
-   },
    "culturalibre_hero_boots_3": {
     "pushed": 0.8241,
     "deepest_mm": 11.0
    }
   },
   "f1": {
-   "culturalibre_hero-heroine_hood_1": {
-    "pushed": 0.492,
-    "deepest_mm": 8.9
-   },
    "culturalibre_hero_boots_3": {
-    "pushed": 0.819,
+    "pushed": 0.8198,
     "deepest_mm": 12.1
    }
   },
@@ -933,14 +939,6 @@
    "license": "CC0",
    "pack": "suits02_cc0",
    "url": "http://files.makehumancommunity.org/asset_packs/suits02/suits02_cc0.zip",
-   "use": "geometri pakaian (warna & motif dibuat ulang)"
-  },
-  {
-   "asset": "culturalibre_hero-heroine_hood_1",
-   "author": "culturalibre",
-   "license": "CC-0",
-   "pack": "masks01_cc0",
-   "url": "http://files.makehumancommunity.org/asset_packs/masks01/masks01_cc0.zip",
    "use": "geometri pakaian (warna & motif dibuat ulang)"
   },
   {

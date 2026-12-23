@@ -656,34 +656,31 @@ def _manta(B):
     em_bintik = dict(topeng=lambda c, o: o['bintik'], alir=lambda c: np.abs(c['q'][:, 0] if c.get('q') is not None else c['P'][:, 0]) / 0.66, wilayah=0)
     em_lis = dict(topeng=1.0, alir=lambda c: np.abs(c['P'][:, 0]) / 0.66, wilayah=1)
     lis_e = M('flat', col=G['toska'], rough=0.30, metal=0.45, emis=em_lis)
-    mutiara_e = M('flat', col='#dfe8ee', rough=0.22, metal=0.3, emis=dict(topeng=1.0, alir=lambda c: (c['P'][:, 1] - 0.9) / 0.6, wilayah=2))
-    neo = kulit(perut=nol, peluang=0.0)
-    pelat = M('flat', col=G['pelat'], rough=0.26, metal=0.45)
+    mutiara_e = M('flat', col='#a9e4ea', rough=0.22, metal=0.3, emis=dict(topeng=1.0, alir=lambda c: (c['P'][:, 1] - 0.9) / 0.6, wilayah=2))
+    neo = kulit(perut=nol, peluang=0.0, rough=0.7)
+    pelat = M('flat', col=G['pelat'], rough=0.22, metal=0.55)
     lis = M('flat', col=G['toska'], rough=0.30, metal=0.45)
     karet = M('rubber', col=G['gelap'], rough=0.5)
     mutiara = M('flat', col='#dfe8ee', rough=0.22, metal=0.3)   # a1: pauldron & pelat paha nila di atas nila tidak terbaca → mutiara
     hp = math.pi / 2
-    out = BLP.tudung_tutup(B, neo, batas=0.118, depan=0.017) + BLP.kerah_leher(B, neo)   # a2: cuping tudung_tutup bergerigi sampai dada (baca buta) → dibatasi
-    out += BLP.kacamata_renang(B, karet, M('flat', col='#1c8f96', rough=0.06, metal=0.35, emis=dict(topeng=0.8, wilayah=1)), lis)   # a5: tali hitam di belakang kepala terbaca pita gelap → toska
-    out += BLP.sirip_kepala(B, neo, M('flat', col=G['putih'], rough=0.42), dalam=(0.014, 0.115), turun=0.03)   # r1: sirip kepala lebih panjang (ciri pari di kepala)
+    # putaran desain 2 (rancangan 2026-12-23 tambahan, K1–K4): helm buatan mengganti tudung CC0 + tudung_tutup + kerah_leher + sirip_kepala + sirip_tudung
+    out = BLP.helm_pari(B, neo, M('rubber', col=G['gelap'], rough=0.4), pelat, lis_e, M('flat', col='#1fb9cf', rough=0.18, metal=0.2, emis=dict(topeng=1.0, alir=lambda c: np.abs(c['P'][:, 0]) / 0.07, wilayah=3)))
     pd = BLP.pelat_dada(B, pelat, lis_e, None, None, y0=1.225, y1=1.44, leher=1.432, th=0.78, paku=(), lengkung=0.05, t=0.010, lis=0.014, tris=420, tris_lis=260)
     out += pd + BLP.insang_dada(B, pd[0], lis_e)
-    out += BLP.pelat_lengan(B, mutiara, lis, 'arm', 'L', 1.375, 1.47, arc=210.0, pusat=hp, lift=0.012, mekar=0.012, n=12, nrow=5, name='pauldron_L1')
-    out += BLP.pelat_lengan(B, mutiara, lis, 'arm', 'L', 1.30, 1.385, arc=150.0, pusat=hp, lift=0.009, mekar=0.010, n=12, nrow=4, name='pauldron_L2')
+    out += BLP.pelat_lengan(B, pelat, lis_e, 'arm', 'L', 1.375, 1.47, arc=210.0, pusat=hp, lift=0.012, mekar=0.012, n=12, nrow=5, name='pauldron_L1')
+    out += BLP.pelat_lengan(B, pelat, lis_e, 'arm', 'L', 1.30, 1.385, arc=150.0, pusat=hp, lift=0.009, mekar=0.010, n=12, nrow=4, name='pauldron_L2')
     for S in ('L', 'R'):
         out += BLP.pelat_tungkai(B, pelat, None, 'thigh', S, 0.585, 0.79, arc=150.0, lift=0.012,   # a2: pelat paha mutiara terbaca celana pendek putih bertepi sobek → nila mengilap, hanya lis toska yang menonjol
                                  n=12, nrow=6, name='pelat_paha_' + S, tris=150, satu_sisi=True)
         for i, yy in enumerate((0.585, 0.776)):   # a3: tepi atas pelat paha f1 tenggelam di pangkal paha (bergerigi) → pelat diturunkan
             out += BLP.pelat_tungkai(B, lis, None, 'thigh', S, yy, yy + 0.014, arc=156.0, lift=0.0145, n=12, nrow=2, name=f'paha_lis{i}_{S}', tris=48, satu_sisi=True)
     out += BLP.jubah_manta(B, kulit(perut=nol, coords=lambda c: (c['q'][:, 0] + 0.5, c['q'][:, 1] + 1.0), sel=0.135, jari=(0.020, 0.028), peluang=0.62, rough=0.28, seed=7, emis=em_bintik, cincin=0.75,
-                                 # tanda bahu pari: dua bilah putih miring sejajar tepi depan (lebar 7 cm)
-                                 # a2: bilah bertepi tajam terbaca tanda pangkat/panah → bercak lembut melengkung, memudar di kedua ujung
-                                 tanda=lambda c: 0.85 * TX.sstep(0.040, 0.012, np.abs(c['q'][:, 1] - (0.285 - 0.55 * np.abs(c['q'][:, 0]) - 1.1 * c['q'][:, 0] ** 2))) * TX.sstep(0.03, 0.09, np.abs(c['q'][:, 0])) * TX.sstep(0.27, 0.17, np.abs(c['q'][:, 0]))),
-                           M('flat', col=G['putih'], rough=0.42), lis_e, karet, mutiara=mutiara_e, lipat={},
+                                 ),   # putaran 2 (P1): tanda bahu putih dibuang (dua baca buta: 'sapuan putih = cacat')
+                           # p3: sisi dalam jubah bukan putih rata ('karton') → putih mutiara berusuk (garis rusuk melengkung), tetap terang (penangkal Batman, arahan §5.2)
+                           kulit(perut=lambda c: np.ones(len(c['P'])), peluang=0.0, garis=0.0, rough_putih=0.36, ruas=dict(jarak=0.075, y0=0.76, lengkung=-0.9, warna='#7fb3ba')), lis_e, karet, mutiara=mutiara_e, lipat={},
                            mat_perut=M('perut_manta', putih='#bcd9dc', garis=G['toska'], ujung=G['nila'], batas=(0.26, 0.60), rough=0.3, emis=dict(topeng=lambda c, o: 1.0 * o['garis'], alir=lambda c: c['q'][:, 0], wilayah=1)))
     # revisi (baca buta final 'langka: polos, kubah botak, celemek putih, tanpa ornamen'): sirip punggung tudung, deret mutiara jubah, sabuk mutiara + gesper karang
-    out += BLP.sirip_tudung(B, neo, lis_e, tinggi=0.055)   # r1: 'kubah polos' → sirip lebih tinggi, tepinya menyala
-    out += BLP.sabuk_mutiara(B, pelat, mutiara_e, M('flat', col='#e8848f', rough=0.3, metal=0.15))
+    out += BLP.sabuk_mutiara(B, pelat, mutiara_e, M('flat', col=G['toska'], rough=0.2, metal=0.4, emis=dict(topeng=1.0, wilayah=1)))   # D3: gesper merah muda = 'permen'
     out += BLP.sirip_betis(B, kulit(perut=lambda c: 1 - TX.sstep(0.25, 0.6, c['q'][:, 1]), peluang=0.0), lis)
     return out
 
@@ -921,19 +918,20 @@ COSTUMES = {
     'char_manta': dict(
         name='Pari Manta',
         # tiga lapisan Samudra (baju selam + tudung + bot CC0) dengan bahan 'manta': kembar Samudra dipisah lewat perut putih, pelat, jubah
-        layers=[dict(src='PK:matcreator_mc-skinsuit_2022', mat=M('manta', nila=MANTA['nila'], putih=MANTA['putih'], bintik=MANTA['bintik'], toska=MANTA['toska'], y_bintik=(1.18, 1.30), rough=0.62,
-                                                                emis=dict(topeng=lambda c, o: o['bintik'], alir=lambda c: np.abs(c['P'][:, 0]) / 0.66, wilayah=0)), tris=4200, pre=10000),
-                dict(src='PK:culturalibre_hero-heroine_hood_1', mat=M('manta', nila=MANTA['nila'], perut=lambda c: np.zeros(len(c['P'])), peluang=0.0), tris=900, prio=1.5, offset=0.004),
+        layers=[dict(src='PK:matcreator_mc-skinsuit_2022', mat=M('manta', nila=MANTA['nila'], putih=MANTA['putih'], bintik=MANTA['bintik'], toska=MANTA['toska'], y_bintik=(1.18, 1.30), rough=0.72, rough_putih=0.3, logam_perut=0.3,
+                                                                y_perut=(0.99, 1.03), tepi_perut='#8fbcc2', ruas=dict(jarak=0.058, y0=1.0, lengkung=1.2, warna='#3f6f78'),
+                                                                emis=dict(topeng=lambda c, o: o['bintik'], alir=lambda c: np.abs(c['P'][:, 0]) / 0.66, wilayah=0)), tris=4200, pre=10000, cut_leher=(1.478, 0.085)),
                 dict(src='PK:culturalibre_hero_boots_3', kind='shoe', mat=M('rubber', col=MANTA['gelap'], rough=0.55), tris=1000, offset=0.005)],
         bl=_manta, glove=MANTA['gelap'], glove_fore=True, hideHair=True, hideHelmet=True, hideVest=True, hidePack=True, seams=False, texq=80, thumbcam=(1.36, 1.25),
-        head_tris=(2000, 600), skin_cut=[(1.752, 2.0, 0.2, -0.2)],   # a3: bercak kulit dahi menembus tudung di atas kacamata → kulit dibuang dari tepi atas kacamata
+        head_tris=(2800, 1000), skin_cut=[(1.752, 2.0, 0.2, -0.2), (1.478, 1.598, 0.2, -0.5, ('head', 'neck', 'chest')), (1.478, 1.76, 0.2, -0.5, None, 0.02)],   # p3: wajah terbuka → jatah wajah penuh (bibir rusak di 2.000); kulit leher di bawah tudung dibuang   # a3: bercak kulit dahi menembus tudung di atas kacamata → kulit dibuang dari tepi atas kacamata
         # mech (rancangan 2026-12-23): pangkal sayap terangkat (ruas 0) + sirip luar membuka dari lipatan lewat belakang (ruas 2) di lobi (show),
         # saat kill (cheer), dan di udara; tertutup saat bidik, duduk, tiarap, mati
         mech=[dict(chain='sayap' + S, seg=sgm, axis=ax, max=mx, rate=rt, terms=dict(show=1.0, cheer=1.0, air=1.0, aim=-1.0, sit=-2.0, prone=-2.0, dead=-2.0))
-              for S, sg in (('L', 1.0), ('R', -1.0)) for sgm, ax, mx, rt in ((0, (0.0, 0.0, sg), 0.45, 4.0), (2, (0.0, -sg, 0.0), 3.3, 3.2))],
+              for S, sg in (('L', 1.0), ('R', -1.0)) for sgm, ax, mx, rt in ((0, (0.0, 0.0, sg), 0.15, 4.0), (2, (0.0, -sg, 0.0), 3.3, 3.2))],   # p2: angkat pangkal 0,45 → 0,15 rad (tepi atas jubah tertekuk di bahu = 'robek')
         emis=dict(regions=[dict(mode='flow', c1='#08b8ee', c2='#5fe8ff', speed=0.35, gain=1.7, cheer=1.4),
                            dict(mode='pulse', c1='#19d8c8', c2='#aef7ee', speed=0.25, gain=0.55, cheer=1.6),
-                           dict(mode='pulse', c1='#bfefff', c2='#ffffff', speed=0.18, gain=0.7, cheer=1.0)]),
+                           dict(mode='pulse', c1='#6fe6f2', c2='#d6fbff', speed=0.18, gain=0.7, cheer=1.0),
+                           dict(mode='sweep', c1='#18c4e0', c2='#9af6ff', speed=0.22, gain=0.85, cheer=1.4)]),
         far=dict(shirt=MANTA['putih'], sleeve=MANTA['nila'], pants=MANTA['nila'], glove=MANTA['gelap'], cuff=MANTA['toska'], inner=MANTA['putih'])),
 }
 
@@ -1109,7 +1107,8 @@ def skin_cut(var, boxes):
     def inside(f):
         q = R[f[:, 0]]
         return any((q[:, 1] >= b[0]).all() and (q[:, 1] <= b[1]).all() and (np.abs(q[:, 0]) <= b[2]).all() and (q[:, 2] >= b[3]).all()
-                   and (len(b) < 5 or all(BONES[k] in b[4] for k in dom[f[:, 0]])) for b in boxes)
+                   and (len(b) < 5 or b[4] is None or all(BONES[k] in b[4] for k in dom[f[:, 0]]))
+                   and (len(b) < 6 or (q[:, 2] <= b[5]).all()) for b in boxes)   # elemen keenam opsional = z maks (Pari Manta p4: kulit belakang kepala di bawah tudung)
     keep = [f for f in sk['faces'] if not inside(f)]
     pos, W, uv, faces, vi = C3.compact(sk['pos'], sk['W'], sk['uv'], keep)
     sk.update(pos=pos, W=W, uv=uv, faces=faces, rest=sk['rest'][vi], ow=sk['ow'][vi], slot=sk['slot'][vi])
@@ -1126,6 +1125,21 @@ def cut_below(p, yc):
     low = p['rest'][:, 1] < yc
     p['rest'][low, 1] = yc
     log(f"   potong {p['name']} di y {yc:.2f}: {len(faces)} face, {int(low.sum())} verteks diratakan ke kelim")
+
+
+def cut_neck(p, yc, rmax):
+    """potong garis leher pakaian (Pari Manta p4): face di sekitar sumbu leher (jari-jari mendatar < rmax) yang seluruhnya di atas yc dibuang,
+    verteks leher di atas yc diratakan ke yc → kerah CC0 yang bergerigi hilang, tepi lurus tersembunyi di bawah tudung/kerah buatan"""
+    R = p['rest']; hi = (R[:, 1] > yc + 0.02) & (np.abs(R[:, 0]) < 0.07)
+    z0 = float(R[hi, 2].mean()) if hi.any() else 0.0
+    near = np.hypot(R[:, 0], R[:, 2] - z0) < rmax
+    keep = [f for f in p['faces'] if not (near[f[:, 0]].all() and R[f[:, 0], 1].min() > yc - 0.005)]
+    n0 = len(p['faces'])
+    pos, W, uv, faces, vi = C3.compact(p['pos'], p['W'], p['uv'], keep)
+    p.update(pos=pos, W=W, uv=uv, faces=faces, rest=p['rest'][vi].copy(), ow=p['ow'][vi])
+    R = p['rest']; up = (np.hypot(R[:, 0], R[:, 2] - z0) < rmax) & (R[:, 1] > yc)
+    R[up, 1] = yc
+    log(f"   potong leher {p['name']} di y {yc:.3f} (sumbu z {z0:.3f}, r < {rmax}): {n0 - len(faces)} face dibuang, {int(up.sum())} verteks diratakan")
 
 
 def push_out(p, inner, offset):
@@ -1195,6 +1209,8 @@ def build_base(a, mh, cid, key):
             keep_region(p, p['spec']['keep'])
         if p['spec'].get('cut'):
             cut_below(p, p['spec']['cut'])
+        if p['spec'].get('cut_leher'):
+            cut_neck(p, *p['spec']['cut_leher'])
         if p['spec'].get('drop'):
             drop_parts(p, *p['spec']['drop'])
         if p['spec'].get('cuff'):
@@ -1835,6 +1851,9 @@ def main(a):
             J.update(name=S['name'], hideHair=bool(S.get('hideHair')), hideHelmet=bool(S.get('hideHelmet')), hideVest=bool(S.get('hideVest')),
                      hidePack=bool(S.get('hidePack')), glove=S.get('glove'), far=S.get('far'), pocket=list(S['pocket']) if S.get('pocket') else None,
                      mech=S.get('mech', []), emis=S.get('emis'))
+            for k_ in ('mech', 'emis'):   # kostum tanpa mech/emisi: manifest tetap sama byte dengan bangun sebelum 23 Des
+                if not J.get(k_):
+                    J.pop(k_, None)
             json.dump(J, open(jp, 'w'), indent=1)
             log('manifest', jp)
         return
@@ -1902,6 +1921,9 @@ def main(a):
                      glove=S.get('glove'), far=S.get('far'), thumb='thumb.webp' if os.path.exists(os.path.join(odir, 'thumb.webp')) else None,
                      spring=any(v.get('springs') for v in variants.values()), mech=S.get('mech', []), emis=S.get('emis'), fp=None, fit=fits, credits=credits or J.get('credits', []),
                      note='glTF: +Y atas, menghadap +Z, kiri = +X; mesh ber-skin pada pose diam rig.js (17 tulang "bones"; JOINTS 19+ = ruas pegas variants.<varian>.springs, lihat rig.js SPR_BASE). _SLOT: 0 kulit, 1 tangan, 7 tetap. Albedo × 0,5 (netral tubuh v3); ORM = AO, kekasaran, logam.')
+            for k_ in ('mech', 'emis'):   # kostum tanpa mech/emisi: manifest tetap sama byte dengan bangun sebelum 23 Des
+                if not J.get(k_):
+                    J.pop(k_, None)
             json.dump(J, open(jp, 'w'), indent=1)
             log('manifest', jp)
     if a.stage != 'sheet':

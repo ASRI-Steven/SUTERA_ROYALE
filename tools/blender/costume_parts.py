@@ -5527,6 +5527,150 @@ def sirip_tudung(B, mat, mat_tepi, ph=(0.15, 1.55), tinggi=0.032, tebal=0.0065, 
     return [m, tp]
 
 
+def _grid_padat(m, pts, wrap=False, mask=None):
+    """Mesh.grid dengan topeng sel, tetapi verteks yang tak dipakai sel mana pun dibuang (bukaan besar: tanpa verteks lepas)"""
+    t = Mesh('_', None, None); t.grid(pts, wrap=wrap, mask=mask)
+    if not t.P:
+        return
+    P, UV, Q, T = t.P[0], t.UV[0], t.Q[0], t.T[0]
+    pakai = np.unique(T); peta = -np.ones(len(P), dtype=np.int64); peta[pakai] = np.arange(len(pakai))
+    m._add(P[pakai], UV[pakai], peta[T], Q[pakai])
+
+
+def helm_pari(B, mat_tudung, mat_bibir, mat_pelat, mat_lis, mat_visor=None, y0=1.468, lift=0.004, nt=48, nr=30, buka=(0.020, -0.128, 0.78), pangkat=2.6,
+              r_bibir=0.0055, tp=0.009, tepi=(0.036, -0.030, -0.062), cuping=(0.95, 0.52, 0.050, -0.108, 0.022), sirip=0.05,
+              visor=(-0.019, 0.015, 0.64, 0.007), tris=(620, 260, 420, 320, 130, 70, 150, 60, 110, 90)):
+    """helm pari manta (Pari Manta putaran desain 2, desain sendiri; mengganti tudung CC0 + tudung_tutup + kerah_leher + sirip_kepala +
+    sirip_tudung): (1) tudung selam HALUS di atas permukaan terluar kepala–leher (pola tudung_kawah: sinar dari luar + lift, y0 = pangkal
+    leher) dengan bukaan wajah superelips (buka = (atas, bawah) relatif tinggi mata, setengah lebar sudut; verteks tepi digeser tepat ke
+    garis bukaan → tepi mulus) + bibir karet tabung di tepi bukaan; (2) pelat mahkota `tp` m di atas tudung dari ubun-ubun sampai garis
+    tepi (tepi = y relatif mata di depan, di belakang telinga, di tengkuk) + lis tabung di tepinya; (3) dua cuping sirip kepala pipih dari
+    pelipis ke depan-bawah di sisi pipi (cuping = (sudut pangkal, sudut ujung, y pangkal, y ujung relatif mata, setengah lebar); arahan G4
+    §5.2: melengkung depan-bawah, tumpul, tidak tegak; tebal + angkat ≤ 1 cm = E5 pipi kanan) bertepi lis; (4) sirip punggung rendah di garis
+    tengah pelat. Bobot tudung dada → kepala (seperti kulit leher), sisanya kaku ke kepala."""
+    ye, ze = eye_center(B)
+    th = (np.arange(nt) + 0.5) / nt * 2 * math.pi - math.pi
+    ys = np.linspace(B.top - 0.01, y0, nr)
+    zx = B.zc - 0.01
+    r = np.zeros((nr, nt))
+    for i, y in enumerate(ys):
+        # = tudung_kawah (E4: leher sempit dekat lekuk popor); p2: 0,072 → 0,105 dilandaikan di 1,56–1,60 (anak tangga di tengkuk = gulungan)
+        # p3: di atas 1,60 tanpa batas (batas 0,105 di tengkuk 1,60–1,63 menenggelamkan tudung di bawah kulit = bercak cokelat)
+        rmax = 0.10 if y < 1.47 else (0.072 if y < 1.56 else (0.072 + 0.033 * (y - 1.56) / 0.04 if y < 1.60 else None))
+        ring = _outer_ring(B, y, th, axis=(0.0, zx), r0=0.3, rmax=rmax, lift=0.0)
+        r[i] = np.hypot(ring[:, 0], ring[:, 2] - zx)
+        if y >= ye - 0.10:
+            for _ in range(3):
+                r[i] = np.maximum(r[i], (np.roll(r[i], 1) + r[i] + np.roll(r[i], -1)) / 3)
+    dpn = np.cos(th) > 0.2
+    for _ in range(2):   # dagu → leher depan: anak tangga di bawah dagu dilandaikan (hanya separuh depan, di atas zona popor)
+        for i in range(1, nr - 1):
+            if ys[i] >= 1.56:
+                r[i, dpn] = np.maximum(r[i, dpn], (r[i - 1, dpn] + r[i, dpn] + r[i + 1, dpn]) / 3)
+    r += lift
+    dy = ys[0] - ys[1]; dth = th[1] - th[0]
+
+    def rad(t, y):
+        t, y = np.broadcast_arrays(np.asarray(t, dtype=np.float64), np.asarray(y, dtype=np.float64))
+        fi = np.clip((ys[0] - y) / dy, 0, nr - 1.001); fk = ((t - th[0]) / dth) % nt
+        i0 = np.floor(fi).astype(int); k0 = np.floor(fk).astype(int) % nt; a = fi - i0; b = fk - np.floor(fk); k1 = (k0 + 1) % nt
+        return (r[i0, k0] * (1 - b) + r[i0, k1] * b) * (1 - a) + (r[i0 + 1, k0] * (1 - b) + r[i0 + 1, k1] * b) * a
+
+    def pos(t, y, d=0.0):
+        t, y = np.broadcast_arrays(np.asarray(t, dtype=np.float64), np.asarray(y, dtype=np.float64)); rr = rad(t, y) + d
+        return np.stack([rr * np.sin(t), y, zx + rr * np.cos(t)], axis=-1)
+
+    wsp = ('fn', neck_head_w(1.55, 1.66))
+    # (1) tudung + bukaan wajah
+    TH, YS = np.meshgrid(th, ys)
+    yc_, hy, t0 = ye + 0.5 * (buka[0] + buka[1]), 0.5 * (buka[0] - buka[1]), buka[2]
+    e = (np.abs(TH) / t0) ** pangkat + (np.abs(YS - yc_) / hy) ** pangkat
+    ins = e < 1.0
+    sk = np.where(ins, np.maximum(e, 1e-3) ** (-1.0 / pangkat), 1.0)
+    rows = pos(TH * sk, yc_ + (YS - yc_) * sk)
+    iw = np.concatenate([ins, ins[:, :1]], axis=1)
+    mk = ~(iw[:-1, :-1] & iw[:-1, 1:] & iw[1:, 1:] & iw[1:, :-1])
+    top = np.tile(np.array([0.0, B.top + lift, B.zc]), (1, nt, 1))
+    m = Mesh('tudung', mat_tudung, wsp, tris=tris[0], prio=1.1)
+    _grid_padat(m, np.concatenate([top, rows], axis=0), wrap=True, mask=np.concatenate([np.ones((1, nt), dtype=bool), mk], axis=0))
+    sa = np.linspace(-0.5 * math.pi, 1.5 * math.pi, 45)
+    tb = t0 * np.sign(np.cos(sa)) * np.abs(np.cos(sa)) ** (2 / pangkat); yb = yc_ + hy * np.sign(np.sin(sa)) * np.abs(np.sin(sa)) ** (2 / pangkat)
+    lp = Mesh('tudung_bibir', mat_bibir, wsp, tris=tris[1], prio=1.3)
+    lp.tube(pos(tb, yb, 0.001), r_bibir, n=6, caps=False, up=(0, 0, 1))
+    # p3: kerah pelat kerucut pendek di pangkal leher (garis leher baju selam CC0 bergerigi tertutup; lingkaran rata, bukan sinar per sudut)
+    tk = np.concatenate([th, th[:1]]); rk_ = rad(tk, y0 + 0.012)
+    kr = Mesh('kerah_pelat', mat_pelat, ('bone', 'chest'), tris=130, prio=1.2)
+    kr.grid(np.stack([np.stack([(rk_ + 0.006 + (0.100 - rk_ - 0.006) * f) * np.sin(tk), np.full(len(tk), y0 + 0.012 - 0.047 * f), zx + (rk_ + 0.006 + (0.100 - rk_ - 0.006) * f) * np.cos(tk)], axis=-1) for f in (0.0, 0.5, 1.0)]))
+    lp.tube(pos(tk, y0 + 0.014, 0.004), 0.0048, n=6, caps=False)
+    out = [m, lp, kr]
+    if mat_visor is not None:   # (5) visor pita sempit menyala di depan mata (p2 K4: dua lensa bulat = 'mata boneka'; bukan masker lebar: tinggi 3,4 cm)
+        tv = np.linspace(-visor[2], visor[2], 17); yv = ye + np.linspace(visor[1], visor[0], 5)
+        rc = float(rad(np.linspace(-0.3, 0.3, 9), ye).max()) + visor[3]
+        bl_ = sstep(0.34, visor[2], np.abs(tv)); rv = rc * (1 - bl_) + (rad(tv, ye) + 0.003) * bl_
+        V = np.zeros((5, 17, 3))
+        for i, y in enumerate(yv):
+            rr_ = rv + 0.003 * (1 - (2 * i / 4 - 1) ** 2) * (1 - bl_)
+            V[i] = np.stack([rr_ * np.sin(tv), np.full(17, y), zx + rr_ * np.cos(tv)], axis=-1)
+        vs_ = Mesh('visor', mat_visor, ('bone', 'head'), tris=tris[8], prio=1.6)
+        vs_.grid(V[:, ::-1])
+        vb = Mesh('visor_bingkai', mat_bibir, ('bone', 'head'), tris=tris[9], prio=1.6)
+        vb.tube(V[4] + [0.0, -0.0015, 0.0], 0.0036, n=5, caps=True)   # p3: hanya bingkai bawah (tepi atas = bibir tudung)
+        out += [vs_, vb]
+    # (2) pelat mahkota + lis tepi
+    c = np.array([0.0, B.yc, B.zc]); at = np.abs(th)
+    brim = ye + tepi[0] + (tepi[1] - tepi[0]) * sstep(1.15, 1.75, at) + (tepi[2] - tepi[1]) * sstep(2.2, 2.9, at)
+    Yp = np.maximum(YS, brim[None, :])
+    luar = lambda P, d: P + (P - c) / np.maximum(np.linalg.norm(P - c, axis=-1, keepdims=True), 1e-9) * d
+    prow = luar(pos(TH, Yp), tp)
+    atas = YS > brim[None, :]; aw = np.concatenate([atas, atas[:, :1]], axis=1)
+    pm = aw[:-1, :-1] & aw[:-1, 1:]
+    ptop = np.tile(np.array([0.0, B.top + lift + tp, B.zc]), (1, nt, 1))
+    pl = Mesh('helm_pelat', mat_pelat, ('bone', 'head'), tris=tris[2], prio=1.3)
+    _grid_padat(pl, np.concatenate([ptop, prow], axis=0), wrap=True, mask=np.concatenate([np.ones((1, nt), dtype=bool), pm], axis=0))
+    tl = np.concatenate([th, th[:1]]); bl = np.concatenate([brim, brim[:1]])
+    ls = Mesh('helm_lis', mat_lis, ('bone', 'head'), tris=tris[3], prio=1.5)
+    ls.tube(luar(pos(tl, bl), tp * 0.5), 0.0065, n=6, caps=False)
+    out += [pl, ls]
+    # (3) cuping sirip kepala (pelindung pipi)
+    n_s, n_u = 11, 5
+    for S, sg in (('L', 1.0), ('R', -1.0)):
+        ss = np.linspace(0.0, 1.0, n_s)
+        tc = cuping[0] + (cuping[1] - cuping[0]) * ss ** 1.3; yc2 = ye + cuping[2] + (cuping[3] - cuping[2]) * ss ** 0.85
+        w = cuping[4] * np.where(ss < 0.55, 0.62 + 0.38 * np.sin(np.clip(ss / 0.55, 0, 1) * math.pi / 2), np.sqrt(np.clip(1 - ((ss - 0.55) / 0.45) ** 2, 0, 1)) * 0.93 + 0.07)
+        rr = 0.10; dt_ = np.gradient(tc) * rr; dy_ = np.gradient(yc2); ln = np.maximum(np.hypot(dt_, dy_), 1e-9)
+        nt_, ny_ = -dy_ / ln, dt_ / ln   # melintang jalur, di ruang (busur, y)
+        us = np.linspace(-1.0, 1.0, n_u)
+        T = tc[:, None] + nt_[:, None] * w[:, None] * us[None, :] / rr; Y = yc2[:, None] + ny_[:, None] * w[:, None] * us[None, :]
+        ang = 0.0055 + 0.0035 * ss[:, None] + 0.0 * us[None, :]
+        tb_ = 0.0045 * (1 - 0.55 * us[None, :] ** 2) * (1 - 0.5 * ss[:, None] ** 3)
+        dlm = pos(sg * T, Y, ang); lr = pos(sg * T, Y, ang + tb_)
+        cp = Mesh('cuping_' + S, mat_pelat, ('bone', 'head'), tris=tris[4], prio=1.5)
+        cp.grid(lr if sg > 0 else lr[:, ::-1]); cp.grid(dlm[:, ::-1] if sg > 0 else dlm)
+        tepi_ = np.concatenate([lr[:, 0], lr[-1, 1:-1], lr[::-1, -1]], axis=0)
+        ct = Mesh('cuping_lis_' + S, mat_lis, ('bone', 'head'), tris=tris[5], prio=1.6)
+        ct.tube((tepi_ + np.concatenate([dlm[:, 0], dlm[-1, 1:-1], dlm[::-1, -1]], axis=0)) * 0.5, 0.0034, n=5, caps=True, up=(0, 0, 1))
+        out += [cp, ct]
+    # (4) sirip punggung di garis tengah pelat
+    kd = (nt // 2 - 1, nt // 2); kb = (0, nt - 1)
+    yb_ = float(brim[0]) + 0.012
+    ib = [i for i in range(nr) if ys[i] > yb_]
+    dep = [0.5 * (prow[i, kd[0]] + prow[i, kd[1]]) for i in (2, 1, 0)]
+    blk = [0.5 * (prow[i, kb[0]] + prow[i, kb[1]]) for i in ib]
+    dasar = np.array(dep + [ptop[0, 0]] + blk); dasar[:, 0] = 0.0
+    sl = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(dasar, axis=0), axis=1))]); sl /= sl[-1]
+    hh = sirip * np.sin(np.clip(sl, 0, 1) ** 1.4 * math.pi) ** 0.75
+    ld = (dasar - c) / np.linalg.norm(dasar - c, axis=1, keepdims=True); ld[:, 0] = 0.0
+    punc = dasar + ld * hh[:, None]; das2 = dasar - ld * 0.003
+    sp = Mesh('helm_sirip', mat_pelat, ('bone', 'head'), tris=tris[6], prio=1.4)
+    sp.grid(np.stack([das2 + [0.008, 0.0, 0.0], punc + [0.002, 0.0, 0.0]]))
+    sp.grid(np.stack([punc - [0.002, 0.0, 0.0], das2 - [0.008, 0.0, 0.0]]))
+    st = Mesh('helm_sirip_tepi', mat_lis, ('bone', 'head'), tris=tris[7], prio=1.5)
+    st.tube(punc, 0.0042, n=5, caps=True)
+    out += [sp, st]
+    print(f'     helm_pari: mata y {ye:.3f} · bukaan y {ye + buka[1]:.3f}..{ye + buka[0]:.3f} · tepi pelat depan {ye + tepi[0]:.3f} · puncak {B.top:.3f}')
+    return out
+
+
 def sabuk_mutiara(B, mat_sabuk, mat_mutiara, mat_gesper, y=(0.975, 1.02), sudut=(0.62, 1.12, 1.62, -1.62, -1.12, -0.62, 2.45, -2.45), r=0.017, tris=(160, 330, 70)):
     """sabuk pemberat bermutiara (Pari Manta G4, revisi: perut putih terbaca celemek → sabuk gelap memotong bidang putih di pinggul): pita
     + mutiara bulat Ø ≥ 3 cm di `sudut` keliling + gesper kerang bundar di tengah depan (mat_gesper = karang merah muda, aksen bundel

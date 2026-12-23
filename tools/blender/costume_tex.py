@@ -1460,7 +1460,7 @@ def jas(ctx, col='#d8c79c', kemeja='#f3ead2', kelepak='#6b3f1e', lis='#c99a3c', 
     return _out(ctx, alb, rough + 0.06 * (f - 0.5) - 0.12 * km, 0.0, h)
 
 def manta(ctx, nila='#141d42', putih='#eef2f0', bintik='#c9f4f2', toska='#19b5a8', perut=None, coords=None, sel=0.105, jari=(0.013, 0.019), peluang=0.55,
-          y_bintik=None, garis=0.8, rough=0.5, rough_putih=0.42, tanda=None, seed=0, cincin=0.0):
+          y_bintik=None, garis=0.8, rough=0.5, rough_putih=0.42, tanda=None, seed=0, cincin=0.0, y_perut=(0.88, 0.93), ruas=None, tepi_perut=None, logam_perut=0.0):
     """kulit pari manta (Pari Manta G4, buatan): punggung nila tua, perut putih (bawaan: menurut normal — depan & sisi badan/kaki putih,
     belakang, puncak bahu, dan lengan nila; batas bergelombang bergaris toska), bintik putih-cyan bulat jarang di daerah nila (kisi `sel` m
     berjitter, jari-jari `jari`, peluang per sel; y_bintik = (y0, y1) membatasi bintik ke P.y di atasnya). perut(ctx) → 0..1 mengganti
@@ -1472,9 +1472,10 @@ def manta(ctx, nila='#141d42', putih='#eef2f0', bintik='#c9f4f2', toska='#19b5a8
         # a1: putih di semua muka depan + sisi (badan & kaki) terbaca celemek/baju kodok → panel perut saja: dada lebar menyempit ke
         # selangkangan (perut pari), kaki & sisi badan nila
         y = P[:, 1]; hwp = 0.040 + 0.115 * sstep(0.93, 1.30, y) - 0.05 * sstep(1.36, 1.47, y)
-        w = sstep(0.0, 0.014, hwp - np.abs(P[:, 0]) + 0.012 * (g - 0.5)) * sstep(-0.05, 0.12, N[:, 2]) * sstep(0.88, 0.93, y) * (1 - sstep(1.44, 1.48, y)) * (1 - sstep(0.35, 0.6, arm))
+        ed = np.clip((hwp - np.abs(P[:, 0])) / np.maximum(hwp, 1e-3), 0, 1)
+        w = sstep(0.0, 0.014, hwp - np.abs(P[:, 0]) + 0.012 * (g - 0.5)) * sstep(-0.05, 0.12, N[:, 2]) * sstep(y_perut[0], y_perut[1], y) * (1 - sstep(1.44, 1.48, y)) * (1 - sstep(0.35, 0.6, arm))
     else:
-        w = np.clip(np.asarray(perut(ctx), dtype=np.float64), 0, 1)
+        w = np.clip(np.asarray(perut(ctx), dtype=np.float64), 0, 1); ed = np.ones(n)
     a, b = coords(ctx) if coords is not None else wrap_coords(ctx)
     i = np.floor(a / sel).astype(np.int64); j = np.floor(b / sel).astype(np.int64)
     h1, h2, h3, h4 = (_hash(i, j, k_, seed) for k_ in (1, 2, 3, 4))
@@ -1491,11 +1492,19 @@ def manta(ctx, nila='#141d42', putih='#eef2f0', bintik='#c9f4f2', toska='#19b5a8
     if tanda is not None:
         td = np.clip(np.asarray(tanda(ctx), dtype=np.float64), 0, 1)
         alb = mix(alb, np.tile(lin(putih), (n, 1)) * (0.94 + 0.08 * f)[:, None], td * (1 - sp))
-    alb = mix(alb, np.tile(lin(putih), (n, 1)) * (0.94 + 0.08 * f)[:, None], w)
+    pw = np.tile(lin(putih), (n, 1)) * (0.94 + 0.08 * f)[:, None]; lr_ = np.zeros(n)
+    if tepi_perut is not None:   # putaran 2: perut bukan bidang putih rata (celemek) → memudar ke kelabu-toska di tepi panel
+        pw = mix(np.tile(lin(tepi_perut), (n, 1)) * (0.94 + 0.08 * f)[:, None], pw, sstep(0.0, 0.6, ed))
+    if ruas is not None:   # pelat perut beruas: garis ruas melengkung (naik di sisi) + tiap ruas sedikit lebih gelap ke tepi bawahnya
+        fr_ = ((P[:, 1] + ruas.get('lengkung', 1.2) * P[:, 0] ** 2 - ruas.get('y0', 1.0)) / ruas.get('jarak', 0.058)) % 1.0
+        lr_ = sstep(0.10, 0.04, np.minimum(fr_, 1 - fr_)) * w
+        pw = pw * (0.84 + 0.16 * fr_)[:, None]
+        pw = mix(pw, np.tile(lin(ruas.get('warna', '#3f6f78')), (n, 1)), lr_ * 0.85)
+    alb = mix(alb, pw, w)
     ln = sstep(0.55, 0.95, 1 - np.abs(2 * w - 1)) * garis
     alb = mix(alb, np.tile(lin(toska), (n, 1)), ln)
     alb = alb * (0.55 + 0.45 * ctx['ao'])[:, None]
-    o = _out(ctx, alb, rough + (rough_putih - rough) * w + 0.08 * (f - 0.5), 0.0, 0.0002 * f, use_src_normal=False)
+    o = _out(ctx, alb, rough + (rough_putih - rough) * w + 0.08 * (f - 0.5), logam_perut * w * (1 - lr_), 0.0002 * f - 0.0006 * lr_, use_src_normal=False)
     o['bintik'] = sp * (1 - w); o['garis'] = ln   # topeng untuk emisi (costumes.py compose, kunci emis)
     return o
 

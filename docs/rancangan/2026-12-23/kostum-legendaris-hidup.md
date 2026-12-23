@@ -72,3 +72,26 @@ Cabang `wip/kostum-g4`, worktree `.wt/kostum-bundel`. Angka di sini **perkiraan 
 | Emisi memutih atau menyilaukan di lobi gelap | Puncak dibatasi di shader; dipotret di lobi dan laga siang/senja |
 | Baca buta dari gambar diam tidak menangkap gerak | Panel mekar masuk lembar; gerak hanya nilai tambah, bukan dasar lulus |
 | Program shader baru menambah jeda kompilasi | `compileSkinAsync` lewat `costumeProbe` seperti sekarang; diukur saat pasang pertama |
+
+## Tambahan 23 Des (sore): putaran desain 2 Pari Manta
+
+Hasil perintis: baca buta revisi "epik" (HANDOFF §94). Jason memilih lanjut menurut best practice, standar tidak diturunkan.
+Sebelum putaran ini: uji teknis bangun r1 dijalankan (lolos semua batas keadaan tertutup); alat `gerak.js` diperbaiki (tanpa baris katalog
+ia mengukur 0 rantai). Foto dekat r1 (`_stage/kb-g2/mech/dekat/dekat-r1.jpg`) menunjukkan sumber kesan "biasa":
+
+| # | Temuan (foto dekat + dua baca buta) | Perbaikan putaran 2 |
+|---|---|---|
+| K1 | Tudung CC0 900 segitiga: tepi wajah bergerigi, kulit menembus di pelipis ("bercak cokelat") | Tudung buatan halus dengan bukaan wajah lonjong + bibir karet (`tudung_selam`); lapisan tudung CC0 dicabut |
+| K2 | Kerah kotak di bawah dagu; kubah polos | Tudung menyatu sampai pangkal leher; pelat mahkota mengilap berlis menyala di atas tudung |
+| K3 | Sirip kepala = lidah topi/paruh putih | Dua cuping pipih dari pelipis ke depan-bawah di sisi pipi (arahan G4 §5.2: melengkung depan-bawah, tumpul, tidak tegak); E5 pipi kanan ≤ 1 cm diuji lewat tembus |
+| K4 | Lensa kacamata gelap berkilau titik = mata boneka | Lensa lonjong lebih besar, menyala rata (wilayah emisi sendiri); tali dibuang (lensa terpasang di helm) |
+| D1 | Perut putih polos sampai selangkangan = celemek/penguin/celana dalam | Putih berhenti di sabuk; perut = pelat mutiara beruas (garis ruas melengkung, kilap mutiara, tepi kelabu-toska) |
+| D2 | Pauldron putih = perban | Pelat nila mengilap berlis menyala |
+| D3 | Gesper merah muda = permen | Gesper mutiara-toska menyala (aksen karang di arahan bersifat opsional) |
+| P1 | Dua sapuan putih di punggung jubah = cacat | `tanda` dibuang |
+| P2 | Tepi atas jubah di bahu tampak robek saat mekar | Diperiksa dengan foto dekat mekar; angkat pangkal dikurangi bila itu sebabnya |
+| B1 | Bahan seragam mengilap | Baju selam kusam (rough 0,72), pelat mengilap, mutiara satin |
+
+Jatah putaran 2: bangun m1 4, final 2, baca buta 2 (1 + 1 sesudah satu revisi kecil; revisi: m1 2, final 1). Syarat lulus tidak berubah
+(§2.9 + baca buta "legendaris" dengan kalimat G4 + uji jajar + rantai final penuh). Gagal sesudah revisi → Manta tetap tidak dirilis,
+alur berhenti, arah berikutnya kembali ke Jason. Batas wajib sebelum baca buta: semua baris uji teknis lolos pada keadaan tertutup.
