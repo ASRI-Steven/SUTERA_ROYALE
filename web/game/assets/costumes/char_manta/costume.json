@@ -29,12 +29,12 @@
     "m1_lod1"
    ],
    "tris": [
-    15832,
-    5639
+    16839,
+    6091
    ],
    "verts": [
-    9964,
-    4071
+    10618,
+    4385
    ],
    "detail": {
     "head": 1999,
@@ -65,11 +65,17 @@
     "paha_lis1_R": 22,
     "jubah": 1250,
     "jubah_dalam": 700,
-    "jubah_tepi": 259,
+    "jubah_tepi": 260,
     "cambuk": 108,
     "jubah_mutiara": 263,
+    "sirip_luar_L": 192,
+    "sirip_luar_atas_L": 192,
+    "sirip_luar_tepi_L": 120,
+    "sirip_luar_R": 192,
+    "sirip_luar_atas_R": 192,
+    "sirip_luar_tepi_R": 119,
     "sirip_tudung": 56,
-    "sirip_tudung_tepi": 60,
+    "sirip_tudung_tepi": 59,
     "sabuk": 160,
     "sabuk_mutiara": 329,
     "sabuk_gesper": 70,
@@ -78,7 +84,7 @@
     "sirip_betis_R": 40,
     "sirip_ikat_R": 39
    },
-   "glbBytes": 583332,
+   "glbBytes": 623068,
    "springs": [
     {
      "name": "sayapL",
@@ -91,14 +97,19 @@
        -0.23
       ],
       [
-       0.245,
-       1.25,
-       -0.3274
+       0.2,
+       1.2944,
+       -0.3139
       ],
       [
-       0.37,
-       1.145,
-       -0.3005
+       0.33,
+       1.2088,
+       -0.3178
+      ],
+      [
+       -0.015,
+       1.2088,
+       -0.1646
       ]
      ],
      "out": [
@@ -115,7 +126,7 @@
     {
      "name": "sayapR",
      "parent": "chest",
-     "joint": 21,
+     "joint": 22,
      "pts": [
       [
        -0.1,
@@ -123,14 +134,19 @@
        -0.23
       ],
       [
-       -0.245,
-       1.25,
-       -0.3274
+       -0.2,
+       1.2944,
+       -0.3139
       ],
       [
-       -0.37,
-       1.145,
-       -0.3005
+       -0.33,
+       1.2088,
+       -0.3178
+      ],
+      [
+       0.015,
+       1.2088,
+       -0.1646
       ]
      ],
      "out": [
@@ -147,7 +163,7 @@
     {
      "name": "ekor",
      "parent": "chest",
-     "joint": 23,
+     "joint": 25,
      "pts": [
       [
        0.0,
@@ -195,7 +211,8 @@
    "albedo": "m1_albedo.webp",
    "normal": "m1_normal.webp",
    "orm": "m1_orm.webp",
-   "texBytes": 159340
+   "texBytes": 186270,
+   "em": "m1_em.webp"
   },
   "f1": {
    "glb": "f1.glb",
@@ -204,12 +221,12 @@
     "f1_lod1"
    ],
    "tris": [
-    15832,
-    5641
+    16840,
+    6095
    ],
    "verts": [
-    9980,
-    4079
+    10635,
+    4392
    ],
    "detail": {
     "head": 1999,
@@ -240,9 +257,15 @@
     "paha_lis1_R": 22,
     "jubah": 1250,
     "jubah_dalam": 700,
-    "jubah_tepi": 259,
+    "jubah_tepi": 260,
     "cambuk": 108,
     "jubah_mutiara": 263,
+    "sirip_luar_L": 192,
+    "sirip_luar_atas_L": 192,
+    "sirip_luar_tepi_L": 120,
+    "sirip_luar_R": 192,
+    "sirip_luar_atas_R": 192,
+    "sirip_luar_tepi_R": 119,
     "sirip_tudung": 56,
     "sirip_tudung_tepi": 59,
     "sabuk": 160,
@@ -253,7 +276,7 @@
     "sirip_betis_R": 40,
     "sirip_ikat_R": 39
    },
-   "glbBytes": 584104,
+   "glbBytes": 623860,
    "springs": [
     {
      "name": "sayapL",
@@ -266,14 +289,19 @@
        -0.2278
       ],
       [
-       0.245,
-       1.25,
-       -0.3253
+       0.2,
+       1.2944,
+       -0.3118
       ],
       [
-       0.37,
-       1.145,
-       -0.2985
+       0.33,
+       1.2088,
+       -0.3156
+      ],
+      [
+       -0.015,
+       1.2088,
+       -0.1625
       ]
      ],
      "out": [
@@ -290,7 +318,7 @@
     {
      "name": "sayapR",
      "parent": "chest",
-     "joint": 21,
+     "joint": 22,
      "pts": [
       [
        -0.1,
@@ -298,14 +326,19 @@
        -0.2278
       ],
       [
-       -0.245,
-       1.25,
-       -0.3253
+       -0.2,
+       1.2944,
+       -0.3118
       ],
       [
-       -0.37,
-       1.145,
-       -0.2985
+       -0.33,
+       1.2088,
+       -0.3156
+      ],
+      [
+       0.015,
+       1.2088,
+       -0.1625
       ]
      ],
      "out": [
@@ -322,7 +355,7 @@
     {
      "name": "ekor",
      "parent": "chest",
-     "joint": 23,
+     "joint": 25,
      "pts": [
       [
        0.0,
@@ -370,7 +403,8 @@
    "albedo": "f1_albedo.webp",
    "normal": "f1_normal.webp",
    "orm": "f1_orm.webp",
-   "texBytes": 157020
+   "texBytes": 181010,
+   "em": "f1_em.webp"
   },
   "m2": {
    "glb": "m2.glb",
@@ -739,8 +773,116 @@
  },
  "thumb": "thumb.webp",
  "spring": true,
- "mech": [],
- "emis": null,
+ "mech": [
+  {
+   "chain": "sayapL",
+   "seg": 0,
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "max": 0.45,
+   "rate": 4.0,
+   "terms": {
+    "show": 1.0,
+    "cheer": 1.0,
+    "air": 1.0,
+    "aim": -1.0,
+    "sit": -2.0,
+    "prone": -2.0,
+    "dead": -2.0
+   }
+  },
+  {
+   "chain": "sayapL",
+   "seg": 2,
+   "axis": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "max": 3.3,
+   "rate": 3.2,
+   "terms": {
+    "show": 1.0,
+    "cheer": 1.0,
+    "air": 1.0,
+    "aim": -1.0,
+    "sit": -2.0,
+    "prone": -2.0,
+    "dead": -2.0
+   }
+  },
+  {
+   "chain": "sayapR",
+   "seg": 0,
+   "axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "max": 0.45,
+   "rate": 4.0,
+   "terms": {
+    "show": 1.0,
+    "cheer": 1.0,
+    "air": 1.0,
+    "aim": -1.0,
+    "sit": -2.0,
+    "prone": -2.0,
+    "dead": -2.0
+   }
+  },
+  {
+   "chain": "sayapR",
+   "seg": 2,
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "max": 3.3,
+   "rate": 3.2,
+   "terms": {
+    "show": 1.0,
+    "cheer": 1.0,
+    "air": 1.0,
+    "aim": -1.0,
+    "sit": -2.0,
+    "prone": -2.0,
+    "dead": -2.0
+   }
+  }
+ ],
+ "emis": {
+  "regions": [
+   {
+    "mode": "flow",
+    "c1": "#08b8ee",
+    "c2": "#5fe8ff",
+    "speed": 0.35,
+    "gain": 1.7,
+    "cheer": 1.4
+   },
+   {
+    "mode": "pulse",
+    "c1": "#19d8c8",
+    "c2": "#aef7ee",
+    "speed": 0.25,
+    "gain": 0.55,
+    "cheer": 1.6
+   },
+   {
+    "mode": "pulse",
+    "c1": "#bfefff",
+    "c2": "#ffffff",
+    "speed": 0.18,
+    "gain": 0.7,
+    "cheer": 1.0
+   }
+  ]
+ },
  "fp": null,
  "fit": {
   "m1": {

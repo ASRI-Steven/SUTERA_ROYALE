@@ -909,19 +909,48 @@ function bodyMaterial3(map, normalMap, orm) {
 // ORM = AO / kekasaran / LOGAM (kanal B; pada tubuh v3 kanal itu topeng kulit). Kulit yang tersisa (wajah, leher, tangan)
 // ada di mesh yang sama dan tetap diwarnai palet karakter lewat aSlot (0 = kulit, 1 = tangan/sarung tangan, 7 = tetap).
 // Satu program untuk semua kostum ('cos3'); dua sisi, karena kain terbuka (jarik, dodot, sayap) terlihat dari dalam.
-function costumeMaterial(map, normalMap, orm) {
+// Emisi (costume.json emis + <varian>_em.webp; rancangan 2026-12-23): peta em = R topeng, G koordinat alir 0..1, B nomor wilayah
+// (0..3 = B × 3). Tiap wilayah: mode (0 denyut, 1 alir sepanjang G, 2 sapu saat cheer), warna c1→c2, kecepatan, kuat, tambahan saat
+// cheer. Kejadian per karakter dibaca dari baris EV_ROW tekstur tulang (x = cheer, y = tembak, z = isi ulang, w = nilai mekar).
+// Kostum tanpa emisi tetap memakai program 'cos3' yang lama; yang beremisi memakai 'cos3e'.
+const EM_GLSL = `
+uniform sampler2D uEmMap; uniform float uSfT; uniform vec3 uEmC1[4]; uniform vec3 uEmC2[4]; uniform vec4 uEmP[4];
+flat varying vec4 vEv;
+vec3 cosEmis( vec2 uv ) {
+  vec4 em = texture2D( uEmMap, uv );
+  if ( em.r < 0.02 ) return vec3( 0.0 );
+  int k = int( clamp( em.b * 3.0 + 0.5, 0.0, 3.0 ) );
+  vec4 P = uEmP[k]; float t = uSfT * P.y, w, g = em.g;
+  if ( P.x < 0.5 ) w = 0.62 + 0.38 * sin( 6.2832 * ( t + g ) );
+  else if ( P.x < 1.5 ) { float s = 0.5 + 0.5 * sin( 6.2832 * ( g * 2.0 - t ) ); w = 0.3 + 0.7 * s * s; }
+  else { float d = fract( g - vEv.x * 1.6 ); w = vEv.x * ( 0.25 + 0.75 * smoothstep( 0.35, 0.0, d ) ); }
+  w = w * P.z + vEv.x * P.w;
+  return mix( uEmC1[k], uEmC2[k], clamp( P.x > 0.5 && P.x < 1.5 ? g : w / max( P.z + P.w, 1e-3 ), 0.0, 1.0 ) ) * ( em.r * min( w, 3.0 ) );
+}
+`;
+const EM_MODE = { pulse: 0, flow: 1, sweep: 2 };
+function costumeMaterial(map, normalMap, orm, emMap = null, emis = null) {
   const m = new THREE.MeshStandardMaterial({ map, normalMap, roughnessMap: orm, aoMap: orm, metalnessMap: orm, roughness: 1, metalness: 1, envMapIntensity: 0.85, aoMapIntensity: 1, side: THREE.DoubleSide });
   m.normalScale.set(1, -1);
+  const em = emMap && emis && emis.regions && emis.regions.length ? emis.regions.slice(0, 4) : null;
+  const U = em && {
+    uEmMap: { value: emMap },
+    uEmC1: { value: [0, 1, 2, 3].map((i) => new THREE.Color((em[i] || em[0]).c1)) }, uEmC2: { value: [0, 1, 2, 3].map((i) => new THREE.Color((em[i] || em[0]).c2 || (em[i] || em[0]).c1)) },
+    uEmP: { value: [0, 1, 2, 3].map((i) => { const r = em[i]; return r ? new THREE.Vector4(EM_MODE[r.mode] || 0, r.speed === undefined ? 0.5 : r.speed, r.gain === undefined ? 1 : r.gain, r.cheer || 0) : new THREE.Vector4(0, 0, 0, 0); }) },
+  };
   m.onBeforeCompile = (sh) => {
+    if (U) { sh.uniforms.uSfT = SF_U.uSfT; Object.assign(sh.uniforms, U); }
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float aSlot;\nvarying vec3 vTint;\nvarying float vSkinK;')
-      .replace('#include <skinning_vertex>', '#include <skinning_vertex>\n\tvTint = texelFetch( boneTexture, ivec2( ' + PAL0 + ' + int( aSlot ), int( aRow ) ), 0 ).rgb;\n\tvSkinK = aSlot < 0.5 ? 1.0 : 0.0;');
+      .replace('#include <common>', '#include <common>\nattribute float aSlot;\nvarying vec3 vTint;\nvarying float vSkinK;' + (U ? '\nflat varying vec4 vEv;' : ''))
+      .replace('#include <skinning_vertex>', '#include <skinning_vertex>\n\tvTint = texelFetch( boneTexture, ivec2( ' + PAL0 + ' + int( aSlot ), int( aRow ) ), 0 ).rgb;\n\tvSkinK = aSlot < 0.5 ? 1.0 : 0.0;'
+        + (U ? '\n\tvEv = texelFetch( boneTexture, ivec2( 0, int( aRow ) + ' + EV_ROW + ' ), 0 );' : ''));
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vTint;\nvarying float vSkinK;')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vTint;\nvarying float vSkinK;' + (U ? EM_GLSL : ''))
       .replace('#include <map_fragment>', '#include <map_fragment>\n\tdiffuseColor.rgb *= vTint;')
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n\treflectedLight.indirectDiffuse *= mix( vec3( 1.0 ), vec3( 1.2, 1.04, 0.97 ), vSkinK );');
+    if (U) sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\ttotalEmissiveRadiance += cosEmis( vMapUv );');
   };
-  m.customProgramCacheKey = () => 'cos3';
+  m.customProgramCacheKey = () => (U ? 'cos3e' : 'cos3');
   return m;
 }
 const SHADOW_MAT3 = new THREE.MeshBasicMaterial({ colorWrite: false });
@@ -1095,7 +1124,8 @@ export function loadCostume(id, variantKey, base = 'game/assets/costumes/') {
     if (!meta.bones || meta.bones.length !== NB3 || meta.bones.some((b, i) => b !== V3.bones[i])) throw new Error('kerangka tidak cocok');
     const tl = new THREE.TextureLoader();
     const tex = (f, srgb) => tl.loadAsync(dir + f).then((t) => { t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; });
-    const [gltf, map, normalMap, orm] = await Promise.all([new GLTFLoader().loadAsync(dir + mv.glb), tex(mv.albedo, true), tex(mv.normal), tex(mv.orm)]);
+    const emis = meta.emis && mv.em ? meta.emis : null; // emisi: hanya bila manifest DAN peta varian ada
+    const [gltf, map, normalMap, orm, emMap] = await Promise.all([new GLTFLoader().loadAsync(dir + mv.glb), tex(mv.albedo, true), tex(mv.normal), tex(mv.orm), emis ? tex(mv.em) : null]);
     const lods = mv.lods.map((name) => {
       const o = gltf.scene.getObjectByName(name);
       if (!o || !o.geometry) throw new Error('mesh ' + name + ' tidak ada');
@@ -1103,10 +1133,10 @@ export function loadCostume(id, variantKey, base = 'game/assets/costumes/') {
       if (g.getAttribute('_slot')) { g.setAttribute('aSlot', g.getAttribute('_slot')); g.deleteAttribute('_slot'); }
       return g;
     });
-    const mat = costumeMaterial(map, normalMap, orm);
+    const mat = costumeMaterial(map, normalMap, orm, emMap, emis);
     if (ENV3) mat.envMap = ENV3;
     COS_MATS.push(mat);
-    return { id, variant: variantKey, meta, lods, mat, springs: mv.springs || null, grip: mv.grip || null };
+    return { id, variant: variantKey, meta, lods, mat, springs: mv.springs || null, grip: mv.grip || null, mech: meta.mech && meta.mech.length ? meta.mech : null, emis: !!emis };
   })();
   const p = Promise.race([work, new Promise((_, rej) => setTimeout(() => rej(new Error('batas waktu ' + COS_TIMEOUT / 1000 + ' dtk')), COS_TIMEOUT))]).catch((e) => {
     if (!COS_WARNED.has(id)) { COS_WARNED.add(id); console.warn('Kostum ' + id + ' tidak dimuat (' + e.message + '), pakai tampilan lama'); }
@@ -1120,7 +1150,7 @@ export function loadCostume(id, variantKey, base = 'game/assets/costumes/') {
 export function costumeProbe(asset) {
   const g = instGeo3(asset.lods[0], 1, BODY_ATTR); g.instanceCount = 1;
   const m = new THREE.SkinnedMesh(g, asset.mat);
-  m.skeleton = new SkinStore(SPR_ROWS); m.frustumCulled = false; m.boundingSphere = FAR_SPHERE3; m.receiveShadow = true;
+  m.skeleton = new SkinStore(CHAR_ROWS); m.frustumCulled = false; m.boundingSphere = FAR_SPHERE3; m.receiveShadow = true;
   return m;
 }
 
@@ -1137,6 +1167,7 @@ export function costumeProbe(asset) {
 // dibatasi `slack` (kain tidak bisa tertinggal sampai ditembus lutut), tidak menembus lantai, panjang ruas tetap, batas sudut.
 // Tanpa alokasi per langkah.
 const SPR_BASE = 19, SPR_ROWS = 2, SPR_MAX = SPR_ROWS * 19, SPR_TAU = 1 / 0.035, SPR_SIDE = 1.2;
+const EV_ROW = SPR_ROWS, CHAR_ROWS = SPR_ROWS + 1; // baris ke-3 karakter tunggal: texel 0 = kejadian (cheer, tembak, isi ulang, mekar)
 const AIR_FOLLOW = 0.85; // di udara: seberapa besar kain berhenti mengikuti betis (pengikut 'shin…', lihat stepSprings)
 function makeSprings(asset, rig) {
   const L = asset.springs;
@@ -1163,12 +1194,34 @@ function makeSprings(asset, rig) {
       fol.push(F);
     }
     const lim = (s.limit === undefined ? 70 : s.limit) * PI / 180;
-    chains.push({ bone: rig.b[s.parent], n, joint: s.joint, pts, dir, len, fol, out,
+    chains.push({ name: s.name, mech: null, bone: rig.b[s.parent], n, joint: s.joint, pts, dir, len, fol, out,
       loc: pts.map((v, k) => v - piv(s.parent, k % 3)), pos: new Float32Array((n + 1) * 3), prev: new Float32Array((n + 1) * 3),
       stiff: s.stiff === undefined ? 40 : s.stiff, damp: s.damp === undefined ? 6 : s.damp, grav: s.grav === undefined ? 0.6 : s.grav, slack: s.slack === undefined ? 0.05 : s.slack,
       cosL: Math.cos(lim), sinL: Math.sin(lim), live: false });
   }
-  return chains.length ? { chains, root: rig.root, rig } : null;
+  // penggerak mekanis (costume.json mech; rancangan 2026-12-23): [{ chain, seg (ruas pertama yang ikut, bawaan 0), axis [x,y,z] (pose
+  // diam), max (rad), rate, terms: { base, run, air, aim, cheer, sit, prone, idle, dead, show (peragaan lobi) } }]. Arah diam ruas `seg` dan sesudahnya diputar
+  // nilai × max; pegas tetap bekerja di atas pose itu. Beberapa entri per rantai bertumpuk (lipatan berlapis).
+  let any = false;
+  for (const d of asset.mech || []) {
+    const c = chains.find((q) => q.name === d.chain), a = d.axis || [0, 1, 0], al = Math.hypot(a[0], a[1], a[2]) || 1, t = d.terms || {};
+    if (!c || !(d.max > 0 || d.max < 0)) continue;
+    (c.mech || (c.mech = [])).push({ seg: clamp(d.seg | 0, 0, c.n - 1), ax: a[0] / al, ay: a[1] / al, az: a[2] / al, max: d.max, rate: d.rate || 6, v: 0,
+      w: Float32Array.from(MECH_KEYS.map((k) => t[k] || 0)) });
+    any = true;
+  }
+  for (const c of chains) if (c.mech) c.mech.sort((a, b) => a.seg - b.seg);
+  return chains.length ? { chains, root: rig.root, rig, mech: any, cheer: 0, show: 0, open: 0 } : null;
+}
+const MECH_KEYS = ['base', 'run', 'air', 'aim', 'cheer', 'sit', 'prone', 'idle', 'dead', 'show'], _ms = new Float32Array(MECH_KEYS.length), _mh = new Float32Array(9);
+// _mh ← _mh × putar(sumbu satuan, sudut)
+function mechTurn(x, y, z, th) {
+  const c = Math.cos(th), s = Math.sin(th), t = 1 - c, h = _mh;
+  const r0 = t * x * x + c, r1 = t * x * y + s * z, r2 = t * x * z - s * y, r3 = t * x * y - s * z, r4 = t * y * y + c, r5 = t * y * z + s * x, r6 = t * x * z + s * y, r7 = t * y * z - s * x, r8 = t * z * z + c;
+  const a0 = h[0], a1 = h[1], a2 = h[2], a3 = h[3], a4 = h[4], a5 = h[5], a6 = h[6], a7 = h[7], a8 = h[8];
+  h[0] = a0 * r0 + a3 * r1 + a6 * r2; h[1] = a1 * r0 + a4 * r1 + a7 * r2; h[2] = a2 * r0 + a5 * r1 + a8 * r2;
+  h[3] = a0 * r3 + a3 * r4 + a6 * r5; h[4] = a1 * r3 + a4 * r4 + a7 * r5; h[5] = a2 * r3 + a5 * r4 + a8 * r5;
+  h[6] = a0 * r6 + a3 * r7 + a6 * r8; h[7] = a1 * r6 + a4 * r7 + a7 * r8; h[8] = a2 * r6 + a5 * r7 + a8 * r8;
 }
 function stepSprings(S, data, dt) {
   // di udara (terjun/payung/mendarat, wa = bobot pose udara rigair.js): tanpa gravitasi (kain tidak melorot ke tanah di antara kaki
@@ -1176,6 +1229,12 @@ function stepSprings(S, data, dt) {
   // tetap penuh). slack tidak dilonggarkan: × 1,5 tidak mengubah gambar tetapi menaikkan tembus kaki (gerak.js: garuda 0 → 2 %)
   const A = S.rig.A, wa = A && A.on ? clamp(A.w, 0, 1) : 0, fk = 1 - AIR_FOLLOW * wa;
   const g0 = 9.8 * dt * dt * (1 - wa), floor = S.root.matrixWorld.elements[13] + 0.025;
+  if (S.mech) { // keadaan penggerak mekanis (urutan MECH_KEYS)
+    const m = S.rig.m, air = Math.max(wa, m.fall, m.chute);
+    _ms[0] = 1; _ms[1] = clamp((m.speed - 2.6) / 3.6, 0, 1) * (1 - air); _ms[2] = air; _ms[3] = m.aim; _ms[4] = S.cheer; _ms[5] = m.sit; _ms[6] = m.prone;
+    _ms[7] = (1 - clamp(m.speed / 1.3, 0, 1)) * (1 - air); _ms[8] = m.dead; _ms[9] = S.show;
+    S.open = 0;
+  }
   for (let ci = 0; ci < S.chains.length; ci++) {
     const c = S.chains[ci], e = c.bone.matrixWorld.elements, pos = c.pos, prev = c.prev, dir = c.dir, pts = c.pts, loc = c.loc;
     const rx = e[0] * loc[0] + e[4] * loc[1] + e[8] * loc[2] + e[12], ry = e[1] * loc[0] + e[5] * loc[1] + e[9] * loc[2] + e[13], rz = e[2] * loc[0] + e[6] * loc[1] + e[10] * loc[2] + e[14];
@@ -1185,13 +1244,28 @@ function stepSprings(S, data, dt) {
     const kp = 1 - Math.exp(-c.stiff * dt), kv = Math.exp(-c.damp * dt), g = c.grav * g0, slack = c.slack;
     let ox = 0, oy = 0, oz = 0;
     if (c.out) { const u = c.out; ox = e[0] * u[0] + e[4] * u[1] + e[8] * u[2]; oy = e[1] * u[0] + e[5] * u[1] + e[9] * u[2]; oz = e[2] * u[0] + e[6] * u[1] + e[10] * u[2]; }
+    // mech: h = rotasi induk × putaran mech yang sudah berlaku sampai ruas ini (tanpa mech / nilai 0: h tidak dipakai, jalur lama)
+    const M = c.mech; let mk = 0, mon = false;
+    if (M) {
+      for (let j = 0; j < M.length; j++) {
+        const a = M[j], w = a.w; let t = 0;
+        for (let k2 = 0; k2 < w.length; k2++) t += w[k2] * _ms[k2];
+        t = clamp(t, 0, 1);
+        a.v = reset ? t : a.v + (t - a.v) * (1 - Math.exp(-a.rate * dt));
+        if (a.v > S.open) S.open = a.v;
+        if (Math.abs(a.v * a.max) > 1e-4) mon = true;
+      }
+      if (mon) { _mh[0] = e[0]; _mh[1] = e[1]; _mh[2] = e[2]; _mh[3] = e[4]; _mh[4] = e[5]; _mh[5] = e[6]; _mh[6] = e[8]; _mh[7] = e[9]; _mh[8] = e[10]; }
+    }
     for (let i = 1; i <= c.n; i++) {
       const q = i * 3, d = q - 3, L = c.len[i - 1], F = c.fol[i - 1];
-      const ax = e[0] * dir[d] + e[4] * dir[d + 1] + e[8] * dir[d + 2], ay = e[1] * dir[d] + e[5] * dir[d + 1] + e[9] * dir[d + 2], az = e[2] * dir[d] + e[6] * dir[d + 1] + e[10] * dir[d + 2]; // arah diam ruas (dunia)
+      if (mon) while (mk < M.length && M[mk].seg === i - 1) { const a = M[mk++]; mechTurn(a.ax, a.ay, a.az, a.v * a.max); }
+      const h = mon ? _mh : null;
+      const ax = h ? h[0] * dir[d] + h[3] * dir[d + 1] + h[6] * dir[d + 2] : e[0] * dir[d] + e[4] * dir[d + 1] + e[8] * dir[d + 2], ay = h ? h[1] * dir[d] + h[4] * dir[d + 1] + h[7] * dir[d + 2] : e[1] * dir[d] + e[5] * dir[d + 1] + e[9] * dir[d + 2], az = h ? h[2] * dir[d] + h[5] * dir[d + 1] + h[8] * dir[d + 2] : e[2] * dir[d] + e[6] * dir[d + 1] + e[10] * dir[d + 2]; // arah diam ruas (dunia)
       const bx = pos[d], by = pos[d + 1], bz = pos[d + 2];
       // sasaran: menggantung (ruas pertama: kaku terhadap induk; berikutnya: lurus dari ujung ruas sebelumnya)
       let tx, ty, tz;
-      if (i === 1) { tx = e[0] * loc[q] + e[4] * loc[q + 1] + e[8] * loc[q + 2] + e[12]; ty = e[1] * loc[q] + e[5] * loc[q + 1] + e[9] * loc[q + 2] + e[13]; tz = e[2] * loc[q] + e[6] * loc[q + 1] + e[10] * loc[q + 2] + e[14]; }
+      if (i === 1 && !h) { tx = e[0] * loc[q] + e[4] * loc[q + 1] + e[8] * loc[q + 2] + e[12]; ty = e[1] * loc[q] + e[5] * loc[q + 1] + e[9] * loc[q + 2] + e[13]; tz = e[2] * loc[q] + e[6] * loc[q + 1] + e[10] * loc[q + 2] + e[14]; }
       else { tx = bx + ax * L; ty = by + ay * L; tz = bz + az * L; }
       if (F.length) { // … atau ikut kaki yang paling menonjol ke arah luar rantai ini
         const s0 = tx * ox + ty * oy + tz * oz;
@@ -1231,7 +1305,7 @@ function stepSprings(S, data, dt) {
       const q00 = cs + f * vx * vx, q01 = f * vx * vy - vz, q02 = f * vx * vz + vy, q10 = f * vx * vy + vz, q11 = cs + f * vy * vy, q12 = f * vy * vz - vx, q20 = f * vx * vz - vy, q21 = f * vy * vz + vx, q22 = cs + f * vz * vz;
       const w = (c.joint + i - 1) * 16, px = pts[d], py = pts[d + 1], pz = pts[d + 2];
       for (let k = 0; k < 3; k++) {
-        const hx = e[k * 4], hy = e[k * 4 + 1], hz = e[k * 4 + 2];
+        const hx = h ? h[k * 3] : e[k * 4], hy = h ? h[k * 3 + 1] : e[k * 4 + 1], hz = h ? h[k * 3 + 2] : e[k * 4 + 2];
         data[w + k * 4] = q00 * hx + q01 * hy + q02 * hz; data[w + k * 4 + 1] = q10 * hx + q11 * hy + q12 * hz; data[w + k * 4 + 2] = q20 * hx + q21 * hy + q22 * hz; data[w + k * 4 + 3] = 0;
       }
       data[w + 12] = bx - (data[w] * px + data[w + 4] * py + data[w + 8] * pz);
@@ -1278,7 +1352,7 @@ function writeGrip(data, rig, G) {
 // look: { variant: 'm1' | 'f1' | …, hair: indeks gaya rambut }. outfit: lihat writePalette3 (+ hair, gear, pack untuk bagian kaku).
 function buildCharacter3(outfit, gear, look) {
   BUILT = true;
-  const rig = new Rig(), parts = {}, vi = variantIndex(look.variant), v = V3.variants[vi], store = new SkinStore(SPR_ROWS);
+  const rig = new Rig(), parts = {}, vi = variantIndex(look.variant), v = V3.variants[vi], store = new SkinStore(CHAR_ROWS);
   const mk = (src, attrs) => { const g = instGeo3(src, 1, attrs); g.instanceCount = 1; const m = new THREE.SkinnedMesh(g, attrs === BODY_ATTR ? v.mat : SHADOW_MAT3); m.skeleton = store; m.frustumCulled = false; m.boundingSphere = FAR_SPHERE3; return m; };
   const body = mk(v.lods[0], BODY_ATTR), shadow = mk(v.lods[1], SHADOW_ATTR);
   body.receiveShadow = true;
@@ -1288,11 +1362,19 @@ function buildCharacter3(outfit, gear, look) {
   // saat renderer meminta matriks (matriks dunia tulang sudah mutakhir). Tidak digambar (orang pertama) → tidak dihitung.
   let spr = null, sprDt = -1, grp = null;
   const pose0 = rig.pose;
-  rig.pose = function (s, dt) { const r = pose0.call(this, s, dt); if (spr) sprDt = Math.max(sprDt, 0) + (dt || 0); return r; };
+  let cheerT = 0, evOn = false; // cheer: impuls s.cheer ditahan 1,5 dtk (mekar + kilau emisi); hanya kostum ber-mech/beremisi
+  rig.pose = function (s, dt) {
+    const r = pose0.call(this, s, dt);
+    if (s.cheer) { cheerT = 1.5; s.cheer = 0; }
+    if (cheerT > 0) cheerT = Math.max(0, cheerT - (dt || 0));
+    if (spr) { sprDt = Math.max(sprDt, 0) + (dt || 0); spr.cheer = cheerT > 0 ? 1 : 0; spr.show = s.show ? 1 : 0; }
+    return r;
+  };
   store.onUpdate = () => { // dipanggil renderer sekali per pass
     writeRow3(store.data, 0, rig);
     if (spr && sprDt !== 0) { stepSprings(spr, store.data, sprDt < 0 ? 0 : Math.min(sprDt, 1 / 30)); sprDt = 0; }
     if (grp) writeGrip(store.data, rig, grp);
+    if (evOn) { const o = EV_ROW * TW3 * 4, d = store.data, c1 = Math.min(1, cheerT * 4) * Math.min(1, (1.5 - cheerT) * 6 + 0.001); d[o] += ((cheerT > 0 ? c1 : 0) - d[o]) * 0.35; d[o + 1] = rig.m.fire; d[o + 2] = rig.m.rl; d[o + 3] = spr ? spr.open : 0; }
     store.boneTexture.needsUpdate = true;
   };
   writePalette3(store.data, 0, outfit);
@@ -1354,6 +1436,7 @@ function buildCharacter3(outfit, gear, look) {
       } else { body.geometry = geo0[0]; body.material = v.mat; shadow.geometry = geo0[1]; }
       spr = asset ? makeSprings(asset, rig) : null; sprDt = -1; C.springs = spr;
       grp = asset && asset.grip ? makeGrip(asset.grip) : null; C.grip = grp;
+      evOn = !!(asset && asset.emis); cheerT = 0; store.data.fill(0, EV_ROW * TW3 * 4, EV_ROW * TW3 * 4 + 4);
       palette();
       for (const k in parts) show(k);
       pocket();

@@ -5372,7 +5372,7 @@ def insang_dada(B, pelat, mat, n=4, x=(0.030, 0.100), y0=1.262, jarak=0.026, nai
 
 def jubah_manta(B, mat_atas, mat_bawah, mat_tepi, mat_cambuk, yt=1.50, yw=1.14, yb=0.76, hwt=0.15, hww=0.38, sapu=0.225, sapu_x=0.12, dip=0.035,
                 tebal=0.006, punuk=0.030, r_tepi=0.011, cambuk=(0.24, 0.0062, 0.004), angkat=0.10, cembung=0.4, gulung=0.035, riak=0.014, nu=25, nv=(12, 17), pegas=None, pegas_ekor=None,
-                tris=(1250, 700, 260, 110), mutiara=None, y_mutiara=(1.40, 1.31, 1.22, 1.13, 1.04, 0.95), r_mutiara=0.022):
+                tris=(1250, 700, 260, 110), mutiara=None, y_mutiara=(1.40, 1.31, 1.22, 1.13, 1.04, 0.95), r_mutiara=0.022, lipat=None, mat_perut=None):
     """jubah sayap pari manta terlipat di punggung (Pari Manta G4, desain sendiri; arahan G4 §5.2 + aturan 34): lembar dua lapis berbentuk
     belah ketupat dari bahu (±hwt, yt) → ujung sayap (±hww, yw) → ekor jubah (0, yb). Tepi depan (atas) cembung, tepi belakang (bawah)
     cekung melengkung (bukan bergerigi → bukan kelelawar). Lembar TIDAK datar: garis tengah menggantung dari belikat (permukaan punggung −
@@ -5398,7 +5398,11 @@ def jubah_manta(B, mat_atas, mat_bawah, mat_tepi, mat_cambuk, yt=1.50, yw=1.14, 
     zr = np.minimum.accumulate(zb - gap) - angkat * np.clip((1.0 - ysm) / (1.0 - yb), 0, 1)
     zr = np.convolve(np.pad(zr, 3, mode='edge'), [0.06, 0.12, 0.2, 0.24, 0.2, 0.12, 0.06], mode='valid')
     zc = lambda y: float(np.interp(-y, -ysm, zr))
-    hw = lambda y: (hwt + (hww - hwt) * min(1.0, max(0.0, (yt - y) / (yt - yw))) ** cembung) if y >= yw else max(hww * max(0.0, (y - yb) / (yw - yb)) ** 1.9, 0.011)
+    hw0 = lambda y: (hwt + (hww - hwt) * min(1.0, max(0.0, (yt - y) / (yt - yw))) ** cembung) if y >= yw else max(hww * max(0.0, (y - yb) / (yw - yb)) ** 1.9, 0.011)
+    # lipat (rancangan 2026-12-23, mech): jubah dipotong di tali busur tegak x = ±xh; di luar itu = sirip luar yang TERLIPAT ke dalam di
+    # atas jubah (pose diam) dan membuka ke samping lewat belakang (costume.json mech, ruas ke-3 rantai sayap)
+    LP = dict(xh=0.33, L=0.345, off=(0.013, 0.013), tebal=0.011, r_tepi=0.011, kembung=0.014, turun=0.10, lancip=0.8, tris=(260, 260, 120), **(lipat or {})) if lipat is not None else None
+    hw = (lambda y: min(hw0(y), LP['xh'])) if LP else hw0
     S = lambda x: sapu * (1 - math.exp(-(abs(x) / sapu_x) ** 1.6))
     # a2 (baca buta: 'sayap kaku bersudut seperti kertas'): ujung sayap menggulung sedikit ke depan
     # a5 (baca buta 2: 'sayap datar kaku seperti karton terlipat'): kisi lebih rapat + riak lembut di tepi belakang (tiga gelombang per
@@ -5419,9 +5423,17 @@ def jubah_manta(B, mat_atas, mat_bawah, mat_tepi, mat_cambuk, yt=1.50, yw=1.14, 
         return P, Q
     Po, Qo = lapis(True); Pi, Qi = lapis(False)
     iw = nv[0] - 1
-    r0 = {sg: [np.array([sg * x_, y_, zin(sg * x_, y_) - 0.5 * tebal]) for x_, y_ in ((0.10, 1.38), (0.245, 1.25), (hww - 0.01, yw + 0.005))] for sg in (1, -1)}
     pw = pegas or dict(stiff=28, damp=4, grav=0.3, slack=0.04, limit=14)
-    jw = {sg: add_chain(B, 'sayap' + ('L' if sg > 0 else 'R'), 'chest', r0[sg], out=(sg * 0.3, 0.0, -1.0), **pw) for sg in (1, -1)}
+    if LP:
+        xh = LP['xh']; yy_ = np.linspace(yt, yb, 400); inx = [y for y in yy_ if hw0(y) >= xh]
+        ych = (max(inx), min(inx)); ymid = 0.5 * (ych[0] + ych[1])   # tali busur engsel: tepi depan (atas) → tepi belakang (bawah)
+        r0 = {sg: [np.array([sg * x_, y_, zin(sg * x_, y_) - 0.5 * tebal]) for x_, y_ in ((0.10, 1.38), (0.20, 0.5 * (1.38 + ymid)), (xh, ymid))] for sg in (1, -1)}
+        zf = {sg: (lambda x, y, o=LP['off'][0 if sg > 0 else 1]: zo(x, y) - o) for sg in (1, -1)}   # muka dalam sirip terlipat: di belakang muka luar jubah
+        rr = {sg: r0[sg] + [np.array([sg * (xh - LP['L']), ymid, zf[sg](sg * (xh - LP['L']), ymid) - 0.5 * LP['tebal']])] for sg in (1, -1)}
+        jw = {sg: add_chain(B, 'sayap' + ('L' if sg > 0 else 'R'), 'chest', rr[sg], out=(sg * 0.3, 0.0, -1.0), **pw) for sg in (1, -1)}
+    else:
+        r0 = {sg: [np.array([sg * x_, y_, zin(sg * x_, y_) - 0.5 * tebal]) for x_, y_ in ((0.10, 1.38), (0.245, 1.25), (hww - 0.01, yw + 0.005))] for sg in (1, -1)}
+        jw = {sg: add_chain(B, 'sayap' + ('L' if sg > 0 else 'R'), 'chest', r0[sg], out=(sg * 0.3, 0.0, -1.0), **pw) for sg in (1, -1)}
     ze = zin(0.0, yb) - 0.5 * tebal
     pe = [np.array([0.0, 1.06, zin(0.0, 1.06) - 0.5 * tebal]), np.array([0.0, 0.5 * (1.06 + yb), zin(0.0, 0.5 * (1.06 + yb)) - 0.5 * tebal]), np.array([0.0, yb, ze])]
     # b1: cambuk menggantung tegak sampai betis → kapsul darat 11 cm (paha/betis berayun ke belakang saat lari) → cambuk menjulur ke
@@ -5464,6 +5476,28 @@ def jubah_manta(B, mat_atas, mat_bawah, mat_tepi, mat_cambuk, yt=1.50, yw=1.14, 
             rr = r_mutiara * (1.0 - 0.06 * k)
             mm.ellipsoid([0.0, y, zo(0.0, y) - rr * 0.30], rr, rr, rr * 0.62, nu=10, nv=5)
         ekstra.append(mm)
+    if LP:   # sirip luar terlipat: muka A (menghadap belakang saat terlipat = perut putih), muka B (menempel jubah saat terlipat = punggung nila berbintik saat mekar)
+        ns, nc = 13, 9
+        for sg in (1, -1):
+            S_ = 'L' if sg > 0 else 'R'; jb = jw[sg] + 2
+            wb = ('fn', lambda P, jb=jb: np.eye(NBW, dtype=np.float32)[np.full(len(P), jb)])
+            PA = np.zeros((nc, ns, 3)); PB = np.zeros((nc, ns, 3)); QB = np.zeros((nc, ns, 2)); QA = np.zeros((nc, ns, 2))
+            for j, s_ in enumerate(np.linspace(0.0, 1.0, ns)):
+                top = ych[0] - LP['turun'] * s_ * s_ - 0.03 * s_; ch = max((ych[0] - ych[1]) * (1 - s_) ** LP['lancip'], 0.014)
+                x = sg * (xh - s_ * LP['L'])
+                for i, c_ in enumerate(np.linspace(0.0, 1.0, nc)):
+                    y = top - ch * c_; zb_ = zf[sg](x, min(max(y, yb + 0.02), yt - 0.02))
+                    PB[i, j] = (x, y, zb_); PA[i, j] = (x, y, zb_ - LP['tebal'] - LP['kembung'] * math.sin(math.pi * c_) * (1 - s_) ** 0.6); QB[i, j] = (sg * (xh + s_ * LP['L']), y - yw); QA[i, j] = (s_, c_)
+            # kolom: A dilihat dari belakang (−z) → x naik berlawanan dengan B (lihat lapis)
+            oa = slice(None) if sg < 0 else slice(None, None, -1)
+            ob = slice(None, None, -1) if sg < 0 else slice(None)
+            ma = Mesh('sirip_luar_' + S_, mat_perut or mat_bawah, wb, tris=LP['tris'][0], prio=1.2); ma.grid(PA[:, oa], q=QA[:, oa])
+            mb = Mesh('sirip_luar_atas_' + S_, mat_atas, wb, tris=LP['tris'][1], prio=1.2); mb.grid(PB[:, ob], q=QB[:, ob])
+            mid_ = 0.5 * (PA + PB)
+            pth = np.concatenate([mid_[0, :], mid_[1:, -1], mid_[-1, -2::-1]])   # tepi depan → ujung → tepi belakang (engsel terbuka: menempel jubah)
+            mt = Mesh('sirip_luar_tepi_' + S_, mat_tepi, wb, tris=LP['tris'][2], prio=1.1); mt.tube(pth, np.full(len(pth), LP['r_tepi']), n=5, caps=True)
+            ekstra += [ma, mb, mt]
+        C3.log(f"   jubah manta lipat: engsel x ±{xh:.3f}, tali busur y {ych[1]:.3f}–{ych[0]:.3f}, sirip luar {LP['L']:.2f} m → bentang mekar ±{2 * (xh + LP['L']):.2f} m (sebelum angkat)")
     luas = float(sum((hw(a) + hw(b)) * abs(a - b) for a, b in zip(ys[:-1], ys[1:])))
     zmin = min(float(Po[..., 2].min()), float(pc[:, 2].min()))
     C3.log(f'   jubah manta: garis tengah z {zc(yt):.3f} (atas) {zc(1.3):.3f} {zc(1.0):.3f} {zc(yb):.3f} (ekor), terbelakang {zmin:.3f}, z di |x| 0,18 y 1,30 = {zin(0.18, 1.30):.3f}, luas proyeksi ±{luas:.3f} m²')

@@ -435,6 +435,7 @@ function start(D, realAssets, envAssets, furnAssets) {
       if (c.bag || c.fuel || c.heals.drink || c.weapons.length || Object.values(c.ammo).some((v) => v > 0) || Object.values(c.nades).some((v) => v > 0) || c.heals.band || c.heals.kit || c.vest || c.helmet) loot.crate(t.pos.x + (t.pos.y > 0.5 ? 0 : 0.8), -t.pos.z, c, t.pos.y > 0.5 ? t.pos.y : 0);
     }
     if (attacker && attacker.isPlayer) kills.kill(t, part === 'head', w); // denting kill beruntun bertema skin (game/killfx.js)
+    if (attacker && attacker.isPlayer && attacker !== t) attacker.pose.cheer = 1; // kostum ber-mech/beremisi: mekar + kilau sesaat (map/rig.js)
     if (M.kill) { M.kill(t, attacker, w, part); return; } // mode arena: skor, muncul lagi, akhir laga milik mode
     // regu: anggota terakhir yang berdiri jatuh → yang tumbang ikut tersingkir; regu habis → peringkat regu
     const sq = t.sq;

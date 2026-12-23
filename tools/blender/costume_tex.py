@@ -1460,7 +1460,7 @@ def jas(ctx, col='#d8c79c', kemeja='#f3ead2', kelepak='#6b3f1e', lis='#c99a3c', 
     return _out(ctx, alb, rough + 0.06 * (f - 0.5) - 0.12 * km, 0.0, h)
 
 def manta(ctx, nila='#141d42', putih='#eef2f0', bintik='#c9f4f2', toska='#19b5a8', perut=None, coords=None, sel=0.105, jari=(0.013, 0.019), peluang=0.55,
-          y_bintik=None, garis=0.8, rough=0.5, rough_putih=0.42, tanda=None, seed=0):
+          y_bintik=None, garis=0.8, rough=0.5, rough_putih=0.42, tanda=None, seed=0, cincin=0.0):
     """kulit pari manta (Pari Manta G4, buatan): punggung nila tua, perut putih (bawaan: menurut normal — depan & sisi badan/kaki putih,
     belakang, puncak bahu, dan lengan nila; batas bergelombang bergaris toska), bintik putih-cyan bulat jarang di daerah nila (kisi `sel` m
     berjitter, jari-jari `jari`, peluang per sel; y_bintik = (y0, y1) membatasi bintik ke P.y di atasnya). perut(ctx) → 0..1 mengganti
@@ -1482,6 +1482,8 @@ def manta(ctx, nila='#141d42', putih='#eef2f0', bintik='#c9f4f2', toska='#19b5a8
     mj = np.maximum(sel * 0.5 - r - 0.004, 0.0)
     d = np.hypot(a - ((i + 0.5) * sel + (h1 - 0.5) * 2 * mj), b - ((j + 0.5) * sel + (h2 - 0.5) * 2 * mj))
     sp = (h4 < peluang) * sstep(r, r - 0.0035, d)
+    if cincin:   # r1 (baca buta: 'bintik oval datar'): cincin tipis di luar tiap bintik (pola bertingkat)
+        sp = np.maximum(sp, cincin * (h4 < peluang) * sstep(0.0045, 0.0015, np.abs(d - r * 1.55)))
     if y_bintik is not None:
         sp = sp * sstep(y_bintik[0], y_bintik[1], P[:, 1])
     alb = np.tile(lin(nila), (n, 1)) * (0.86 + 0.24 * f)[:, None]
@@ -1493,7 +1495,31 @@ def manta(ctx, nila='#141d42', putih='#eef2f0', bintik='#c9f4f2', toska='#19b5a8
     ln = sstep(0.55, 0.95, 1 - np.abs(2 * w - 1)) * garis
     alb = mix(alb, np.tile(lin(toska), (n, 1)), ln)
     alb = alb * (0.55 + 0.45 * ctx['ao'])[:, None]
-    return _out(ctx, alb, rough + (rough_putih - rough) * w + 0.08 * (f - 0.5), 0.0, 0.0002 * f, use_src_normal=False)
+    o = _out(ctx, alb, rough + (rough_putih - rough) * w + 0.08 * (f - 0.5), 0.0, 0.0002 * f, use_src_normal=False)
+    o['bintik'] = sp * (1 - w); o['garis'] = ln   # topeng untuk emisi (costumes.py compose, kunci emis)
+    return o
+
+
+
+def perut_manta(ctx, putih='#eef2f0', garis='#19b5a8', n=5, s0=0.13, jarak=0.085, lebar=0.012, rough=0.42, seed=0, ujung=None, batas=(0.50, 0.80)):
+    """perut sirip pari manta (Pari Manta mech; q = (s 0 engsel..1 ujung, c 0 tepi depan..1 tepi belakang)): putih dengan `n` celah insang
+    toska melengkung dekat engsel (garis ≥ 9 mm), ujung sirip sedikit kelabu. o['garis'] = topeng celah (emisi)."""
+    q = ctx['q']; sp, c = q[:, 0], q[:, 1]; m = len(sp)
+    f = fbm(ctx['P'], 40.0, 3, seed)
+    ln = np.zeros(m)
+    for k in range(n):
+        sk = s0 + jarak * k + 0.22 * (c - 0.5) ** 2
+        ln = np.maximum(ln, sstep(lebar, lebar * 0.45, np.abs(sp - sk)) * sstep(0.16 + 0.03 * k, 0.24 + 0.03 * k, c) * sstep(0.86 - 0.03 * k, 0.78 - 0.03 * k, c))
+    alb = np.tile(lin(putih), (m, 1)) * (0.93 + 0.09 * f)[:, None] * (1 - 0.22 * sstep(0.55, 1.0, sp))[:, None]
+    alb = mix(alb, np.tile(lin(garis), (m, 1)), ln)
+    if ujung is not None:   # h3: ujung sirip nila (perut pari: putih bertepi gelap) → saat terlipat tidak ada silang putih di tulang punggung
+        g = fbm(ctx['P'], 9.0, 2, seed + 5); w = sstep(batas[0], batas[1], sp + 0.10 * (g - 0.5) + 0.10 * np.abs(c - 0.5))
+        alb = mix(alb, np.tile(lin(ujung), (m, 1)) * (0.86 + 0.24 * f)[:, None], w)
+        alb = mix(alb, np.tile(lin(garis), (m, 1)), sstep(0.55, 0.95, 1 - np.abs(2 * w - 1)) * 0.8)
+    alb = alb * (0.6 + 0.4 * ctx['ao'])[:, None]
+    o = _out(ctx, alb, rough + 0.06 * (f - 0.5) - 0.1 * ln, 0.0, -0.0006 * ln, use_src_normal=False)
+    o['garis'] = ln
+    return o
 
 
 def surai(ctx, pangkal='#d9661a', tengah='#f0cf3a', ujung='#fbf6e4', gelap='#8a4a0e', putih=(0.62, 0.80), jingga=(0.04, 0.30), rough=0.55, serat=26.0, seed=0):
@@ -1519,4 +1545,4 @@ MATS = dict(ijuk=ijuk, bunga=bunga, cloth=cloth, ripstop=ripstop, knit=knit, lea
             digicam=digicam, fleece=fleece, rubber=rubber, neoprene=neoprene, loreng_organik=loreng_organik, goni=goni, daun=daun, ikat=ikat,
             lurik=lurik, anyam=anyam, bambu=bambu, loreng_tumpal=loreng_tumpal, kotak_sarung=kotak_sarung, rambut=rambut,
             kotak_garis=kotak_garis, sisik=sisik, ranting=ranting, blok=blok, layang=layang, bandana=bandana, benang=benang,
-            songket=songket, porselen=porselen, kurung=kurung, tepi_emas=tepi_emas, ukir=ukir, filigri=filigri, foil=foil, kaca=kaca, jaring=jaring, goni_karung=goni_karung, pala=pala, tali=tali, kanvas=kanvas, jas=jas, manta=manta, surai=surai)
+            songket=songket, porselen=porselen, kurung=kurung, tepi_emas=tepi_emas, ukir=ukir, filigri=filigri, foil=foil, kaca=kaca, jaring=jaring, goni_karung=goni_karung, pala=pala, tali=tali, kanvas=kanvas, jas=jas, manta=manta, surai=surai, perut_manta=perut_manta)

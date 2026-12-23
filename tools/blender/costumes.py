@@ -652,6 +652,11 @@ def _manta(B):
     G = MANTA
     nol = lambda c: np.zeros(len(c['P']))
     kulit = lambda **kw: M('manta', nila=G['nila'], putih=G['putih'], bintik=G['bintik'], toska=G['toska'], **kw)
+    # emisi (rancangan 2026-12-23; wilayah = COSTUMES emis.regions): 0 bintik mengalir dari tulang punggung ke ujung sirip, 1 lis toska & lensa, 2 mutiara
+    em_bintik = dict(topeng=lambda c, o: o['bintik'], alir=lambda c: np.abs(c['q'][:, 0] if c.get('q') is not None else c['P'][:, 0]) / 0.66, wilayah=0)
+    em_lis = dict(topeng=1.0, alir=lambda c: np.abs(c['P'][:, 0]) / 0.66, wilayah=1)
+    lis_e = M('flat', col=G['toska'], rough=0.30, metal=0.45, emis=em_lis)
+    mutiara_e = M('flat', col='#dfe8ee', rough=0.22, metal=0.3, emis=dict(topeng=1.0, alir=lambda c: (c['P'][:, 1] - 0.9) / 0.6, wilayah=2))
     neo = kulit(perut=nol, peluang=0.0)
     pelat = M('flat', col=G['pelat'], rough=0.26, metal=0.45)
     lis = M('flat', col=G['toska'], rough=0.30, metal=0.45)
@@ -659,10 +664,10 @@ def _manta(B):
     mutiara = M('flat', col='#dfe8ee', rough=0.22, metal=0.3)   # a1: pauldron & pelat paha nila di atas nila tidak terbaca → mutiara
     hp = math.pi / 2
     out = BLP.tudung_tutup(B, neo, batas=0.118, depan=0.017) + BLP.kerah_leher(B, neo)   # a2: cuping tudung_tutup bergerigi sampai dada (baca buta) → dibatasi
-    out += BLP.kacamata_renang(B, karet, M('flat', col='#1c8f96', rough=0.06, metal=0.35), lis)   # a5: tali hitam di belakang kepala terbaca pita gelap → toska
-    out += BLP.sirip_kepala(B, neo, M('flat', col=G['putih'], rough=0.42))
-    pd = BLP.pelat_dada(B, pelat, lis, None, None, y0=1.225, y1=1.44, leher=1.432, th=0.78, paku=(), lengkung=0.05, t=0.010, lis=0.014, tris=420, tris_lis=260)
-    out += pd + BLP.insang_dada(B, pd[0], lis)
+    out += BLP.kacamata_renang(B, karet, M('flat', col='#1c8f96', rough=0.06, metal=0.35, emis=dict(topeng=0.8, wilayah=1)), lis)   # a5: tali hitam di belakang kepala terbaca pita gelap → toska
+    out += BLP.sirip_kepala(B, neo, M('flat', col=G['putih'], rough=0.42), dalam=(0.014, 0.115), turun=0.03)   # r1: sirip kepala lebih panjang (ciri pari di kepala)
+    pd = BLP.pelat_dada(B, pelat, lis_e, None, None, y0=1.225, y1=1.44, leher=1.432, th=0.78, paku=(), lengkung=0.05, t=0.010, lis=0.014, tris=420, tris_lis=260)
+    out += pd + BLP.insang_dada(B, pd[0], lis_e)
     out += BLP.pelat_lengan(B, mutiara, lis, 'arm', 'L', 1.375, 1.47, arc=210.0, pusat=hp, lift=0.012, mekar=0.012, n=12, nrow=5, name='pauldron_L1')
     out += BLP.pelat_lengan(B, mutiara, lis, 'arm', 'L', 1.30, 1.385, arc=150.0, pusat=hp, lift=0.009, mekar=0.010, n=12, nrow=4, name='pauldron_L2')
     for S in ('L', 'R'):
@@ -670,14 +675,15 @@ def _manta(B):
                                  n=12, nrow=6, name='pelat_paha_' + S, tris=150, satu_sisi=True)
         for i, yy in enumerate((0.585, 0.776)):   # a3: tepi atas pelat paha f1 tenggelam di pangkal paha (bergerigi) → pelat diturunkan
             out += BLP.pelat_tungkai(B, lis, None, 'thigh', S, yy, yy + 0.014, arc=156.0, lift=0.0145, n=12, nrow=2, name=f'paha_lis{i}_{S}', tris=48, satu_sisi=True)
-    out += BLP.jubah_manta(B, kulit(perut=nol, coords=lambda c: (c['q'][:, 0] + 0.5, c['q'][:, 1] + 1.0), sel=0.135, jari=(0.022, 0.031), peluang=0.62, rough=0.36, seed=7,
+    out += BLP.jubah_manta(B, kulit(perut=nol, coords=lambda c: (c['q'][:, 0] + 0.5, c['q'][:, 1] + 1.0), sel=0.135, jari=(0.020, 0.028), peluang=0.62, rough=0.28, seed=7, emis=em_bintik, cincin=0.75,
                                  # tanda bahu pari: dua bilah putih miring sejajar tepi depan (lebar 7 cm)
                                  # a2: bilah bertepi tajam terbaca tanda pangkat/panah → bercak lembut melengkung, memudar di kedua ujung
                                  tanda=lambda c: 0.85 * TX.sstep(0.040, 0.012, np.abs(c['q'][:, 1] - (0.285 - 0.55 * np.abs(c['q'][:, 0]) - 1.1 * c['q'][:, 0] ** 2))) * TX.sstep(0.03, 0.09, np.abs(c['q'][:, 0])) * TX.sstep(0.27, 0.17, np.abs(c['q'][:, 0]))),
-                           M('flat', col=G['putih'], rough=0.42), lis, karet, mutiara=mutiara)
+                           M('flat', col=G['putih'], rough=0.42), lis_e, karet, mutiara=mutiara_e, lipat={},
+                           mat_perut=M('perut_manta', putih='#bcd9dc', garis=G['toska'], ujung=G['nila'], batas=(0.26, 0.60), rough=0.3, emis=dict(topeng=lambda c, o: 1.0 * o['garis'], alir=lambda c: c['q'][:, 0], wilayah=1)))
     # revisi (baca buta final 'langka: polos, kubah botak, celemek putih, tanpa ornamen'): sirip punggung tudung, deret mutiara jubah, sabuk mutiara + gesper karang
-    out += BLP.sirip_tudung(B, neo, lis)
-    out += BLP.sabuk_mutiara(B, pelat, mutiara, M('flat', col='#e8848f', rough=0.3, metal=0.15))
+    out += BLP.sirip_tudung(B, neo, lis_e, tinggi=0.055)   # r1: 'kubah polos' → sirip lebih tinggi, tepinya menyala
+    out += BLP.sabuk_mutiara(B, pelat, mutiara_e, M('flat', col='#e8848f', rough=0.3, metal=0.15))
     out += BLP.sirip_betis(B, kulit(perut=lambda c: 1 - TX.sstep(0.25, 0.6, c['q'][:, 1]), peluang=0.0), lis)
     return out
 
@@ -915,11 +921,19 @@ COSTUMES = {
     'char_manta': dict(
         name='Pari Manta',
         # tiga lapisan Samudra (baju selam + tudung + bot CC0) dengan bahan 'manta': kembar Samudra dipisah lewat perut putih, pelat, jubah
-        layers=[dict(src='PK:matcreator_mc-skinsuit_2022', mat=M('manta', nila=MANTA['nila'], putih=MANTA['putih'], bintik=MANTA['bintik'], toska=MANTA['toska'], y_bintik=(1.18, 1.30)), tris=4200, pre=10000),
+        layers=[dict(src='PK:matcreator_mc-skinsuit_2022', mat=M('manta', nila=MANTA['nila'], putih=MANTA['putih'], bintik=MANTA['bintik'], toska=MANTA['toska'], y_bintik=(1.18, 1.30), rough=0.62,
+                                                                emis=dict(topeng=lambda c, o: o['bintik'], alir=lambda c: np.abs(c['P'][:, 0]) / 0.66, wilayah=0)), tris=4200, pre=10000),
                 dict(src='PK:culturalibre_hero-heroine_hood_1', mat=M('manta', nila=MANTA['nila'], perut=lambda c: np.zeros(len(c['P'])), peluang=0.0), tris=900, prio=1.5, offset=0.004),
                 dict(src='PK:culturalibre_hero_boots_3', kind='shoe', mat=M('rubber', col=MANTA['gelap'], rough=0.55), tris=1000, offset=0.005)],
         bl=_manta, glove=MANTA['gelap'], glove_fore=True, hideHair=True, hideHelmet=True, hideVest=True, hidePack=True, seams=False, texq=80, thumbcam=(1.36, 1.25),
         head_tris=(2000, 600), skin_cut=[(1.752, 2.0, 0.2, -0.2)],   # a3: bercak kulit dahi menembus tudung di atas kacamata → kulit dibuang dari tepi atas kacamata
+        # mech (rancangan 2026-12-23): pangkal sayap terangkat (ruas 0) + sirip luar membuka dari lipatan lewat belakang (ruas 2) di lobi (show),
+        # saat kill (cheer), dan di udara; tertutup saat bidik, duduk, tiarap, mati
+        mech=[dict(chain='sayap' + S, seg=sgm, axis=ax, max=mx, rate=rt, terms=dict(show=1.0, cheer=1.0, air=1.0, aim=-1.0, sit=-2.0, prone=-2.0, dead=-2.0))
+              for S, sg in (('L', 1.0), ('R', -1.0)) for sgm, ax, mx, rt in ((0, (0.0, 0.0, sg), 0.45, 4.0), (2, (0.0, -sg, 0.0), 3.3, 3.2))],
+        emis=dict(regions=[dict(mode='flow', c1='#08b8ee', c2='#5fe8ff', speed=0.35, gain=1.7, cheer=1.4),
+                           dict(mode='pulse', c1='#19d8c8', c2='#aef7ee', speed=0.25, gain=0.55, cheer=1.6),
+                           dict(mode='pulse', c1='#bfefff', c2='#ffffff', speed=0.18, gain=0.7, cheer=1.0)]),
         far=dict(shirt=MANTA['putih'], sleeve=MANTA['nila'], pants=MANTA['nila'], glove=MANTA['gelap'], cuff=MANTA['toska'], inner=MANTA['putih'])),
 }
 
@@ -1398,6 +1412,7 @@ def compose(var, res=RES):
     ao = np.ones((res, res), dtype=np.float32); rough = np.full((res, res), 0.8, dtype=np.float32); metal = np.zeros((res, res), dtype=np.float32)
     hgt = np.zeros((res, res), dtype=np.float32); mpt = np.ones((res, res), dtype=np.float32)
     slotmap = -np.ones((res, res), dtype=np.int16); skinm = np.zeros((res, res), dtype=np.float32); scalp = np.zeros((res, res), dtype=np.float32)
+    emm = np.zeros((res, res, 3), dtype=np.float32)   # peta emisi (rancangan 2026-12-23): R topeng, G koordinat alir, B wilayah / 3
     ys, xs = np.nonzero(cov)
     side = var['atlas_side']
     seam_on = bool(COSTUMES.get(var['cid'], {}).get('seams'))
@@ -1450,7 +1465,16 @@ def compose(var, res=RES):
         armw = p['ow'][:, [BI[b] for b in ('armL', 'foreL', 'handL', 'armR', 'foreR', 'handR')]].sum(axis=1)
         ctx = dict(P=Pt, N=Nt, uv=uv, q=(p['q'][tv] * w[:, :, None]).sum(axis=1) if 'q' in p else None, ao=aot, arm=(armw[tv] * w).sum(axis=1), src=src)
         name, kw = p['mat']
+        # emis=dict(topeng=f(ctx, o) → 0..1 | bilangan, alir=f(ctx) → 0..1 | None, wilayah=0..3): bagian menyala, lihat costume.json emis.regions
+        em = kw.get('emis')
+        if em is not None:
+            kw = {k: v for k, v in kw.items() if k != 'emis'}
         o = TX.MATS[name](ctx, **kw)
+        if em is not None:
+            tp = em.get('topeng', 1.0); al = em.get('alir')
+            emm[y, x, 0] = np.clip(tp(ctx, o) if callable(tp) else tp, 0, 1)
+            emm[y, x, 1] = np.clip(al(ctx), 0, 1) if al else 0.0
+            emm[y, x, 2] = int(em.get('wilayah', 0)) / 3.0
         alb[y, x] = o['alb']; rough[y, x] = np.clip(o['rough'], 0.04, 1); metal[y, x] = np.clip(o['metal'], 0, 1); ao[y, x] = aot
         if seam_on:
             Pmap[y, x] = Pt
@@ -1470,7 +1494,7 @@ def compose(var, res=RES):
     n[:, :, 0] -= dx / mpt; n[:, :, 1] -= dy / mpt
     n /= np.maximum(np.linalg.norm(n, axis=2, keepdims=True), 1e-9)
     nor = n * 0.5 + 0.5
-    var['maps'] = dict(alb=alb, nor=nor, ao=ao, rough=rough, metal=metal, slot=slotmap, cov=cov, skin=skinm, scalp=scalp, tid=tid, bar=bar, pid=pid)
+    var['maps'] = dict(alb=alb, nor=nor, ao=ao, rough=rough, metal=metal, slot=slotmap, cov=cov, skin=skinm, scalp=scalp, tid=tid, bar=bar, pid=pid, em=emm)
     return var['maps']
 
 
@@ -1561,6 +1585,14 @@ def finish_maps(var, prefix):
     rough = Mp['rough'] * (1 - Mp['scalp']) + 0.72 * Mp['scalp']
     orm = C3.dilate(np.stack([Mp['ao'], rough, Mp['metal']], axis=2), cov, 10)
     C3.save_img(prefix + '_albedo.png', C3.l2s(alb)); C3.save_img(prefix + '_normal.png', nor); C3.save_img(prefix + '_orm.png', orm)
+    em = Mp.get('em'); ep = prefix + '_em.png'
+    if em is not None and float(em[..., 0].max()) > 0.02:
+        lit = em[..., 0] > 0.02
+        d = C3.dilate(em, lit, 6); d[..., 0] = np.where(lit, em[..., 0], 0.0)   # tepi: topeng 0, alir & wilayah diteruskan (pengecilan 2048 → 512 tidak mencampur wilayah)
+        C3.save_img(ep, d)
+        log('   peta emisi: %.1f %% atlas' % (100.0 * lit.mean()))
+    elif os.path.exists(ep):
+        os.remove(ep)
     log('   peta disimpan', prefix)
 
 
@@ -1801,7 +1833,8 @@ def main(a):
                 continue
             J = json.load(open(jp))
             J.update(name=S['name'], hideHair=bool(S.get('hideHair')), hideHelmet=bool(S.get('hideHelmet')), hideVest=bool(S.get('hideVest')),
-                     hidePack=bool(S.get('hidePack')), glove=S.get('glove'), far=S.get('far'), pocket=list(S['pocket']) if S.get('pocket') else None)
+                     hidePack=bool(S.get('hidePack')), glove=S.get('glove'), far=S.get('far'), pocket=list(S['pocket']) if S.get('pocket') else None,
+                     mech=S.get('mech', []), emis=S.get('emis'))
             json.dump(J, open(jp, 'w'), indent=1)
             log('manifest', jp)
         return
@@ -1845,13 +1878,17 @@ def main(a):
                     mv['albedo'] = to_webp(prefix + '_albedo.png', os.path.join(odir, f'{key}_albedo.webp'), 2048, S.get('texq', 84))  # texq: motif rapat → kualitas lebih rendah (≤ 550 KB)
                     mv['normal'] = to_webp(prefix + '_normal.png', os.path.join(odir, f'{key}_normal.webp'), 1024, 88)
                     mv['orm'] = to_webp(prefix + '_orm.png', os.path.join(odir, f'{key}_orm.webp'), 1024, 84)
+                    if os.path.exists(prefix + '_em.png') and S.get('emis'):
+                        mv['em'] = to_webp(prefix + '_em.png', os.path.join(odir, f'{key}_em.webp'), 512, 92)
+                    else:
+                        mv.pop('em', None)
                 mv['springs'] = var.get('springs', [])
                 if var.get('grip'):
                     mv['grip'] = var['grip']
                 else:
                     mv.pop('grip', None)
                 if a.stage == 'all':
-                    mv['texBytes'] = sum(os.path.getsize(os.path.join(odir, mv[k])) for k in ('albedo', 'normal', 'orm'))
+                    mv['texBytes'] = sum(os.path.getsize(os.path.join(odir, mv[k])) for k in ('albedo', 'normal', 'orm', 'em') if mv.get(k))
                 variants[key] = mv
                 fits[key] = {n: dict(pushed=round(f[0], 4), deepest_mm=round(f[1] * 1000, 1)) for n, f in var['fit'].items()}
                 credits = [credit_of(a, p) for p in var['parts'] if p.get('src')] or credits
@@ -1863,7 +1900,7 @@ def main(a):
             J = dict(version=1, id=cid, name=S['name'], bones=BONES, variants={k: variants[k] for k in C3.VARIANTS if k in variants}, pocket=list(S['pocket']) if S.get('pocket') else None,
                      hideHair=bool(S.get('hideHair')), hideHelmet=bool(S.get('hideHelmet')), hideVest=bool(S.get('hideVest')), hidePack=bool(S.get('hidePack')),
                      glove=S.get('glove'), far=S.get('far'), thumb='thumb.webp' if os.path.exists(os.path.join(odir, 'thumb.webp')) else None,
-                     spring=any(v.get('springs') for v in variants.values()), mech=[], emis=None, fp=None, fit=fits, credits=credits or J.get('credits', []),
+                     spring=any(v.get('springs') for v in variants.values()), mech=S.get('mech', []), emis=S.get('emis'), fp=None, fit=fits, credits=credits or J.get('credits', []),
                      note='glTF: +Y atas, menghadap +Z, kiri = +X; mesh ber-skin pada pose diam rig.js (17 tulang "bones"; JOINTS 19+ = ruas pegas variants.<varian>.springs, lihat rig.js SPR_BASE). _SLOT: 0 kulit, 1 tangan, 7 tetap. Albedo × 0,5 (netral tubuh v3); ORM = AO, kekasaran, logam.')
             json.dump(J, open(jp, 'w'), indent=1)
             log('manifest', jp)

@@ -280,6 +280,8 @@ function createStage({ scene, camera, col, sunDir, sfx = null }) {
         if (!m) continue;
         if (m.spin) m.spin += dt * 0.55;
         m.ch.root.rotation.y = m.yaw + (m.spin ? m.spin - 1 : Math.sin(t * 0.43 + i * 1.7) * 0.035);
+        { const sp = m.ch.springs; // peragaan kostum ber-mech: mekar 4,2 dtk tiap 9 dtk (anggota bergiliran), kilau emisi di awal mekar
+          if (sp && sp.mech) { const on = (t + i * 2.3) % 9 < 4.2; if (on && !m.pose.show) m.pose.cheer = 1; m.pose.show = on; } else if (m.pose.show) m.pose.show = false; }
         m.ch.rig.pose(m.pose, dt);
         if (m.spin) m.ch.root.updateMatrixWorld(true);
       }
@@ -394,7 +396,7 @@ export function createLobby(o) {
       </div></div>`;
   }
   function thumb(s) { return `<div class="lb-thumb r-${s.rarity}" data-thumb="${s.id}" style="--rc:${rar(s).color}"><span class="lb-ph">${ic(s.id.startsWith('gun_') ? 'gun' : 'koleksi')}</span></div>`; }
-  const FEAT_IC = { anim: 'anim', sound: 'sound', kill: 'spark', tracer: 'tracer', muzzle: 'burst', glow: 'aura', aura: 'aura', model: 'user', spring: 'anim', set: 'crown' };
+  const FEAT_IC = { anim: 'anim', sound: 'sound', kill: 'spark', tracer: 'tracer', muzzle: 'burst', glow: 'aura', aura: 'aura', model: 'user', spring: 'anim', mech: 'anim', set: 'crown' };
   function fillThumbs(root) {
     for (const el of root.querySelectorAll('[data-thumb]')) {
       const id = el.dataset.thumb;
