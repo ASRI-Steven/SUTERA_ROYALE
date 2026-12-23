@@ -3293,3 +3293,34 @@ Jason meminta keputusan mutu Nakhoda dikembalikan ke Steven. Tidak ada perubahan
   keputusan arah dari Jason/Steven: (a) rilis ketiganya sebagai **epik 1.800** (mutu teknis sudah lulus); (b) longgarkan aturan
   legendaris (izinkan emisi/alfa di bahan `cos3`, siluet lebih besar dari amplop E1–E3); (c) hentikan G4.
 - Bahan penilaian: `docs/rancangan/2026-12-17/cendrawasih/`.
+
+## 94. Kostum legendaris hidup: emisi + penggerak mekanis dibuat; perintis Pari Manta naik ke epik, belum legendaris (23 Des 2026)
+
+- **Arah** (Jason: "sesuai best practice, bukan jalan pintas"): standar legendaris dan harga tidak diturunkan; bundel G4 tetap tersembunyi.
+  Yang dikerjakan adalah cadangan yang tertulis di induk §11 ("tunggu mech"): emisi (M4) dan penggerak mekanis (M5). Rancangan:
+  `docs/rancangan/2026-12-23/kostum-legendaris-hidup.md` (cabang `wip/kostum-g4`). Punggawa statis tidak dibangun.
+- **Tahap 1 selesai (runtime, cabang `wip/kostum-g4`, belum di-commit)**:
+  - `map/rig.js`: `costume.json.mech` memutar pose diam rantai pegas (`chain`, `seg`, `axis`, `max`, `rate`, `terms` = base, run, air, aim,
+    cheer, sit, prone, idle, dead, show); pegas tetap hidup di atasnya; nilai 0 = jalur lama. `costumeMaterial` punya jalur emisi
+    (program `cos3e`; kostum lama tetap `cos3`): `<varian>_em.webp` (R topeng, G alir, B wilayah) + `costume.json.emis.regions`
+    (mode pulse/flow/sweep, warna, kecepatan, kuat, tambahan saat cheer). Baris ke-3 tekstur tulang karakter tunggal = kejadian.
+  - `main.js`: kill oleh pemain → `pose.cheer = 1` (mekar + kilau 1,5 dtk). `lobby.js`: peragaan mekar 4,2 dtk tiap 9 dtk.
+    `skins.js`: label toko "Berubah bentuk" dan "Bagian menyala" (bidang katalog `mech`, `emis`).
+  - `costumes.py`: `mech`/`emis` ditulis ke manifest; kunci bahan `emis=dict(topeng, alir, wilayah)` memanggang peta emisi.
+  - Diperiksa: Garuda dan Piring tampil sama dengan kode baru, konsol kosong. **Belum diukur: waktu frame** (syarat ≤ +0,1 ms di rancangan).
+- **Tahap 2, perintis Pari Manta** (bangun m1 4 dari 4 terpakai termasuk 1 revisi; baca buta 2 dari 2):
+  - Jubah dipotong di tali busur x ±0,33; sirip luar 0,345 m terlipat di atas jubah dan membuka lewat belakang; pangkal sayap terangkat
+    0,45 rad. Bentang mekar ±1,3 m. Emisi: bintik bercincin mengalir, lis toska, mutiara, celah insang sirip.
+  - Uji teknis bangun h2 (keadaan tertutup, m1/f1): kulit bocor 0, tembus maks 0,6, bolong 480/558, kapsul darat 5,88/4,36, udara 0,
+    kendaraan 8,3/7,58, regang 148 & 3,23 % / 119 & 2,47 %, kamera 39/1465/3,44 dan 38/1397/3,40: semua lolos. Keadaan mekar di kamera
+    laga: jarak 35–36 px (batas 38) dan kotak 2068 saat lari (batas 2051): **melewati batas tipis**; mekar di laga hanya 1,5 dtk sesudah
+    kill, dither belum dibuat. Bangun revisi r1 **belum diuji ulang** dengan rantai teknis.
+  - **Baca buta 1: "langka"** (prompt diberi tambahan "nilai dengan ketat", tidak sebanding dengan G4). **Baca buta revisi (kalimat G4):
+    "epik"**: siluet pari besar dan unik, cincin menyala, ada perubahan bentuk; belum legendaris karena bahan datar, tampak depan lemah
+    (perut putih = celemek, pauldron putih = perban), kepala/tudung biasa, sambungan jubah di bahu tampak robek, bercak cokelat di tepi tudung.
+  - **Keputusan (titik henti rancangan): Pari Manta tetap TIDAK DIRILIS**, alur berhenti sebelum Nakhoda/Cendrawasih/Punggawa. Baris
+    `char_manta` tidak dipasang. Bahan penilaian: `docs/rancangan/2026-12-23/manta-hidup/`.
+- **Yang terbukti**: mech + emisi menaikkan Manta dari "epik tanpa siluet" menjadi "epik dengan siluet khas"; sisa jaraknya bukan lagi
+  efek, melainkan kerajinan bentuk tampak depan, kepala, dan bahan. Itu pekerjaan desain per kostum, bukan pustaka.
+- **Arah berikutnya = keputusan Jason**: (a) lanjut satu putaran desain lagi untuk Manta di atas pustaka ini (depan, kepala, bahan);
+  (b) simpan pustaka mech/emisi, hentikan G4; (c) hapus cabang kerja.
